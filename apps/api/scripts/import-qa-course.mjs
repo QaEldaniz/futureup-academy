@@ -297,7 +297,8 @@ async function main() {
       let unlinked = 0;
       for (const q of p.questions) {
         const num = sourceByText.get(textKey(q));
-        q.sourceLessonId = num ? (lessonIds.get(num) ?? null) : null;
+        // In dry-run the lessons were rolled back, so their ids don't exist: skip the link there.
+        q.sourceLessonId = DRY ? undefined : (num ? (lessonIds.get(num) ?? null) : null);
         if (!num) unlinked++;
       }
       if (unlinked) warn(`практика «${p.title}»: ${unlinked} вопросов не связаны с уроком (будут доступны всегда)`);
