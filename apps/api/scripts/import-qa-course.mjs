@@ -90,7 +90,26 @@ function toDbQuestion(q, order) {
     options = q.options.map((text, i) => ({ id: String.fromCharCode(97 + i), text }));
     correctAnswer = q.correct.map((i) => String.fromCharCode(97 + i)).sort();
   }
-  return { type: q.type, question: q.question, options, correctAnswer, points: 1, explanation: q.explanation || null, order };
+  return {
+    type: q.type, question: q.question, options, correctAnswer, points: 1, explanation: q.explanation || null, order,
+    // module trainer questions remember the lesson they come from (set by the practice step)
+    ...(q.sourceLessonId !== undefined ? { sourceLessonId: q.sourceLessonId } : {}),
+  };
+}
+
+const textKey = (q) => `${q.type}\u0000${q.question}`;
+
+/** Sets QuizQuestion.sourceLessonId in place (matched by type + text); safe even when the quiz has attempts. */
+async function syncSourceLessons(tx, quizId, dbQs) {
+  if (!dbQs.some((q) => q.sourceLessonId !== undefined)) return;
+  const want = new Map(dbQs.map((q) => [textKey(q), q.sourceLessonId ?? null]));
+  const current = await tx.quizQuestion.findMany({ where: { quizId }, select: { id: true, type: true, question: true, sourceLessonId: true } });
+  for (const c of current) {
+    const w = want.get(textKey(c));
+    if (w === undefined || w === c.sourceLessonId) continue;
+    await tx.quizQuestion.update({ where: { id: c.id }, data: { sourceLessonId: w } });
+    bump('questions.sourceLessonSet');
+  }
 }
 
 const qSig = (q) => JSON.stringify([q.type, q.question, q.options, [...q.correctAnswer].sort(), q.explanation || null, q.order, q.points]);
@@ -110,11 +129,12 @@ async function upsertQuiz(tx, courseId, where, data, questions, label) {
   bump('quizzes.updated');
   const current = await tx.quizQuestion.findMany({ where: { quizId: quiz.id }, orderBy: { order: 'asc' } });
   const same = current.length === dbQs.length && current.every((c, i) => qSig(c) === qSig(dbQs[i]));
-  if (same) { bump('questions.unchanged', dbQs.length); return quiz; }
+  if (same) { bump('questions.unchanged', dbQs.length); await syncSourceLessons(tx, quiz.id, dbQs); return quiz; }
   const attempts = await tx.quizAttempt.count({ where: { quizId: quiz.id } });
   if (attempts > 0) {
     warn(`${label}: вопросы изменились, но есть ${attempts} попыток — вопросы НЕ пересозданы`);
     bump('quizzes.questionsSkipped');
+    await syncSourceLessons(tx, quiz.id, dbQs);
     return quiz;
   }
   await tx.quizQuestion.deleteMany({ where: { quizId: quiz.id } });
@@ -262,8 +282,26 @@ async function main() {
   }
 
   // --- practice ---
+  // Module trainers are built from the lesson quizzes of the module: link every question to its lesson
+  // (by type + text) so the LMS can draw only questions of lessons opened for the student's group.
+  const sourceByText = new Map(); // textKey -> lesson num
+  for (const bl of bundle.lessons) {
+    for (const q of bl.quiz?.questions || []) {
+      const k = textKey(q);
+      if (!sourceByText.has(k)) sourceByText.set(k, bl.num);
+    }
+  }
   for (const p of bundle.practice || []) {
     if (!p.questions?.length) continue;
+    if (p.category === 'materials') {
+      let unlinked = 0;
+      for (const q of p.questions) {
+        const num = sourceByText.get(textKey(q));
+        q.sourceLessonId = num ? (lessonIds.get(num) ?? null) : null;
+        if (!num) unlinked++;
+      }
+      if (unlinked) warn(`практика «${p.title}»: ${unlinked} вопросов не связаны с уроком (будут доступны всегда)`);
+    }
     await step(async (tx) => {
       await upsertQuiz(tx, courseId, { kind: 'PRACTICE', category: p.category, title: p.title }, {
         title: p.title, description: p.description || null, lessonId: null, kind: 'PRACTICE', category: p.category,

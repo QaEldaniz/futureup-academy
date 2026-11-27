@@ -1,6 +1,8 @@
 import { FastifyInstance } from 'fastify';
 import { studentAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
+import { logServerEvent } from '../utils/events.js';
+import { studentAccess, lessonNumbers, LOCKED_MESSAGE, progressFromAccess, GroupProgress } from '../utils/lesson-access.js';
 
 export async function studentPortalRoutes(server: FastifyInstance) {
   // All routes require student authentication
@@ -75,9 +77,35 @@ export async function studentPortalRoutes(server: FastifyInstance) {
 
     const progressMap = new Map(progressList.map((p) => [p.courseId, p]));
 
+    // Next lesson per course = first lesson (group order) that is opened for the student's group and not completed
+    const nextLessons = new Map<string, unknown>();
+    const openCounts = new Map<string, number>();
+    const groupProgress = new Map<string, GroupProgress>();
+    for (const cid of courseIds) {
+      const access = await studentAccess(server.prisma, id, cid);
+      openCounts.set(cid, access.openIds.size);
+      groupProgress.set(cid, await progressFromAccess(server.prisma, id, access));
+      const openOrdered = access.ordered.filter((r) => r.open).map((r) => r.lessonId);
+      if (!openOrdered.length) { nextLessons.set(cid, null); continue; }
+      const done = new Set((await server.prisma.lessonProgress.findMany({
+        where: { studentId: id, lessonId: { in: openOrdered }, status: 'COMPLETED' },
+        select: { lessonId: true },
+      })).map((p) => p.lessonId));
+      const nextId = openOrdered.find((lid) => !done.has(lid));
+      nextLessons.set(cid, nextId
+        ? await server.prisma.lesson.findUnique({ where: { id: nextId }, select: { id: true, titleAz: true, titleRu: true, titleEn: true } })
+        : null);
+    }
+
     const data = enrollments.map((e) => ({
       ...e,
-      progress: progressMap.get(e.courseId) || { percentage: 0, lastAccessedAt: null },
+      // percentage = completed / lessons opened for the student's group (not all lessons of the course)
+      progress: {
+        ...(progressMap.get(e.courseId) || { lastAccessedAt: null }),
+        ...groupProgress.get(e.courseId)!,
+      },
+      nextLesson: nextLessons.get(e.courseId) ?? null,
+      openLessons: openCounts.get(e.courseId) ?? 0,
     }));
 
     return reply.send({ success: true, data });
@@ -124,6 +152,11 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       return reply.status(404).send({ success: false, message: 'Course not found' });
     }
 
+    // Group order + access: closed lessons show only number and title
+    const access = await studentAccess(server.prisma, id, courseId);
+    const numbers = await lessonNumbers(server.prisma, courseId);
+    const byId = new Map(course.lessons.map((l) => [l.id, l]));
+
     // Get lesson progress
     const lessonIds = course.lessons.map((l) => l.id);
     const lessonProgress = await server.prisma.lessonProgress.findMany({
@@ -136,18 +169,32 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       where: { studentId_courseId: { studentId: id, courseId } },
     });
 
-    const lessonsWithProgress = course.lessons.map((l) => ({
-      ...l,
-      progress: lessonProgressMap.get(l.id) || { status: 'NOT_STARTED', completedAt: null, timeSpentSec: 0 },
-    }));
+    const lessonsWithProgress = access.ordered
+      .filter((r) => byId.has(r.lessonId))
+      .map((r) => {
+        const l = byId.get(r.lessonId)!;
+        const number = numbers.get(l.id) || String(l.order);
+        if (!r.open) {
+          return { id: l.id, titleAz: l.titleAz, titleRu: l.titleRu, titleEn: l.titleEn, number, locked: true };
+        }
+        return {
+          ...l,
+          number,
+          locked: false,
+          openedAt: r.openedAt,
+          progress: lessonProgressMap.get(l.id) || { status: 'NOT_STARTED', completedAt: null, timeSpentSec: 0 },
+        };
+      });
 
     return reply.send({
       success: true,
       data: {
         ...course,
         lessons: lessonsWithProgress,
+        openLessons: access.openIds.size,
         enrollment,
-        courseProgress: courseProgress || { percentage: 0, lastAccessedAt: null },
+        // percentage = completed / lessons opened for the student's group
+        courseProgress: { ...(courseProgress || { lastAccessedAt: null }), ...(await progressFromAccess(server.prisma, id, access)) },
       },
     });
   });
@@ -163,6 +210,12 @@ export async function studentPortalRoutes(server: FastifyInstance) {
     });
     if (!enrollment) {
       return reply.status(403).send({ success: false, message: 'Not enrolled in this course' });
+    }
+
+    // Closed for the student's group -> 403 (no title, materials, tasks or quizzes)
+    const access = await studentAccess(server.prisma, id, courseId);
+    if (access.ordered.some((r) => r.lessonId === lessonId) && !access.openIds.has(lessonId)) {
+      return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
     }
 
     const lesson = await server.prisma.lesson.findFirst({
@@ -207,24 +260,31 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       where: { studentId_lessonId: { studentId: id, lessonId } },
     });
 
-    // Get prev/next lessons for navigation
-    const allLessons = await server.prisma.lesson.findMany({
-      where: { courseId, isPublished: true },
-      orderBy: { order: 'asc' },
+    // Prev/next in the group order, skipping lessons that are not opened for the group
+    const openOrdered = access.ordered.filter((r) => r.open).map((r) => r.lessonId);
+    const navLessons = await server.prisma.lesson.findMany({
+      where: { id: { in: openOrdered } },
       select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true },
     });
-
-    const currentIndex = allLessons.findIndex((l) => l.id === lessonId);
-    const prevLesson = currentIndex > 0 ? allLessons[currentIndex - 1] : null;
-    const nextLesson = currentIndex < allLessons.length - 1 ? allLessons[currentIndex + 1] : null;
+    const navById = new Map(navLessons.map((l) => [l.id, l]));
+    const openIndex = openOrdered.indexOf(lessonId);
+    const prevLesson = openIndex > 0 ? navById.get(openOrdered[openIndex - 1]) ?? null : null;
+    const nextLesson = openIndex >= 0 && openIndex < openOrdered.length - 1 ? navById.get(openOrdered[openIndex + 1]) ?? null : null;
+    const currentIndex = access.ordered.findIndex((r) => r.lessonId === lessonId);
+    const allLessons = access.ordered;
+    const numbers = await lessonNumbers(server.prisma, courseId);
 
     // The teacher's lesson plan is never shown to students
     const { teacherGuide: _teacherOnly, ...lessonForStudent } = lesson;
+
+    logServerEvent(server.prisma, request, { type: 'lesson_view', courseId, lessonId });
 
     return reply.send({
       success: true,
       data: {
         ...lessonForStudent,
+        number: numbers.get(lessonId) || String(lesson.order),
+        // Lesson quizzes follow the lesson (already open here)
         progress: progress || { status: 'NOT_STARTED', completedAt: null, timeSpentSec: 0 },
         navigation: { prev: prevLesson, next: nextLesson, total: allLessons.length, current: currentIndex + 1 },
       },
@@ -256,6 +316,10 @@ export async function studentPortalRoutes(server: FastifyInstance) {
     if (!lessonInCourse) {
       return reply.status(404).send({ success: false, message: 'Lesson not found' });
     }
+    const progressAccess = await studentAccess(server.prisma, id, courseId);
+    if (!progressAccess.openIds.has(lessonId)) {
+      return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
+    }
 
     // Upsert lesson progress
     const now = new Date();
@@ -276,15 +340,8 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       },
     });
 
-    // Recalculate course progress
-    const totalLessons = await server.prisma.lesson.count({
-      where: { courseId, isPublished: true },
-    });
-    const completedLessons = await server.prisma.lessonProgress.count({
-      where: { studentId: id, lesson: { courseId }, status: 'COMPLETED' },
-    });
-
-    const percentage = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+    // Recalculate course progress: completed / lessons opened for the student's group
+    const { percentage } = await progressFromAccess(server.prisma, id, progressAccess);
 
     await server.prisma.courseProgress.upsert({
       where: { studentId_courseId: { studentId: id, courseId } },

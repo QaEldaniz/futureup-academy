@@ -17,6 +17,11 @@ import {
   AlertCircle,
   Lock,
 } from 'lucide-react';
+import { StudentActivityCard } from '@/components/lms/insights/StudentActivityCard';
+import { StudentEventsPanel } from '@/components/lms/insights/StudentEventsPanel';
+import { StudentQuizSummary } from '@/components/lms/insights/StudentQuizSummary';
+import { AiConversationsPanel, ParentAiAccessToggle } from '@/components/lms/insights/AiConversations';
+import { StudentCourseGroups } from '@/components/admin/StudentCourseGroups';
 
 interface Student {
   id: string;
@@ -25,6 +30,7 @@ interface Student {
   phone?: string;
   photo?: string | null;
   isActive: boolean;
+  courses?: Array<{ course: { id: string; titleAz: string; titleRu: string; titleEn: string } }>;
 }
 
 interface FormData {
@@ -47,7 +53,9 @@ export default function AdminEditStudentPage() {
   const router = useRouter();
   const params = useParams();
   const studentId = params.id as string;
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
+  const isSuperAdmin = user?.type === 'admin' && user?.role === 'SUPER_ADMIN';
+  const [courses, setCourses] = useState<Array<{ id: string; titleAz: string; titleRu: string; titleEn: string }>>([]);
 
   const [formData, setFormData] = useState<FormData>({
     name: '',
@@ -80,6 +88,7 @@ export default function AdminEditStudentPage() {
             isActive: res.data.isActive !== false,
             password: '',
           });
+          setCourses((res.data.courses || []).map((c) => c.course).filter(Boolean));
         }
       } catch (err) {
         console.error('Failed to fetch student:', err);
@@ -205,6 +214,7 @@ export default function AdminEditStudentPage() {
   }
 
   return (
+    <>
     <div className="max-w-2xl mx-auto space-y-6">
       {/* Page header */}
       <div>
@@ -420,5 +430,22 @@ export default function AdminEditStudentPage() {
         </form>
       </div>
     </div>
+
+    {/* Student insights: time on site, quiz results, actions journal, AI conversations (super admin) */}
+    <div className="max-w-5xl mx-auto mt-10 space-y-6">
+      <StudentCourseGroups studentId={studentId} />
+      <StudentActivityCard studentId={studentId} />
+      {courses.map((c) => (
+        <StudentQuizSummary key={c.id} courseId={c.id} studentId={studentId} />
+      ))}
+      <StudentEventsPanel userId={studentId} canExport />
+      {isSuperAdmin && (
+        <>
+          <ParentAiAccessToggle studentId={studentId} />
+          <AiConversationsPanel studentId={studentId} courses={courses} />
+        </>
+      )}
+    </div>
+    </>
   );
 }

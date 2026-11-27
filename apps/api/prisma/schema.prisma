@@ -81,6 +81,7 @@ model Course {
   aiTutorConfig   AiTutorConfig?
   aiTutorMaterials AiTutorMaterial[]
   aiChatSessions  AiChatSession[]
+  aiChatMessages   AiChatMessage[]
   aiAnalytics     AiAnalyticsSnapshot[]
 
   createdAt DateTime @default(now())
@@ -195,6 +196,7 @@ model Student {
   certificates    Certificate[]
   reviewsGiven    Review[]        @relation("StudentReviews")
   reviewsReceived Review[]        @relation("ReviewsAboutStudent")
+  // Legacy single group (kept for compatibility, not used by the LMS logic): membership lives in StudentCourse.groupId
   groupId         String?
   group           Group?          @relation(fields: [groupId], references: [id])
   parents         StudentParent[]
@@ -212,11 +214,65 @@ model Student {
   aiProfile       StudentAiProfile?
   aiChatSessions  AiChatSession[]
   aiAnalytics     AiAnalyticsSnapshot[]
+  activity           StudentActivity[]
+  aiChatMessages     AiChatMessage[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("students")
+}
+
+// Time a student spends in the LMS, one row per student per day (Asia/Baku).
+// active = tab visible + user input in the last 2 min; passive = tab visible, no input.
+// Hidden tabs are not counted. Filled by POST /api/student/activity/ping.
+model StudentActivity {
+  id             String    @id @default(cuid())
+  studentId      String
+  date           DateTime  @db.Date
+  activeSeconds  Int       @default(0)
+  passiveSeconds Int       @default(0)
+  lastPingAt     DateTime?
+  pages          Json? // { [section]: { a: activeSec, p: passiveSec } }
+  courses        Json? // { [courseId]: { a: activeSec, p: passiveSec } }
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, date])
+  @@index([date])
+  @@map("student_activity")
+}
+
+// Append-only journal of what authenticated LMS/admin users do (page views, clicks, submits,
+// errors, quiz/AI/lesson events). userId/userType always come from the auth token.
+// Never stores input values, passwords or form contents.
+model ActivityEvent {
+  id           String    @id @default(cuid())
+  userId       String
+  userType     String // "student" | "teacher" | "parent" | "admin"
+  sessionId    String? // client tab/visit id
+  type         String // page_view | click | submit | video | download | copy | focus | blur | error | quiz_start | ...
+  source       String    @default("client") // "client" | "server"
+  path         String?
+  target       String?
+  courseId     String?
+  lessonId     String?
+  quizId       String?
+  assignmentId String?
+  meta         Json?
+  clientTs     DateTime?
+  ip           String?
+  userAgent    String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([courseId, createdAt])
+  @@index([type, createdAt])
+  @@map("activity_events")
 }
 
 model StudentCourse {
@@ -225,11 +281,16 @@ model StudentCourse {
   status    EnrollmentStatus @default(ACTIVE)
   startDate DateTime?
   endDate   DateTime?
+  // Group of this course the student studies in (null = the course default group).
+  // Membership is per enrollment, so a student of several courses has a group in each.
+  groupId   String?
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group   Group?  @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   @@id([studentId, courseId])
+  @@index([groupId])
   @@map("student_courses")
 }
 
@@ -246,13 +307,57 @@ model Group {
   startDate DateTime?
   endDate   DateTime?
 
+  // One "default" group per course (id = "default-<courseId>"), created lazily: students of the course
+  // who are not in a real group of that course follow its lesson order/access (managed by the course teacher).
+  isDefault Boolean @default(false)
+
   course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  students Student[]
+  students Student[] // legacy Student.groupId
+  enrollments StudentCourse[]
+  lessons    GroupLesson[]
+  quizAccess GroupQuizAccess[]
 
   createdAt DateTime @default(now())
 
   @@index([courseId])
   @@map("groups")
+}
+
+// Per-group lesson order and access. Rows are created lazily (position = course order, closed);
+// new course lessons are appended at the end, deleted lessons disappear by cascade.
+// A student sees a lesson only when it is published AND openedAt != null for their group.
+model GroupLesson {
+  groupId    String
+  lessonId   String
+  position   Int
+  openedAt   DateTime?
+  openedById String? // teacher/admin id who opened it
+
+  group  Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  updatedAt DateTime @updatedAt
+
+  @@id([groupId, lessonId])
+  @@index([lessonId])
+  @@map("group_lessons")
+}
+
+// Per-group access to quizzes that are not linked to a lesson and are closed by default (EXAM).
+model GroupQuizAccess {
+  groupId    String
+  quizId     String
+  openedAt   DateTime?
+  openedById String?
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  quiz  Quiz  @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  updatedAt DateTime @updatedAt
+
+  @@id([groupId, quizId])
+  @@index([quizId])
+  @@map("group_quiz_access")
 }
 
 // ==========================================
@@ -589,6 +694,8 @@ model Lesson {
   aiTutorMaterials AiTutorMaterial[]
   assignments     Assignment[]
   quizzes         Quiz[]
+  groupLessons     GroupLesson[]
+  sourcedQuestions QuizQuestion[] // practice questions taken from this lesson's quiz
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -710,6 +817,11 @@ model StudentParent {
   studentId String
   parentId  String
   relation  ParentRelation @default(PARENT)
+  // Parent may read this child's AI-tutor conversations (per contract). Toggled by SUPER_ADMIN only;
+  // every change is written to the activity journal (type "parent_ai_access").
+  canViewAiChats    Boolean        @default(false)
+  aiChatsAccessAt   DateTime?
+  aiChatsAccessById String? // User (SUPER_ADMIN) who last changed the flag
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   parent  Parent  @relation(fields: [parentId], references: [id], onDelete: Cascade)
@@ -1009,6 +1121,7 @@ model Quiz {
   teacher   Teacher?       @relation(fields: [teacherId], references: [id])
   questions QuizQuestion[]
   attempts  QuizAttempt[]
+  groupAccess GroupQuizAccess[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1033,13 +1146,18 @@ model QuizQuestion {
   points       Float        @default(1)
   explanation  String?      @db.Text // Shown after answering
   order        Int          @default(0)
+  // Practice "module trainer" questions: the lesson whose quiz the question comes from.
+  // The trainer draws only questions of lessons opened for the student's group (null = always).
+  sourceLessonId String?
 
   quiz    Quiz          @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  sourceLesson Lesson?      @relation(fields: [sourceLessonId], references: [id], onDelete: SetNull)
   answers QuizAnswer[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([sourceLessonId])
   @@map("quiz_questions")
 }
 
@@ -1257,19 +1375,52 @@ model AiChatSession {
   studentId    String
   courseId     String
   lessonId     String?
-  messages     Json    @default("[]") // [{role, content, timestamp}]
+  messages     Json      @default("[]") // [{role, content, timestamp}] — model context / student view (full log: AiChatMessage)
   messageCount Int     @default(0)
+  // "Clear chat" only hides earlier messages from the student and from the model context:
+  // messages[0..clearedIndex) stay stored; teachers/admins still see them (and all AiChatMessage rows).
+  clearedAt    DateTime?
+  clearedIndex Int       @default(0)
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   feedback AiFeedback[]
+  log      AiChatMessage[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([studentId, courseId])
   @@map("ai_chat_sessions")
+}
+
+// Append-only log of every AI-tutor message. The student's question is written as soon as it
+// arrives, the answer when the stream ends (or a row with `error` when no answer came).
+model AiChatMessage {
+  id           String  @id @default(cuid())
+  sessionId    String?
+  studentId    String
+  courseId     String
+  lessonId     String?
+  assignmentId String?
+  role         String // "user" | "assistant"
+  content      String  @db.Text
+  model        String?
+  inputTokens  Int?
+  outputTokens Int?
+  error        String? @db.Text
+
+  session AiChatSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  student Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([studentId, courseId, createdAt])
+  @@index([courseId, lessonId])
+  @@index([courseId, createdAt])
+  @@map("ai_chat_messages")
 }
 
 model AiFeedback {

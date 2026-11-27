@@ -40,6 +40,7 @@ interface PracticeTest {
   canRetake: boolean;
   unlimitedAttempts: boolean;
   hasInProgress: boolean;
+  locked?: boolean; // module trainer with no lessons opened yet
 }
 
 interface LeaderboardRow {
@@ -271,7 +272,11 @@ export default function StudentPracticePage() {
                     </div>
 
                     <div className="mt-auto">
-                      {test.hasInProgress ? (
+                      {test.locked && !test.hasInProgress ? (
+                        <div className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-500 rounded-xl text-sm">
+                          🔒 {t('testLockedShort')}
+                        </div>
+                      ) : test.hasInProgress ? (
                         <button
                           onClick={() => startTest(test)}
                           className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-500 text-white rounded-xl hover:bg-yellow-600 text-sm font-medium transition-colors"

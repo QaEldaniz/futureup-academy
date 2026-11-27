@@ -1,8 +1,10 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
+import { activitySummaryFor } from '../utils/activity.js';
 import { MaterialType } from '@prisma/client';
 import { teacherAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 import { sendEmail, emailAbsentNotice } from '../utils/email.js';
+import { courseProgressMap, studentAccess, progressFromAccess } from '../utils/lesson-access.js';
 
 
 /** Ids from `studentIds` that are NOT enrolled in the course (teachers may only act on their course's students). */
@@ -148,9 +150,10 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
                   titleEn: true,
                 },
               },
+              // Group of the student in this course (null = course default group)
+              group: { select: { id: true, name: true, isDefault: true } },
             },
           },
-          group: true,
         },
         orderBy: { name: 'asc' },
         skip,
@@ -159,9 +162,12 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       server.prisma.student.count({ where }),
     ]);
 
+    // Time on site (last 7 days, active / total) and last visit
+    const activity = await activitySummaryFor(server.prisma, data.map((s) => s.id));
+
     return reply.send({
       success: true,
-      data,
+      data: data.map((s) => ({ ...s, activity: activity.get(s.id) || null })),
       total,
       page: pageNum,
       limit: limitNum,
@@ -245,20 +251,26 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       where: { courseId },
       include: {
         student: { select: { id: true, name: true, email: true, photo: true } },
+        group: { select: { id: true, name: true, isDefault: true, courseId: true } },
       },
     });
 
+    // progress = completed / lessons opened for the student's group
     const studentIds = enrollments.map((e) => e.student.id);
-    const progressList = await server.prisma.courseProgress.findMany({
-      where: { courseId, studentId: { in: studentIds } },
-    });
-    const progressMap = new Map(progressList.map((p) => [p.studentId, p.percentage]));
+    const progressMap = await courseProgressMap(server.prisma, courseId, studentIds);
 
-    const students = enrollments.map((e) => ({
-      student: e.student,
-      status: e.status,
-      progress: progressMap.get(e.student.id) || 0,
-    }));
+    const students = enrollments.map((e) => {
+      const g = e.group && e.group.courseId === courseId && !e.group.isDefault ? e.group : null;
+      const p = progressMap.get(e.student.id);
+      return {
+        student: e.student,
+        status: e.status,
+        group: g ? { id: g.id, name: g.name } : null,
+        progress: p?.percentage ?? 0,
+        completedLessons: p?.completed ?? 0,
+        openLessons: p?.open ?? 0,
+      };
+    });
 
     return reply.send({ success: true, data: { course, students } });
   });
@@ -335,15 +347,19 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
     });
     const lpMap = new Map(lessonProgress.map((p) => [p.lessonId, p]));
 
-    const lessonsWithProgress = lessons.map((l) => ({
-      ...l,
-      progress: lpMap.get(l.id) || null,
-    }));
+    // Group order + whether each lesson is opened for the student's group
+    const access = await studentAccess(server.prisma, studentId, courseId);
+    const byId = new Map(lessons.map((l) => [l.id, l]));
+    const lessonsWithProgress = access.ordered
+      .filter((r) => byId.has(r.lessonId))
+      .map((r) => ({
+        ...byId.get(r.lessonId)!,
+        openForGroup: r.open,
+        progress: lpMap.get(r.lessonId) || null,
+      }));
 
-    // Course progress
-    const courseProgress = await server.prisma.courseProgress.findUnique({
-      where: { studentId_courseId: { studentId, courseId } },
-    });
+    // Course progress = completed / lessons opened for the student's group
+    const groupProgress = await progressFromAccess(server.prisma, studentId, access);
 
     // Teacher comments
     const comments = await server.prisma.teacherComment.findMany({
@@ -356,7 +372,10 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       data: {
         student,
         lessons: lessonsWithProgress,
-        progress: courseProgress?.percentage || 0,
+        progress: groupProgress.percentage,
+        completedLessons: groupProgress.completed,
+        openLessons: groupProgress.open,
+        groupId: access.groupId,
         comments,
       },
     });

@@ -1,5 +1,7 @@
 import { FastifyInstance } from 'fastify';
+import { activitySummaryFor } from '../utils/activity.js';
 import { parentAuth } from '../middleware/auth.middleware.js';
+import { studentAccess, studentProgress, progressFromAccess, lessonNumbers, GroupProgress } from '../utils/lesson-access.js';
 
 export async function parentPortalRoutes(server: FastifyInstance) {
   // All routes require parent authentication
@@ -65,10 +67,21 @@ export async function parentPortalRoutes(server: FastifyInstance) {
       },
     });
 
+    // Time on site (7 days) per child
+    const activity = await activitySummaryFor(server.prisma, links.map((l) => l.student.id));
+
+    // Course progress = completed / lessons opened for the child's group in that course
+    const groupProgress = new Map<string, GroupProgress>();
+    for (const link of links) {
+      for (const c of link.student.courses.filter((x) => x.status === 'ACTIVE')) {
+        groupProgress.set(`${link.student.id}:${c.courseId}`, await studentProgress(server.prisma, link.student.id, c.courseId));
+      }
+    }
+
     const children = links.map((link) => {
       const student = link.student;
       const activeCourses = student.courses.filter((c) => c.status === 'ACTIVE');
-      const progressMap = new Map(student.courseProgress.map((p) => [p.courseId, p.percentage]));
+      const progressMap = new Map(activeCourses.map((c) => [c.courseId, groupProgress.get(`${student.id}:${c.courseId}`)?.percentage ?? 0]));
 
       const overallProgress = activeCourses.length > 0
         ? Math.round(activeCourses.reduce((sum, c) => sum + (progressMap.get(c.courseId) || 0), 0) / activeCourses.length)
@@ -81,6 +94,8 @@ export async function parentPortalRoutes(server: FastifyInstance) {
         photo: student.photo,
         lastLoginAt: student.lastLoginAt,
         relation: link.relation,
+        canViewAiChats: link.canViewAiChats,
+        activity: activity.get(student.id) || null,
         activeCourses: activeCourses.length,
         overallProgress,
         courses: activeCourses.map((c) => ({
@@ -127,10 +142,16 @@ export async function parentPortalRoutes(server: FastifyInstance) {
     });
     const progressMap = new Map(progressList.map((p) => [p.courseId, p]));
 
-    const data = enrollments.map((e) => ({
-      ...e,
-      progress: progressMap.get(e.courseId) || { percentage: 0, lastAccessedAt: null },
-    }));
+    const data = [];
+    for (const e of enrollments) {
+      const gp = await studentProgress(server.prisma, studentId, e.courseId);
+      data.push({
+        ...e,
+        // percentage = completed / lessons opened for the child's group
+        progress: { ...(progressMap.get(e.courseId) || { lastAccessedAt: null }), ...gp },
+        openLessons: gp.open,
+      });
+    }
 
     return reply.send({ success: true, data });
   });
@@ -165,8 +186,22 @@ export async function parentPortalRoutes(server: FastifyInstance) {
       return reply.status(404).send({ success: false, message: 'Course not found' });
     }
 
-    // Get lesson progress
-    const lessonIds = course.lessons.map((l) => l.id);
+    // The child must be enrolled in the course
+    const enrollment = await server.prisma.studentCourse.findUnique({
+      where: { studentId_courseId: { studentId, courseId } },
+      select: { status: true },
+    });
+    if (!enrollment) {
+      return reply.status(404).send({ success: false, message: 'Child is not enrolled in this course' });
+    }
+
+    // Same locks as the student sees (group order + lessons opened for the child's group).
+    // Closed lessons: only number and title, no description/materials/progress.
+    const access = await studentAccess(server.prisma, studentId, courseId);
+    const numbers = await lessonNumbers(server.prisma, courseId);
+    const byId = new Map(course.lessons.map((l) => [l.id, l]));
+
+    const lessonIds = [...access.openIds];
     const lessonProgress = await server.prisma.lessonProgress.findMany({
       where: { studentId, lessonId: { in: lessonIds } },
     });
@@ -177,17 +212,29 @@ export async function parentPortalRoutes(server: FastifyInstance) {
       where: { studentId_courseId: { studentId, courseId } },
     });
 
-    const lessonsWithProgress = course.lessons.map((l) => ({
-      ...l,
-      progress: progressMap.get(l.id) || { status: 'NOT_STARTED', completedAt: null, timeSpentSec: 0 },
-    }));
+    const lessonsWithProgress = access.ordered
+      .filter((r) => byId.has(r.lessonId))
+      .map((r) => {
+        const l = byId.get(r.lessonId)!;
+        const number = numbers.get(l.id) || String(l.order);
+        if (!r.open) return { id: l.id, titleAz: l.titleAz, titleRu: l.titleRu, titleEn: l.titleEn, order: l.order, number, locked: true };
+        return {
+          ...l,
+          number,
+          locked: false,
+          openedAt: r.openedAt,
+          progress: progressMap.get(l.id) || { status: 'NOT_STARTED', completedAt: null, timeSpentSec: 0 },
+        };
+      });
 
     return reply.send({
       success: true,
       data: {
         ...course,
         lessons: lessonsWithProgress,
-        courseProgress: courseProgress || { percentage: 0, lastAccessedAt: null },
+        openLessons: access.openIds.size,
+        // percentage = completed / lessons opened for the child's group
+        courseProgress: { ...(courseProgress || { lastAccessedAt: null }), ...(await progressFromAccess(server.prisma, studentId, access)) },
       },
     });
   });

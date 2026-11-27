@@ -8,11 +8,13 @@ import {
   Users, Activity, BarChart3, Loader2, ArrowLeft,
 } from 'lucide-react';
 import Link from 'next/link';
+import { AiConversationsPanel } from '@/components/lms/insights/AiConversations';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 export default function AdminAiAnalyticsPage() {
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
+  const isSuperAdmin = user?.type === 'admin' && user?.role === 'SUPER_ADMIN';
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -97,6 +99,13 @@ export default function AdminAiAnalyticsPage() {
             )}
           </div>
         </>
+      )}
+
+      {/* Saved AI-tutor conversations — SUPER_ADMIN only (enforced by the API as well) */}
+      {isSuperAdmin && (
+        <AiConversationsPanel
+          courses={(data?.enabledCourses || []).map((c: any) => ({ id: c.courseId, titleEn: c.courseName, titleRu: c.courseName, titleAz: c.courseName }))}
+        />
       )}
     </div>
   );

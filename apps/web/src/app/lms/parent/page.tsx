@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
 import { Baby, BookOpen, TrendingUp, ArrowRight, Clock } from 'lucide-react';
+import { fmtDuration } from '@/components/lms/insights/shared';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -95,6 +96,12 @@ export default function ParentDashboard() {
                   <div className="flex-1">
                     <h3 className="font-bold text-gray-900 dark:text-white">{(child.name || '—')}</h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400">{child.activeCourses} {t('activeCoursesCount')} &bull; {child.relation}</p>
+                    {child.activity && (
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1">
+                        <Clock className="w-3 h-3" /> {t('tsParent7')}: {fmtDuration(child.activity.last7.total, t('tsH'), t('tsM'))}
+                        {' '}({t('tsActive').toLowerCase()} {fmtDuration(child.activity.last7.active, t('tsH'), t('tsM'))})
+                      </p>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">{child.overallProgress}%</p>

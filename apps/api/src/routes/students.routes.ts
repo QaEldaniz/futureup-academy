@@ -1,4 +1,5 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
+import { activitySummaryFor } from '../utils/activity.js';
 import { adminAuth } from '../middleware/auth.middleware.js';
 import bcrypt from 'bcrypt';
 import { stripSecretsFromResponses } from '../utils/sanitize.js';
@@ -44,8 +45,9 @@ export async function studentRoutes(server: FastifyInstance) {
       ];
     }
 
+    // Group membership is per enrollment (StudentCourse.groupId)
     if (groupId) {
-      where.groupId = groupId;
+      where.courses = { some: { groupId } };
     }
 
     const [data, total] = await Promise.all([
@@ -80,9 +82,12 @@ export async function studentRoutes(server: FastifyInstance) {
       server.prisma.student.count({ where }),
     ]);
 
+    // Time on site (last 7 days, active / total) and last visit
+    const activity = await activitySummaryFor(server.prisma, data.map((s) => s.id));
+
     return reply.send({
       success: true,
-      data,
+      data: data.map((s) => ({ ...s, activity: activity.get(s.id) || null })),
       total,
       page: pageNum,
       limit: limitNum,
@@ -109,6 +114,7 @@ export async function studentRoutes(server: FastifyInstance) {
                 image: true,
               },
             },
+            group: { select: { id: true, name: true, isDefault: true, courseId: true } },
           },
         },
         certificates: {
@@ -201,12 +207,15 @@ export async function studentRoutes(server: FastifyInstance) {
       (studentData as any).password = await bcrypt.hash(password, 10);
     }
 
-    // If courseIds are provided, replace course associations
+    // If courseIds are provided, sync course enrollments: remove the missing ones, add the new ones.
+    // Kept enrollments are not recreated, so their group (StudentCourse.groupId), status and dates survive.
     if (courseIds !== undefined) {
-      await server.prisma.studentCourse.deleteMany({ where: { studentId: id } });
-      if (courseIds.length > 0) {
+      const wanted = [...new Set(courseIds)];
+      await server.prisma.studentCourse.deleteMany({ where: { studentId: id, courseId: { notIn: wanted } } });
+      if (wanted.length > 0) {
         await server.prisma.studentCourse.createMany({
-          data: courseIds.map((courseId) => ({ studentId: id, courseId })),
+          data: wanted.map((courseId) => ({ studentId: id, courseId })),
+          skipDuplicates: true,
         });
       }
     }

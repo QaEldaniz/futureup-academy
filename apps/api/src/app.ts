@@ -22,6 +22,8 @@ import { uploadRoutes } from './routes/upload.routes.js';
 import { settingsRoutes } from './routes/settings.routes.js';
 import { dashboardRoutes } from './routes/dashboard.routes.js';
 import { teacherPortalRoutes } from './routes/teacher-portal.routes.js';
+import { groupLessonRoutes } from './routes/group-lessons.routes.js';
+import { adminGroupRoutes } from './routes/admin-groups.routes.js';
 import { scholarshipRoutes, scholarshipApplicationRoutes } from './routes/scholarships.routes.js';
 import { corporateServiceRoutes, corporateInquiryRoutes } from './routes/corporate.routes.js';
 import { chatRoutes } from './routes/chat.routes.js';
@@ -37,6 +39,7 @@ import { messageRoutes } from './routes/message.routes.js';
 import { gamificationRoutes } from './routes/gamification.routes.js';
 import { calendarRoutes } from './routes/calendar.routes.js';
 import { aiTutorRoutes } from './routes/ai-tutor.routes.js';
+import { activityRoutes } from './routes/activity.routes.js';
 
 // Extend Fastify types
 declare module 'fastify' {
@@ -180,8 +183,11 @@ export async function buildApp() {
   await app.register(aiTutorRoutes, { prefix: '/api/ai-tutor' });
   await app.register(dashboardRoutes, { prefix: '/api/admin/dashboard' });
   await app.register(teacherPortalRoutes, { prefix: '/api/teacher' });
+  await app.register(groupLessonRoutes, { prefix: '/api/teacher' });
   await app.register(studentPortalRoutes, { prefix: '/api/student' });
   await app.register(parentPortalRoutes, { prefix: '/api/parent' });
+  // Time on site + activity journal: /api/student/activity/ping, /api/activity/*, /api/parent/children/:id/activity
+  await app.register(activityRoutes, { prefix: '/api' });
 
   // Admin routes (same handlers, /api/admin/* prefix for frontend admin panel)
   await app.register(courseRoutes, { prefix: '/api/admin/courses' });
@@ -202,6 +208,7 @@ export async function buildApp() {
   await app.register(lessonRoutes, { prefix: '/api/admin/lessons' });
   await app.register(parentRoutes, { prefix: '/api/admin/parents' });
   await app.register(scheduleAdminRoutes, { prefix: '/api/admin/schedules' });
+  await app.register(adminGroupRoutes, { prefix: '/api/admin/groups' });
 
   // Error handler
   app.setErrorHandler((error: any, _request, reply) => {

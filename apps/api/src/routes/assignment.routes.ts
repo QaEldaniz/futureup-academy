@@ -1,6 +1,8 @@
 import { FastifyInstance } from 'fastify';
 import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
+import { logServerEvent } from '../utils/events.js';
+import { studentAccess, studentAccessMap, assignmentOpen, LOCKED_MESSAGE } from '../utils/lesson-access.js';
 import { sendEmail, emailAssignmentGraded, emailNewAssignment } from '../utils/email.js';
 
 
@@ -412,8 +414,10 @@ export async function assignmentRoutes(server: FastifyInstance) {
       orderBy: { createdAt: 'desc' },
     });
 
+    // Assignments of lessons not opened for the student's group are hidden
+    const accessMap = await studentAccessMap(server.prisma, id, assignments.map((a) => a.courseId));
     // Add computed fields
-    const data = assignments.map((a) => {
+    const data = assignments.filter((a) => assignmentOpen(a, accessMap.get(a.courseId)!)).map((a) => {
       const submission = a.submissions[0] || null;
       const isOverdue = a.dueDate && new Date(a.dueDate) < new Date() && (!submission || submission.status === 'NOT_SUBMITTED');
       return {
@@ -463,7 +467,8 @@ export async function assignmentRoutes(server: FastifyInstance) {
       orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }],
     });
 
-    const data = assignments.map((a) => {
+    const access = await studentAccess(server.prisma, id, courseId);
+    const data = assignments.filter((a) => assignmentOpen(a, access)).map((a) => {
       const submission = a.submissions[0] || null;
       const isOverdue = a.dueDate && new Date(a.dueDate) < new Date() && (!submission || submission.status === 'NOT_SUBMITTED');
       return { ...a, submission, isOverdue, submissions: undefined };
@@ -500,6 +505,9 @@ export async function assignmentRoutes(server: FastifyInstance) {
     });
     if (!assignment) {
       return reply.status(404).send({ success: false, message: 'Assignment not found or inactive' });
+    }
+    if (!assignmentOpen(assignment, await studentAccess(server.prisma, id, courseId))) {
+      return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
     }
 
     // Determine if late
@@ -551,6 +559,11 @@ export async function assignmentRoutes(server: FastifyInstance) {
       });
     }
 
+    logServerEvent(server.prisma, request, {
+      type: 'assignment_submit', courseId, assignmentId,
+      meta: { late: !!isLate, hasFile: !!body.fileUrl, hasLink: !!body.linkUrl },
+    });
+
     return reply.status(201).send({ success: true, data: submission });
   });
 
@@ -580,6 +593,9 @@ export async function assignmentRoutes(server: FastifyInstance) {
 
     if (!assignment) {
       return reply.status(404).send({ success: false, message: 'Assignment not found' });
+    }
+    if (!assignmentOpen(assignment, await studentAccess(server.prisma, id, courseId))) {
+      return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
     }
 
     const submission = assignment.submissions[0] || null;

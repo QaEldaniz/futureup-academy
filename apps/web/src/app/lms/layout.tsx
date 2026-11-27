@@ -12,6 +12,7 @@ import {
 import NotificationBell from '@/components/lms/NotificationBell';
 import { LmsLanguageSwitcher } from '@/components/lms/LmsLanguageSwitcher';
 import { useLmsT } from '@/hooks/useLmsT';
+import { ActivityTracker } from '@/components/lms/ActivityTracker';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -143,6 +144,7 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="dark">
+    <ActivityTracker />
     <div className="min-h-screen bg-gray-950">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (

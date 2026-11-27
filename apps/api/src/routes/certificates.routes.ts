@@ -203,9 +203,9 @@ export async function certificateRoutes(server: FastifyInstance) {
       teacherReview?: string;
     };
 
-    // Get all students in the group
+    // Get all students in the group (membership is per enrollment: StudentCourse.groupId)
     const students = await server.prisma.student.findMany({
-      where: { groupId: body.groupId },
+      where: { courses: { some: { groupId: body.groupId, ...(body.courseId ? { courseId: body.courseId } : {}) } } },
     });
 
     if (students.length === 0) {

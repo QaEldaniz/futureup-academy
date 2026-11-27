@@ -24,6 +24,9 @@ interface CourseEnrollment {
     level: string;
   };
   progress: { percentage: number; lastAccessedAt: string | null };
+  // First lesson (group order) opened by the teacher and not completed yet
+  nextLesson?: { id: string; titleEn: string; titleAz: string; titleRu: string } | null;
+  openLessons?: number;
 }
 
 export default function StudentDashboard() {
@@ -119,7 +122,9 @@ export default function StudentDashboard() {
             {activeCourses.map((enrollment) => (
               <button
                 key={enrollment.course.id}
-                onClick={() => router.push(`/lms/student/courses/${enrollment.course.id}`)}
+                onClick={() => router.push(enrollment.nextLesson
+                  ? `/lms/student/courses/${enrollment.course.id}/lessons/${enrollment.nextLesson.id}`
+                  : `/lms/student/courses/${enrollment.course.id}`)}
                 className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5 text-left hover:shadow-lg hover:border-primary-200 dark:hover:border-primary-800 transition-all group"
               >
                 {enrollment.course.image && (
@@ -144,8 +149,16 @@ export default function StudentDashboard() {
                     />
                   </div>
                 </div>
+                {/* Next lesson (opened for the group, not completed) */}
+                {enrollment.nextLesson ? (
+                  <p className="mt-4 text-xs text-gray-500 dark:text-gray-400 truncate">
+                    {t('nextLessonLabel')}: <span className="font-medium text-gray-700 dark:text-gray-300">{tField(enrollment.nextLesson, 'title')}</span>
+                  </p>
+                ) : enrollment.openLessons === 0 ? (
+                  <p className="mt-4 text-xs text-gray-400">🔒 {t('noOpenLessonsYet')}</p>
+                ) : null}
                 {/* Continue button */}
-                <div className="flex items-center gap-2 mt-4 text-sm font-semibold text-primary-600 dark:text-primary-400">
+                <div className="flex items-center gap-2 mt-2 text-sm font-semibold text-primary-600 dark:text-primary-400">
                   <Play className="w-4 h-4" />
                   {t('continueLearning')}
                 </div>

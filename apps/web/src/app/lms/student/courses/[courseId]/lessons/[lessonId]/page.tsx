@@ -119,6 +119,7 @@ export default function LessonViewPage() {
   const [lesson, setLesson] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activeMaterial, setActiveMaterial] = useState(0);
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     if (!token || !courseId || !lessonId) return;
@@ -127,6 +128,7 @@ export default function LessonViewPage() {
     })
       .then((r) => r.json())
       .then((d) => {
+        if (d.locked) setLocked(true);
         if (d.success) {
           setLesson(d.data);
           // Mark as in-progress if not started
@@ -158,6 +160,20 @@ export default function LessonViewPage() {
 
   if (loading) {
     return <div className="animate-pulse space-y-4"><div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3" /><div className="h-96 bg-gray-200 dark:bg-gray-700 rounded-2xl" /></div>;
+  }
+
+  if (!lesson && locked) {
+    // Not opened for the student's group yet (server answers 403)
+    return (
+      <div className="text-center py-20 space-y-3">
+        <div className="text-4xl">🔒</div>
+        <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t('lessonLockedTitle')}</h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto">{t('lessonLockedText')}</p>
+        <button onClick={() => router.push(`/lms/student/courses/${courseId}`)} className="text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+          {t('backToCourse')}
+        </button>
+      </div>
+    );
   }
 
   if (!lesson) {

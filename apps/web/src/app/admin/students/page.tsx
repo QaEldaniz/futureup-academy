@@ -22,6 +22,7 @@ import {
   CheckCircle,
   Ban,
 } from 'lucide-react';
+import { ActivityCell, LastSeenCell } from '@/components/lms/insights/StudentActivityCard';
 
 interface Student {
   id: string;
@@ -33,6 +34,7 @@ interface Student {
   isActive?: boolean;
   courses?: { courseId: string }[];
   _count?: { certificates?: number; reviewsReceived?: number };
+  activity?: { last7: { active: number; passive: number; total: number }; lastSeenAt: string | null } | null;
   createdAt: string;
 }
 
@@ -274,6 +276,12 @@ export default function AdminStudentsPage() {
                 <th className="text-center px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden sm:table-cell">
                   Courses
                 </th>
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden xl:table-cell" title="Active / total time in the LMS over the last 7 days">
+                  Time 7d (active / total)
+                </th>
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden xl:table-cell">
+                  Last visit
+                </th>
                 <th className="text-center px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">
                   Status
                 </th>
@@ -301,6 +309,8 @@ export default function AdminStudentsPage() {
                     <td className="px-6 py-4 hidden sm:table-cell">
                       <div className="w-8 h-4 bg-gray-200 dark:bg-gray-700/50 rounded animate-pulse mx-auto" />
                     </td>
+                    <td className="px-6 py-4 hidden xl:table-cell" />
+                    <td className="px-6 py-4 hidden xl:table-cell" />
                     <td className="px-6 py-4">
                       <div className="w-16 h-6 bg-gray-200 dark:bg-gray-700/50 rounded-full animate-pulse mx-auto" />
                     </td>
@@ -369,6 +379,14 @@ export default function AdminStudentsPage() {
                         </span>
                       </td>
 
+                      {/* Time on site (7 days) + last visit */}
+                      <td className="px-6 py-4 hidden xl:table-cell text-sm text-gray-300 whitespace-nowrap">
+                        <ActivityCell activity={student.activity} />
+                      </td>
+                      <td className="px-6 py-4 hidden xl:table-cell text-xs text-gray-400 whitespace-nowrap">
+                        <LastSeenCell activity={student.activity} />
+                      </td>
+
                       {/* Status */}
                       <td className="px-6 py-4 text-center">
                         <span
@@ -425,7 +443,7 @@ export default function AdminStudentsPage() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={6}>
+                  <td colSpan={8}>
                     <div className="flex flex-col items-center justify-center py-16 px-6">
                       <div className="w-16 h-16 rounded-2xl bg-gray-800/50 flex items-center justify-center mb-4">
                         <Users className="w-7 h-7 text-gray-600" />

@@ -63,6 +63,7 @@ export default function AdminCoursesPage() {
   const { token, adminLocale } = useAuthStore();
   const t = getAdminT('courses', adminLocale);
   const tCommon = getAdminT('common', adminLocale);
+  const tGroups = getAdminT('groups', adminLocale);
 
   const levelConfig: Record<string, { label: string; className: string }> = {
     BEGINNER: { label: t.beginner, className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
@@ -411,6 +412,13 @@ export default function AdminCoursesPage() {
 
                 {/* Actions */}
                 <div className="flex items-center justify-end gap-1">
+                  <button
+                    onClick={() => router.push(`/admin/courses/${course.id}/groups`)}
+                    className="p-2 rounded-lg text-gray-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all"
+                    title={tGroups.manageGroups}
+                  >
+                    <Users className="w-4 h-4" />
+                  </button>
                   <button
                     onClick={() => router.push(`/admin/courses/${course.id}/lessons`)}
                     className="p-2 rounded-lg text-gray-500 hover:text-amber-400 hover:bg-amber-500/10 transition-all"

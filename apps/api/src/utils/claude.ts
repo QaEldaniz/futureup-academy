@@ -245,7 +245,12 @@ export function buildAnalyticsPrompt(params: {
   courseName: string;
   period: string;
   quizData: any[];
-  chatSummary: { messageCount: number; topics: string[] };
+  chatSummary: {
+    messageCount: number;
+    topics: string[];
+    /** Student's latest questions to the AI tutor (newest first), already size-capped. */
+    questions?: Array<{ lesson: string | null; text: string; at: string }>;
+  };
   assignmentData: any[];
   locale: string;
 }): string {
@@ -264,7 +269,11 @@ ${JSON.stringify(quizData, null, 2)}
 === CHAT ACTIVITY ===
 Messages sent: ${chatSummary.messageCount}
 Topics discussed: ${chatSummary.topics.join(', ') || 'none'}
-
+${chatSummary.questions?.length ? `
+=== STUDENT'S QUESTIONS TO THE AI TUTOR (newest first, ${chatSummary.questions.length}) ===
+Use them to find topics the student does not understand or keeps asking about.
+${chatSummary.questions.map((q) => `- [${q.at}${q.lesson ? ` · ${q.lesson}` : ''}] ${q.text.replace(/\s+/g, ' ')}`).join('\n')}
+` : ''}
 === ASSIGNMENTS ===
 ${JSON.stringify(assignmentData, null, 2)}
 
@@ -274,8 +283,11 @@ ${JSON.stringify(assignmentData, null, 2)}
   "weaknesses": ["weakness 1", "weakness 2"],
   "recommendations": ["recommendation 1", "recommendation 2"],
   "overallScore": 75,
-  "engagement": "active"
+  "engagement": "active",
+  "confusingTopics": [{ "topic": "unclear topic", "count": 3, "lesson": "lesson title or null", "examples": ["short quote of a student question"] }]
 }
+"engagement" is one of: active, passive, struggling, excelling.
+"confusingTopics": topics the student repeatedly asks about or misunderstands (from the AI-tutor questions); [] if no questions are given. Up to 3 short examples each.
 
 Return ONLY the JSON object. No additional text.`;
 }

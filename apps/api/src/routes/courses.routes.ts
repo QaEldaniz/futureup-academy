@@ -280,12 +280,15 @@ export async function courseRoutes(server: FastifyInstance) {
       }
     }
 
-    // If studentIds are provided, replace the student enrollments
+    // If studentIds are provided, sync the enrollments: remove the missing ones, add the new ones.
+    // Kept enrollments are not recreated, so their group (StudentCourse.groupId), status and dates survive.
     if (studentIds !== undefined) {
-      await server.prisma.studentCourse.deleteMany({ where: { courseId: id } });
-      if (studentIds.length > 0) {
+      const wanted = [...new Set(studentIds)];
+      await server.prisma.studentCourse.deleteMany({ where: { courseId: id, studentId: { notIn: wanted } } });
+      if (wanted.length > 0) {
         await server.prisma.studentCourse.createMany({
-          data: studentIds.map((studentId) => ({ studentId, courseId: id, status: 'ACTIVE' as const })),
+          data: wanted.map((studentId) => ({ studentId, courseId: id, status: 'ACTIVE' as const })),
+          skipDuplicates: true,
         });
       }
     }

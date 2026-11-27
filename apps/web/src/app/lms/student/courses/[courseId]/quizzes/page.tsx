@@ -44,6 +44,7 @@ interface QuizData {
   kind?: 'LESSON' | 'PRACTICE' | 'EXAM';
   category?: string | null;
   questionsPerAttempt?: number | null;
+  locked?: boolean; // exam not opened for the group by the teacher
   createdAt: string;
 }
 
@@ -685,7 +686,11 @@ export default function StudentQuizzesPage() {
 
                 {/* Actions */}
                 <div className="flex gap-2">
-                  {quiz.hasInProgress ? (
+                  {quiz.locked && !quiz.hasInProgress ? (
+                    <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-500 rounded-xl text-sm">
+                      🔒 {t('testLockedShort')}
+                    </div>
+                  ) : quiz.hasInProgress ? (
                     <button
                       onClick={() => handleStartQuiz(quiz)}
                       className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-500 text-white rounded-xl hover:bg-yellow-600 text-sm font-medium transition-colors"

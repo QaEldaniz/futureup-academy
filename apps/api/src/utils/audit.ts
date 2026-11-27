@@ -1,5 +1,9 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { FastifyRequest } from 'fastify';
+import { logServerEvent } from './events.js';
+
+/** Audit events that are also written to the user activity journal (ActivityEvent). */
+const JOURNAL_EVENTS: Record<string, string> = { LOGIN_SUCCESS: 'login', LOGOUT: 'logout' };
 
 export async function auditLog(
   prisma: PrismaClient,
@@ -12,6 +16,10 @@ export async function auditLog(
     metadata?: Record<string, unknown>;
   }
 ) {
+  const journalType = JOURNAL_EVENTS[params.event];
+  if (journalType && params.userId && params.userType) {
+    logServerEvent(prisma, request, { type: journalType }, { id: params.userId, type: params.userType });
+  }
   try {
     await prisma.auditLog.create({
       data: {

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
-import { ArrowLeft, Users, TrendingUp, BookOpen, FileText, ClipboardList, FileQuestion, Bot, Brain } from 'lucide-react';
+import { ArrowLeft, Users, TrendingUp, BookOpen, FileText, ClipboardList, FileQuestion, Bot, Brain, ListOrdered } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -78,6 +78,13 @@ export default function TeacherCourseDetail() {
             >
               <ClipboardList className="w-4 h-4" />
               {t('assignments')}
+            </button>
+            <button
+              onClick={() => router.push(`/lms/teacher/courses/${courseId}/group-lessons`)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition-colors"
+            >
+              <ListOrdered className="w-4 h-4" />
+              {t('groupLessons')}
             </button>
             <button
               onClick={() => router.push(`/lms/teacher/courses/${courseId}/lessons`)}

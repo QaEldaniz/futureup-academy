@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
-import { ArrowLeft, BookOpen, MessageSquare, Calendar, TrendingUp, ClipboardCheck, Star } from 'lucide-react';
+import { ArrowLeft, BookOpen, MessageSquare, Calendar, TrendingUp, ClipboardCheck, Star, Bot, Clock } from 'lucide-react';
+import { fmtDuration } from '@/components/lms/insights/shared';
 import { GradeChart } from '@/components/charts/GradeChart';
 import { AttendanceChart } from '@/components/charts/AttendanceChart';
 
@@ -21,6 +22,8 @@ export default function ParentChildDetail() {
   const [comments, setComments] = useState<any[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [activity, setActivity] = useState<any>(null);
+  const [aiAccess, setAiAccess] = useState(false);
 
   useEffect(() => {
     if (!token || !studentId) return;
@@ -34,6 +37,12 @@ export default function ParentChildDetail() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
+
+    // Time on site + whether the school enabled access to the child's AI-tutor conversations
+    authFetch(`${API_URL}/api/parent/children/${studentId}/activity`).then((r) => r.json())
+      .then((d) => { if (d.success) setActivity(d.data); }).catch(() => {});
+    authFetch(`${API_URL}/api/ai-tutor/parent/access`).then((r) => r.json())
+      .then((d) => { if (d.success) setAiAccess(!!d.data.find((x: any) => x.studentId === studentId)?.canViewAiChats); }).catch(() => {});
 
     authFetch(`${API_URL}/api/parent/children/${studentId}/stats`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -50,6 +59,19 @@ export default function ParentChildDetail() {
       <button onClick={() => router.push('/lms/parent')} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors">
         <ArrowLeft className="w-4 h-4" /> {t('backToDashboard')}
       </button>
+
+      {/* Time on the platform */}
+      {activity && (
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white"><Clock className="w-4 h-4 text-primary-500" /> {t('tsParent7')}</div>
+          <div className="text-sm text-gray-700 dark:text-gray-300">
+            {fmtDuration(activity.last7.total, t('tsH'), t('tsM'))}
+            <span className="text-xs text-gray-500"> ({t('tsActive').toLowerCase()} {fmtDuration(activity.last7.active, t('tsH'), t('tsM'))})</span>
+          </div>
+          <div className="text-xs text-gray-500">{t('tsToday')}: {fmtDuration(activity.today.total, t('tsH'), t('tsM'))}</div>
+          <div className="text-xs text-gray-500">{t('tsLastVisit')}: {activity.lastSeenAt ? new Date(activity.lastSeenAt).toLocaleString() : t('tsNever')}</div>
+        </div>
+      )}
 
       {/* Quick links */}
       <div className="grid grid-cols-2 gap-3">
@@ -77,6 +99,19 @@ export default function ParentChildDetail() {
             <p className="text-xs text-gray-500 dark:text-gray-400">{t('viewGradesScores')}</p>
           </div>
         </button>
+        {aiAccess && (
+          <button
+            onClick={() => router.push(`/lms/parent/children/${studentId}/ai-chats`)}
+            className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 text-left hover:shadow-md transition-all flex items-center gap-3"
+          >
+            <div className="p-2.5 rounded-xl bg-violet-50 dark:bg-violet-900/20">
+              <Bot className="w-5 h-5 text-violet-500" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-gray-900 dark:text-white">{t('aiConvTitle')}</p>
+            </div>
+          </button>
+        )}
       </div>
 
       {/* Courses */}
@@ -100,7 +135,7 @@ export default function ParentChildDetail() {
                   </p>
                   <div className="mt-2">
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-gray-400">{enrollment.course?._count?.lessons || 0} {t('lessons')}</span>
+                      <span className="text-gray-400">{t('lessonsOpenOf', { open: enrollment.openLessons ?? 0, total: enrollment.course?._count?.lessons || 0 })}</span>
                       <span className="font-semibold text-primary-600">{enrollment.progress?.percentage || 0}%</span>
                     </div>
                     <div className="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">

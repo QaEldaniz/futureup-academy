@@ -5,7 +5,11 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
-import { ArrowLeft, Send, MessageSquare, CheckCircle2, Circle, PlayCircle } from 'lucide-react';
+import { ArrowLeft, Send, MessageSquare, CheckCircle2, Circle, PlayCircle, Lock } from 'lucide-react';
+import { StudentActivityCard } from '@/components/lms/insights/StudentActivityCard';
+import { StudentQuizSummary } from '@/components/lms/insights/StudentQuizSummary';
+import { StudentEventsPanel } from '@/components/lms/insights/StudentEventsPanel';
+import { AiConversationsPanel } from '@/components/lms/insights/AiConversations';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -14,7 +18,10 @@ export default function TeacherStudentProgress() {
   const params = useParams();
   const courseId = params.courseId as string;
   const studentId = params.studentId as string;
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
+  // Full AI-tutor conversations are visible to SUPER_ADMIN only (API enforces it too)
+  const isSuperAdmin = user?.type === 'admin' && user?.role === 'SUPER_ADMIN';
+  const [tab, setTab] = useState<'progress' | 'actions' | 'ai'>('progress');
   const { t, tField } = useLmsT();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -78,9 +85,32 @@ export default function TeacherStudentProgress() {
           <div className="ml-auto text-right">
             <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">{data?.progress || 0}%</p>
             <p className="text-xs text-gray-400">{t('progress')}</p>
+            {data?.openLessons !== undefined && (
+              <p className="text-[11px] text-gray-400">{t('progressOfOpen', { done: data.completedLessons ?? 0, open: data.openLessons })}</p>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Tabs: progress / actions journal / AI conversations (super admin) */}
+      <div className="flex gap-1 border-b border-gray-200 dark:border-gray-800">
+        {(['progress', 'actions', ...(isSuperAdmin ? ['ai'] : [])] as Array<'progress' | 'actions' | 'ai'>).map((k) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+          >
+            {k === 'progress' ? t('progress') : k === 'actions' ? t('evTitle') : t('aiConvTitle')}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'actions' && <StudentEventsPanel userId={studentId} canExport={user?.type === 'admin'} />}
+      {tab === 'ai' && isSuperAdmin && <AiConversationsPanel studentId={studentId} />}
+
+      {tab === 'progress' && <>
+      <StudentActivityCard studentId={studentId} />
+      <StudentQuizSummary courseId={courseId} studentId={studentId} />
 
       {/* Lesson progress */}
       {data?.lessons && (
@@ -93,8 +123,9 @@ export default function TeacherStudentProgress() {
               const color = status === 'COMPLETED' ? 'text-green-500' : status === 'IN_PROGRESS' ? 'text-blue-500' : 'text-gray-300';
               return (
                 <div key={l.id} className="flex items-center gap-3 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-3">
-                  <Icon className={`w-5 h-5 ${color}`} />
-                  <span className="text-sm font-medium text-gray-900 dark:text-white">{i + 1}. {tField(l, 'title')}</span>
+                  {l.openForGroup === false ? <Lock className="w-5 h-5 text-gray-400" /> : <Icon className={`w-5 h-5 ${color}`} />}
+                  <span className={`text-sm font-medium ${l.openForGroup === false ? 'text-gray-400' : 'text-gray-900 dark:text-white'}`}>{i + 1}. {tField(l, 'title')}</span>
+                  {l.openForGroup === false && <span className="text-xs text-gray-400">{t('parentLessonLocked')}</span>}
                   {l.progress?.completedAt && (
                     <span className="ml-auto text-xs text-gray-400">{new Date(l.progress.completedAt).toLocaleDateString()}</span>
                   )}
@@ -153,6 +184,7 @@ export default function TeacherStudentProgress() {
           </div>
         )}
       </div>
+      </>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { anyAuth } from '../middleware/auth.middleware.js';
+import { studentAccessMap, assignmentOpen, quizOpen } from '../utils/lesson-access.js';
 
 export async function calendarRoutes(server: FastifyInstance) {
   // GET /events — Get all calendar events for the current user
@@ -154,9 +155,13 @@ export async function calendarRoutes(server: FastifyInstance) {
       }
     }
 
+    // Students: nothing from lessons/exams not opened for their group
+    const accessMap = type === 'student' ? await studentAccessMap(server.prisma, id, courseIds) : null;
+
     // --- b) Assignments with dueDate ---
     for (const assignment of assignments) {
       if (!assignment.dueDate) continue;
+      if (accessMap && !assignmentOpen(assignment, accessMap.get(assignment.courseId)!)) continue;
 
       const dueDate = new Date(assignment.dueDate);
       const timeStr = `${String(dueDate.getHours()).padStart(2, '0')}:${String(dueDate.getMinutes()).padStart(2, '0')}`;
@@ -177,6 +182,7 @@ export async function calendarRoutes(server: FastifyInstance) {
 
     // --- c) Published quizzes (use createdAt as date) ---
     for (const quiz of quizzes) {
+      if (accessMap && !quizOpen(quiz, accessMap.get(quiz.courseId)!)) continue;
       const quizDate = new Date(quiz.createdAt);
       const timeStr = `${String(quizDate.getHours()).padStart(2, '0')}:${String(quizDate.getMinutes()).padStart(2, '0')}`;
       const hasTime = quizDate.getHours() !== 0 || quizDate.getMinutes() !== 0;

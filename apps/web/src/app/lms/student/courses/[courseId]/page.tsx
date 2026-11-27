@@ -6,7 +6,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import {
   ArrowLeft, BookOpen, CheckCircle2, Circle, PlayCircle, Clock,
-  FileText, Users as UsersIcon, Signal, ClipboardList, FileQuestion, Bot,
+  FileText, Users as UsersIcon, Signal, ClipboardList, FileQuestion, Bot, Lock,
 } from 'lucide-react';
 import { useLmsT } from '@/hooks/useLmsT';
 
@@ -150,9 +150,30 @@ export default function StudentCourseDetail() {
       <div>
         <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
           {t('lessons')} ({course.lessons?.length || 0})
+          <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
+            · {t('lessonsOpenOf', { open: course.openLessons ?? 0, total: course.lessons?.length || 0 })}
+          </span>
         </h2>
         <div className="space-y-2">
           {course.lessons?.map((lesson: any, index: number) => {
+            if (lesson.locked) {
+              // Closed by the teacher for this group: only number and title
+              return (
+                <div
+                  key={lesson.id}
+                  aria-disabled="true"
+                  className="w-full flex items-center gap-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 p-4 text-left cursor-not-allowed"
+                >
+                  <Lock className="w-5 h-5 flex-shrink-0 text-gray-300 dark:text-gray-600" />
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-medium text-gray-400 dark:text-gray-500 text-sm truncate">
+                      {lesson.number || index + 1}. {tField(lesson, 'title')}
+                    </h3>
+                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">🔒 {t('lessonLockedShort')}</p>
+                  </div>
+                </div>
+              );
+            }
             const status = lesson.progress?.status || 'NOT_STARTED';
             const StatusIcon = status === 'COMPLETED' ? CheckCircle2 : status === 'IN_PROGRESS' ? PlayCircle : Circle;
             const statusColor = status === 'COMPLETED' ? 'text-green-500' : status === 'IN_PROGRESS' ? 'text-primary-500' : 'text-gray-300 dark:text-gray-600';
@@ -166,7 +187,7 @@ export default function StudentCourseDetail() {
                 <StatusIcon className={`w-6 h-6 flex-shrink-0 ${statusColor}`} />
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-gray-900 dark:text-white text-sm truncate">
-                    {index + 1}. {tField(lesson, 'title')}
+                    {lesson.number || index + 1}. {tField(lesson, 'title')}
                   </h3>
                   {(lesson.descEn || lesson.descAz || lesson.descRu) && (
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{tField(lesson, 'desc')}</p>

@@ -12,6 +12,7 @@ import {
 import { useAuthStore } from '@/stores/auth';
 import MarkdownEditor from '@/components/shared/MarkdownEditor';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
+import { QuizStatsPanel } from '@/components/lms/insights/QuizStatsPanel';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -136,6 +137,8 @@ export default function TeacherQuizzesPage() {
   // '' = all lessons, 'none' = not linked to a lesson, otherwise lesson id
   const [lessonFilter, setLessonFilter] = useState('');
   const [editingQuizId, setEditingQuizId] = useState<string | null>(null);
+  // Right panel: questions editor or statistics of the selected quiz
+  const [detailTab, setDetailTab] = useState<'questions' | 'stats'>('questions');
 
   // Question form state
   const [questionForm, setQuestionForm] = useState({
@@ -257,6 +260,10 @@ export default function TeacherQuizzesPage() {
       setShowDeleteModal(null);
       if (selectedQuiz?.id === quizId) setSelectedQuiz(null);
       fetchQuizzes();
+    } else {
+      // e.g. 409 QUIZ_HAS_ATTEMPTS: student results are kept — unpublish instead
+      setShowDeleteModal(null);
+      alert(data.message || 'Failed to delete quiz');
     }
   };
 
@@ -339,6 +346,9 @@ export default function TeacherQuizzesPage() {
     const data = await res.json();
     if (data.success) {
       fetchQuizDetail(selectedQuiz.id);
+    } else {
+      // e.g. 409 QUESTION_HAS_ANSWERS: answered questions can be edited, not deleted
+      alert(data.message || 'Failed to delete question');
     }
   };
 
@@ -564,7 +574,7 @@ export default function TeacherQuizzesPage() {
             filteredQuizzes.map((quiz) => (
               <div
                 key={quiz.id}
-                onClick={() => fetchQuizDetail(quiz.id)}
+                onClick={() => { if (selectedQuiz?.id !== quiz.id) setDetailTab('questions'); fetchQuizDetail(quiz.id); }}
                 className={`bg-white dark:bg-gray-800 rounded-xl p-4 border cursor-pointer transition-all hover:shadow-md ${
                   selectedQuiz?.id === quiz.id
                     ? 'border-primary-500 ring-2 ring-primary-500/20'
@@ -677,6 +687,26 @@ export default function TeacherQuizzesPage() {
                 </div>
               </div>
 
+              {/* Questions / Statistics tabs */}
+              <div className="flex gap-1 px-5 pt-3 border-b border-gray-200 dark:border-gray-700">
+                {(['questions', 'stats'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setDetailTab(tab)}
+                    className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                      detailTab === tab
+                        ? 'border-primary-500 text-primary-700 dark:text-primary-400'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                    }`}
+                  >
+                    {tab === 'stats' ? <><BarChart3 className="w-4 h-4" /> Statistics</> : <><FileQuestion className="w-4 h-4" /> Questions</>}
+                  </button>
+                ))}
+              </div>
+
+              {detailTab === 'stats' ? (
+                <QuizStatsPanel key={selectedQuiz.id} courseId={String(courseId)} quizId={selectedQuiz.id} />
+              ) : (<>
               {/* Questions Section */}
               <div className="p-5">
                 <div className="flex items-center justify-between mb-4">
@@ -840,6 +870,7 @@ export default function TeacherQuizzesPage() {
                   </div>
                 </div>
               )}
+              </>)}
             </div>
           ) : (
             <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-12 text-center">
@@ -1206,7 +1237,7 @@ export default function TeacherQuizzesPage() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6">
             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Delete Quiz</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-              This will permanently delete the quiz, all its questions, and all student attempts. This action cannot be undone.
+              This will permanently delete the quiz and its questions. A quiz that students have already taken cannot be deleted (their results are kept) — unpublish it instead.
             </p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setShowDeleteModal(null)} className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl text-sm">

@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
-import { Users, Search } from 'lucide-react';
+import { Users, Search, Clock } from 'lucide-react';
+import { ActivityCell, LastSeenCell } from '@/components/lms/insights/StudentActivityCard';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -19,7 +20,7 @@ export default function TeacherStudentsPage() {
 
   useEffect(() => {
     if (!token) return;
-    authFetch(`${API_URL}/api/teacher/students`, {
+    authFetch(`${API_URL}/api/teacher/students?limit=50`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())
@@ -67,7 +68,19 @@ export default function TeacherStudentsPage() {
                 <p className="font-semibold text-gray-900 dark:text-white text-sm truncate">{tField(s, 'name')}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">{s.email}</p>
               </div>
+              <div className="hidden sm:block text-right text-xs text-gray-500 dark:text-gray-400" title={t('tsCol7')}>
+                <p className="flex items-center gap-1 justify-end"><Clock className="w-3 h-3" /> <ActivityCell activity={s.activity} /></p>
+                <p className="text-[11px] text-gray-400">{t('tsLastVisit')}: <LastSeenCell activity={s.activity} /></p>
+              </div>
               <span className="text-xs text-gray-400">{s.courses?.length || 0} {t('courses')}</span>
+              {s.courses?.[0]?.course?.id && (
+                <button
+                  onClick={() => router.push(`/lms/teacher/courses/${s.courses[0].course.id}/students/${s.id}`)}
+                  className="text-xs text-primary-600 dark:text-primary-400 hover:underline"
+                >
+                  {t('view')}
+                </button>
+              )}
             </div>
           ))}
         </div>

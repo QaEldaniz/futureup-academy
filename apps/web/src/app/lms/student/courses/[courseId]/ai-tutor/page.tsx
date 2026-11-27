@@ -471,6 +471,9 @@ function StudentAiTutorContent() {
         <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5 text-center">
           {t('aiDisclaimer')}
         </p>
+        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 text-center">
+          {t('aiSavedNote')}
+        </p>
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ import {
   ChevronRight, Target, Zap, Activity, BookOpen,
 } from 'lucide-react';
 import { useLmsT } from '@/hooks/useLmsT';
+import { AiTopicsSummary, AiConversationsPanel } from '@/components/lms/insights/AiConversations';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -17,8 +18,9 @@ export default function TeacherAiAnalyticsPage() {
   const params = useParams();
   const router = useRouter();
   const courseId = params.courseId as string;
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
   const { t, tField } = useLmsT();
+  const isSuperAdmin = user?.type === 'admin' && user?.role === 'SUPER_ADMIN';
 
   const [period, setPeriod] = useState('week');
   const [snapshots, setSnapshots] = useState<any[]>([]);
@@ -273,7 +275,7 @@ export default function TeacherAiAnalyticsPage() {
             {studentDetail.chatActivity && (
               <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-500/10 rounded-lg">
                 <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">Chat Activity</p>
-                <p className="text-sm text-gray-700 dark:text-gray-300">{studentDetail.chatActivity.messageCount || 0} messages</p>
+                <p className="text-sm text-gray-700 dark:text-gray-300">{studentDetail.chatActivity.questionCount ?? studentDetail.chatActivity.messageCount ?? 0} questions</p>
               </div>
             )}
 
@@ -298,6 +300,20 @@ export default function TeacherAiAnalyticsPage() {
                     <div className="flex flex-wrap gap-1">{(snap.weaknesses as string[]).map((w: string, i: number) => <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-900/20 text-red-600">{w}</span>)}</div>
                   </div>
                 )}
+                {Array.isArray(snap.chatActivity?.confusingTopics) && snap.chatActivity.confusingTopics.length > 0 && (
+                  <div className="mb-2">
+                    <p className="text-[10px] text-amber-600 font-medium mb-1 flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> {t('aiConvWeakTopics')}</p>
+                    <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+                      {snap.chatActivity.confusingTopics.map((ct: any, i: number) => (
+                        <li key={i}>
+                          • <span className="font-medium">{ct.topic}</span>{ct.lesson ? <span className="text-gray-400"> · {ct.lesson}</span> : null}
+                          {/* example quotes are returned to SUPER_ADMIN only */}
+                          {Array.isArray(ct.examples) && ct.examples.map((ex: string, j: number) => <span key={j} className="block pl-3 italic text-gray-400">«{ex}»</span>)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {(snap.recommendations as string[])?.length > 0 && (
                   <div>
                     <p className="text-[10px] text-blue-600 font-medium mb-1 flex items-center gap-1"><Target className="w-3 h-3" /> Recommendations</p>
@@ -314,6 +330,9 @@ export default function TeacherAiAnalyticsPage() {
           </div>
         </div>
       )}
+      {/* What students ask the AI tutor about (counts only) + full conversations for SUPER_ADMIN */}
+      <AiTopicsSummary courseId={courseId} />
+      {isSuperAdmin && <AiConversationsPanel fixedCourseId={courseId} />}
     </div>
   );
 }

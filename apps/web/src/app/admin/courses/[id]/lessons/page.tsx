@@ -261,6 +261,10 @@ export default function CourseLessonsPage() {
           </h1>
           <p className="text-gray-400 mt-1">
             {lessons.length} {t.lessonsCount} · {totalMaterials} {t.materialsCount}
+            {' · '}
+            <Link href={`/admin/courses/${courseId}/groups`} className="text-primary-400 hover:underline">
+              {getAdminT('groups', adminLocale).manageGroups}
+            </Link>
           </p>
         </div>
         <button

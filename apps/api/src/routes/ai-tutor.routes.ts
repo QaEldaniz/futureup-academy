@@ -1,5 +1,8 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { adminAuth, studentAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
+import { logServerEvent } from '../utils/events.js';
+import { studentAccess, assignmentOpen, LOCKED_MESSAGE } from '../utils/lesson-access.js';
+import { aiConversationRoutes, hasCourseAccess, isSuperAdmin } from './ai-conversations.routes.js';
 import {
   getClaudeClient,
   buildTutorSystemPrompt,
@@ -15,6 +18,9 @@ import { awardXP, checkAndAwardBadges } from '../utils/gamification.js';
 /* ================================================================== */
 
 export async function aiTutorRoutes(server: FastifyInstance) {
+  // Saved conversations: SUPER_ADMIN feed/search/export/analysis, teacher topic summary (no texts),
+  // parent read-only feed (when granted). See ai-conversations.routes.ts.
+  await aiConversationRoutes(server);
 
   // ============================================================
   // TEACHER/ADMIN: Config & Materials
@@ -146,6 +152,9 @@ export async function aiTutorRoutes(server: FastifyInstance) {
   // GET /feedback/:courseId — Student feedback summary
   server.get('/feedback/:courseId', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
+    if (!(await hasCourseAccess(server, request.user, courseId))) {
+      return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
 
     const sessions = await server.prisma.aiChatSession.findMany({
       where: { courseId },
@@ -235,25 +244,44 @@ export async function aiTutorRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data: profile });
   });
 
-  // GET /history/:courseId — Chat history
+  // GET /history/:courseId — Chat history (what the student sees: messages after their last "clear")
+  // Feedback messageIndex is relative to the returned list (the server stores absolute indexes).
   server.get('/history/:courseId', { preHandler: [studentAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
     const session = await server.prisma.aiChatSession.findUnique({
       where: { studentId_courseId: { studentId: request.user.id, courseId } },
       include: { feedback: true },
     });
+    if (!session) return reply.send({ success: true, data: { messages: [], feedback: [] } });
+    const offset = session.clearedIndex || 0;
+    const all = Array.isArray(session.messages) ? (session.messages as any[]) : [];
     return reply.send({
       success: true,
-      data: session ? { sessionId: session.id, messages: session.messages, feedback: session.feedback } : { messages: [], feedback: [] },
+      data: {
+        sessionId: session.id,
+        messages: all.slice(offset),
+        feedback: session.feedback
+          .filter((f) => f.messageIndex >= offset)
+          .map((f) => ({ ...f, messageIndex: f.messageIndex - offset })),
+      },
     });
   });
 
-  // DELETE /history/:courseId — Clear chat
+  // DELETE /history/:courseId — "Clear chat": hides the conversation from the student and from the
+  // model context. Nothing is deleted — the full log (AiChatMessage) stays for review.
   server.delete('/history/:courseId', { preHandler: [studentAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
-    await server.prisma.aiChatSession.deleteMany({
-      where: { studentId: request.user.id, courseId },
+    const session = await server.prisma.aiChatSession.findUnique({
+      where: { studentId_courseId: { studentId: request.user.id, courseId } },
     });
+    if (session) {
+      const len = Array.isArray(session.messages) ? (session.messages as any[]).length : 0;
+      await server.prisma.aiChatSession.update({
+        where: { id: session.id },
+        data: { clearedAt: new Date(), clearedIndex: len },
+      });
+      logServerEvent(server.prisma, request, { type: 'ai_chat_clear', courseId, meta: { hiddenMessages: len - (session.clearedIndex || 0) } });
+    }
     return reply.send({ success: true });
   });
 
@@ -276,9 +304,11 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       return reply.status(403).send({ success: false, message: 'Invalid session' });
     }
 
+    // The client counts messages from the last "clear"; store the absolute index.
+    const absIndex = Number(messageIndex) + (session.clearedIndex || 0);
     const feedback = await server.prisma.aiFeedback.upsert({
-      where: { sessionId_messageIndex: { sessionId, messageIndex } },
-      create: { sessionId, studentId: request.user.id, messageIndex, rating, comment },
+      where: { sessionId_messageIndex: { sessionId, messageIndex: absIndex } },
+      create: { sessionId, studentId: request.user.id, messageIndex: absIndex, rating, comment },
       update: { rating, comment },
     });
 
@@ -324,6 +354,20 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       where: { id: courseId },
       select: { titleEn: true, titleAz: true, titleRu: true },
     });
+
+    // 3b. Lesson / homework help only for lessons opened for the student's group
+    if (lessonId || assignmentId) {
+      const access = await studentAccess(server.prisma, request.user.id, courseId);
+      if (lessonId && !access.openIds.has(lessonId)) {
+        return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
+      }
+      if (assignmentId) {
+        const asg = await server.prisma.assignment.findFirst({ where: { id: assignmentId, courseId }, select: { lessonId: true } });
+        if (!asg || !assignmentOpen(asg, access)) {
+          return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
+        }
+      }
+    }
 
     // 4. Load lesson info (if provided)
     let lessonName: string | undefined;
@@ -409,19 +453,48 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       assignmentText,
     });
 
-    // 10. Prepare messages history (last 20)
-    const existingMessages = (session.messages as any[]) || [];
+    // 10. Save the student's question right away (append-only log) — kept even if the answer fails
+    const TUTOR_MODEL = 'claude-opus-5';
+    const studentId = request.user.id;
+    const userLog = await server.prisma.aiChatMessage.create({
+      data: {
+        sessionId: session.id, studentId, courseId,
+        lessonId: lessonId || null, assignmentId: assignmentId || null,
+        role: 'user', content: message.trim(),
+      },
+    });
+    logServerEvent(server.prisma, request, {
+      type: 'ai_message', courseId, lessonId: lessonId || null, assignmentId: assignmentId || null,
+      meta: { messageId: userLog.id, length: message.trim().length },
+    });
+    const logAnswer = (data: { content: string; error?: string; inputTokens?: number; outputTokens?: number }) =>
+      server.prisma.aiChatMessage.create({
+        data: {
+          sessionId: session!.id, studentId, courseId,
+          lessonId: lessonId || null, assignmentId: assignmentId || null,
+          role: 'assistant', model: TUTOR_MODEL,
+          content: data.content, error: data.error || null,
+          inputTokens: data.inputTokens ?? null, outputTokens: data.outputTokens ?? null,
+        },
+      }).catch((err) => server.log.error(err, 'Failed to log AI answer'));
+
+    // 11. Prepare messages history (last 20 after the student's last "clear")
+    const existingMessages = ((session.messages as any[]) || []);
+    const visibleMessages = existingMessages.slice(session.clearedIndex || 0);
     const userMsg = { role: 'user', content: message.trim(), timestamp: new Date().toISOString() };
     const allMsgs = [...existingMessages, userMsg];
-    const trimmed = allMsgs.slice(-20);
+    const trimmed = [...visibleMessages, userMsg].slice(-20);
 
-    // 11. Stream response from Claude
+    // 12. Stream response from Claude
     try {
       const anthropic = getClaudeClient();
 
       const stream = anthropic.messages.stream({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 2048,
+        model: TUTOR_MODEL,
+        // Opus 5 thinks adaptively by default; medium effort keeps chat replies quick, and the
+        // larger budget leaves room for thinking so the visible answer isn't cut off.
+        max_tokens: 8000,
+        output_config: { effort: 'medium' },
         system: systemPrompt,
         messages: trimmed.map(m => ({
           role: m.role as 'user' | 'assistant',
@@ -454,7 +527,23 @@ export async function aiTutorRoutes(server: FastifyInstance) {
         reply.raw.write(JSON.stringify({ token: text }) + '\n');
       });
 
+      let streamFailed = false;
       stream.on('end', async () => {
+        if (streamFailed) return;
+        // Log the answer (with token usage) in the append-only log
+        let usage: { input_tokens?: number; output_tokens?: number } | undefined;
+        let stopReason: string | null | undefined;
+        try {
+          const final = await stream.finalMessage();
+          usage = final.usage;
+          stopReason = final.stop_reason;
+        } catch {}
+        await logAnswer({
+          content: fullResponse,
+          error: stopReason === 'refusal' ? 'refusal' : undefined,
+          inputTokens: usage?.input_tokens, outputTokens: usage?.output_tokens,
+        });
+
         // Save to session
         const assistantMsg = { role: 'assistant', content: fullResponse, timestamp: new Date().toISOString() };
         const updatedMessages = [...allMsgs, assistantMsg];
@@ -491,12 +580,15 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       });
 
       stream.on('error', (error) => {
+        streamFailed = true;
         server.log.error(error, 'AI Tutor streaming error');
+        logAnswer({ content: fullResponse, error: String((error as any)?.message || error).slice(0, 1000) });
         reply.raw.end(JSON.stringify({ error: 'AI service error. Please try again.' }) + '\n');
       });
 
     } catch (error: any) {
       server.log.error(error, 'AI Tutor error');
+      await logAnswer({ content: '', error: String(error?.message || error).slice(0, 1000) });
       if (reply.raw.headersSent) {
         reply.raw.end(JSON.stringify({ error: 'AI service error' }) + '\n');
       } else {
@@ -696,6 +788,9 @@ export async function aiTutorRoutes(server: FastifyInstance) {
   // MUST be registered BEFORE /analytics/:courseId/:studentId to avoid "class-overview" matching as studentId
   server.get('/analytics/:courseId/class-overview', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
+    if (!(await hasCourseAccess(server, request.user, courseId))) {
+      return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
 
     // Get latest snapshots per student
     const snapshots = await server.prisma.aiAnalyticsSnapshot.findMany({
@@ -758,6 +853,9 @@ export async function aiTutorRoutes(server: FastifyInstance) {
   server.get('/analytics/:courseId', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
     const { period = 'month' } = request.query as { period?: string };
+    if (!(await hasCourseAccess(server, request.user, courseId))) {
+      return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
 
     const snapshots = await server.prisma.aiAnalyticsSnapshot.findMany({
       where: { courseId, period },
@@ -765,13 +863,20 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       orderBy: { createdAt: 'desc' },
     });
 
-    return reply.send({ success: true, data: snapshots });
+    const full = await isSuperAdmin(server, request.user);
+    return reply.send({ success: true, data: snapshots.map((s) => withoutChatQuotes(s, full)) });
   });
 
   // POST /analytics/:courseId/generate — Generate analytics for all students
+  // The students' AI-tutor conversations are fed into the analysis only when a SUPER_ADMIN runs it;
+  // for teachers/other admins it uses quiz + assignment results and chat activity counts only.
   server.post('/analytics/:courseId/generate', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
-    const { period = 'week', periodRef } = request.body as { period?: string; periodRef?: string };
+    const { period = 'week', periodRef } = (request.body || {}) as { period?: string; periodRef?: string };
+    if (!(await hasCourseAccess(server, request.user, courseId))) {
+      return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
+    const useChats = await isSuperAdmin(server, request.user);
 
     const course = await server.prisma.course.findUnique({
       where: { id: courseId },
@@ -800,9 +905,9 @@ export async function aiTutorRoutes(server: FastifyInstance) {
         take: 10,
       });
 
-      const chatSession = await server.prisma.aiChatSession.findUnique({
-        where: { studentId_courseId: { studentId: sid, courseId } },
-      });
+      // Full saved history (AiChatMessage, incl. messages the student "cleared"), newest first, capped.
+      const chatCount = await server.prisma.aiChatMessage.count({ where: { studentId: sid, courseId, role: 'user' } });
+      const questions = useChats ? await recentStudentQuestions(server, { studentId: sid, courseId }, 80, 12_000) : [];
 
       const assignments = await server.prisma.assignmentSubmission.findMany({
         where: { studentId: sid, assignment: { courseId } },
@@ -815,21 +920,26 @@ export async function aiTutorRoutes(server: FastifyInstance) {
         period,
         quizData: quizAttempts,
         chatSummary: {
-          messageCount: chatSession?.messageCount || 0,
-          topics: [], // simplified for now
+          messageCount: chatCount,
+          topics: [],
+          questions: questions.map((q) => ({ lesson: q.lessonTitle, text: q.content, at: q.createdAt.toISOString().slice(0, 10) })),
         },
         assignmentData: assignments,
         locale,
       });
 
       try {
+        // Claude Opus 5 thinks by default; thinking tokens count toward max_tokens.
         const response = await anthropic.messages.create({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 1024,
+          model: 'claude-opus-5',
+          max_tokens: 8000,
           messages: [{ role: 'user', content: prompt }],
         });
+        if (response.stop_reason === 'refusal') throw new Error('AI declined to analyse this student');
+        if (response.stop_reason === 'max_tokens') server.log.warn(`Analytics output truncated for student ${sid}`);
 
-        const text = response.content[0].type === 'text' ? response.content[0].text : '{}';
+        // With thinking on, the first block is a thinking block — read the text block(s).
+        const text = response.content.map((b) => (b.type === 'text' ? b.text : '')).join('') || '{}';
         let parsed;
         try {
           const jsonMatch = text.match(/\{[\s\S]*\}/);
@@ -850,7 +960,12 @@ export async function aiTutorRoutes(server: FastifyInstance) {
             overallScore: parsed.overallScore || null,
             engagement: parsed.engagement || null,
             quizScores: quizAttempts,
-            chatActivity: { messageCount: chatSession?.messageCount || 0 },
+            chatActivity: {
+              messageCount: chatCount,
+              questionsAnalyzed: questions.length,
+              usedConversations: useChats,
+              confusingTopics: Array.isArray(parsed.confusingTopics) ? parsed.confusingTopics.slice(0, 15) : [],
+            },
             assignmentData: assignments,
           },
         });
@@ -873,7 +988,7 @@ export async function aiTutorRoutes(server: FastifyInstance) {
           });
         }
 
-        results.push({ studentId: sid, studentName: enrollment.student.name, ...parsed });
+        results.push(withoutChatQuotes({ studentId: sid, studentName: enrollment.student.name, ...parsed }, useChats));
       } catch (err) {
         server.log.error(err, `Analytics generation failed for student ${sid}`);
         results.push({ studentId: sid, studentName: enrollment.student.name, error: 'Failed to generate' });
@@ -887,6 +1002,10 @@ export async function aiTutorRoutes(server: FastifyInstance) {
   // MUST be AFTER /analytics/:courseId/class-overview and /analytics/:courseId/generate
   server.get('/analytics/:courseId/:studentId', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const { courseId, studentId } = request.params as { courseId: string; studentId: string };
+    if (!(await hasCourseAccess(server, request.user, courseId))) {
+      return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
+    const full = await isSuperAdmin(server, request.user);
 
     const snapshots = await server.prisma.aiAnalyticsSnapshot.findMany({
       where: { courseId, studentId },
@@ -901,9 +1020,61 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       select: { messageCount: true, updatedAt: true },
     });
 
+    const questionCount = await server.prisma.aiChatMessage.count({ where: { studentId, courseId, role: 'user' } });
+
     return reply.send({
       success: true,
-      data: { snapshots, profile, chatActivity: chatSession },
+      data: {
+        snapshots: snapshots.map((s) => withoutChatQuotes(s, full)),
+        profile,
+        chatActivity: chatSession ? { ...chatSession, questionCount } : { questionCount },
+      },
     });
   });
+}
+
+/**
+ * Removes example quotes from the students' conversations (confusingTopics[].examples) for anyone
+ * but a SUPER_ADMIN: teachers only get the list of topics.
+ */
+function withoutChatQuotes<T extends Record<string, any>>(obj: T, full: boolean): T {
+  if (full) return obj;
+  const strip = (topics: unknown) => Array.isArray(topics)
+    ? topics.map((t: any) => (t && typeof t === 'object' ? { topic: t.topic, count: t.count, lesson: t.lesson } : { topic: String(t) }))
+    : topics;
+  const out: any = { ...obj };
+  if ('confusingTopics' in out) out.confusingTopics = strip(out.confusingTopics);
+  if (out.chatActivity && typeof out.chatActivity === 'object') {
+    out.chatActivity = { ...out.chatActivity, confusingTopics: strip(out.chatActivity.confusingTopics) };
+  }
+  return out;
+}
+
+/** The student's latest questions to the AI tutor (newest first), capped by count and characters. */
+async function recentStudentQuestions(
+  server: FastifyInstance,
+  where: { studentId: string; courseId: string },
+  maxMessages: number,
+  maxChars: number,
+) {
+  const rows = await server.prisma.aiChatMessage.findMany({
+    where: { ...where, role: 'user' },
+    orderBy: { createdAt: 'desc' },
+    take: maxMessages,
+    select: { content: true, lessonId: true, createdAt: true },
+  });
+  const lessonIds = [...new Set(rows.map((r) => r.lessonId).filter((x): x is string => !!x))];
+  const lessons = lessonIds.length
+    ? await server.prisma.lesson.findMany({ where: { id: { in: lessonIds } }, select: { id: true, titleEn: true, titleRu: true, titleAz: true } })
+    : [];
+  const title = new Map(lessons.map((l) => [l.id, l.titleRu || l.titleEn || l.titleAz]));
+  let budget = maxChars;
+  const out: Array<{ content: string; lessonTitle: string | null; createdAt: Date }> = [];
+  for (const r of rows) {
+    const text = r.content.length > 600 ? r.content.slice(0, 600) + '…' : r.content;
+    if (text.length > budget) break;
+    budget -= text.length;
+    out.push({ content: text, lessonTitle: r.lessonId ? title.get(r.lessonId) || null : null, createdAt: r.createdAt });
+  }
+  return out;
 }

@@ -1,6 +1,8 @@
 import { FastifyInstance } from 'fastify';
 import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
+import { logServerEvent } from '../utils/events.js';
+import { studentAccess, studentAccessMap, quizOpen, isTrainer, trainerQuestionAllowed } from '../utils/lesson-access.js';
 
 
 /** A lesson may only be linked if it belongs to the same course. Returns an error message or null. */
@@ -19,6 +21,47 @@ async function quizMaxPoints(server: FastifyInstance, quizId: string, questionId
   const where = questionIds ? { quizId, id: { in: questionIds } } : { quizId };
   const agg = await server.prisma.quizQuestion.aggregate({ where, _sum: { points: true } });
   return agg._sum.points || 0;
+}
+
+/** Teacher must be assigned to the course; admins always pass. */
+async function hasCourseAccess(server: FastifyInstance, user: { id: string; type: string }, courseId: string) {
+  if (user.type === 'admin') return true;
+  if (user.type !== 'teacher') return false;
+  const tc = await server.prisma.teacherCourse.findUnique({
+    where: { teacherId_courseId: { teacherId: user.id, courseId } },
+  });
+  return !!tc;
+}
+
+const FINISHED = ['COMPLETED', 'GRADED', 'TIMED_OUT'] as const;
+const isFinished = (status: string) => (FINISHED as readonly string[]).includes(status);
+
+/**
+ * Closes an attempt whose time limit ran out, keeping its result: the score is computed from the
+ * answers given so far (null while open/code answers await manual grading).
+ */
+async function finalizeTimedOut(
+  server: FastifyInstance,
+  attempt: { id: string; quizId: string; startedAt: Date; questionIds: unknown },
+  timeLimitMin: number,
+) {
+  const answers = await server.prisma.quizAnswer.findMany({ where: { attemptId: attempt.id } });
+  const totalPoints = answers.reduce((sum, a) => sum + (a.pointsEarned || 0), 0);
+  const maxPoints = await quizMaxPoints(server, attempt.quizId, attemptQuestionIds(attempt));
+  const hasManualGrading = answers.some((a) => a.isCorrect === null);
+  const score = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100 * 10) / 10 : 0;
+  const end = new Date(Math.min(Date.now(), attempt.startedAt.getTime() + timeLimitMin * 60_000));
+  return server.prisma.quizAttempt.update({
+    where: { id: attempt.id },
+    data: {
+      status: 'TIMED_OUT',
+      score: hasManualGrading ? null : score,
+      totalPoints,
+      maxPoints,
+      completedAt: end,
+      timeSpentSec: Math.round((end.getTime() - attempt.startedAt.getTime()) / 1000),
+    },
+  });
 }
 
 const QUIZ_KINDS = ['LESSON', 'PRACTICE', 'EXAM'] as const;
@@ -279,6 +322,226 @@ export async function quizRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data: quiz });
   });
 
+  // GET /courses/:courseId/:quizId/stats — per-student results + aggregates + per-question difficulty
+  // Every attempt counts, including the very first one and unfinished (IN_PROGRESS) ones.
+  server.get('/courses/:courseId/:quizId/stats', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
+    const { courseId, quizId } = request.params as { courseId: string; quizId: string };
+    if (!(await hasCourseAccess(server, request.user, courseId))) {
+      return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
+
+    const quiz = await server.prisma.quiz.findFirst({
+      where: { id: quizId, courseId },
+      include: { questions: { orderBy: { order: 'asc' } } },
+    });
+    if (!quiz) return reply.status(404).send({ success: false, message: 'Quiz not found' });
+
+    const [enrollments, attempts] = await Promise.all([
+      server.prisma.studentCourse.findMany({
+        where: { courseId },
+        select: { status: true, student: { select: { id: true, name: true, email: true, photo: true } } },
+      }),
+      server.prisma.quizAttempt.findMany({
+        where: { quizId },
+        include: {
+          student: { select: { id: true, name: true, email: true, photo: true } },
+          answers: { select: { id: true, questionId: true, isCorrect: true, pointsEarned: true, answer: true } },
+        },
+        orderBy: { startedAt: 'asc' },
+      }),
+    ]);
+
+    const mark = passMark(quiz);
+    type Row = {
+      student: { id: string; name: string; email: string; photo: string | null };
+      enrollmentStatus: string | null;
+      attempts: typeof attempts;
+    };
+    const rowsMap = new Map<string, Row>();
+    for (const e of enrollments) rowsMap.set(e.student.id, { student: e.student, enrollmentStatus: e.status, attempts: [] });
+    for (const a of attempts) {
+      let r = rowsMap.get(a.studentId);
+      if (!r) { r = { student: a.student, enrollmentStatus: null, attempts: [] }; rowsMap.set(a.studentId, r); }
+      r.attempts.push(a);
+    }
+
+    const brief = (a: (typeof attempts)[number] | undefined | null) => a ? {
+      id: a.id, score: a.score, status: a.status, startedAt: a.startedAt, completedAt: a.completedAt, timeSpentSec: a.timeSpentSec,
+    } : null;
+
+    const students = [...rowsMap.values()].map((r) => {
+      const finished = r.attempts.filter((a) => isFinished(a.status));
+      const scored = finished.filter((a) => a.score !== null);
+      const first = finished[0] || null;
+      const last = finished[finished.length - 1] || null;
+      const best = scored.reduce<(typeof attempts)[number] | null>((m, a) => (!m || (a.score || 0) > (m.score || 0) ? a : m), null);
+      const totalTimeSec = r.attempts.reduce((s, a) => s + (a.timeSpentSec || 0), 0);
+      return {
+        student: r.student,
+        enrollmentStatus: r.enrollmentStatus,
+        attemptsCount: r.attempts.length,
+        finishedCount: finished.length,
+        inProgressCount: r.attempts.filter((a) => a.status === 'IN_PROGRESS').length,
+        firstScore: first?.score ?? null,
+        bestScore: best?.score ?? null,
+        lastScore: last?.score ?? null,
+        passed: best && mark !== null ? (best.score || 0) >= mark : null,
+        totalTimeSec,
+        firstAttemptAt: r.attempts[0]?.startedAt || null,
+        lastAttemptAt: r.attempts.length ? (r.attempts[r.attempts.length - 1].completedAt || r.attempts[r.attempts.length - 1].startedAt) : null,
+        first: brief(first),
+        best: brief(best),
+        last: brief(last),
+        attempts: r.attempts.map((a) => ({
+          ...brief(a),
+          totalPoints: a.totalPoints,
+          maxPoints: a.maxPoints,
+          answered: a.answers.length,
+          correct: a.answers.filter((x) => x.isCorrect === true).length,
+          pendingGrading: a.answers.filter((x) => x.isCorrect === null).length,
+        })),
+      };
+    }).sort((a, b) => (b.bestScore ?? -1) - (a.bestScore ?? -1) || a.student.name.localeCompare(b.student.name));
+
+    const avg = (xs: number[]) => xs.length ? Math.round((xs.reduce((s, x) => s + x, 0) / xs.length) * 10) / 10 : null;
+    const started = students.filter((s) => s.attemptsCount > 0);
+    const withResult = students.filter((s) => s.finishedCount > 0);
+    const passedCount = students.filter((s) => s.passed === true).length;
+    const enrolled = students.filter((s) => s.enrollmentStatus !== null);
+
+    // Per question: shown = finished attempts that included it (drawn subset, or all questions that
+    // existed when the attempt started); answered/correct/wrong/pending from the answers.
+    const finishedAttempts = attempts.filter((a) => isFinished(a.status));
+    const questions = quiz.questions.map((q) => {
+      let shown = 0, answered = 0, correct = 0, wrong = 0, pending = 0;
+      const optionCounts: Record<string, number> = {};
+      for (const a of finishedAttempts) {
+        const drawn = attemptQuestionIds(a);
+        const included = drawn ? drawn.includes(q.id) : q.createdAt <= a.startedAt || a.answers.some((x) => x.questionId === q.id);
+        if (!included) continue;
+        shown++;
+        const ans = a.answers.find((x) => x.questionId === q.id);
+        if (!ans) continue;
+        answered++;
+        if (ans.isCorrect === true) correct++;
+        else if (ans.isCorrect === false) wrong++;
+        else pending++;
+        if (Array.isArray(ans.answer) && q.options) {
+          for (const v of ans.answer as unknown[]) if (typeof v === 'string') optionCounts[v] = (optionCounts[v] || 0) + 1;
+        }
+      }
+      return {
+        id: q.id,
+        order: q.order,
+        type: q.type,
+        question: q.question,
+        options: q.options,
+        correctAnswer: q.correctAnswer,
+        points: q.points,
+        shown,
+        answered,
+        skipped: shown - answered,
+        correct,
+        wrong,
+        pending,
+        correctPct: shown > 0 ? Math.round((correct / shown) * 1000) / 10 : null,
+        optionCounts,
+      };
+    }).sort((a, b) => (a.correctPct ?? 101) - (b.correctPct ?? 101));
+
+    return reply.send({
+      success: true,
+      data: {
+        quiz: {
+          id: quiz.id, title: quiz.title, kind: quiz.kind, maxAttempts: quiz.maxAttempts,
+          passingScore: mark, questionsPerAttempt: quiz.questionsPerAttempt, questionCount: quiz.questions.length,
+        },
+        aggregates: {
+          enrolledStudents: enrolled.length,
+          startedStudents: started.length,
+          finishedStudents: withResult.length,
+          notStartedStudents: enrolled.filter((s) => s.attemptsCount === 0).map((s) => s.student),
+          totalAttempts: attempts.length,
+          finishedAttempts: finishedAttempts.length,
+          inProgressAttempts: attempts.filter((a) => a.status === 'IN_PROGRESS').length,
+          avgFirstScore: avg(withResult.map((s) => s.firstScore).filter((x): x is number => x !== null)),
+          avgBestScore: avg(withResult.map((s) => s.bestScore).filter((x): x is number => x !== null)),
+          avgLastScore: avg(withResult.map((s) => s.lastScore).filter((x): x is number => x !== null)),
+          passedStudents: passedCount,
+          passRate: mark !== null && withResult.length ? Math.round((passedCount / withResult.length) * 1000) / 10 : null,
+          avgTimeSec: avg(finishedAttempts.map((a) => a.timeSpentSec).filter((x): x is number => x !== null)),
+        },
+        students,
+        questions,
+      },
+    });
+  });
+
+  // GET /courses/:courseId/students/:studentId/attempts — every quiz of the course with this student's attempts
+  server.get('/courses/:courseId/students/:studentId/attempts', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
+    const { courseId, studentId } = request.params as { courseId: string; studentId: string };
+    if (!(await hasCourseAccess(server, request.user, courseId))) {
+      return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
+    const quizzes = await server.prisma.quiz.findMany({
+      where: { courseId },
+      include: {
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
+        _count: { select: { questions: true } },
+        attempts: {
+          where: { studentId },
+          select: {
+            id: true, score: true, status: true, startedAt: true, completedAt: true, timeSpentSec: true,
+            totalPoints: true, maxPoints: true, _count: { select: { answers: true } },
+          },
+          orderBy: { startedAt: 'asc' },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    const enrollment = await server.prisma.studentCourse.findUnique({
+      where: { studentId_courseId: { studentId, courseId } },
+    });
+    if (!enrollment && quizzes.every((q) => q.attempts.length === 0)) {
+      return reply.status(404).send({ success: false, message: 'Student is not enrolled in this course' });
+    }
+
+    const data = quizzes.map((q) => {
+      const finished = q.attempts.filter((a) => isFinished(a.status));
+      const scored = finished.filter((a) => a.score !== null);
+      const best = scored.reduce<number | null>((m, a) => (m === null || (a.score || 0) > m ? a.score : m), null);
+      const mark = passMark(q);
+      return {
+        id: q.id, title: q.title, kind: q.kind, category: q.category, isPublished: q.isPublished,
+        lesson: q.lesson, questionCount: q._count.questions, maxAttempts: q.maxAttempts, passingScore: mark,
+        attemptsCount: q.attempts.length,
+        firstScore: finished[0]?.score ?? null,
+        bestScore: best,
+        lastScore: finished[finished.length - 1]?.score ?? null,
+        passed: best !== null && mark !== null ? best >= mark : null,
+        totalTimeSec: q.attempts.reduce((s, a) => s + (a.timeSpentSec || 0), 0),
+        attempts: q.attempts,
+      };
+    });
+    const taken = data.filter((q) => q.attemptsCount > 0);
+    return reply.send({
+      success: true,
+      data: {
+        quizzes: data,
+        summary: {
+          quizzes: data.length,
+          taken: taken.length,
+          passed: data.filter((q) => q.passed === true).length,
+          totalAttempts: taken.reduce((s, q) => s + q.attemptsCount, 0),
+          avgBestScore: (() => {
+            const xs = taken.map((q) => q.bestScore).filter((x): x is number => x !== null);
+            return xs.length ? Math.round((xs.reduce((s, x) => s + x, 0) / xs.length) * 10) / 10 : null;
+          })(),
+        },
+      },
+    });
+  });
+
   // PUT /courses/:courseId/:quizId — Update quiz (teacher/admin)
   server.put('/courses/:courseId/:quizId', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const { id } = request.user;
@@ -393,6 +656,19 @@ export async function quizRoutes(server: FastifyInstance) {
       return reply.status(403).send({ success: false, message: 'You can only delete your own quizzes' });
     }
 
+    // Student results are never thrown away implicitly: a quiz that has attempts can only be
+    // unpublished/deactivated. An admin can still force the delete with ?force=true.
+    const attemptCount = await server.prisma.quizAttempt.count({ where: { quizId } });
+    const { force } = request.query as { force?: string };
+    if (attemptCount > 0 && !(isAdmin && force === 'true')) {
+      return reply.status(409).send({
+        success: false,
+        code: 'QUIZ_HAS_ATTEMPTS',
+        attempts: attemptCount,
+        message: `This quiz has ${attemptCount} student attempt(s) and cannot be deleted — unpublish it instead to keep the results.`,
+      });
+    }
+
     await server.prisma.quiz.delete({ where: { id: quizId } });
     return reply.send({ success: true, message: 'Quiz deleted' });
   });
@@ -478,6 +754,9 @@ export async function quizRoutes(server: FastifyInstance) {
     if (!existing) {
       return reply.status(404).send({ success: false, message: 'Question not found' });
     }
+    if (!(await hasCourseAccess(server, request.user, existing.quiz.courseId))) {
+      return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
 
     const updateData: any = {};
     if (body.type !== undefined) updateData.type = body.type;
@@ -500,9 +779,27 @@ export async function quizRoutes(server: FastifyInstance) {
   server.delete('/questions/:questionId', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const { questionId } = request.params as { questionId: string };
 
-    const existing = await server.prisma.quizQuestion.findUnique({ where: { id: questionId } });
+    const existing = await server.prisma.quizQuestion.findUnique({
+      where: { id: questionId },
+      include: { quiz: { select: { courseId: true } } },
+    });
     if (!existing) {
       return reply.status(404).send({ success: false, message: 'Question not found' });
+    }
+    if (!(await hasCourseAccess(server, request.user, existing.quiz.courseId))) {
+      return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
+
+    // Deleting a question would cascade-delete students' answers to it (and break past scores).
+    // Once a question has been answered it can only be edited, not deleted.
+    const answerCount = await server.prisma.quizAnswer.count({ where: { questionId } });
+    if (answerCount > 0) {
+      return reply.status(409).send({
+        success: false,
+        code: 'QUESTION_HAS_ANSWERS',
+        answers: answerCount,
+        message: `Students have already answered this question (${answerCount} answer(s)); it cannot be deleted. Edit it instead, or create a new version of the quiz.`,
+      });
     }
 
     await server.prisma.quizQuestion.delete({ where: { id: questionId } });
@@ -531,6 +828,10 @@ export async function quizRoutes(server: FastifyInstance) {
 
     if (!answer) {
       return reply.status(404).send({ success: false, message: 'Answer not found' });
+    }
+    const gradeQuiz = await server.prisma.quiz.findUnique({ where: { id: answer.attempt.quizId }, select: { courseId: true } });
+    if (!gradeQuiz || !(await hasCourseAccess(server, request.user, gradeQuiz.courseId))) {
+      return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
     }
 
     // Only allow grading open-ended and code questions
@@ -628,11 +929,16 @@ export async function quizRoutes(server: FastifyInstance) {
       orderBy: { createdAt: 'desc' },
     });
 
-    const data = quizzes.map((q) => ({
-      ...q,
-      attempts: undefined,
-      ...studentQuizStats(q, q.attempts),
-    }));
+    // Group access: quizzes of closed lessons are hidden; closed exams are listed as locked
+    const accessMap = await studentAccessMap(server.prisma, id, quizzes.map((q) => q.courseId));
+    const data = quizzes
+      .filter((q) => !q.lessonId || accessMap.get(q.courseId)!.openIds.has(q.lessonId))
+      .map((q) => ({
+        ...q,
+        attempts: undefined,
+        locked: !quizOpen(q, accessMap.get(q.courseId)!),
+        ...studentQuizStats(q, q.attempts),
+      }));
 
     return reply.send({ success: true, data });
   });
@@ -664,11 +970,15 @@ export async function quizRoutes(server: FastifyInstance) {
       orderBy: { createdAt: 'desc' },
     });
 
-    const data = quizzes.map((q) => ({
-      ...q,
-      attempts: undefined,
-      ...studentQuizStats(q, q.attempts),
-    }));
+    const access = await studentAccess(server.prisma, id, courseId);
+    const data = quizzes
+      .filter((q) => !q.lessonId || access.openIds.has(q.lessonId))
+      .map((q) => ({
+        ...q,
+        attempts: undefined,
+        locked: !quizOpen(q, access),
+        ...studentQuizStats(q, q.attempts),
+      }));
 
     return reply.send({ success: true, data });
   });
@@ -697,17 +1007,38 @@ export async function quizRoutes(server: FastifyInstance) {
       return reply.status(404).send({ success: false, message: 'Quiz not found or not published' });
     }
 
+    // Group access: lesson quizzes follow the lesson, exams are opened by the teacher,
+    // the module trainer draws only questions of lessons opened for the group
+    const access = await studentAccess(server.prisma, id, courseId);
+    if (!quizOpen(quiz, access)) {
+      return reply.status(403).send({ success: false, locked: true, message: 'This test has not been opened by the teacher yet' });
+    }
+    const trainerFiltered = isTrainer(quiz) && quiz.questions.some((q) => !trainerQuestionAllowed(q, access));
+    if (trainerFiltered) {
+      quiz.questions = quiz.questions.filter((q) => trainerQuestionAllowed(q, access));
+      if (quiz.questions.length === 0) {
+        return reply.status(403).send({ success: false, locked: true, message: 'No lessons of this module are open yet' });
+      }
+    }
+
     if (quiz.questions.length === 0) {
       return reply.status(400).send({ success: false, message: 'Quiz has no questions' });
     }
 
     // Check if there's an existing in-progress attempt
-    const existingInProgress = await server.prisma.quizAttempt.findFirst({
+    let existingInProgress = await server.prisma.quizAttempt.findFirst({
       where: { quizId, studentId: id, status: 'IN_PROGRESS' },
       include: {
         answers: true,
       },
     });
+
+    // An abandoned attempt whose time ran out is closed with the result it has (not resumed)
+    if (existingInProgress && quiz.timeLimit
+      && Date.now() - existingInProgress.startedAt.getTime() > quiz.timeLimit * 60_000) {
+      await finalizeTimedOut(server, existingInProgress, quiz.timeLimit);
+      existingInProgress = null;
+    }
 
     if (existingInProgress) {
       // Return existing attempt with questions (no correct answers for student).
@@ -751,9 +1082,10 @@ export async function quizRoutes(server: FastifyInstance) {
     }
 
     // Draw a random subset of the question bank when questionsPerAttempt is smaller than the bank
+    // (a filtered module trainer always stores the drawn ids, so scoring/answers use only allowed questions)
     const subset = quiz.questionsPerAttempt && quiz.questionsPerAttempt < quiz.questions.length
       ? shuffled(quiz.questions).slice(0, quiz.questionsPerAttempt)
-      : null;
+      : trainerFiltered ? shuffled(quiz.questions) : null;
     const questions = subset
       ? (quiz.shuffleQuestions ? subset : [...subset].sort((a, b) => a.order - b.order))
       : quiz.shuffleQuestions
@@ -768,6 +1100,10 @@ export async function quizRoutes(server: FastifyInstance) {
         status: 'IN_PROGRESS',
         questionIds: subset ? questions.map((q) => q.id) : undefined,
       },
+    });
+    logServerEvent(server.prisma, request, {
+      type: 'quiz_start', courseId, quizId, lessonId: quiz.lessonId,
+      meta: { attemptId: attempt.id, questions: questions.length, kind: quiz.kind },
     });
 
     // Return questions (without correct answers)
@@ -807,7 +1143,7 @@ export async function quizRoutes(server: FastifyInstance) {
     // Verify attempt belongs to student and is in progress
     const attempt = await server.prisma.quizAttempt.findFirst({
       where: { id: attemptId, studentId: id, status: 'IN_PROGRESS' },
-      include: { quiz: { select: { timeLimit: true } } },
+      include: { quiz: { select: { timeLimit: true, courseId: true } } },
     });
 
     if (!attempt) {
@@ -824,11 +1160,8 @@ export async function quizRoutes(server: FastifyInstance) {
     if (attempt.quiz.timeLimit) {
       const elapsed = (Date.now() - attempt.startedAt.getTime()) / 1000 / 60; // minutes
       if (elapsed > attempt.quiz.timeLimit) {
-        // Auto-complete with timeout
-        await server.prisma.quizAttempt.update({
-          where: { id: attemptId },
-          data: { status: 'TIMED_OUT', completedAt: new Date() },
-        });
+        // Auto-complete with timeout — the answers given so far are scored and kept
+        await finalizeTimedOut(server, attempt, attempt.quiz.timeLimit);
         return reply.status(400).send({ success: false, message: 'Time limit exceeded' });
       }
     }
@@ -873,6 +1206,11 @@ export async function quizRoutes(server: FastifyInstance) {
         isCorrect,
         pointsEarned,
       },
+    });
+
+    logServerEvent(server.prisma, request, {
+      type: 'quiz_answer', courseId: attempt.quiz.courseId, quizId: attempt.quizId,
+      meta: { attemptId, questionId: body.questionId, correct: isCorrect === null ? 'pending' : isCorrect },
     });
 
     return reply.send({ success: true, data: answer });
@@ -937,6 +1275,11 @@ export async function quizRoutes(server: FastifyInstance) {
           },
         },
       },
+    });
+
+    logServerEvent(server.prisma, request, {
+      type: 'quiz_complete', courseId: attempt.quiz.courseId, quizId: attempt.quizId,
+      meta: { attemptId, score: hasManualGrading ? 'pending' : score, timeSpentSec },
     });
 
     // Award XP for completing quiz
@@ -1059,10 +1402,23 @@ export async function quizRoutes(server: FastifyInstance) {
       orderBy: { createdAt: 'asc' },
     });
 
+    // Module trainers count only questions of lessons opened for the student's group
+    const access = await studentAccess(server.prisma, id, courseId);
+    const trainerIds = quizzes.filter((q) => isTrainer(q)).map((q) => q.id);
+    const trainerQs = trainerIds.length ? await server.prisma.quizQuestion.findMany({
+      where: { quizId: { in: trainerIds } },
+      select: { quizId: true, sourceLessonId: true },
+    }) : [];
+    const allowedCount = new Map<string, number>();
+    for (const tq of trainerQs) {
+      if (trainerQuestionAllowed(tq, access)) allowedCount.set(tq.quizId, (allowedCount.get(tq.quizId) || 0) + 1);
+    }
+
     const categories: Record<string, any[]> = Object.fromEntries(PRACTICE_CATEGORIES.map((c) => [c, []]));
     for (const q of quizzes) {
+      if (q.lessonId && !access.openIds.has(q.lessonId)) continue;
       const stats = studentQuizStats(q, q.attempts);
-      const bank = q._count.questions;
+      const bank = isTrainer(q) ? (allowedCount.get(q.id) || 0) : q._count.questions;
       const item = {
         id: q.id,
         courseId: q.courseId,
@@ -1084,6 +1440,8 @@ export async function quizRoutes(server: FastifyInstance) {
         unlimitedAttempts: stats.unlimitedAttempts,
         hasInProgress: stats.hasInProgress,
         lastActivity: stats.lastAttempt ? (stats.lastAttempt.completedAt || stats.lastAttempt.startedAt) : null,
+        locked: bank === 0 || !quizOpen(q, access),
+        fullBankSize: q._count.questions,
       };
       (categories[q.category && categories[q.category] ? q.category : 'materials']).push(item);
     }
