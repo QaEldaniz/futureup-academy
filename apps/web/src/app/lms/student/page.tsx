@@ -8,6 +8,7 @@ import { BookOpen, Award, Clock, TrendingUp, ArrowRight, Play } from 'lucide-rea
 import { GradeChart } from '@/components/charts/GradeChart';
 import { AttendanceChart } from '@/components/charts/AttendanceChart';
 import { useLmsT } from '@/hooks/useLmsT';
+import { PrivacyNotice } from '@/components/lms/PrivacyNotice';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -159,6 +160,8 @@ export default function StudentDashboard() {
         <GradeChart title={t('gradeTrend')} data={stats?.grades || []} />
         <AttendanceChart title={t('attendance')} data={stats?.attendance || []} />
       </div>
+
+      <PrivacyNotice className="pt-4 border-t border-gray-200 dark:border-gray-800" />
     </div>
   );
 }

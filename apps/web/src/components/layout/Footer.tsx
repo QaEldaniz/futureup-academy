@@ -234,11 +234,11 @@ export function Footer() {
           <p className="text-gray-500 text-sm font-serif-heading tracking-wide">
             © {new Date().getFullYear()} {SITE_NAME}. {t('rights')}
           </p>
-          <div className="flex items-center gap-6 text-sm">
-            <Link href="/faq" className="text-gray-500 hover:text-gray-300 transition-colors">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
+            <Link href="/privacy" className="text-gray-500 hover:text-gray-300 transition-colors">
               {t('privacy')}
             </Link>
-            <Link href="/faq" className="text-gray-500 hover:text-gray-300 transition-colors">
+            <Link href="/terms" className="text-gray-500 hover:text-gray-300 transition-colors">
               {t('terms')}
             </Link>
           </div>

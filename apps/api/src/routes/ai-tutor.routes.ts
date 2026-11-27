@@ -345,15 +345,27 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       assignmentText = assignment ? `${assignment.title}\n${assignment.description || ''}` : undefined;
     }
 
-    // 6. Load materials (course-level + lesson-specific)
+    // 6. Load materials (course-level + lesson-specific). Without a lesson only course-level
+    // materials are used: a full course can hold ~80 lesson texts, far too much for one prompt.
     const rawMaterials = await server.prisma.aiTutorMaterial.findMany({
       where: lessonId
         ? { courseId, OR: [{ lessonId: null }, { lessonId }] }
-        : { courseId },
+        : { courseId, lessonId: null },
       orderBy: { order: 'asc' },
     });
 
-    const materials: TutorMaterial[] = rawMaterials.map(m => ({
+    // Hard cap on prompt size; lesson-specific materials go first so they survive the cut.
+    const MAX_MATERIAL_CHARS = 60_000;
+    rawMaterials.sort((a, b) => Number(!!b.lessonId) - Number(!!a.lessonId));
+    let budget = MAX_MATERIAL_CHARS;
+    const keptMaterials = rawMaterials.filter((m) => {
+      const len = (m.content || '').length;
+      if (len > budget) return false;
+      budget -= len;
+      return true;
+    });
+
+    const materials: TutorMaterial[] = keptMaterials.map(m => ({
       title: m.title,
       content: m.content,
       tags: (m.tags as string[]) || undefined,

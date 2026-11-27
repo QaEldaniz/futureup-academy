@@ -20,7 +20,7 @@ export const SOCIAL_LINKS = {
 } as const;
 
 export const CONTACT = {
-  phone: '+994 50 123 45 67',
+  phone: '+994 55 333 85 75',
   email: 'info@futureup.az',
   address: 'Bakı, Azərbaycan',
 } as const;

@@ -1,0 +1,290 @@
+{
+  "common": {
+    "badge": "FutureUp Academy",
+    "updatedLabel": "Son yenilənmə",
+    "updatedDate": "28 noyabr 2026",
+    "contractTitle": "Əsas sənəd müqavilədir",
+    "contractNote": "Bu səhifə əsas qaydaları sadə dillə izah edir. O, tələbə və ya valideynlə (qanuni nümayəndə ilə) bağlanmış müqaviləni əvəz etmir. Burada yazılanlar müqavilə ilə ziddiyyət təşkil edərsə, müqavilənin müddəaları qüvvədədir.",
+    "tocTitle": "Mündəricat",
+    "contactsEmail": "E-poçt",
+    "contactsPhone": "Telefon",
+    "contactsPage": "Bütün əlaqə məlumatları",
+    "otherPrivacy": "Məxfilik Siyasəti",
+    "otherTerms": "İstifadə Şərtləri"
+  },
+  "privacy": {
+    "title": "Məxfilik Siyasəti",
+    "subtitle": "FutureUp Academy futureup.az saytında və tədris platformasında (LMS) hansı məlumatları toplayır, onlar nə üçün lazımdır və onları kim görür.",
+    "sections": [
+      {
+        "id": "operator",
+        "title": "Məlumatları kim emal edir",
+        "blocks": [
+          "Fərdi məlumatların operatoru FutureUp Academy-dir (bundan sonra — «məktəb», «biz»). Bu siyasət futureup.az saytına, tədris platformasına (LMS) və onlarla bağlı məktəb xidmətlərinə şamil edilir.",
+          "Biz fərdi məlumatları Azərbaycan Respublikasının «Fərdi məlumatlar haqqında» Qanununa və digər tətbiq olunan normativ hüquqi aktlara uyğun olaraq emal edirik."
+        ]
+      },
+      {
+        "id": "data",
+        "title": "Hansı məlumatları toplayırıq",
+        "blocks": [
+          {
+            "list": [
+              "Müraciətlər və sorğular: ad, telefon, e-poçt, seçdiyiniz kurs, mesajın mətni və formada göstərdiyiniz digər məlumatlar (məsələn, korporativ müraciətdə şirkətin adı).",
+              "LMS hesabı: ad, e-poçt, telefon (göstərilibsə), rol (tələbə, müəllim, valideyn), kurslar və qruplar, interfeys dili. Şifrə yalnız heş şəklində saxlanılır — biz onu açıq şəkildə görmürük.",
+              "Təhsil məlumatları: davamiyyət; müəllimlərin qiymətləri və şərhləri; tapşırıqlar və təhvil verilmiş işlər (fayllar və keçidlər); bütün kviz və test cəhdlərinin nəticələri, o cümlədən seçilmiş cavablar; dərslər üzrə irəliləyiş; nailiyyətlər və təcrübə balları.",
+              "LMS-də keçirilən vaxt: aktiv (səhifə ilə işləyirsiniz) və passiv (səhifə açıqdır, lakin heç bir əməliyyat edilmir) vaxt, o cümlədən bölmələr və kurslar üzrə, həmçinin son daxilolma vaxtı.",
+              "LMS-də fəaliyyət jurnalı: baxılan səhifələr, düymə və keçidlərə kliklər, formaların göndərilməsi, səhifədəki texniki xətalar, başqa tab və ya pəncərəyə keçid və geri qayıdış, mətnin kopyalanması faktı (mətnin özü olmadan) və tədris materialları ilə bağlı oxşar hadisələr (məsələn, videonun işə salınması və ya faylın yüklənməsi). Hər hadisə üçün vaxt, səhifənin ünvanı, varsa, əlaqəli kurs, dərs, kviz və ya tapşırıq qeydə alınır.",
+              "AI Tutor (süni intellekt müəllimi) ilə yazışma: mesajlarınızın və AI Tutor-un cavablarının tam mətni, həmçinin onun cavablarına verdiyiniz qiymətlər.",
+              "Saytdakı çat-məsləhətçi: ictimai saytda kurslar üzrə məsləhətçiyə sual versəniz, sualın mətni cavab yaradan xidmətə ötürülür. Bu yazışma hesaba bağlanmır və məktəbin verilənlər bazasında saxlanılmır.",
+              "Texniki məlumatlar: IP ünvanı, brauzer və cihazın növü, giriş və çıxış vaxtı, uğursuz giriş cəhdləri, həmçinin sessiya və CSRF mühafizəsi cookie faylları (ətraflı — cookie bölməsində)."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "not-logged",
+        "title": "Fəaliyyət jurnalı nəyi qeydə almır",
+        "blocks": [
+          "Fəaliyyət jurnalı nə yazdığınızı deyil, yalnız əməliyyatın baş verməsi faktını qeydə alır. Daxiletmə sahələrinin məzmunu və şifrələr jurnala yazılmır.",
+          "Tapşırıq, kviz və testlərə verdiyiniz cavablar yalnız onları özünüz göndərdikdə saxlanılır — fəaliyyət jurnalı vasitəsilə deyil, tədris işinin bir hissəsi kimi."
+        ]
+      },
+      {
+        "id": "purposes",
+        "title": "Məlumatlardan nə məqsədlə istifadə edirik",
+        "blocks": [
+          {
+            "list": [
+              "tədrisi təşkil etmək: kurslara, dərslərə, tapşırıqlara, cədvələ və sertifikatlara giriş təmin etmək;",
+              "mənimsəməyə və davamiyyətə nəzarət etmək;",
+              "ayrı-ayrı tələbələrin və ya qrupun çətinlik çəkdiyi mövzuları müəyyən etmək;",
+              "tələbəyə vaxtında kömək etmək — məsələn, geri qaldıqda və ya uzun müddət LMS-ə daxil olmadıqda onunla əlaqə saxlamaq;",
+              "valideynlər (qanuni nümayəndələr) üçün övladlarının təhsili barədə hesabatlar hazırlamaq;",
+              "kursları, tədris materiallarını və AI Tutor-un işini təkmilləşdirmək;",
+              "təhlükəsizliyi təmin etmək: hesabları qorumaq, nasazlıq və sui-istifadə hallarını araşdırmaq;",
+              "müraciətləri emal etmək və təhsil məsələləri ilə bağlı sizinlə əlaqə saxlamaq;",
+              "müqaviləni və qanunun tələblərini icra etmək."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "access",
+        "title": "Məlumatlarınızı kim görür",
+        "blocks": [
+          {
+            "list": [
+              "Müəllimlər — öz qrup və kurslarındakı tələbələrin məlumatlarını.",
+              "Məktəb rəhbərliyi — tədrisin təşkili, dəstək və təhlükəsizlik üçün lazım olan həcmdə, o cümlədən AI Tutor ilə tam yazışma.",
+              "Valideyn və ya qanuni nümayəndə — yalnız öz övladının valideyn kabinetində əks olunan məlumatlarını (mənimsəmə, davamiyyət, tapşırıqlar və s.). Övladının AI Tutor ilə yazışmasını valideyn yalnız məktəb ona belə giriş açdıqda görür."
+            ]
+          },
+          "Biz fərdi məlumatları satmırıq və reklam məqsədilə üçüncü şəxslərə ötürmürük. Məlumatlar dövlət orqanlarına yalnız qanunla birbaşa nəzərdə tutulmuş hallarda təqdim edilə bilər."
+        ]
+      },
+      {
+        "id": "processors",
+        "title": "İşimizə kömək edən xidmətlər",
+        "blocks": [
+          "Emalın bir hissəsini kənar xidmətlər həyata keçirir. Onların hər biri yalnız öz funksiyası üçün lazım olan məlumatları alır:",
+          {
+            "list": [
+              "Hostinq: sayt, LMS və verilənlər bazası provayderin Avropa İttifaqındakı serverlərində yerləşir.",
+              "AI Tutor Anthropic Claude modeli əsasında işləyir: cavab yaratmaq üçün mesajlarınızın mətni və zəruri tədris konteksti provayderə ötürülür.",
+              "İctimai saytdakı çat-məsləhətçi Groq xidmətindən istifadə edir: cavab yaratmaq üçün sualın mətni ötürülür.",
+              "Google (Classroom, Drive, Docs) — tədris materialları üçün: kurs materiallarının bir hissəsi Google xidmətlərindən açılır və onlara baxarkən Google-un qaydaları tətbiq olunur.",
+              "YouTube — video dərslərin bir hissəsi YouTube-dan yerləşdirilib; video oynadılarkən YouTube baxış barədə texniki məlumatlar ala bilər.",
+              "Cloudinary — şəkillərin və videoların saxlanılması və göstərilməsi.",
+              "Poçt xidməti — xidməti məktubların göndərilməsi (məsələn, şifrənin bərpası üçün).",
+              "Google Maps — «Əlaqə» səhifəsindəki xəritə."
+            ]
+          },
+          "Bu provayderlərin bəziləri Azərbaycandan kənarda yerləşir. Məlumatlar onlara yalnız müvafiq funksiyanın işləməsi üçün zəruri olan həcmdə ötürülür."
+        ]
+      },
+      {
+        "id": "minors",
+        "title": "Yetkinlik yaşına çatmayanlar",
+        "blocks": [
+          "18 yaşınadək şəxslərin təhsili valideynin və ya qanuni nümayəndənin müqavilədə rəsmiləşdirilən razılığı ilə həyata keçirilir.",
+          "Valideyn (qanuni nümayəndə) övladının təhsili barədə məlumat ala və onun adından aşağıda göstərilən hüquqlardan istifadə edə bilər."
+        ]
+      },
+      {
+        "id": "retention",
+        "title": "Məlumatları nə qədər saxlayırıq",
+        "blocks": [
+          "Məlumatları tədris məqsədləri və müqavilənin icrası üçün lazım olduğu müddətdə və ya qanunun tələb etdiyi müddətdə saxlayırıq. Bundan sonra məlumatlar silinir və ya şəxsiyyətsizləşdirilir.",
+          "Verilmiş sertifikatlar barədə məlumatlar sertifikatın həqiqiliyini QR-kod vasitəsilə yoxlamaq mümkün olsun deyə daha uzun müddət saxlanıla bilər."
+        ]
+      },
+      {
+        "id": "security",
+        "title": "Məlumatları necə qoruyuruq",
+        "blocks": [
+          "Sayt ilə əlaqə şifrələnir (HTTPS). Giriş sessiyası səhifə skriptləri üçün əlçatmaz olan cookie faylında saxlanılır, sorğular saxtalaşdırmadan (CSRF) qorunur, şifrələr yalnız heş şəklində saxlanılır, məlumatlara giriş isə rollarla məhdudlaşdırılır: hər kəs yalnız işi üçün lazım olanı görür."
+        ]
+      },
+      {
+        "id": "rights",
+        "title": "Hüquqlarınız",
+        "blocks": [
+          {
+            "list": [
+              "hansı məlumatlarınızın emal edildiyini öyrənmək və onların surətini almaq;",
+              "qeyri-dəqiq və ya köhnəlmiş məlumatları düzəltmək;",
+              "məlumatların silinməsini tələb etmək — qanuna əsasən və ya müqavilənin icrası üçün saxlamağa borclu olduğumuz məlumatlar istisna olmaqla (məsələn, verilmiş sertifikatlar barədə məlumatlar);",
+              "emala verdiyiniz razılığı geri götürmək. Bu, geri götürülməyə qədər aparılmış emala təsir etmir, lakin LMS-də təhsilin davam etdirilməsini qeyri-mümkün edə bilər."
+            ]
+          },
+          "Hüquqlarınızdan istifadə etmək üçün aşağıdakı əlaqə vasitələri ilə məktəbə müraciət edin. Sorğunu məhz sizin və ya qanuni nümayəndənizin göndərdiyini təsdiqləməyi xahiş edə bilərik."
+        ]
+      },
+      {
+        "id": "cookies",
+        "title": "Cookie faylları və brauzer yaddaşı",
+        "blocks": [
+          "Biz yalnız zəruri cookie fayllarından istifadə edirik — onlarsız LMS-ə giriş və formaların mühafizəsi işləmir:",
+          {
+            "list": [
+              "futureup_token və futureup_refresh — LMS-ə giriş sessiyası (səhifə skriptləri üçün əlçatmazdır);",
+              "futureup_csrf — sorğuların saxtalaşdırılmasından (CSRF) mühafizə;",
+              "NEXT_LOCALE — saytın seçilmiş dili."
+            ]
+          },
+          "Brauzer yaddaşında (localStorage) interfeysi düzgün göstərmək üçün tərtibat mövzusu, LMS dili və daxil olmuş istifadəçi barədə əsas məlumatlar saxlanılır.",
+          "Biz veb-analitika və reklam pikselləri (Google Analytics, Yandex.Metrika, sosial şəbəkə pikselləri və s.) qoşmuruq və reklam üçün cookie fayllarından istifadə etmirik. Üçüncü tərəf cookie fayllarını yalnız yerləşdirilmiş məzmun quraşdıra bilər: «Əlaqə» səhifəsindəki Google xəritəsi, dərslərdəki YouTube videoları və Google materialları."
+        ]
+      },
+      {
+        "id": "changes",
+        "title": "Siyasətdə dəyişikliklər",
+        "blocks": [
+          "Bu siyasəti, məsələn, yeni funksiyalar əlavə edildikdə yeniləyə bilərik. Aktual versiya həmişə bu səhifədə dərc olunur, son yenilənmə tarixi yuxarıda göstərilib.",
+          "Siyasət tələbə və ya valideynlə (qanuni nümayəndə ilə) bağlanmış müqaviləni əvəz etmir: əsas sənəd müqavilədir."
+        ]
+      },
+      {
+        "id": "contacts",
+        "title": "Əlaqə",
+        "blocks": [
+          "Fərdi məlumatların emalı ilə bağlı suallar və hüquqlarınızın həyata keçirilməsi üçün məktəbə müraciət edin:",
+          { "contacts": true }
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "İstifadə Şərtləri",
+    "subtitle": "futureup.az saytından və FutureUp Academy-nin tədris platformasından (LMS) istifadə qaydaları.",
+    "sections": [
+      {
+        "id": "general",
+        "title": "Ümumi müddəalar",
+        "blocks": [
+          "Bu şərtlər futureup.az saytından və FutureUp Academy-nin tədris platformasından (LMS) istifadəni tənzimləyir. Saytdan və ya LMS-dən istifadə etməklə siz bu şərtlərlə razılaşırsınız.",
+          "Təhsilin özünün şərtləri — proqram, müddət, cədvəl, qiymət, ödəniş və geri qaytarma qaydası — tələbə və ya valideynlə (qanuni nümayəndə ilə) bağlanmış müqavilə ilə müəyyən edilir. Bu şərtlər müqavilə ilə ziddiyyət təşkil edərsə, müqavilənin müddəaları qüvvədədir.",
+          "Fərdi məlumatları necə emal etdiyimiz Məxfilik Siyasətində təsvir olunub.",
+          { "link": "privacy" }
+        ]
+      },
+      {
+        "id": "account",
+        "title": "Hesab və şifrə",
+        "blocks": [
+          {
+            "list": [
+              "Hesab qeydiyyat zamanı yaradılır və ya məktəb tərəfindən verilir. Doğru məlumatlar göstərin.",
+              "Şifrənizi gizli saxlayın və ondan başqa saytlarda istifadə etməyin.",
+              "Hesab şəxsidir: onu başqalarına verməyin və başqasının hesabı ilə daxil olmayın.",
+              "Şifrənizin başqasına məlum olduğundan şübhələnirsinizsə, onu dəyişin və məktəbə xəbər verin.",
+              "Hesabınızdan edilən əməliyyatlar, başqasının hesaba giriş əldə etdiyini məktəbə bildirənədək, sizin əməliyyatlarınız hesab olunur."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lms",
+        "title": "LMS qaydaları",
+        "blocks": [
+          {
+            "list": [
+              "Müəllim komanda şəklində işləməyə icazə verməyibsə, tapşırıq, kviz və testləri vicdanla və müstəqil yerinə yetirin.",
+              "Kviz və testlərin cavablarını dərc etməyin və digər tələbələrə ötürməyin.",
+              "Platformanın məhdudiyyətlərini aşmağa, başqalarının məlumatlarına giriş əldə etməyə və ya xidmətin işini pozmağa cəhd etməyin.",
+              "Müəllimlərlə və digər tələbələrlə hörmətlə ünsiyyət qurun.",
+              "Zərərli fayllar, qanunu və ya başqalarının hüquqlarını pozan materiallar yükləməyin."
+            ]
+          },
+          "Əməliyyatlarınız, nəticələriniz və AI Tutor ilə yazışmanız tədris məqsədilə saxlanılır — ətraflı məlumat Məxfilik Siyasətindədir.",
+          "Qaydalar pozulduqda məktəb işin nəticəsini ləğv edə, LMS-ə girişi məhdudlaşdıra və ya müqavilədə nəzərdə tutulmuş digər tədbirləri görə bilər."
+        ]
+      },
+      {
+        "id": "ai-tutor",
+        "title": "AI Tutor",
+        "blocks": [
+          "AI Tutor təhsildə köməkçidir: mövzuları izah edir, istiqamətləndirici suallar verir və materialı müstəqil başa düşməyə kömək edir. O, tapşırıq və testlər üçün hazır cavab mənbəyi deyil.",
+          "Süni intellektin cavablarında səhvlər ola bilər. Vacib məlumatları yoxlayın, şübhə yarandıqda müəllimə müraciət edin.",
+          "AI Tutor-a şifrələr, sənədlər və təhsil üçün lazım olmayan digər şəxsi məlumatlar göndərməyin: yazışma saxlanılır və cavab yaratmaq üçün model provayderinə ötürülür."
+        ]
+      },
+      {
+        "id": "materials",
+        "title": "Kurs materialları",
+        "blocks": [
+          "Dərslər, videolar, təqdimatlar, tapşırıqlar, testlər və digər kurs materialları məktəbə və ya onun müəllimlərinə məxsusdur, yaxud hüquq sahiblərinin icazəsi ilə istifadə olunur.",
+          "Materiallar yalnız şəxsi təhsiliniz üçün təqdim edilir. Məktəbin yazılı icazəsi olmadan onları yaymaq, dərc etmək, satmaq, üçüncü şəxslərə ötürmək və ya açıq girişdə yerləşdirmək qadağandır.",
+          "Öz işləriniz sizə məxsus qalır. Məktəb onlardan tədris prosesi çərçivəsində — yoxlama, qiymətləndirmə və rəy bildirmək üçün istifadə edir."
+        ]
+      },
+      {
+        "id": "certificates",
+        "title": "Sertifikatlar və QR-kodla yoxlama",
+        "blocks": [
+          "Sertifikat kursun tələbləri və müqavilənin şərtləri yerinə yetirildikdə verilir.",
+          "Hər sertifikatın unikal kodu və QR-kodu var. Onun vasitəsilə istənilən şəxs sertifikatın həqiqiliyini futureup.az saytında yoxlaya bilər: yoxlama səhifəsində sahibinin adı, kurs və verilmə tarixi göstərilir.",
+          "Sertifikatları saxtalaşdırmaq və ya dəyişdirmək qadağandır. Məktəb səhvən və ya qaydaların pozulması nəticəsində verilmiş sertifikatı ləğv edə bilər."
+        ]
+      },
+      {
+        "id": "sandbox",
+        "title": "Tədris stendi /sandbox",
+        "blocks": [
+          "/sandbox bölməsi proqram təminatının testləşdirilməsini məşq etmək üçün tədris stendidir. Oradakı xətalar qəsdən yerləşdirilib: bunlar saytın nasazlıqları deyil, tədris tapşırıqlarıdır. Stenddəki məlumatlar nümayiş xarakterlidir.",
+          "Stenddə real şəxsi və ya ödəniş məlumatlarınızı daxil etməyin. Əsas saytda və LMS-də zəiflik axtarmaq və yüklənmə testləri aparmaq qadağandır; orada təsadüfən xəta aşkar etsəniz, məktəbə bildirin."
+        ]
+      },
+      {
+        "id": "availability",
+        "title": "Xidmətin əlçatanlığı və məsuliyyət",
+        "blocks": [
+          {
+            "list": [
+              "Saytın və LMS-in fasiləsiz işləməsinə çalışırıq, lakin buna zəmanət verə bilmirik: planlı işlər, nasazlıqlar və kənar provayderlərdə fasilələr mümkündür.",
+              "Kursların təsviri və saytdakı digər məlumatlar arayış xarakteri daşıyır; təhsilin yekun şərtləri müqavilədə təsbit edilir.",
+              "Məktəb keçid verilən kənar saytların məzmununa və üçüncü tərəf xidmətlərinin (YouTube, Google və başqaları) işinə görə məsuliyyət daşımır.",
+              "Təhsillə bağlı tərəflərin məsuliyyəti müqavilə və Azərbaycan Respublikasının qanunvericiliyi ilə müəyyən edilir."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changes",
+        "title": "Şərtlərdə dəyişikliklər",
+        "blocks": [
+          "Bu şərtləri yeniləyə bilərik. Aktual versiya bu səhifədə dərc olunur, son yenilənmə tarixi yuxarıda göstərilib. Şərtlərin yenilənməsi imzalanmış müqaviləni dəyişdirmir."
+        ]
+      },
+      {
+        "id": "contacts",
+        "title": "Əlaqə",
+        "blocks": [
+          "Bu şərtlər, hesabınız və ya təhsil barədə suallarınızı məktəbə göndərin:",
+          { "contacts": true }
+        ]
+      }
+    ]
+  }
+}

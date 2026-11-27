@@ -1,0 +1,290 @@
+{
+  "common": {
+    "badge": "FutureUp Academy",
+    "updatedLabel": "Last updated",
+    "updatedDate": "28 November 2026",
+    "contractTitle": "The contract comes first",
+    "contractNote": "This page explains the main rules in plain language. It does not replace the contract signed with the student or the parent (legal guardian). If anything here differs from the contract, the contract prevails.",
+    "tocTitle": "Contents",
+    "contactsEmail": "Email",
+    "contactsPhone": "Phone",
+    "contactsPage": "All contact details",
+    "otherPrivacy": "Privacy Policy",
+    "otherTerms": "Terms of Service"
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "subtitle": "What data FutureUp Academy collects on futureup.az and in its learning platform (LMS), why it is needed, and who can see it.",
+    "sections": [
+      {
+        "id": "operator",
+        "title": "Who processes the data",
+        "blocks": [
+          "The personal data controller is FutureUp Academy (the “school”, “we”). This policy covers the futureup.az website, the learning platform (LMS) and related school services.",
+          "We process personal data in accordance with the Law of the Republic of Azerbaijan “On Personal Data” and other applicable regulations."
+        ]
+      },
+      {
+        "id": "data",
+        "title": "What data we collect",
+        "blocks": [
+          {
+            "list": [
+              "Applications and enquiries: name, phone, email, chosen course, message text and any other details you enter in the form (for example, the company name in a corporate enquiry).",
+              "LMS account: name, email, phone (if provided), role (student, teacher, parent), courses and groups, interface language. Passwords are stored only as a hash — we never see them in plain text.",
+              "Learning data: attendance; teachers’ grades and comments; assignments and submitted work (files and links); results of every quiz and test attempt, including the answers chosen; lesson progress; achievements and experience points.",
+              "Time in the LMS: active time (you are working with the page) and passive time (the page is open but idle), including by section and course, as well as the time of your last visit.",
+              "LMS activity log: pages viewed, clicks on buttons and links, form submissions, technical errors on the page, switching to another tab or window and back, the fact that text was copied (without the text itself) and similar events when working with learning materials (for example, starting a video or downloading a file). For each event we store the time, the page address and the related course, lesson, quiz or assignment, if any.",
+              "AI Tutor conversations: the full text of your messages and the AI Tutor’s replies, and the ratings you give to its replies.",
+              "Website chat advisor: if you ask the course advisor on the public website a question, the question text is sent to an answer-generation service. This conversation is not linked to an account and is not stored in the school’s database.",
+              "Technical data: IP address, browser and device type, sign-in and sign-out times, failed sign-in attempts, and session and CSRF-protection cookies (see the cookie section)."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "not-logged",
+        "title": "What the activity log does not record",
+        "blocks": [
+          "The activity log records the fact that an action happened, not what you type. It does not record the contents of input fields or passwords.",
+          "Your answers to assignments, quizzes and tests are saved only when you submit them yourself — as part of your coursework, not through the activity log."
+        ]
+      },
+      {
+        "id": "purposes",
+        "title": "Why we use the data",
+        "blocks": [
+          {
+            "list": [
+              "to run the learning process: access to courses, lessons, assignments, the schedule and certificates;",
+              "to monitor progress and attendance;",
+              "to identify topics that a student or a group finds difficult;",
+              "to help students in time — for example, to get in touch if a student falls behind or has not logged in to the LMS for a long time;",
+              "to prepare reports for parents (legal guardians) on their children’s learning;",
+              "to improve courses, learning materials and the AI Tutor;",
+              "to keep the service secure: protect accounts and investigate failures and misuse;",
+              "to handle applications and contact you about your studies;",
+              "to perform the contract and comply with the law."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "access",
+        "title": "Who can see your data",
+        "blocks": [
+          {
+            "list": [
+              "Teachers — data of the students in their own groups and courses.",
+              "School administration — to the extent needed to run the learning process, provide support and keep the service secure, including full AI Tutor conversations.",
+              "A parent or legal guardian — only their own child’s data shown in the parent account (progress, attendance, assignments, etc.). A parent sees the child’s AI Tutor conversations only if the school has granted them that access."
+            ]
+          },
+          "We do not sell personal data and do not share it with third parties for advertising. Data may be disclosed to public authorities only where the law expressly requires it."
+        ]
+      },
+      {
+        "id": "processors",
+        "title": "Services that help us operate",
+        "blocks": [
+          "Some processing is carried out by external services. Each of them receives only the data needed for its function:",
+          {
+            "list": [
+              "Hosting: the website, the LMS and the database run on the provider’s servers in the EU.",
+              "The AI Tutor runs on Anthropic’s Claude model: the text of your messages and the necessary course context are sent to the provider to generate a reply.",
+              "The chat advisor on the public website uses the Groq service: the question text is sent to it to generate a reply.",
+              "Google (Classroom, Drive, Docs) — for learning materials: some course materials open from Google services, and Google’s terms apply when you view them.",
+              "YouTube — some video lessons are embedded from YouTube; when a video plays, YouTube may receive technical data about the viewing.",
+              "Cloudinary — storing and delivering images and videos.",
+              "An email service — sending service emails (for example, for password recovery).",
+              "Google Maps — the map on the Contact page."
+            ]
+          },
+          "Some of these providers are located outside Azerbaijan. Data is shared with them only to the extent needed for the relevant feature to work."
+        ]
+      },
+      {
+        "id": "minors",
+        "title": "Minors",
+        "blocks": [
+          "Students under 18 study with the consent of a parent or legal guardian, which is formalised in the contract.",
+          "A parent (legal guardian) can receive information about the child’s learning and exercise the rights described below on the child’s behalf."
+        ]
+      },
+      {
+        "id": "retention",
+        "title": "How long we keep data",
+        "blocks": [
+          "We keep data for as long as it is needed for learning purposes and to perform the contract, or for as long as the law requires. After that, the data is deleted or anonymised.",
+          "Information about issued certificates may be kept longer so that a certificate’s authenticity can still be checked by its QR code."
+        ]
+      },
+      {
+        "id": "security",
+        "title": "How we protect data",
+        "blocks": [
+          "Connections to the website are encrypted (HTTPS). The sign-in session is kept in a cookie that page scripts cannot read, requests are protected against forgery (CSRF), passwords are stored only as a hash, and access to data is limited by role: everyone sees only what they need for their work."
+        ]
+      },
+      {
+        "id": "rights",
+        "title": "Your rights",
+        "blocks": [
+          {
+            "list": [
+              "to find out what data of yours we process and get a copy of it;",
+              "to correct inaccurate or outdated data;",
+              "to request deletion of your data — except data we must keep by law or to perform the contract (for example, records of issued certificates);",
+              "to withdraw your consent to processing. This does not affect processing carried out before the withdrawal, but it may make further study in the LMS impossible."
+            ]
+          },
+          "To exercise these rights, contact the school using the details below. We may ask you to confirm that the request comes from you or your legal guardian."
+        ]
+      },
+      {
+        "id": "cookies",
+        "title": "Cookies and browser storage",
+        "blocks": [
+          "We use only strictly necessary cookies — without them, signing in to the LMS and form protection do not work:",
+          {
+            "list": [
+              "futureup_token and futureup_refresh — the LMS sign-in session (not readable by page scripts);",
+              "futureup_csrf — protection against cross-site request forgery (CSRF);",
+              "NEXT_LOCALE — the selected website language."
+            ]
+          },
+          "Browser storage (localStorage) keeps the colour theme, the LMS language and basic details of the signed-in user so that the interface displays correctly.",
+          "We do not use web analytics or advertising pixels (Google Analytics, Yandex.Metrica, social media pixels, etc.) and do not use cookies for advertising. Third-party cookies can only be set by embedded content: the Google map on the Contact page, YouTube videos and Google materials in lessons."
+        ]
+      },
+      {
+        "id": "changes",
+        "title": "Changes to this policy",
+        "blocks": [
+          "We may update this policy, for example when new features are added. The current version is always published on this page, and the date of the last update is shown at the top.",
+          "This policy does not replace the contract with the student or the parent (legal guardian): the contract is the primary document."
+        ]
+      },
+      {
+        "id": "contacts",
+        "title": "Contact",
+        "blocks": [
+          "For questions about personal data processing or to exercise your rights, contact the school:",
+          { "contacts": true }
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "subtitle": "Rules for using the futureup.az website and the FutureUp Academy learning platform (LMS).",
+    "sections": [
+      {
+        "id": "general",
+        "title": "General",
+        "blocks": [
+          "These terms govern the use of the futureup.az website and the FutureUp Academy learning platform (LMS). By using the website or the LMS, you agree to them.",
+          "The terms of the studies themselves — programme, duration, schedule, price, payment and refunds — are set by the contract with the student or the parent (legal guardian). If these terms differ from the contract, the contract prevails.",
+          "How we process personal data is described in the Privacy Policy.",
+          { "link": "privacy" }
+        ]
+      },
+      {
+        "id": "account",
+        "title": "Account and password",
+        "blocks": [
+          {
+            "list": [
+              "An account is created when you register or is issued by the school. Please provide accurate information.",
+              "Keep your password secret and do not reuse it on other websites.",
+              "Your account is personal: do not share it with anyone and do not sign in to someone else’s account.",
+              "If you suspect someone else knows your password, change it and let the school know.",
+              "Actions taken under your account are considered yours until you tell the school that someone else has gained access to it."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lms",
+        "title": "LMS rules",
+        "blocks": [
+          {
+            "list": [
+              "Complete assignments, quizzes and tests honestly and on your own, unless the teacher allows teamwork.",
+              "Do not publish quiz and test answers or pass them on to other students.",
+              "Do not try to bypass platform restrictions, access other people’s data or disrupt the service.",
+              "Treat teachers and fellow students with respect.",
+              "Do not upload malicious files or materials that break the law or infringe others’ rights."
+            ]
+          },
+          "Your actions, results and AI Tutor conversations are saved for learning purposes — see the Privacy Policy for details.",
+          "If the rules are broken, the school may cancel the result of the work, restrict access to the LMS or take other measures provided for in the contract."
+        ]
+      },
+      {
+        "id": "ai-tutor",
+        "title": "AI Tutor",
+        "blocks": [
+          "The AI Tutor is a learning assistant: it explains topics, asks guiding questions and helps you work things out yourself. It is not a source of ready-made answers to assignments and tests.",
+          "AI replies may contain mistakes. Check important information and ask your teacher if in doubt.",
+          "Do not send the AI Tutor passwords, documents or other personal details that are not needed for your studies: conversations are saved and sent to the model provider to generate replies."
+        ]
+      },
+      {
+        "id": "materials",
+        "title": "Course materials",
+        "blocks": [
+          "Lessons, videos, presentations, assignments, tests and other course materials belong to the school or its teachers, or are used with the permission of the rights holders.",
+          "Materials are provided for your personal learning only. Without the school’s written permission, you may not distribute, publish, sell or pass them on to third parties, or make them publicly available.",
+          "Your own work remains yours. The school uses it within the learning process — for checking, grading and feedback."
+        ]
+      },
+      {
+        "id": "certificates",
+        "title": "Certificates and QR verification",
+        "blocks": [
+          "A certificate is issued when the course requirements and the terms of the contract are met.",
+          "Each certificate has a unique code and a QR code. Anyone can use it to check the certificate’s authenticity on futureup.az: the verification page shows the holder’s name, the course and the date of issue.",
+          "Forging or altering certificates is prohibited. The school may revoke a certificate issued by mistake or as a result of a rule violation."
+        ]
+      },
+      {
+        "id": "sandbox",
+        "title": "The /sandbox training environment",
+        "blocks": [
+          "The /sandbox section is a training environment for practising software testing. The bugs in it are intentional: they are learning tasks, not website faults. The data there is for demonstration only.",
+          "Do not enter real personal or payment details in the sandbox. Searching for vulnerabilities in, or load-testing, the main website and the LMS is prohibited; if you come across a bug there by chance, please report it to the school."
+        ]
+      },
+      {
+        "id": "availability",
+        "title": "Service availability and liability",
+        "blocks": [
+          {
+            "list": [
+              "We work to keep the website and the LMS running without interruption, but cannot guarantee it: scheduled maintenance, failures and outages at external providers are possible.",
+              "Course descriptions and other information on the website are for reference; the final terms of study are set out in the contract.",
+              "The school is not responsible for the content of external websites it links to or for the operation of third-party services (YouTube, Google and others).",
+              "The parties’ liability in connection with the studies is determined by the contract and the legislation of the Republic of Azerbaijan."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "changes",
+        "title": "Changes to these terms",
+        "blocks": [
+          "We may update these terms. The current version is published on this page, and the date of the last update is shown at the top. Updating these terms does not change a signed contract."
+        ]
+      },
+      {
+        "id": "contacts",
+        "title": "Contact",
+        "blocks": [
+          "Send questions about these terms, your account or your studies to the school:",
+          { "contacts": true }
+        ]
+      }
+    ]
+  }
+}

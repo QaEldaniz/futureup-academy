@@ -22,7 +22,11 @@
     "coursesAdultsTitle": "IT Courses for Adults — FutureUp Academy | Baku",
     "coursesAdultsDescription": "Professional IT courses for adults in Baku: programming, web development, data analytics, cybersecurity and AI. Career change and skill development.",
     "coursesKidsTitle": "IT Courses for Kids (ages 8-16) — FutureUp Academy | Baku",
-    "coursesKidsDescription": "Fun IT courses for kids aged 8-16 in Baku: coding, artificial intelligence and cybersecurity. Two age tracks — 8-12 and 12-16."
+    "coursesKidsDescription": "Fun IT courses for kids aged 8-16 in Baku: coding, artificial intelligence and cybersecurity. Two age tracks — 8-12 and 12-16.",
+    "privacyTitle": "Privacy Policy — FutureUp Academy",
+    "privacyDescription": "What data FutureUp Academy collects on its website and LMS: applications, learning results, LMS activity and AI Tutor conversations. Purposes, access, cookies and your rights.",
+    "termsTitle": "Terms of Service — FutureUp Academy",
+    "termsDescription": "Rules for using futureup.az and the FutureUp Academy LMS: account and password, academic honesty, the AI Tutor, course materials, certificates and QR verification."
   },
   "nav": {
     "home": "Home",

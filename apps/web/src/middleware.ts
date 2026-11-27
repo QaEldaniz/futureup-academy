@@ -80,7 +80,7 @@ export default function middleware(request: NextRequest) {
   }
 
   // Skip i18n for remaining non-public routes
-  if (pathname.startsWith('/admin') || pathname.startsWith('/teacher-portal') || pathname.startsWith('/embed')) {
+  if (pathname.startsWith('/admin') || pathname.startsWith('/teacher-portal') || pathname.startsWith('/embed') || pathname.startsWith('/sandbox')) {
     return NextResponse.next();
   }
 

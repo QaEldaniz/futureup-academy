@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/lms/', '/teacher-portal/', '/api/', '/embed/'],
+        disallow: ['/admin/', '/lms/', '/teacher-portal/', '/api/', '/embed/', '/sandbox/'],
       },
     ],
     sitemap: 'https://futureup.az/sitemap.xml',
