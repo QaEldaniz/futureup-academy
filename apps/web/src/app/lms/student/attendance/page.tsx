@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -25,7 +26,7 @@ export default function StudentAttendancePage() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/api/student/courses`, { headers: { Authorization: `Bearer ${token}` } })
+    authFetch(`${API_URL}/api/student/courses`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
       .then((d) => { if (d.success) setCourses(d.data || []); });
   }, [token]);
@@ -34,7 +35,7 @@ export default function StudentAttendancePage() {
     if (!token) return;
     setLoading(true);
     const params = filterCourse ? `?courseId=${filterCourse}` : '';
-    fetch(`${API_URL}/api/student/attendance${params}`, { headers: { Authorization: `Bearer ${token}` } })
+    authFetch(`${API_URL}/api/student/attendance${params}`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
       .then((d) => {
         if (d.success) {

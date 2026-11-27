@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -37,7 +38,7 @@ export default function StudentAllQuizzesPage() {
 
   const fetchQuizzes = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/api/quizzes/student/my`, {
+      const res = await authFetch(`${API}/api/quizzes/student/my`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();

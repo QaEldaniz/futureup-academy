@@ -55,8 +55,16 @@ class ApiClient {
       headers['Content-Type'] = 'application/json';
     }
 
-    if (token) {
+    // Auth is the httpOnly cookie. Only forward a real JWT; the store's session
+    // marker (or a stale "null") must not become a Bearer header — the API would
+    // prefer it over the cookie and reject the request with 401.
+    if (token && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) {
       headers['Authorization'] = `Bearer ${token}`;
+    }
+    const explicitAuth = headers['Authorization'] || headers['authorization'];
+    if (explicitAuth && !/^Bearer\s+[\w-]+\.[\w-]+\.[\w-]+$/i.test(explicitAuth)) {
+      delete headers['Authorization'];
+      delete headers['authorization'];
     }
 
     // Add CSRF header for state-changing requests
@@ -122,8 +130,16 @@ class ApiClient {
     const { token, ...fetchOptions } = options || {};
 
     const headers: Record<string, string> = {};
-    if (token) {
+    // Auth is the httpOnly cookie. Only forward a real JWT; the store's session
+    // marker (or a stale "null") must not become a Bearer header — the API would
+    // prefer it over the cookie and reject the request with 401.
+    if (token && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) {
       headers['Authorization'] = `Bearer ${token}`;
+    }
+    const explicitAuth = headers['Authorization'] || headers['authorization'];
+    if (explicitAuth && !/^Bearer\s+[\w-]+\.[\w-]+\.[\w-]+$/i.test(explicitAuth)) {
+      delete headers['Authorization'];
+      delete headers['authorization'];
     }
 
     // CSRF for uploads too

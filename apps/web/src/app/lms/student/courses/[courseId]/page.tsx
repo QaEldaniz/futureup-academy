@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -22,7 +23,7 @@ export default function StudentCourseDetail() {
 
   useEffect(() => {
     if (!token || !courseId) return;
-    fetch(`${API_URL}/api/student/courses/${courseId}`, {
+    authFetch(`${API_URL}/api/student/courses/${courseId}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())

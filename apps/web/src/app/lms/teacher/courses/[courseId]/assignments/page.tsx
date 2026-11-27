@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -81,7 +82,7 @@ export default function TeacherAssignmentsPage() {
   // ---- Fetch assignments ----
   const fetchAssignments = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/api/assignments/courses/${courseId}`, {
+      const res = await authFetch(`${API_URL}/api/assignments/courses/${courseId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -99,7 +100,7 @@ export default function TeacherAssignmentsPage() {
   const fetchAssignmentDetail = async (assignmentId: string) => {
     setLoadingDetail(true);
     try {
-      const res = await fetch(`${API_URL}/api/assignments/courses/${courseId}/${assignmentId}`, {
+      const res = await authFetch(`${API_URL}/api/assignments/courses/${courseId}/${assignmentId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -120,7 +121,7 @@ export default function TeacherAssignmentsPage() {
         ? `${API_URL}/api/assignments/courses/${courseId}/${formModal.assignment!.id}`
         : `${API_URL}/api/assignments/courses/${courseId}`;
 
-      const res = await fetch(url, {
+      const res = await authFetch(url, {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(data),
@@ -141,7 +142,7 @@ export default function TeacherAssignmentsPage() {
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      const res = await fetch(`${API_URL}/api/assignments/courses/${courseId}/${deleteModal.id}`, {
+      const res = await authFetch(`${API_URL}/api/assignments/courses/${courseId}/${deleteModal.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -163,7 +164,7 @@ export default function TeacherAssignmentsPage() {
     if (!gradeModal.submission) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API_URL}/api/assignments/submissions/${gradeModal.submission.id}/grade`, {
+      const res = await authFetch(`${API_URL}/api/assignments/submissions/${gradeModal.submission.id}/grade`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(data),

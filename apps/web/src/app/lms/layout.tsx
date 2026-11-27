@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore, UserType } from '@/stores/auth';
@@ -88,7 +89,7 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
   // Verify token is still valid on mount
   useEffect(() => {
     if (!mounted || !token) return;
-    fetch(`${API_URL}/api/health`, { headers: { Authorization: `Bearer ${token}` }, credentials: 'include' })
+    authFetch(`${API_URL}/api/health`, { headers: { Authorization: `Bearer ${token}` }, credentials: 'include' })
       .then((r) => {
         if (r.status === 401) {
           logout();
@@ -329,7 +330,7 @@ function GlobalAskAIButton({ pathname, token }: { pathname: string; token: strin
     if (!token) return [];
     setLoadingCourses(true);
     try {
-      const res = await fetch(`${API_URL}/api/student/courses`, {
+      const res = await authFetch(`${API_URL}/api/student/courses`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();

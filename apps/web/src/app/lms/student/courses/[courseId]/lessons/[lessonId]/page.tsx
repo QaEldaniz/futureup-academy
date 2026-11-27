@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -58,7 +59,7 @@ export default function LessonViewPage() {
 
   useEffect(() => {
     if (!token || !courseId || !lessonId) return;
-    fetch(`${API_URL}/api/student/courses/${courseId}/lessons/${lessonId}`, {
+    authFetch(`${API_URL}/api/student/courses/${courseId}/lessons/${lessonId}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())
@@ -67,7 +68,7 @@ export default function LessonViewPage() {
           setLesson(d.data);
           // Mark as in-progress if not started
           if (d.data.progress?.status === 'NOT_STARTED') {
-            fetch(`${API_URL}/api/student/courses/${courseId}/lessons/${lessonId}/progress`, {
+            authFetch(`${API_URL}/api/student/courses/${courseId}/lessons/${lessonId}/progress`, {
               method: 'POST',
               headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
               body: JSON.stringify({ status: 'IN_PROGRESS' }),
@@ -81,7 +82,7 @@ export default function LessonViewPage() {
 
   const markComplete = async () => {
     if (!token) return;
-    const res = await fetch(`${API_URL}/api/student/courses/${courseId}/lessons/${lessonId}/progress`, {
+    const res = await authFetch(`${API_URL}/api/student/courses/${courseId}/lessons/${lessonId}/progress`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'COMPLETED' }),

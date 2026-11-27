@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -22,7 +23,7 @@ export default function AdminParentsPage() {
     try {
       const params = new URLSearchParams({ page: String(p), limit: '20' });
       if (s) params.append('search', s);
-      const res = await fetch(`${API_URL}/api/admin/parents?${params}`, {
+      const res = await authFetch(`${API_URL}/api/admin/parents?${params}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const d = await res.json();
@@ -45,7 +46,7 @@ export default function AdminParentsPage() {
   const deleteParent = async (id: string) => {
     if (!confirm('Are you sure you want to delete this parent?')) return;
     try {
-      await fetch(`${API_URL}/api/admin/parents/${id}`, {
+      await authFetch(`${API_URL}/api/admin/parents/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

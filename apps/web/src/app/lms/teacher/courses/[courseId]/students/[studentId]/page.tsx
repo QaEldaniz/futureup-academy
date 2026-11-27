@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -24,7 +25,7 @@ export default function TeacherStudentProgress() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/api/teacher/courses/${courseId}/students/${studentId}`, {
+    authFetch(`${API_URL}/api/teacher/courses/${courseId}/students/${studentId}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())
@@ -42,7 +43,7 @@ export default function TeacherStudentProgress() {
     if (!comment.trim() || !token) return;
     setSending(true);
     try {
-      const res = await fetch(`${API_URL}/api/teacher/courses/${courseId}/students/${studentId}/comments`, {
+      const res = await authFetch(`${API_URL}/api/teacher/courses/${courseId}/students/${studentId}/comments`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ comment, type: commentType }),

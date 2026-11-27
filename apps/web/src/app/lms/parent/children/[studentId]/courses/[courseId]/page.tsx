@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -20,7 +21,7 @@ export default function ParentChildCourseDetail() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/api/parent/children/${studentId}/courses/${courseId}`, {
+    authFetch(`${API_URL}/api/parent/children/${studentId}/courses/${courseId}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())

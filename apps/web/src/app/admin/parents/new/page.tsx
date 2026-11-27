@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -21,7 +22,7 @@ export default function NewParentPage() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/api/admin/students?limit=200`, { headers: { Authorization: `Bearer ${token}` } })
+    authFetch(`${API_URL}/api/admin/students?limit=200`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
       .then((d) => { if (d.success) setStudents(d.data || []); });
   }, [token]);
@@ -31,7 +32,7 @@ export default function NewParentPage() {
     setError('');
     setSaving(true);
     try {
-      const res = await fetch(`${API_URL}/api/admin/parents`, {
+      const res = await authFetch(`${API_URL}/api/admin/parents`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(form),

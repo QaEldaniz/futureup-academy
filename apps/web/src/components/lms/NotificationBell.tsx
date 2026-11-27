@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -59,7 +60,7 @@ export default function NotificationBell() {
   const fetchUnreadCount = useCallback(async () => {
     if (!token) return;
     try {
-      const res = await fetch(`${API_URL}/api/notifications/unread-count`, {
+      const res = await authFetch(`${API_URL}/api/notifications/unread-count`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -72,7 +73,7 @@ export default function NotificationBell() {
     if (!token) return;
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/notifications?limit=15`, {
+      const res = await authFetch(`${API_URL}/api/notifications?limit=15`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -112,7 +113,7 @@ export default function NotificationBell() {
   // Mark single as read
   const markRead = async (id: string) => {
     try {
-      await fetch(`${API_URL}/api/notifications/${id}/read`, {
+      await authFetch(`${API_URL}/api/notifications/${id}/read`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -124,7 +125,7 @@ export default function NotificationBell() {
   // Mark all as read
   const markAllRead = async () => {
     try {
-      await fetch(`${API_URL}/api/notifications/read-all`, {
+      await authFetch(`${API_URL}/api/notifications/read-all`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` },
       });

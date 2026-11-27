@@ -111,6 +111,18 @@ export async function buildApp() {
     },
   });
 
+  // @fastify/jwt prefers the Authorization header over the cookie. Browser clients
+  // authenticate via the httpOnly cookie and have sent placeholder headers such as
+  // "Bearer null", which then failed verification (401) despite a valid cookie.
+  // When the auth cookie is present, ignore any Authorization value that isn't a JWT.
+  app.addHook('onRequest', async (request) => {
+    const auth = request.headers.authorization;
+    if (!auth || !request.cookies.futureup_token) return;
+    if (!/^Bearer\s+[\w-]+\.[\w-]+\.[\w-]+$/i.test(auth.trim())) {
+      delete request.headers.authorization;
+    }
+  });
+
   // CSRF protection — double-submit cookie pattern
   app.addHook('onRequest', async (request, reply) => {
     // Only check state-changing methods

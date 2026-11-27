@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -21,7 +22,7 @@ export default function TeacherDashboard() {
     if (!token) return;
     if (isAdmin) {
       // Admin: fetch all courses directly
-      fetch(`${API_URL}/api/teacher/courses`, {
+      authFetch(`${API_URL}/api/teacher/courses`, {
         headers: { Authorization: `Bearer ${token}` },
       })
         .then((r) => r.json())
@@ -35,7 +36,7 @@ export default function TeacherDashboard() {
         .catch(console.error)
         .finally(() => setLoading(false));
     } else {
-      fetch(`${API_URL}/api/teacher/me`, {
+      authFetch(`${API_URL}/api/teacher/me`, {
         headers: { Authorization: `Bearer ${token}` },
       })
         .then((r) => r.json())

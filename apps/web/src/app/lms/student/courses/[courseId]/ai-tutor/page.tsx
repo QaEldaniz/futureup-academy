@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -118,9 +119,9 @@ function StudentAiTutorContent() {
     setLoading(true);
     try {
       const [checkRes, profileRes, historyRes] = await Promise.all([
-        fetch(`${API_URL}/api/ai-tutor/check/${courseId}`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/api/ai-tutor/profile`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/api/ai-tutor/history/${courseId}`, { headers: { Authorization: `Bearer ${token}` } }),
+        authFetch(`${API_URL}/api/ai-tutor/check/${courseId}`, { headers: { Authorization: `Bearer ${token}` } }),
+        authFetch(`${API_URL}/api/ai-tutor/profile`, { headers: { Authorization: `Bearer ${token}` } }),
+        authFetch(`${API_URL}/api/ai-tutor/history/${courseId}`, { headers: { Authorization: `Bearer ${token}` } }),
       ]);
       const [checkData, profileData, historyData] = await Promise.all([
         checkRes.json(), profileRes.json(), historyRes.json(),
@@ -172,7 +173,7 @@ function StudentAiTutorContent() {
     setMessages(prev => [...prev, assistantMsg]);
 
     try {
-      const res = await fetch(`${API_URL}/api/ai-tutor/chat/${courseId}`, {
+      const res = await authFetch(`${API_URL}/api/ai-tutor/chat/${courseId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ message: userMessage, lessonId, assignmentId }),
@@ -256,7 +257,7 @@ function StudentAiTutorContent() {
   const handleFeedback = async (messageIndex: number, rating: number) => {
     if (!token || !sessionId) return;
     try {
-      await fetch(`${API_URL}/api/ai-tutor/feedback`, {
+      await authFetch(`${API_URL}/api/ai-tutor/feedback`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ sessionId, messageIndex, rating }),
@@ -269,7 +270,7 @@ function StudentAiTutorContent() {
   const handleClear = async () => {
     if (!token) return;
     try {
-      await fetch(`${API_URL}/api/ai-tutor/history/${courseId}`, {
+      await authFetch(`${API_URL}/api/ai-tutor/history/${courseId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -589,7 +590,7 @@ function SurveyScreen({ token, courseId, onComplete, onSkip }: {
   const handleSubmit = async () => {
     setSaving(true);
     try {
-      const res = await fetch(`${API_URL}/api/ai-tutor/profile/survey`, {
+      const res = await authFetch(`${API_URL}/api/ai-tutor/profile/survey`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ interests, learningStyle, personality, motivation, preferredPace }),

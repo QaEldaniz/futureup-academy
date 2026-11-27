@@ -16,8 +16,17 @@ interface User {
   type: UserType;
 }
 
+/**
+ * The real JWT lives in the httpOnly `futureup_token` cookie and is never readable here.
+ * `token` is only a non-secret "logged in" marker: many pages still guard with
+ * `if (!token) return;`, which silently blocked every LMS/admin data load while it was
+ * always null. Any `Authorization: Bearer <marker>` header built from it is dropped by
+ * lib/auth-fetch.ts, lib/api.ts and the API, so the cookie is what authenticates.
+ */
+export const SESSION_MARKER = 'cookie-session';
+
 interface AuthState {
-  token: null; // Always null — token lives in httpOnly cookie now. Kept for backward compat.
+  token: string | null; // SESSION_MARKER when logged in, otherwise null. Not a JWT.
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -46,6 +55,7 @@ export const useAuthStore = create<AuthState>()(
       login: (userOrToken: User | string, user?: User) => {
         const actualUser = typeof userOrToken === 'string' ? user! : userOrToken;
         set({
+          token: SESSION_MARKER,
           user: actualUser,
           isAuthenticated: true,
           isLoading: false,
@@ -57,6 +67,7 @@ export const useAuthStore = create<AuthState>()(
           credentials: 'include',
         }).catch(() => {});
         set({
+          token: null,
           user: null,
           isAuthenticated: false,
           isLoading: false,
@@ -72,6 +83,11 @@ export const useAuthStore = create<AuthState>()(
         isAuthenticated: state.isAuthenticated,
         adminLocale: state.adminLocale,
       }),
+      // `token` isn't persisted; restore the marker from the persisted login state.
+      merge: (persisted, current) => {
+        const p = (persisted || {}) as Partial<AuthState>;
+        return { ...current, ...p, token: p.isAuthenticated ? SESSION_MARKER : null };
+      },
       onRehydrateStorage: () => (state) => {
         if (state) {
           state.isLoading = false;

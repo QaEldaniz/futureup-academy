@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import {
@@ -17,7 +18,7 @@ export default function AdminAiAnalyticsPage() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/api/ai-tutor/analytics/overview`, {
+    authFetch(`${API_URL}/api/ai-tutor/analytics/overview`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then(r => r.json())

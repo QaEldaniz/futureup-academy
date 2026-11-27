@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -53,7 +54,7 @@ export default function TeacherMessagesPage() {
   const fetchConversations = useCallback(async () => {
     if (!token) return;
     try {
-      const res = await fetch(`${API_URL}/api/messages`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await authFetch(`${API_URL}/api/messages`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       if (json.success) setConversations(json.data || []);
     } catch (e) { console.error(e); }
@@ -63,12 +64,12 @@ export default function TeacherMessagesPage() {
     if (!token) return;
     setLoadingMsgs(true);
     try {
-      const res = await fetch(`${API_URL}/api/messages/${convId}/messages?limit=50`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await authFetch(`${API_URL}/api/messages/${convId}/messages?limit=50`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       if (json.success) {
         setMessages((json.data || []).reverse());
         // Mark read
-        fetch(`${API_URL}/api/messages/${convId}/read`, { method: 'PUT', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+        authFetch(`${API_URL}/api/messages/${convId}/read`, { method: 'PUT', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
       }
     } catch (e) { console.error(e); }
     setLoadingMsgs(false);
@@ -95,7 +96,7 @@ export default function TeacherMessagesPage() {
   // Fetch courses for new chat
   useEffect(() => {
     if (showNewChat && token) {
-      fetch(`${API_URL}/api/teacher/courses`, { headers: { Authorization: `Bearer ${token}` } })
+      authFetch(`${API_URL}/api/teacher/courses`, { headers: { Authorization: `Bearer ${token}` } })
         .then(r => r.json()).then(j => { if (j.success) setCourses(j.data || []); }).catch(() => {});
     }
   }, [showNewChat, token]);
@@ -103,7 +104,7 @@ export default function TeacherMessagesPage() {
   // Fetch students when course selected
   useEffect(() => {
     if (selectedCourseId && token) {
-      fetch(`${API_URL}/api/teacher/courses/${selectedCourseId}/students`, { headers: { Authorization: `Bearer ${token}` } })
+      authFetch(`${API_URL}/api/teacher/courses/${selectedCourseId}/students`, { headers: { Authorization: `Bearer ${token}` } })
         .then(r => r.json()).then(j => { if (j.success) setStudents(j.data || []); }).catch(() => {});
     } else { setStudents([]); }
   }, [selectedCourseId, token]);
@@ -112,7 +113,7 @@ export default function TeacherMessagesPage() {
     if (!messageText.trim() || !activeConvId || !token || sending) return;
     setSending(true);
     try {
-      const res = await fetch(`${API_URL}/api/messages/${activeConvId}/messages`, {
+      const res = await authFetch(`${API_URL}/api/messages/${activeConvId}/messages`, {
         method: 'POST', headers: headers(), body: JSON.stringify({ text: messageText.trim() }),
       });
       const json = await res.json();
@@ -128,7 +129,7 @@ export default function TeacherMessagesPage() {
   const startDirectChat = async (targetId: string, targetType: string) => {
     if (!token) return;
     try {
-      const res = await fetch(`${API_URL}/api/messages/direct`, {
+      const res = await authFetch(`${API_URL}/api/messages/direct`, {
         method: 'POST', headers: headers(), body: JSON.stringify({ targetUserId: targetId, targetUserType: targetType }),
       });
       const json = await res.json();
@@ -139,7 +140,7 @@ export default function TeacherMessagesPage() {
   const createGroupChat = async (courseId: string) => {
     if (!token) return;
     try {
-      const res = await fetch(`${API_URL}/api/messages/group/${courseId}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+      const res = await authFetch(`${API_URL}/api/messages/group/${courseId}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       if (json.success) { setShowNewChat(false); await fetchConversations(); setActiveConvId(json.data.id); setMobileShowChat(true); }
     } catch (e) { console.error(e); }

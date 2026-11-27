@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -24,8 +25,8 @@ export default function ParentChildDetail() {
   useEffect(() => {
     if (!token || !studentId) return;
     Promise.all([
-      fetch(`${API_URL}/api/parent/children/${studentId}/courses`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-      fetch(`${API_URL}/api/parent/children/${studentId}/comments`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      authFetch(`${API_URL}/api/parent/children/${studentId}/courses`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      authFetch(`${API_URL}/api/parent/children/${studentId}/comments`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
     ])
       .then(([coursesData, commentsData]) => {
         if (coursesData.success) setCourses(coursesData.data);
@@ -34,7 +35,7 @@ export default function ParentChildDetail() {
       .catch(console.error)
       .finally(() => setLoading(false));
 
-    fetch(`${API_URL}/api/parent/children/${studentId}/stats`, {
+    authFetch(`${API_URL}/api/parent/children/${studentId}/stats`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())

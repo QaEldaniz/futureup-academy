@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState, useMemo } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -68,7 +69,7 @@ export default function StudentSchedulePage() {
     if (!token) return;
     setLoading(true);
     setError(null);
-    fetch(`${API_URL}/api/schedule`, {
+    authFetch(`${API_URL}/api/schedule`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => {

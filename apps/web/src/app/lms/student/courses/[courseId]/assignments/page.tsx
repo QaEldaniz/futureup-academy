@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -70,7 +71,7 @@ export default function StudentCourseAssignmentsPage() {
 
   const fetchAssignments = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/api/assignments/student/courses/${courseId}`, {
+      const res = await authFetch(`${API_URL}/api/assignments/student/courses/${courseId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -88,7 +89,7 @@ export default function StudentCourseAssignmentsPage() {
     if (!submitModal.assignment) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API_URL}/api/assignments/student/courses/${courseId}/${submitModal.assignment.id}/submit`, {
+      const res = await authFetch(`${API_URL}/api/assignments/student/courses/${courseId}/${submitModal.assignment.id}/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(data),

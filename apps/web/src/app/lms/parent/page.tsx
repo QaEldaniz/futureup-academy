@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -17,7 +18,7 @@ export default function ParentDashboard() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/api/parent/children`, {
+    authFetch(`${API_URL}/api/parent/children`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())

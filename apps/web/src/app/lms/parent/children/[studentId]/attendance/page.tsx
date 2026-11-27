@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -29,8 +30,8 @@ export default function ParentChildAttendancePage() {
   useEffect(() => {
     if (!token || !studentId) return;
     Promise.all([
-      fetch(`${API_URL}/api/parent/children/${studentId}/attendance`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-      fetch(`${API_URL}/api/parent/children`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      authFetch(`${API_URL}/api/parent/children/${studentId}/attendance`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      authFetch(`${API_URL}/api/parent/children`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
     ]).then(([attData, childrenData]) => {
       if (attData.success) {
         setRecords(attData.data?.records || []);

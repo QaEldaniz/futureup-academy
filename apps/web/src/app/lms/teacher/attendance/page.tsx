@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -54,7 +55,7 @@ export default function TeacherAttendancePage() {
   // Fetch teacher's courses
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/api/teacher/courses`, { headers: { Authorization: `Bearer ${token}` } })
+    authFetch(`${API_URL}/api/teacher/courses`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
       .then((d) => {
         if (d.success) {
@@ -69,8 +70,8 @@ export default function TeacherAttendancePage() {
   useEffect(() => {
     if (!token || !selectedCourse || activeTab !== 'mark') return;
     Promise.all([
-      fetch(`${API_URL}/api/teacher/courses/${selectedCourse}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-      fetch(`${API_URL}/api/teacher/courses/${selectedCourse}/attendance?date=${selectedDate}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      authFetch(`${API_URL}/api/teacher/courses/${selectedCourse}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      authFetch(`${API_URL}/api/teacher/courses/${selectedCourse}/attendance?date=${selectedDate}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
     ]).then(([courseData, attendanceData]) => {
       const studs = courseData.success ? courseData.data.students || [] : [];
       setStudents(studs);
@@ -96,7 +97,7 @@ export default function TeacherAttendancePage() {
     const lastDay = new Date(year, month, 0).getDate();
     const to = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
 
-    fetch(`${API_URL}/api/teacher/courses/${selectedCourse}/attendance?from=${from}&to=${to}`, {
+    authFetch(`${API_URL}/api/teacher/courses/${selectedCourse}/attendance?from=${from}&to=${to}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())
@@ -119,7 +120,7 @@ export default function TeacherAttendancePage() {
           note: rec.note || undefined,
         })),
       };
-      const res = await fetch(`${API_URL}/api/teacher/courses/${selectedCourse}/attendance`, {
+      const res = await authFetch(`${API_URL}/api/teacher/courses/${selectedCourse}/attendance`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

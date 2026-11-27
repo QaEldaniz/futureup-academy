@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -32,10 +33,10 @@ export default function TeacherAiAnalyticsPage() {
     setLoading(true);
     try {
       const [snapshotsRes, overviewRes] = await Promise.all([
-        fetch(`${API_URL}/api/ai-tutor/analytics/${courseId}?period=${period}`, {
+        authFetch(`${API_URL}/api/ai-tutor/analytics/${courseId}?period=${period}`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
-        fetch(`${API_URL}/api/ai-tutor/analytics/${courseId}/class-overview`, {
+        authFetch(`${API_URL}/api/ai-tutor/analytics/${courseId}/class-overview`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
@@ -58,7 +59,7 @@ export default function TeacherAiAnalyticsPage() {
     if (!token) return;
     setGenerating(true);
     try {
-      await fetch(`${API_URL}/api/ai-tutor/analytics/${courseId}/generate`, {
+      await authFetch(`${API_URL}/api/ai-tutor/analytics/${courseId}/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ period }),
@@ -76,7 +77,7 @@ export default function TeacherAiAnalyticsPage() {
     if (!token) return;
     setSelectedStudent(studentId);
     try {
-      const res = await fetch(`${API_URL}/api/ai-tutor/analytics/${courseId}/${studentId}`, {
+      const res = await authFetch(`${API_URL}/api/ai-tutor/analytics/${courseId}/${studentId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();

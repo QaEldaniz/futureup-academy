@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -36,7 +37,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const res = await fetch(`${API_URL}/api/auth/student/register`, {
+      const res = await authFetch(`${API_URL}/api/auth/student/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -98,7 +99,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const res = await fetch(`${API_URL}/api/auth/verify-email`, {
+      const res = await authFetch(`${API_URL}/api/auth/verify-email`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code: verifyCode }),
@@ -143,7 +144,7 @@ export default function RegisterPage() {
     setError('');
 
     try {
-      await fetch(`${API_URL}/api/auth/resend-code`, {
+      await authFetch(`${API_URL}/api/auth/resend-code`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, type: 'EMAIL_VERIFICATION' }),

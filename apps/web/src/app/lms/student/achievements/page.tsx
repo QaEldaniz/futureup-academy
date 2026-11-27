@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -46,11 +47,11 @@ export default function AchievementsPage() {
     if (!token) return;
     const h = { Authorization: `Bearer ${token}` };
     Promise.all([
-      fetch(`${API_URL}/api/gamification/my/xp`, { headers: h }).then(r => r.json()),
-      fetch(`${API_URL}/api/gamification/badges`, { headers: h }).then(r => r.json()),
-      fetch(`${API_URL}/api/gamification/my/badges`, { headers: h }).then(r => r.json()),
-      fetch(`${API_URL}/api/gamification/leaderboard/global`, { headers: h }).then(r => r.json()),
-      fetch(`${API_URL}/api/student/courses`, { headers: h }).then(r => r.json()),
+      authFetch(`${API_URL}/api/gamification/my/xp`, { headers: h }).then(r => r.json()),
+      authFetch(`${API_URL}/api/gamification/badges`, { headers: h }).then(r => r.json()),
+      authFetch(`${API_URL}/api/gamification/my/badges`, { headers: h }).then(r => r.json()),
+      authFetch(`${API_URL}/api/gamification/leaderboard/global`, { headers: h }).then(r => r.json()),
+      authFetch(`${API_URL}/api/student/courses`, { headers: h }).then(r => r.json()),
     ]).then(([xpRes, badgesRes, myBadgesRes, lbRes, coursesRes]) => {
       if (xpRes.success) { setXpTotal(xpRes.data.xpTotal || 0); setRank(xpRes.data.rank || 0); setXpHistory(xpRes.data.recentTransactions || []); }
       if (badgesRes.success) setAllBadges(badgesRes.data || []);
@@ -65,7 +66,7 @@ export default function AchievementsPage() {
     const url = selectedCourse === 'global'
       ? `${API_URL}/api/gamification/leaderboard/global`
       : `${API_URL}/api/gamification/leaderboard/${selectedCourse}`;
-    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+    authFetch(url, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(j => { if (j.success) setLeaderboard(j.data || []); }).catch(console.error);
   }, [selectedCourse, token]);
 

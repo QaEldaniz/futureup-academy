@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -70,7 +71,7 @@ export default function StudentQuizzesPage() {
 
   const fetchQuizzes = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/api/quizzes/student/courses/${courseId}`, { headers });
+      const res = await authFetch(`${API}/api/quizzes/student/courses/${courseId}`, { headers });
       const data = await res.json();
       if (data.success) setQuizzes(data.data);
     } catch (err) {
@@ -109,7 +110,7 @@ export default function StudentQuizzesPage() {
   // Start Quiz
   const handleStartQuiz = async (quiz: QuizData) => {
     try {
-      const res = await fetch(`${API}/api/quizzes/student/courses/${courseId}/${quiz.id}/start`, {
+      const res = await authFetch(`${API}/api/quizzes/student/courses/${courseId}/${quiz.id}/start`, {
         method: 'POST',
         headers,
         body: JSON.stringify({}),
@@ -158,7 +159,7 @@ export default function StudentQuizzesPage() {
     if (!attemptId) return;
 
     try {
-      await fetch(`${API}/api/quizzes/student/attempts/${attemptId}/answer`, {
+      await authFetch(`${API}/api/quizzes/student/attempts/${attemptId}/answer`, {
         method: 'POST',
         headers,
         body: JSON.stringify({ questionId, answer }),
@@ -174,7 +175,7 @@ export default function StudentQuizzesPage() {
     setSubmitting(true);
 
     try {
-      const res = await fetch(`${API}/api/quizzes/student/attempts/${attemptId}/complete`, {
+      const res = await authFetch(`${API}/api/quizzes/student/attempts/${attemptId}/complete`, {
         method: 'POST',
         headers,
         body: JSON.stringify({}),
@@ -196,7 +197,7 @@ export default function StudentQuizzesPage() {
   // View results of past attempt
   const handleViewResults = async (attemptIdParam: string) => {
     try {
-      const res = await fetch(`${API}/api/quizzes/student/attempts/${attemptIdParam}/results`, { headers });
+      const res = await authFetch(`${API}/api/quizzes/student/attempts/${attemptIdParam}/results`, { headers });
       const data = await res.json();
       if (data.success) {
         setResults(data.data);

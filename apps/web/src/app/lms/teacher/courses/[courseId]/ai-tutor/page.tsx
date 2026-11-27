@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -81,10 +82,10 @@ export default function TeacherAiTutorPage() {
     setLoading(true);
     try {
       const [configRes, materialsRes, feedbackRes, lessonsRes] = await Promise.all([
-        fetch(`${API_URL}/api/ai-tutor/config/${courseId}`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/api/ai-tutor/materials/${courseId}`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/api/ai-tutor/feedback/${courseId}`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/api/teacher/courses/${courseId}/lessons`, { headers: { Authorization: `Bearer ${token}` } }),
+        authFetch(`${API_URL}/api/ai-tutor/config/${courseId}`, { headers: { Authorization: `Bearer ${token}` } }),
+        authFetch(`${API_URL}/api/ai-tutor/materials/${courseId}`, { headers: { Authorization: `Bearer ${token}` } }),
+        authFetch(`${API_URL}/api/ai-tutor/feedback/${courseId}`, { headers: { Authorization: `Bearer ${token}` } }),
+        authFetch(`${API_URL}/api/teacher/courses/${courseId}/lessons`, { headers: { Authorization: `Bearer ${token}` } }),
       ]);
       const [configData, materialsData, feedbackData, lessonsData] = await Promise.all([
         configRes.json(), materialsRes.json(), feedbackRes.json(), lessonsRes.json(),
@@ -107,7 +108,7 @@ export default function TeacherAiTutorPage() {
     if (!token) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API_URL}/api/ai-tutor/config/${courseId}`, {
+      const res = await authFetch(`${API_URL}/api/ai-tutor/config/${courseId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -135,7 +136,7 @@ export default function TeacherAiTutorPage() {
         ? `${API_URL}/api/ai-tutor/materials/${materialModal.material.id}`
         : `${API_URL}/api/ai-tutor/materials/${courseId}`;
       const method = materialModal.material ? 'PUT' : 'POST';
-      const res = await fetch(url, {
+      const res = await authFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(formData),
@@ -161,7 +162,7 @@ export default function TeacherAiTutorPage() {
     if (!token) return;
     setDeleting(true);
     try {
-      const res = await fetch(`${API_URL}/api/ai-tutor/materials/${deleteModal.id}`, {
+      const res = await authFetch(`${API_URL}/api/ai-tutor/materials/${deleteModal.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -539,7 +540,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
     setExtractSuccess(false);
 
     try {
-      const res = await fetch(`${API_URL}/api/ai-tutor/materials/parse-url`, {
+      const res = await authFetch(`${API_URL}/api/ai-tutor/materials/parse-url`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ url: sourceUrl.trim() }),

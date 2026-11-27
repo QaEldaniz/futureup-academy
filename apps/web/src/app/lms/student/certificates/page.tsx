@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -15,7 +16,7 @@ export default function StudentCertificatesPage() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/api/student/certificates`, {
+    authFetch(`${API_URL}/api/student/certificates`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())

@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -27,8 +28,8 @@ export default function EditParentPage() {
   useEffect(() => {
     if (!token || !parentId) return;
     Promise.all([
-      fetch(`${API_URL}/api/admin/parents/${parentId}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-      fetch(`${API_URL}/api/admin/students?limit=200`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      authFetch(`${API_URL}/api/admin/parents/${parentId}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      authFetch(`${API_URL}/api/admin/students?limit=200`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
     ]).then(([pd, sd]) => {
       if (pd.success) {
         setParent(pd.data);
@@ -53,7 +54,7 @@ export default function EditParentPage() {
     try {
       const body: any = { ...form };
       if (!body.password) delete body.password;
-      const res = await fetch(`${API_URL}/api/admin/parents/${parentId}`, {
+      const res = await authFetch(`${API_URL}/api/admin/parents/${parentId}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -68,7 +69,7 @@ export default function EditParentPage() {
   const linkChild = async () => {
     if (!linkStudentId) return;
     try {
-      const res = await fetch(`${API_URL}/api/admin/parents/${parentId}/link-child`, {
+      const res = await authFetch(`${API_URL}/api/admin/parents/${parentId}/link-child`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ studentId: linkStudentId, relation: linkRelation }),
@@ -77,7 +78,7 @@ export default function EditParentPage() {
       if (d.success) {
         setLinkStudentId('');
         // Refresh parent data
-        const pd = await fetch(`${API_URL}/api/admin/parents/${parentId}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+        const pd = await authFetch(`${API_URL}/api/admin/parents/${parentId}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
         if (pd.success) setParent(pd.data);
       } else {
         setError(d.message);
@@ -88,11 +89,11 @@ export default function EditParentPage() {
   const unlinkChild = async (studentId: string) => {
     if (!confirm('Unlink this child?')) return;
     try {
-      await fetch(`${API_URL}/api/admin/parents/${parentId}/unlink-child/${studentId}`, {
+      await authFetch(`${API_URL}/api/admin/parents/${parentId}/unlink-child/${studentId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
-      const pd = await fetch(`${API_URL}/api/admin/parents/${parentId}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+      const pd = await authFetch(`${API_URL}/api/admin/parents/${parentId}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
       if (pd.success) setParent(pd.data);
     } catch (e) { console.error(e); }
   };

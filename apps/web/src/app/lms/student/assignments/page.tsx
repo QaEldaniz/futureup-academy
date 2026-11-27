@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -60,7 +61,7 @@ export default function StudentAllAssignmentsPage() {
 
   const fetchAssignments = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/api/assignments/student/my${filter !== 'all' ? `?status=${filter}` : ''}`, {
+      const res = await authFetch(`${API_URL}/api/assignments/student/my${filter !== 'all' ? `?status=${filter}` : ''}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();

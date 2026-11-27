@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState, useMemo } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -31,7 +32,7 @@ export default function StudentCalendarPage() {
     setLoading(true);
     const from = new Date(year, month - 1, 1).toISOString().slice(0, 10);
     const to = new Date(year, month + 2, 0).toISOString().slice(0, 10);
-    fetch(`${API_URL}/api/calendar/events?from=${from}&to=${to}`, { headers: { Authorization: `Bearer ${token}` } })
+    authFetch(`${API_URL}/api/calendar/events?from=${from}&to=${to}`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(j => { if (j.success) setEvents(j.data || []); })
       .catch(console.error).finally(() => setLoading(false));
   }, [token, year, month]);

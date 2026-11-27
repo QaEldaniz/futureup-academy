@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -104,7 +105,7 @@ export default function TeacherLessonsPage() {
     if (!token) return;
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/teacher/courses/${courseId}/lessons`, {
+      const res = await authFetch(`${API_URL}/api/teacher/courses/${courseId}/lessons`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -135,7 +136,7 @@ export default function TeacherLessonsPage() {
   const togglePublish = async (lesson: Lesson) => {
     if (!token) return;
     try {
-      const res = await fetch(`${API_URL}/api/teacher/courses/${courseId}/lessons/${lesson.id}`, {
+      const res = await authFetch(`${API_URL}/api/teacher/courses/${courseId}/lessons/${lesson.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -167,7 +168,7 @@ export default function TeacherLessonsPage() {
     try {
       if (lessonModal.lesson) {
         // Update
-        const res = await fetch(`${API_URL}/api/teacher/courses/${courseId}/lessons/${lessonModal.lesson.id}`, {
+        const res = await authFetch(`${API_URL}/api/teacher/courses/${courseId}/lessons/${lessonModal.lesson.id}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -183,7 +184,7 @@ export default function TeacherLessonsPage() {
         }
       } else {
         // Create
-        const res = await fetch(`${API_URL}/api/teacher/courses/${courseId}/lessons`, {
+        const res = await authFetch(`${API_URL}/api/teacher/courses/${courseId}/lessons`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -212,7 +213,7 @@ export default function TeacherLessonsPage() {
     try {
       if (materialModal.material) {
         // Update
-        const res = await fetch(`${API_URL}/api/teacher/courses/${courseId}/materials/${materialModal.material.id}`, {
+        const res = await authFetch(`${API_URL}/api/teacher/courses/${courseId}/materials/${materialModal.material.id}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -232,7 +233,7 @@ export default function TeacherLessonsPage() {
         }
       } else {
         // Create
-        const res = await fetch(`${API_URL}/api/teacher/courses/${courseId}/lessons/${materialModal.lessonId}/materials`, {
+        const res = await authFetch(`${API_URL}/api/teacher/courses/${courseId}/lessons/${materialModal.lessonId}/materials`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -261,7 +262,7 @@ export default function TeacherLessonsPage() {
     setDeleting(true);
     try {
       if (deleteModal.type === 'lesson') {
-        const res = await fetch(`${API_URL}/api/teacher/courses/${courseId}/lessons/${deleteModal.id}`, {
+        const res = await authFetch(`${API_URL}/api/teacher/courses/${courseId}/lessons/${deleteModal.id}`, {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -270,7 +271,7 @@ export default function TeacherLessonsPage() {
           setLessons((prev) => prev.filter((l) => l.id !== deleteModal.id));
         }
       } else {
-        const res = await fetch(`${API_URL}/api/teacher/courses/${courseId}/materials/${deleteModal.id}`, {
+        const res = await authFetch(`${API_URL}/api/teacher/courses/${courseId}/materials/${deleteModal.id}`, {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -297,7 +298,7 @@ export default function TeacherLessonsPage() {
     if (!token || generatingQuiz) return;
     setGeneratingQuiz(lessonId);
     try {
-      const res = await fetch(`${API_URL}/api/ai-tutor/generate-quiz/${courseId}/${lessonId}`, {
+      const res = await authFetch(`${API_URL}/api/ai-tutor/generate-quiz/${courseId}/${lessonId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ questionCount: 5, locale: 'en' }),

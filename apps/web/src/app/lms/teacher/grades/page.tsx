@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -33,7 +34,7 @@ export default function TeacherGradesPage() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/api/teacher/courses`, { headers: { Authorization: `Bearer ${token}` } })
+    authFetch(`${API_URL}/api/teacher/courses`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
       .then((d) => {
         if (d.success) {
@@ -48,8 +49,8 @@ export default function TeacherGradesPage() {
     if (!token || !selectedCourse) return;
     const typeParam = filterType ? `&type=${filterType}` : '';
     Promise.all([
-      fetch(`${API_URL}/api/teacher/courses/${selectedCourse}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-      fetch(`${API_URL}/api/teacher/courses/${selectedCourse}/grades?${typeParam}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      authFetch(`${API_URL}/api/teacher/courses/${selectedCourse}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      authFetch(`${API_URL}/api/teacher/courses/${selectedCourse}/grades?${typeParam}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
     ]).then(([courseData, gradesData]) => {
       if (courseData.success) setStudents(courseData.data.students || []);
       if (gradesData.success) setGrades(gradesData.data || []);
@@ -60,7 +61,7 @@ export default function TeacherGradesPage() {
     if (!gradeForm.studentId || !gradeForm.value) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API_URL}/api/teacher/courses/${selectedCourse}/grades`, {
+      const res = await authFetch(`${API_URL}/api/teacher/courses/${selectedCourse}/grades`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({

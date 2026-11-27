@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -101,7 +102,7 @@ export default function TeacherQuizzesPage() {
 
   const fetchQuizzes = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/api/quizzes/courses/${courseId}`, { headers });
+      const res = await authFetch(`${API}/api/quizzes/courses/${courseId}`, { headers });
       const data = await res.json();
       if (data.success) setQuizzes(data.data);
     } catch (err) {
@@ -113,7 +114,7 @@ export default function TeacherQuizzesPage() {
 
   const fetchQuizDetail = useCallback(async (quizId: string) => {
     try {
-      const res = await fetch(`${API}/api/quizzes/courses/${courseId}/${quizId}`, { headers });
+      const res = await authFetch(`${API}/api/quizzes/courses/${courseId}/${quizId}`, { headers });
       const data = await res.json();
       if (data.success) setSelectedQuiz(data.data);
     } catch (err) {
@@ -141,7 +142,7 @@ export default function TeacherQuizzesPage() {
       ? `${API}/api/quizzes/courses/${courseId}/${editingQuizId}`
       : `${API}/api/quizzes/courses/${courseId}`;
 
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       method: editingQuizId ? 'PUT' : 'POST',
       headers,
       body: JSON.stringify(payload),
@@ -158,7 +159,7 @@ export default function TeacherQuizzesPage() {
   };
 
   const handleDeleteQuiz = async (quizId: string) => {
-    const res = await fetch(`${API}/api/quizzes/courses/${courseId}/${quizId}`, {
+    const res = await authFetch(`${API}/api/quizzes/courses/${courseId}/${quizId}`, {
       method: 'DELETE',
       headers,
     });
@@ -171,7 +172,7 @@ export default function TeacherQuizzesPage() {
   };
 
   const handleTogglePublish = async (quiz: Quiz) => {
-    const res = await fetch(`${API}/api/quizzes/courses/${courseId}/${quiz.id}`, {
+    const res = await authFetch(`${API}/api/quizzes/courses/${courseId}/${quiz.id}`, {
       method: 'PUT',
       headers,
       body: JSON.stringify({ isPublished: !quiz.isPublished }),
@@ -213,7 +214,7 @@ export default function TeacherQuizzesPage() {
 
     if (editingQuestion) {
       // Update
-      const res = await fetch(`${API}/api/quizzes/questions/${editingQuestion.id}`, {
+      const res = await authFetch(`${API}/api/quizzes/questions/${editingQuestion.id}`, {
         method: 'PUT',
         headers,
         body: JSON.stringify(payload),
@@ -226,7 +227,7 @@ export default function TeacherQuizzesPage() {
       }
     } else {
       // Create
-      const res = await fetch(`${API}/api/quizzes/courses/${courseId}/${selectedQuiz.id}/questions`, {
+      const res = await authFetch(`${API}/api/quizzes/courses/${courseId}/${selectedQuiz.id}/questions`, {
         method: 'POST',
         headers,
         body: JSON.stringify(payload),
@@ -242,7 +243,7 @@ export default function TeacherQuizzesPage() {
 
   const handleDeleteQuestion = async (questionId: string) => {
     if (!selectedQuiz) return;
-    const res = await fetch(`${API}/api/quizzes/questions/${questionId}`, {
+    const res = await authFetch(`${API}/api/quizzes/questions/${questionId}`, {
       method: 'DELETE',
       headers,
     });
@@ -257,7 +258,7 @@ export default function TeacherQuizzesPage() {
     if (!showGradeModal) return;
     const { attemptId, answerId, pointsEarned, isCorrect } = showGradeModal;
 
-    const res = await fetch(`${API}/api/quizzes/attempts/${attemptId}/answers/${answerId}/grade`, {
+    const res = await authFetch(`${API}/api/quizzes/attempts/${attemptId}/answers/${answerId}/grade`, {
       method: 'PUT',
       headers,
       body: JSON.stringify({ pointsEarned: parseFloat(pointsEarned), isCorrect }),
