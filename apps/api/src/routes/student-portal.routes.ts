@@ -59,6 +59,8 @@ export async function studentPortalRoutes(server: FastifyInstance) {
             image: true, level: true, duration: true, audience: true,
             category: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
             _count: { select: { lessons: { where: { isPublished: true } } } },
+            // Needed by the student messages page to start a chat with the course teacher
+            teachers: { select: { teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true, photo: true } } } },
           },
         },
       },
@@ -170,6 +172,29 @@ export async function studentPortalRoutes(server: FastifyInstance) {
         course: {
           select: { id: true, titleAz: true, titleRu: true, titleEn: true },
         },
+        // The lesson's own homework and quiz, with this student's status
+        assignments: {
+          where: { isActive: true },
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true, title: true, dueDate: true, maxScore: true,
+            submissions: { where: { studentId: id }, select: { status: true, grade: true } },
+          },
+        },
+        quizzes: {
+          where: { isActive: true, isPublished: true },
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true, title: true, timeLimit: true, passingScore: true, maxAttempts: true,
+            _count: { select: { questions: true } },
+            attempts: {
+              where: { studentId: id },
+              orderBy: { score: { sort: 'desc', nulls: 'last' } },
+              take: 1,
+              select: { score: true, status: true },
+            },
+          },
+        },
       },
     });
 
@@ -193,10 +218,13 @@ export async function studentPortalRoutes(server: FastifyInstance) {
     const prevLesson = currentIndex > 0 ? allLessons[currentIndex - 1] : null;
     const nextLesson = currentIndex < allLessons.length - 1 ? allLessons[currentIndex + 1] : null;
 
+    // The teacher's lesson plan is never shown to students
+    const { teacherGuide: _teacherOnly, ...lessonForStudent } = lesson;
+
     return reply.send({
       success: true,
       data: {
-        ...lesson,
+        ...lessonForStudent,
         progress: progress || { status: 'NOT_STARTED', completedAt: null, timeSpentSec: 0 },
         navigation: { prev: prevLesson, next: nextLesson, total: allLessons.length, current: currentIndex + 1 },
       },
@@ -218,6 +246,15 @@ export async function studentPortalRoutes(server: FastifyInstance) {
     });
     if (!enrollment) {
       return reply.status(403).send({ success: false, message: 'Not enrolled in this course' });
+    }
+
+    // The lesson must be a published lesson of this course (no progress/XP for other courses' lessons)
+    const lessonInCourse = await server.prisma.lesson.findFirst({
+      where: { id: lessonId, courseId, isPublished: true },
+      select: { id: true },
+    });
+    if (!lessonInCourse) {
+      return reply.status(404).send({ success: false, message: 'Lesson not found' });
     }
 
     // Upsert lesson progress

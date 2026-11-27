@@ -4,6 +4,18 @@ import { teacherAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.j
 import { awardXP } from '../utils/gamification.js';
 import { sendEmail, emailAbsentNotice } from '../utils/email.js';
 
+
+/** Ids from `studentIds` that are NOT enrolled in the course (teachers may only act on their course's students). */
+async function notEnrolled(server: FastifyInstance, courseId: string, studentIds: string[]) {
+  const unique = [...new Set(studentIds.filter(Boolean))];
+  const enrolled = await server.prisma.studentCourse.findMany({
+    where: { courseId, studentId: { in: unique } },
+    select: { studentId: true },
+  });
+  const ok = new Set(enrolled.map((e) => e.studentId));
+  return unique.filter((sid) => !ok.has(sid));
+}
+
 export async function teacherPortalRoutes(server: FastifyInstance) {
   // GET /me - Get teacher profile (teacher auth)
   server.get('/me', { preHandler: [teacherAuth] }, async (request, reply) => {
@@ -297,6 +309,10 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       }
     }
 
+    if ((await notEnrolled(server, courseId, [studentId])).length) {
+      return reply.status(404).send({ success: false, message: 'Student is not enrolled in this course' });
+    }
+
     const student = await server.prisma.student.findUnique({
       where: { id: studentId },
       select: { id: true, name: true, email: true, photo: true },
@@ -367,6 +383,10 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       }
     }
 
+    if ((await notEnrolled(server, courseId, [studentId])).length) {
+      return reply.status(404).send({ success: false, message: 'Student is not enrolled in this course' });
+    }
+
     const newComment = await server.prisma.teacherComment.create({
       data: {
         teacherId: isAdmin ? null : id,
@@ -407,6 +427,11 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       if (!tc) {
         return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
       }
+    }
+
+    const strangers = await notEnrolled(server, courseId, records.map((r) => r.studentId));
+    if (strangers.length) {
+      return reply.status(400).send({ success: false, message: 'Some students are not enrolled in this course', data: { studentIds: strangers } });
     }
 
     const attendanceDate = new Date(date);
@@ -553,7 +578,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
     }
 
     // Validate type
-    const validTypes = ['ASSIGNMENT', 'QUIZ', 'EXAM', 'MIDTERM', 'FINAL', 'PROGRESS', 'OTHER'];
+    const validTypes = ['ASSIGNMENT', 'QUIZ', 'EXAM', 'PROJECT', 'PARTICIPATION']; // must match enum GradeType
     if (body.type && !validTypes.includes(body.type)) {
       return reply.status(400).send({ success: false, message: `Invalid grade type. Must be one of: ${validTypes.join(', ')}` });
     }
@@ -566,6 +591,10 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       if (!tc) {
         return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
       }
+    }
+
+    if ((await notEnrolled(server, courseId, [body.studentId])).length) {
+      return reply.status(400).send({ success: false, message: 'Student is not enrolled in this course' });
     }
 
     const grade = await server.prisma.grade.create({
@@ -902,6 +931,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       descEn?: string;
       order?: number;
       isPublished?: boolean;
+      teacherGuide?: string | null;
     };
 
     if (!body.titleAz || !body.titleRu || !body.titleEn) {
@@ -940,6 +970,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
         descEn: body.descEn,
         order,
         isPublished: body.isPublished ?? false,
+        teacherGuide: body.teacherGuide ?? null,
       },
       include: {
         materials: true,
@@ -962,6 +993,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       descEn?: string;
       order?: number;
       isPublished?: boolean;
+      teacherGuide?: string | null;
     };
 
     // Verify teacher access (admin skips check)

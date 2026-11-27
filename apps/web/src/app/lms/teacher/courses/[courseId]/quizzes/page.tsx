@@ -7,7 +7,7 @@ import {
   ArrowLeft, Plus, Trash2, Edit3, Eye, EyeOff, Clock, Target, Users,
   CheckCircle2, XCircle, GripVertical, ChevronDown, ChevronUp, Award,
   BarChart3, FileQuestion, ToggleLeft, ToggleRight, Save, Send, Code,
-  AlignLeft, ListChecks, CircleDot, Hash,
+  AlignLeft, ListChecks, CircleDot, Hash, BookOpen,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import MarkdownEditor from '@/components/shared/MarkdownEditor';
@@ -26,9 +26,19 @@ interface QuizQuestion {
   order: number;
 }
 
+interface LessonOption {
+  id: string;
+  titleAz: string;
+  titleRu: string;
+  titleEn: string;
+  order: number;
+}
+
 interface Quiz {
   id: string;
   title: string;
+  lessonId: string | null;
+  lesson: LessonOption | null;
   description: string | null;
   timeLimit: number | null;
   maxAttempts: number;
@@ -80,7 +90,11 @@ export default function TeacherQuizzesPage() {
     passingScore: '',
     showResults: true,
     shuffleQuestions: false,
+    lessonId: '',
   });
+  const [lessons, setLessons] = useState<LessonOption[]>([]);
+  // '' = all lessons, 'none' = not linked to a lesson, otherwise lesson id
+  const [lessonFilter, setLessonFilter] = useState('');
   const [editingQuizId, setEditingQuizId] = useState<string | null>(null);
 
   // Question form state
@@ -124,6 +138,26 @@ export default function TeacherQuizzesPage() {
 
   useEffect(() => { fetchQuizzes(); }, [fetchQuizzes]);
 
+  // Course lessons for the lesson select / filter
+  useEffect(() => {
+    authFetch(`${API}/api/teacher/courses/${courseId}/lessons`, { headers })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success) {
+          setLessons(
+            (data.data || [])
+              .map((l: any) => ({ id: l.id, titleAz: l.titleAz, titleRu: l.titleRu, titleEn: l.titleEn, order: l.order }))
+              .sort((a: LessonOption, b: LessonOption) => a.order - b.order)
+          );
+        }
+      })
+      .catch((err) => console.error('Failed to fetch lessons:', err));
+  }, [courseId, token]);
+
+  const filteredQuizzes = quizzes.filter((q) =>
+    !lessonFilter ? true : lessonFilter === 'none' ? !q.lessonId : q.lessonId === lessonFilter
+  );
+
   // QUIZ CRUD
   const handleSaveQuiz = async () => {
     if (!quizForm.title.trim()) return;
@@ -136,6 +170,7 @@ export default function TeacherQuizzesPage() {
       passingScore: quizForm.passingScore ? parseFloat(quizForm.passingScore) : null,
       showResults: quizForm.showResults,
       shuffleQuestions: quizForm.shuffleQuestions,
+      lessonId: quizForm.lessonId || null,
     };
 
     const url = editingQuizId
@@ -272,7 +307,7 @@ export default function TeacherQuizzesPage() {
 
   // Reset forms
   const resetQuizForm = () => {
-    setQuizForm({ title: '', description: '', timeLimit: '', maxAttempts: '1', passingScore: '', showResults: true, shuffleQuestions: false });
+    setQuizForm({ title: '', description: '', timeLimit: '', maxAttempts: '1', passingScore: '', showResults: true, shuffleQuestions: false, lessonId: '' });
     setEditingQuizId(null);
   };
 
@@ -297,6 +332,7 @@ export default function TeacherQuizzesPage() {
       passingScore: quiz.passingScore ? quiz.passingScore.toString() : '',
       showResults: quiz.showResults,
       shuffleQuestions: quiz.shuffleQuestions,
+      lessonId: quiz.lessonId || '',
     });
     setEditingQuizId(quiz.id);
     setShowCreateModal(true);
@@ -370,6 +406,22 @@ export default function TeacherQuizzesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Quiz List (Left) */}
         <div className="space-y-3">
+          {lessons.length > 0 && quizzes.length > 0 && (
+            <select
+              value={lessonFilter}
+              onChange={(e) => setLessonFilter(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            >
+              <option value="">All lessons</option>
+              {lessons.map((l, i) => (
+                <option key={l.id} value={l.id}>{i + 1}. {l.titleEn}</option>
+              ))}
+              <option value="none">— No lesson —</option>
+            </select>
+          )}
+          {quizzes.length > 0 && filteredQuizzes.length === 0 && (
+            <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-6">No quizzes for this lesson</p>
+          )}
           {quizzes.length === 0 ? (
             <div className="bg-white dark:bg-gray-800 rounded-xl p-8 text-center border border-gray-200 dark:border-gray-700">
               <FileQuestion className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
@@ -377,7 +429,7 @@ export default function TeacherQuizzesPage() {
               <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">Create your first quiz</p>
             </div>
           ) : (
-            quizzes.map((quiz) => (
+            filteredQuizzes.map((quiz) => (
               <div
                 key={quiz.id}
                 onClick={() => fetchQuizDetail(quiz.id)}
@@ -397,6 +449,12 @@ export default function TeacherQuizzesPage() {
                     {quiz.isPublished ? 'Published' : 'Draft'}
                   </span>
                 </div>
+                {quiz.lesson && (
+                  <div className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 mb-2">
+                    <BookOpen className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{quiz.lesson.titleEn}</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
                   <span className="flex items-center gap-1"><FileQuestion className="w-3 h-3" />{quiz._count.questions} Q</span>
                   <span className="flex items-center gap-1"><Users className="w-3 h-3" />{quiz.stats.completedAttempts} attempts</span>
@@ -442,6 +500,11 @@ export default function TeacherQuizzesPage() {
                 </div>
                 {/* Quiz Settings */}
                 <div className="flex flex-wrap gap-3 text-xs">
+                  {selectedQuiz.lesson && (
+                    <span className="flex items-center gap-1 px-2 py-1 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-400 rounded-lg">
+                      <BookOpen className="w-3 h-3" /> {selectedQuiz.lesson.titleEn}
+                    </span>
+                  )}
                   {selectedQuiz.timeLimit && (
                     <span className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg">
                       <Clock className="w-3 h-3" /> {selectedQuiz.timeLimit} min
@@ -658,6 +721,19 @@ export default function TeacherQuizzesPage() {
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="e.g. JavaScript Basics Quiz"
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Lesson</label>
+                <select
+                  value={quizForm.lessonId}
+                  onChange={(e) => setQuizForm((p) => ({ ...p, lessonId: e.target.value }))}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                >
+                  <option value="">— No lesson —</option>
+                  {lessons.map((l, i) => (
+                    <option key={l.id} value={l.id}>{i + 1}. {l.titleEn}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>

@@ -502,11 +502,27 @@ export async function aiTutorRoutes(server: FastifyInstance) {
   // POST /generate-quiz/:courseId/:lessonId — AI generates quiz
   server.post('/generate-quiz/:courseId/:lessonId', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const { courseId, lessonId } = request.params as { courseId: string; lessonId: string };
-    const { questionCount = 5, locale = 'en' } = request.body as { questionCount?: number; locale?: string };
+    const body = (request.body || {}) as { questionCount?: number; locale?: string };
+    const questionCount = body.questionCount ?? 8;
+
+    // Teachers may only generate quizzes for their own courses
+    if (request.user.type !== 'admin') {
+      const tc = await server.prisma.teacherCourse.findUnique({
+        where: { teacherId_courseId: { teacherId: request.user.id, courseId } },
+      });
+      if (!tc) return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
 
     // Load lesson
     const lesson = await server.prisma.lesson.findFirst({ where: { id: lessonId, courseId } });
     if (!lesson) return reply.status(404).send({ success: false, message: 'Lesson not found' });
+
+    // Quiz language: explicit request > course AI-tutor setting > Russian
+    const tutorConfig = await server.prisma.aiTutorConfig.findUnique({ where: { courseId } });
+    const locale = body.locale || tutorConfig?.locale || 'ru';
+    const lessonTitle =
+      (locale === 'az' ? lesson.titleAz : locale === 'en' ? lesson.titleEn : lesson.titleRu) || lesson.titleEn;
+    const quizWord = locale === 'az' ? 'Test' : locale === 'en' ? 'Quiz' : 'Квиз';
 
     // Load materials
     const rawMaterials = await server.prisma.aiTutorMaterial.findMany({
@@ -531,19 +547,26 @@ export async function aiTutorRoutes(server: FastifyInstance) {
     try {
       const anthropic = getClaudeClient();
       const prompt = buildQuizGenerationPrompt({
-        lessonTitle: lesson.titleEn,
+        lessonTitle,
         materials,
-        questionCount: Math.min(questionCount, 15),
+        questionCount: Math.min(Math.max(questionCount, 3), 15),
         locale,
       });
 
+      // Claude Opus 5 thinks by default; thinking tokens count toward max_tokens, so leave room.
       const response = await anthropic.messages.create({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 4096,
+        model: 'claude-opus-5',
+        max_tokens: 16000,
         messages: [{ role: 'user', content: prompt }],
       });
 
-      const text = response.content[0].type === 'text' ? response.content[0].text : '';
+      if (response.stop_reason === 'refusal') {
+        return reply.status(502).send({ success: false, message: 'The AI declined to generate this quiz. Please try again.' });
+      }
+      // With thinking on, the first content block is a thinking block — read the text block(s).
+      const text = response.content
+        .map((b) => (b.type === 'text' ? b.text : ''))
+        .join('');
 
       // Parse JSON from response
       let questions: any[];
@@ -559,11 +582,15 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       const quiz = await server.prisma.quiz.create({
         data: {
           courseId,
+          lessonId,
           teacherId: request.user.type === 'admin' ? null : request.user.id,
-          title: `${lesson.titleEn} — AI Quiz`,
-          description: `Auto-generated quiz for lesson: ${lesson.titleEn}`,
+          title: `${lessonTitle} — ${quizWord}`,
+          description:
+            locale === 'ru'
+              ? `Квиз по уроку «${lessonTitle}». Сгенерирован ИИ по материалам урока и проверен преподавателем.`
+              : `Quiz for lesson: ${lessonTitle}`,
           maxAttempts: 3,
-          passingScore: 60,
+          passingScore: 70,
           showResults: true,
           shuffleQuestions: true,
           isPublished: false, // Teacher reviews first

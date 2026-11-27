@@ -25,7 +25,11 @@ import {
   AlertTriangle,
   Loader2,
   Bot,
+  NotebookText,
+  CheckCircle2,
 } from 'lucide-react';
+import Link from 'next/link';
+import TeacherGuideMarkdown from '@/components/shared/TeacherGuideMarkdown';
 
 // ---- Types ----
 interface Material {
@@ -49,6 +53,7 @@ interface Lesson {
   descEn?: string | null;
   order: number;
   isPublished: boolean;
+  teacherGuide?: string | null;
   materials: Material[];
   createdAt: string;
   updatedAt: string;
@@ -99,6 +104,11 @@ export default function TeacherLessonsPage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [generatingQuiz, setGeneratingQuiz] = useState<string | null>(null);
+  const [openGuides, setOpenGuides] = useState<Set<string>>(new Set());
+  // AI quiz generation: dialog (pick question count) + result (created draft quiz)
+  const [quizGenModal, setQuizGenModal] = useState<{ lesson: Lesson; questionCount: number } | null>(null);
+  const [quizGenResult, setQuizGenResult] = useState<{ title: string; questionCount: number; lessonTitle: string } | null>(null);
+  const [quizGenError, setQuizGenError] = useState<string | null>(null);
 
   // ---- Fetch lessons ----
   const fetchLessons = useCallback(async () => {
@@ -126,6 +136,14 @@ export default function TeacherLessonsPage() {
   // ---- Toggle expand ----
   const toggleExpand = (id: string) => {
     setExpandedLessons((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const toggleGuide = (id: string) => {
+    setOpenGuides((prev) => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
@@ -162,6 +180,7 @@ export default function TeacherLessonsPage() {
     descRu?: string;
     descEn?: string;
     isPublished?: boolean;
+    teacherGuide?: string | null;
   }) => {
     if (!token) return;
     setSaving(true);
@@ -294,23 +313,31 @@ export default function TeacherLessonsPage() {
   };
 
   // ---- Generate AI Quiz ----
-  const handleGenerateQuiz = async (lessonId: string) => {
-    if (!token || generatingQuiz) return;
-    setGeneratingQuiz(lessonId);
+  const handleGenerateQuiz = async () => {
+    if (!token || generatingQuiz || !quizGenModal) return;
+    const { lesson, questionCount } = quizGenModal;
+    setGeneratingQuiz(lesson.id);
+    setQuizGenError(null);
     try {
-      const res = await authFetch(`${API_URL}/api/ai-tutor/generate-quiz/${courseId}/${lessonId}`, {
+      // Locale is not sent: the API uses the course AI-tutor language (default ru)
+      const res = await authFetch(`${API_URL}/api/ai-tutor/generate-quiz/${courseId}/${lesson.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ questionCount: 5, locale: 'en' }),
+        body: JSON.stringify({ questionCount }),
       });
       const data = await res.json();
       if (data.success) {
-        alert(`Quiz "${data.data.title}" generated with ${data.data.questions?.length || 0} questions! Go to Quizzes to review and publish.`);
+        setQuizGenModal(null);
+        setQuizGenResult({
+          title: data.data.title,
+          questionCount: data.data.questions?.length || 0,
+          lessonTitle: lesson.titleEn,
+        });
       } else {
-        alert(data.message || 'Failed to generate quiz. Make sure AI materials are added.');
+        setQuizGenError(data.message || 'Failed to generate quiz. Make sure AI materials are added.');
       }
     } catch (err) {
-      alert('Failed to generate quiz. Check AI materials.');
+      setQuizGenError('Failed to generate quiz. Check AI materials.');
     } finally {
       setGeneratingQuiz(null);
     }
@@ -440,7 +467,8 @@ export default function TeacherLessonsPage() {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleGenerateQuiz(lesson.id);
+                        setQuizGenError(null);
+                        setQuizGenModal({ lesson, questionCount: 8 });
                       }}
                       disabled={generatingQuiz === lesson.id}
                       className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-all disabled:opacity-50"
@@ -479,6 +507,33 @@ export default function TeacherLessonsPage() {
                 {/* Expanded: materials section */}
                 {isExpanded && (
                   <div className="border-t border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/20">
+                    {/* Teacher guide (lesson plan) */}
+                    {lesson.teacherGuide?.trim() && (
+                      <div className="border-b border-gray-100 dark:border-gray-800/50">
+                        <button
+                          onClick={() => toggleGuide(lesson.id)}
+                          className="w-full flex items-center gap-2 px-5 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100/60 dark:hover:bg-gray-800/40 transition-colors"
+                        >
+                          <span className="pl-8 flex items-center gap-2 flex-1">
+                            <NotebookText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                            Teacher guide
+                          </span>
+                          {openGuides.has(lesson.id) ? (
+                            <ChevronDown className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                          )}
+                        </button>
+                        {openGuides.has(lesson.id) && (
+                          <div className="px-5 pb-4">
+                            <div className="ml-8 p-4 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
+                              <TeacherGuideMarkdown content={lesson.teacherGuide} />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     {/* Materials list */}
                     {lesson.materials.length > 0 ? (
                       <div className="divide-y divide-gray-100 dark:divide-gray-800/50">
@@ -572,6 +627,113 @@ export default function TeacherLessonsPage() {
         />
       )}
 
+      {/* ---- AI Quiz Generation Modal ---- */}
+      {quizGenModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => !generatingQuiz && setQuizGenModal(null)} />
+          <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <Bot className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+                Generate AI Quiz
+              </h3>
+              <button
+                onClick={() => setQuizGenModal(null)}
+                disabled={!!generatingQuiz}
+                className="p-2 rounded-lg text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+              Lesson: <span className="font-semibold text-gray-900 dark:text-white">{quizGenModal.lesson.titleEn}</span>
+            </p>
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
+              Number of questions (3–15)
+            </label>
+            <input
+              type="number"
+              min={3}
+              max={15}
+              value={quizGenModal.questionCount}
+              onChange={(e) => {
+                const n = parseInt(e.target.value, 10);
+                setQuizGenModal({ ...quizGenModal, questionCount: Number.isNaN(n) ? 8 : Math.min(15, Math.max(3, n)) });
+              }}
+              disabled={!!generatingQuiz}
+              className="w-full px-4 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+            />
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+              The quiz is created as a draft linked to this lesson. Review it before publishing.
+            </p>
+            {quizGenError && (
+              <p className="text-sm text-red-600 dark:text-red-400 mt-3">{quizGenError}</p>
+            )}
+            <div className="flex items-center justify-end gap-3 mt-6">
+              <button
+                onClick={() => setQuizGenModal(null)}
+                disabled={!!generatingQuiz}
+                className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleGenerateQuiz}
+                disabled={!!generatingQuiz}
+                className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700 transition-all shadow-sm disabled:opacity-50"
+              >
+                {generatingQuiz ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Generating...
+                  </span>
+                ) : (
+                  'Generate'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ---- AI Quiz Generated Result ---- */}
+      {quizGenResult && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setQuizGenResult(null)} />
+          <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10">
+                <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Quiz generated</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Saved as a draft (not published)</p>
+              </div>
+            </div>
+            <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-800 mb-6">
+              <p className="text-sm font-semibold text-gray-900 dark:text-white">{quizGenResult.title}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                {quizGenResult.questionCount} question{quizGenResult.questionCount !== 1 ? 's' : ''} &middot; Lesson: {quizGenResult.lessonTitle}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                onClick={() => setQuizGenResult(null)}
+                className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all"
+              >
+                Close
+              </button>
+              <Link
+                href={`/lms/teacher/courses/${courseId}/quizzes`}
+                className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 transition-all shadow-sm"
+              >
+                Review in Quizzes
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ---- Material Modal ---- */}
       {materialModal.open && (
         <MaterialFormModal
@@ -657,6 +819,7 @@ function LessonFormModal({
     descRu?: string;
     descEn?: string;
     isPublished?: boolean;
+    teacherGuide?: string | null;
   }) => void;
   onClose: () => void;
 }) {
@@ -667,6 +830,7 @@ function LessonFormModal({
   const [descRu, setDescRu] = useState(lesson?.descRu || '');
   const [descEn, setDescEn] = useState(lesson?.descEn || '');
   const [isPublished, setIsPublished] = useState(lesson?.isPublished ?? false);
+  const [teacherGuide, setTeacherGuide] = useState(lesson?.teacherGuide || '');
 
   const canSave = titleAz.trim() && titleRu.trim() && titleEn.trim();
 
@@ -767,6 +931,21 @@ function LessonFormModal({
             />
           </div>
 
+          {/* Teacher guide (Markdown) — visible only to teachers/admins */}
+          <div>
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
+              Teacher guide (Markdown)
+            </label>
+            <textarea
+              value={teacherGuide}
+              onChange={(e) => setTeacherGuide(e.target.value)}
+              rows={8}
+              className={`${inputClassName} font-mono text-xs resize-y`}
+              placeholder={'## Lesson plan\n1. Warm-up (5 min)\n2. **Main topic**\n- Key points...'}
+            />
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Not visible to students.</p>
+          </div>
+
           {/* Publish toggle */}
           <div className="flex items-center justify-between pt-2">
             <div>
@@ -807,6 +986,7 @@ function LessonFormModal({
                 descRu: descRu.trim() || undefined,
                 descEn: descEn.trim() || undefined,
                 isPublished,
+                teacherGuide: teacherGuide.trim() || null,
               })
             }
             className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"

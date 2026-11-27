@@ -55,7 +55,7 @@ export default function AchievementsPage() {
     ]).then(([xpRes, badgesRes, myBadgesRes, lbRes, coursesRes]) => {
       if (xpRes.success) { setXpTotal(xpRes.data.xpTotal || 0); setRank(xpRes.data.rank || 0); setXpHistory(xpRes.data.recentTransactions || []); }
       if (badgesRes.success) setAllBadges(badgesRes.data || []);
-      if (myBadgesRes.success) setEarnedBadges(myBadgesRes.data || []);
+      if (myBadgesRes.success) setEarnedBadges(Array.isArray(myBadgesRes.data) ? myBadgesRes.data : (myBadgesRes.data?.badges || [])); // API returns { badges, byCategory }
       if (lbRes.success) setLeaderboard(lbRes.data || []);
       if (coursesRes.success) setCourses(coursesRes.data || []);
     }).catch(console.error).finally(() => setLoading(false));

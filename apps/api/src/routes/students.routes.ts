@@ -1,8 +1,12 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
 import { adminAuth } from '../middleware/auth.middleware.js';
 import bcrypt from 'bcrypt';
+import { stripSecretsFromResponses } from '../utils/sanitize.js';
 
 export async function studentRoutes(server: FastifyInstance) {
+  // Never return password hashes / lockout state to the admin UI
+  stripSecretsFromResponses(server);
+
   // GET /list - Simple list for dropdowns (admin auth)
   server.get('/list', { preHandler: [adminAuth] }, async (request, reply) => {
     const students = await server.prisma.student.findMany({

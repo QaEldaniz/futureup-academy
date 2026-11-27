@@ -252,7 +252,7 @@ export default function TeacherSchedulePage() {
                             {duration >= 1 && (
                               <>
                                 <p className="text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                                  {entry.teacher.nameEn}
+                                  {entry.teacher?.nameEn}
                                 </p>
                                 <div className="flex items-center gap-2 mt-0.5 text-gray-400 dark:text-gray-500">
                                   <span className="flex items-center gap-0.5">
@@ -329,7 +329,7 @@ export default function TeacherSchedulePage() {
                               {entry.course.titleEn}
                             </p>
                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                              {entry.teacher.nameEn}
+                              {entry.teacher?.nameEn}
                             </p>
                           </div>
                           <span className="text-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap flex items-center gap-1">

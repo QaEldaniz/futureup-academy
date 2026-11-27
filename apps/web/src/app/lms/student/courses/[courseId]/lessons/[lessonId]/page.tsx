@@ -6,8 +6,10 @@ import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import {
   ArrowLeft, ArrowRight, CheckCircle2, Play, FileText, Video,
-  Presentation, Sheet, Link2, File, ChevronLeft, ChevronRight
+  Presentation, Sheet, Link2, File, ChevronLeft, ChevronRight,
+  ClipboardList, HelpCircle, Clock
 } from 'lucide-react';
+import Link from 'next/link';
 import { useLmsT } from '@/hooks/useLmsT';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -20,6 +22,67 @@ const materialIcons: Record<string, React.ElementType> = {
   LINK: Link2,
   FILE: File,
 };
+
+// Page-local texts for the "lesson homework & quiz" section
+const lessonTasksTexts = {
+  az: {
+    title: 'Dərsin tapşırığı və quizi',
+    assignment: 'Tapşırıq',
+    quiz: 'Quiz',
+    due: 'Son tarix',
+    notSubmitted: 'Təhvil verilməyib',
+    submitted: 'Təhvil verilib',
+    returned: 'Yenidən işləməyə qaytarılıb',
+    graded: 'Yoxlanılıb',
+    questions: 'sual',
+    minutes: 'dəq',
+    best: 'Ən yaxşı nəticə',
+    passing: 'keçid balı',
+    notTaken: 'Keçilməyib',
+    passed: 'Keçdi',
+    failed: 'Keçmədi',
+    inProgress: 'Davam edir',
+    completed: 'Tamamlanıb',
+  },
+  ru: {
+    title: 'Задание и квиз урока',
+    assignment: 'Задание',
+    quiz: 'Квиз',
+    due: 'Срок',
+    notSubmitted: 'Не сдано',
+    submitted: 'Сдано',
+    returned: 'Возвращено на доработку',
+    graded: 'Проверено',
+    questions: 'вопр.',
+    minutes: 'мин',
+    best: 'Лучший результат',
+    passing: 'проходной',
+    notTaken: 'Не пройден',
+    passed: 'Пройден',
+    failed: 'Не сдан',
+    inProgress: 'В процессе',
+    completed: 'Завершён',
+  },
+  en: {
+    title: 'Lesson assignment & quiz',
+    assignment: 'Assignment',
+    quiz: 'Quiz',
+    due: 'Due',
+    notSubmitted: 'Not submitted',
+    submitted: 'Submitted',
+    returned: 'Returned for revision',
+    graded: 'Graded',
+    questions: 'questions',
+    minutes: 'min',
+    best: 'Best score',
+    passing: 'passing',
+    notTaken: 'Not taken',
+    passed: 'Passed',
+    failed: 'Failed',
+    inProgress: 'In progress',
+    completed: 'Completed',
+  },
+} as const;
 
 function getEmbedUrl(url: string, type: string): string | null {
   // YouTube embed
@@ -52,7 +115,7 @@ export default function LessonViewPage() {
   const courseId = params.courseId as string;
   const lessonId = params.lessonId as string;
   const { token } = useAuthStore();
-  const { t, tField } = useLmsT();
+  const { t, tField, locale } = useLmsT();
   const [lesson, setLesson] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activeMaterial, setActiveMaterial] = useState(0);
@@ -105,6 +168,43 @@ export default function LessonViewPage() {
   const currentMaterial = materials[activeMaterial];
   const embedUrl = currentMaterial ? getEmbedUrl(currentMaterial.url, currentMaterial.type) : null;
   const isCompleted = lesson.progress?.status === 'COMPLETED';
+  const lessonAssignments: any[] = lesson.assignments || [];
+  const lessonQuizzes: any[] = lesson.quizzes || [];
+  const lt = lessonTasksTexts[locale] || lessonTasksTexts.az;
+  const dateLocale = locale === 'ru' ? 'ru-RU' : locale === 'en' ? 'en-US' : 'az-AZ';
+
+  const assignmentBadge = (a: any) => {
+    const sub = a.submissions?.[0];
+    if (!sub || sub.status === 'NOT_SUBMITTED') {
+      return { label: lt.notSubmitted, cls: 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400' };
+    }
+    if (sub.status === 'GRADED') {
+      return {
+        label: `${lt.graded} ${sub.grade ?? '—'}/${a.maxScore}`,
+        cls: 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400',
+      };
+    }
+    if (sub.status === 'RETURNED') {
+      return { label: lt.returned, cls: 'bg-amber-100 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400' };
+    }
+    return { label: lt.submitted, cls: 'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400' };
+  };
+
+  const quizBadge = (q: any) => {
+    const attempt = q.attempts?.[0];
+    if (!attempt) {
+      return { label: lt.notTaken, cls: 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400' };
+    }
+    if (attempt.status === 'IN_PROGRESS') {
+      return { label: lt.inProgress, cls: 'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400' };
+    }
+    if (attempt.score == null || q.passingScore == null) {
+      return { label: lt.completed, cls: 'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400' };
+    }
+    return attempt.score >= q.passingScore
+      ? { label: lt.passed, cls: 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400' }
+      : { label: lt.failed, cls: 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400' };
+  };
 
   return (
     <div className="space-y-6">
@@ -191,6 +291,70 @@ export default function LessonViewPage() {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Lesson assignment & quiz */}
+      {(lessonAssignments.length > 0 || lessonQuizzes.length > 0) && (
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{lt.title}</h2>
+          <div className="space-y-3">
+            {lessonAssignments.map((a) => {
+              const badge = assignmentBadge(a);
+              return (
+                <Link
+                  key={a.id}
+                  href={`/lms/student/courses/${courseId}/assignments`}
+                  className="flex items-center justify-between gap-4 p-4 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-300 transition-all"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <ClipboardList className="w-5 h-5 text-primary-500 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="text-xs text-gray-400">{lt.assignment}</p>
+                      <p className="font-medium text-gray-900 dark:text-white truncate">{a.title}</p>
+                      {a.dueDate && (
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                          {lt.due}: {new Date(a.dueDate).toLocaleDateString(dateLocale)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <span className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${badge.cls}`}>{badge.label}</span>
+                </Link>
+              );
+            })}
+            {lessonQuizzes.map((q) => {
+              const badge = quizBadge(q);
+              const best = q.attempts?.[0]?.score;
+              return (
+                <Link
+                  key={q.id}
+                  href={`/lms/student/courses/${courseId}/quizzes`}
+                  className="flex items-center justify-between gap-4 p-4 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-300 transition-all"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <HelpCircle className="w-5 h-5 text-primary-500 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="text-xs text-gray-400">{lt.quiz}</p>
+                      <p className="font-medium text-gray-900 dark:text-white truncate">{q.title}</p>
+                      <p className="flex flex-wrap items-center gap-x-3 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        <span>{q._count?.questions ?? 0} {lt.questions}</span>
+                        {q.timeLimit ? (
+                          <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{q.timeLimit} {lt.minutes}</span>
+                        ) : null}
+                        {best != null && (
+                          <span>
+                            {lt.best}: {Math.round(best)}%{q.passingScore != null ? ` / ${lt.passing} ${Math.round(q.passingScore)}%` : ''}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <span className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${badge.cls}`}>{badge.label}</span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
       )}
 

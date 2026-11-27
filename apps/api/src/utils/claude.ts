@@ -187,6 +187,7 @@ export function buildQuizGenerationPrompt(params: {
   }
 
   const langName = locale === 'az' ? 'Azerbaijani' : locale === 'ru' ? 'Russian' : 'English';
+  const tf = locale === 'az' ? '["Doğru", "Yanlış"]' : locale === 'ru' ? '["Верно", "Неверно"]' : '["True", "False"]';
 
   return `Based on the following lesson materials for "${lessonTitle}", generate exactly ${questionCount} quiz questions.
 
@@ -194,12 +195,15 @@ export function buildQuizGenerationPrompt(params: {
 ${materialsText}
 
 === REQUIREMENTS ===
-- Generate a mix: 60% MULTIPLE_CHOICE, 20% TRUE_FALSE, 20% OPEN_ENDED
-- Each MULTIPLE_CHOICE must have exactly 4 options
-- Test understanding, not trivial recall
-- Pay extra attention to content tagged as "important" or "often_confused"
-- Questions must be in ${langName}
-- Provide clear explanations for correct answers in ${langName}
+- Every question must be auto-gradable. Mix: ~70% MULTIPLE_CHOICE, ~20% TRUE_FALSE, ~10% MULTIPLE_SELECT. Do not generate OPEN_ENDED questions.
+- MULTIPLE_CHOICE: exactly 4 options, exactly one correct; distractors must be plausible (common student misconceptions), not absurd
+- MULTIPLE_SELECT: 4–5 options, 2–3 correct; "correctAnswer" is an array of the correct option texts
+- TRUE_FALSE: options must be exactly ${tf}
+- Test understanding and application (scenarios, "what will happen if…", "which test case…"), not trivial recall of wording
+- Cover the whole lesson evenly; pay extra attention to content tagged "important" or "often_confused"
+- Use only facts present in the materials
+- Questions, options and explanations must be in ${langName}
+- Provide a clear explanation for every correct answer in ${langName}
 
 === OUTPUT FORMAT (strict JSON, no markdown fencing) ===
 [
@@ -214,18 +218,18 @@ ${materialsText}
   {
     "type": "TRUE_FALSE",
     "question": "Statement to evaluate?",
-    "options": ["True", "False"],
-    "correctAnswer": "True",
+    "options": ${tf},
+    "correctAnswer": ${tf.split(',')[0]}],
     "points": 5,
     "explanation": "Explanation."
   },
   {
-    "type": "OPEN_ENDED",
-    "question": "Open-ended question?",
-    "options": [],
-    "correctAnswer": "Expected answer keywords",
-    "points": 15,
-    "explanation": "What a good answer should include."
+    "type": "MULTIPLE_SELECT",
+    "question": "Select all that apply?",
+    "options": ["Option A", "Option B", "Option C", "Option D"],
+    "correctAnswer": ["Option A", "Option C"],
+    "points": 10,
+    "explanation": "Why exactly these options are correct."
   }
 ]
 

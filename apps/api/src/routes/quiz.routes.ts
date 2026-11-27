@@ -2,6 +2,21 @@ import { FastifyInstance } from 'fastify';
 import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 
+
+/** A lesson may only be linked if it belongs to the same course. Returns an error message or null. */
+async function checkLesson(server: FastifyInstance, courseId: string, lessonId: string | null | undefined) {
+  if (!lessonId) return null;
+  const lesson = await server.prisma.lesson.findFirst({ where: { id: lessonId, courseId }, select: { id: true } });
+  return lesson ? null : 'Lesson not found in this course';
+}
+
+
+/** Max possible points = all questions of the quiz (skipped questions count as 0, not as "not asked"). */
+async function quizMaxPoints(server: FastifyInstance, quizId: string) {
+  const agg = await server.prisma.quizQuestion.aggregate({ where: { quizId }, _sum: { points: true } });
+  return agg._sum.points || 0;
+}
+
 export async function quizRoutes(server: FastifyInstance) {
   // ==========================================
   // TEACHER/ADMIN ENDPOINTS
@@ -25,6 +40,7 @@ export async function quizRoutes(server: FastifyInstance) {
       where: { courseId },
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         _count: { select: { questions: true, attempts: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -62,6 +78,7 @@ export async function quizRoutes(server: FastifyInstance) {
     const body = request.body as {
       title: string;
       description?: string;
+      lessonId?: string | null;
       timeLimit?: number;
       maxAttempts?: number;
       passingScore?: number;
@@ -81,6 +98,8 @@ export async function quizRoutes(server: FastifyInstance) {
     if (!body.title) {
       return reply.status(400).send({ success: false, message: 'Title is required' });
     }
+    const lessonError = await checkLesson(server, courseId, body.lessonId);
+    if (lessonError) return reply.status(400).send({ success: false, message: lessonError });
 
     if (!isAdmin) {
       const tc = await server.prisma.teacherCourse.findUnique({
@@ -99,6 +118,7 @@ export async function quizRoutes(server: FastifyInstance) {
     const quiz = await server.prisma.quiz.create({
       data: {
         courseId,
+        lessonId: body.lessonId || null,
         teacherId: isAdmin ? null : id,
         title: body.title,
         description: body.description || null,
@@ -121,6 +141,7 @@ export async function quizRoutes(server: FastifyInstance) {
       },
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         questions: { orderBy: { order: 'asc' } },
       },
     });
@@ -146,6 +167,7 @@ export async function quizRoutes(server: FastifyInstance) {
       where: { id: quizId, courseId },
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         questions: { orderBy: { order: 'asc' } },
         attempts: {
           include: {
@@ -172,6 +194,7 @@ export async function quizRoutes(server: FastifyInstance) {
     const body = request.body as {
       title?: string;
       description?: string;
+      lessonId?: string | null;
       timeLimit?: number | null;
       maxAttempts?: number;
       passingScore?: number | null;
@@ -201,6 +224,11 @@ export async function quizRoutes(server: FastifyInstance) {
 
     const updateData: any = {};
     if (body.title !== undefined) updateData.title = body.title;
+    if (body.lessonId !== undefined) {
+      const lessonError = await checkLesson(server, courseId, body.lessonId);
+      if (lessonError) return reply.status(400).send({ success: false, message: lessonError });
+      updateData.lessonId = body.lessonId || null;
+    }
     if (body.description !== undefined) updateData.description = body.description;
     if (body.timeLimit !== undefined) updateData.timeLimit = body.timeLimit;
     if (body.maxAttempts !== undefined) updateData.maxAttempts = body.maxAttempts;
@@ -236,6 +264,7 @@ export async function quizRoutes(server: FastifyInstance) {
       data: updateData,
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         questions: { orderBy: { order: 'asc' } },
       },
     });
@@ -430,7 +459,8 @@ export async function quizRoutes(server: FastifyInstance) {
 
     if (allGraded) {
       const totalPoints = allAnswers.reduce((sum, a) => sum + (a.pointsEarned || 0), 0);
-      const maxPoints = allAnswers.reduce((sum, a) => sum + a.question.points, 0);
+      const attemptQuiz = await server.prisma.quizAttempt.findUnique({ where: { id: attemptId }, select: { quizId: true } });
+      const maxPoints = attemptQuiz ? await quizMaxPoints(server, attemptQuiz.quizId) : 0;
       const score = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100 * 10) / 10 : 0;
 
       await server.prisma.quizAttempt.update({
@@ -490,6 +520,7 @@ export async function quizRoutes(server: FastifyInstance) {
       include: {
         course: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         _count: { select: { questions: true } },
         attempts: {
           where: { studentId: id },
@@ -541,6 +572,7 @@ export async function quizRoutes(server: FastifyInstance) {
       where: { courseId, isActive: true, isPublished: true },
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         _count: { select: { questions: true } },
         attempts: {
           where: { studentId: id },
@@ -787,7 +819,7 @@ export async function quizRoutes(server: FastifyInstance) {
 
     // Calculate score (only for auto-graded questions)
     const totalPoints = answers.reduce((sum, a) => sum + (a.pointsEarned || 0), 0);
-    const maxPoints = answers.reduce((sum, a) => sum + a.question.points, 0);
+    const maxPoints = await quizMaxPoints(server, attempt.quiz.id);
     const hasManualGrading = answers.some((a) => a.isCorrect === null);
     const score = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100 * 10) / 10 : 0;
 

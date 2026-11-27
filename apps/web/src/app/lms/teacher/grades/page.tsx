@@ -28,6 +28,7 @@ export default function TeacherGradesPage() {
   const [filterType, setFilterType] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [gradeForm, setGradeForm] = useState({
     studentId: '', value: '', maxValue: '100', type: 'ASSIGNMENT', comment: '',
   });
@@ -60,6 +61,7 @@ export default function TeacherGradesPage() {
   const handleAddGrade = async () => {
     if (!gradeForm.studentId || !gradeForm.value) return;
     setSaving(true);
+    setSaveError('');
     try {
       const res = await authFetch(`${API_URL}/api/teacher/courses/${selectedCourse}/grades`, {
         method: 'POST',
@@ -77,8 +79,12 @@ export default function TeacherGradesPage() {
         setGrades([d.data, ...grades]);
         setShowModal(false);
         setGradeForm({ studentId: '', value: '', maxValue: '100', type: 'ASSIGNMENT', comment: '' });
+      } else {
+        setSaveError(d.message || 'Error');
       }
-    } catch {}
+    } catch {
+      setSaveError('Network error');
+    }
     setSaving(false);
   };
 
@@ -290,6 +296,7 @@ export default function TeacherGradesPage() {
               />
             </div>
 
+            {saveError && <p className="text-sm text-red-600 dark:text-red-400">{saveError}</p>}
             <button
               onClick={handleAddGrade}
               disabled={saving || !gradeForm.studentId || !gradeForm.value}

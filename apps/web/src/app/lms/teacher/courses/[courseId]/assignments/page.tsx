@@ -7,17 +7,27 @@ import { useAuthStore } from '@/stores/auth';
 import {
   ArrowLeft, Plus, Edit3, Trash2, Eye, Users, Clock, CheckCircle2,
   AlertTriangle, X, Loader2, FileText, Link2, MessageSquare,
-  Calendar, Award, ChevronDown, ChevronRight, Send,
+  Calendar, Award, ChevronDown, ChevronRight, Send, BookOpen,
 } from 'lucide-react';
 import MarkdownEditor from '@/components/shared/MarkdownEditor';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
+interface LessonOption {
+  id: string;
+  titleAz: string;
+  titleRu: string;
+  titleEn: string;
+  order: number;
+}
+
 interface Assignment {
   id: string;
   courseId: string;
   teacherId: string | null;
+  lessonId: string | null;
+  lesson: LessonOption | null;
   title: string;
   description: string | null;
   dueDate: string | null;
@@ -78,6 +88,31 @@ export default function TeacherAssignmentsPage() {
   const [deleteModal, setDeleteModal] = useState<{ open: boolean; id: string; name: string }>({ open: false, id: '', name: '' });
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [lessons, setLessons] = useState<LessonOption[]>([]);
+  // '' = all lessons, 'none' = not linked to a lesson, otherwise lesson id
+  const [lessonFilter, setLessonFilter] = useState('');
+
+  // ---- Fetch course lessons (for the lesson select / filter) ----
+  useEffect(() => {
+    authFetch(`${API_URL}/api/teacher/courses/${courseId}/lessons`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.success) {
+          setLessons(
+            (json.data || [])
+              .map((l: any) => ({ id: l.id, titleAz: l.titleAz, titleRu: l.titleRu, titleEn: l.titleEn, order: l.order }))
+              .sort((a: LessonOption, b: LessonOption) => a.order - b.order)
+          );
+        }
+      })
+      .catch((err) => console.error('Failed to fetch lessons:', err));
+  }, [courseId, token]);
+
+  const filteredAssignments = assignments.filter((a) =>
+    !lessonFilter ? true : lessonFilter === 'none' ? !a.lessonId : a.lessonId === lessonFilter
+  );
 
   // ---- Fetch assignments ----
   const fetchAssignments = useCallback(async () => {
@@ -113,7 +148,7 @@ export default function TeacherAssignmentsPage() {
   };
 
   // ---- Create / Update assignment ----
-  const handleSaveAssignment = async (data: { title: string; description: string; dueDate: string; maxScore: number }) => {
+  const handleSaveAssignment = async (data: { title: string; description: string; dueDate: string; maxScore: number; lessonId: string | null }) => {
     setSaving(true);
     try {
       const isEdit = !!formModal.assignment;
@@ -220,6 +255,22 @@ export default function TeacherAssignmentsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left: Assignment list */}
         <div className="lg:col-span-1 space-y-3">
+          {lessons.length > 0 && assignments.length > 0 && (
+            <select
+              value={lessonFilter}
+              onChange={(e) => setLessonFilter(e.target.value)}
+              className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
+            >
+              <option value="">All lessons</option>
+              {lessons.map((l, i) => (
+                <option key={l.id} value={l.id}>{i + 1}. {l.titleEn}</option>
+              ))}
+              <option value="none">— No lesson —</option>
+            </select>
+          )}
+          {assignments.length > 0 && filteredAssignments.length === 0 && (
+            <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-6">No assignments for this lesson</p>
+          )}
           {assignments.length === 0 ? (
             <div className="text-center py-12 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800">
               <FileText className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-700 mb-3" />
@@ -227,7 +278,7 @@ export default function TeacherAssignmentsPage() {
               <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">Create your first assignment</p>
             </div>
           ) : (
-            assignments.map((a) => (
+            filteredAssignments.map((a) => (
               <div
                 key={a.id}
                 onClick={() => fetchAssignmentDetail(a.id)}
@@ -241,6 +292,12 @@ export default function TeacherAssignmentsPage() {
                   <h3 className="font-semibold text-gray-900 dark:text-white text-sm line-clamp-1">{a.title}</h3>
                   {!a.isActive && <span className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-500 rounded-full">Inactive</span>}
                 </div>
+                {a.lesson && (
+                  <div className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 mb-2">
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{a.lesson.titleEn}</span>
+                  </div>
+                )}
                 {a.dueDate && (
                   <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 mb-2">
                     <Clock className="w-3.5 h-3.5" />
@@ -302,6 +359,11 @@ export default function TeacherAssignmentsPage() {
                   <span className="flex items-center gap-1.5">
                     <Award className="w-4 h-4" /> Max Score: {selectedAssignment.maxScore}
                   </span>
+                  {selectedAssignment.lesson && (
+                    <span className="flex items-center gap-1.5">
+                      <BookOpen className="w-4 h-4" /> Lesson: {selectedAssignment.lesson.titleEn}
+                    </span>
+                  )}
                   <span className="flex items-center gap-1.5">
                     <Users className="w-4 h-4" /> {selectedAssignment.submissions.length} students
                   </span>
@@ -370,6 +432,7 @@ export default function TeacherAssignmentsPage() {
       {formModal.open && (
         <AssignmentFormModal
           assignment={formModal.assignment}
+          lessons={lessons}
           saving={saving}
           onSave={handleSaveAssignment}
           onClose={() => setFormModal({ open: false, assignment: null })}
@@ -417,16 +480,18 @@ export default function TeacherAssignmentsPage() {
 }
 
 // ---- Assignment Form Modal ----
-function AssignmentFormModal({ assignment, saving, onSave, onClose }: {
+function AssignmentFormModal({ assignment, lessons, saving, onSave, onClose }: {
   assignment: Assignment | null;
+  lessons: LessonOption[];
   saving: boolean;
-  onSave: (data: { title: string; description: string; dueDate: string; maxScore: number }) => void;
+  onSave: (data: { title: string; description: string; dueDate: string; maxScore: number; lessonId: string | null }) => void;
   onClose: () => void;
 }) {
   const [title, setTitle] = useState(assignment?.title || '');
   const [description, setDescription] = useState(assignment?.description || '');
   const [dueDate, setDueDate] = useState(assignment?.dueDate ? new Date(assignment.dueDate).toISOString().slice(0, 16) : '');
   const [maxScore, setMaxScore] = useState(assignment?.maxScore || 100);
+  const [lessonId, setLessonId] = useState(assignment?.lessonId || '');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -450,6 +515,19 @@ function AssignmentFormModal({ assignment, saving, onSave, onClose }: {
               placeholder="e.g. Build a To-Do App"
               className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
             />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Lesson</label>
+            <select
+              value={lessonId}
+              onChange={(e) => setLessonId(e.target.value)}
+              className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
+            >
+              <option value="">— No lesson —</option>
+              {lessons.map((l, i) => (
+                <option key={l.id} value={l.id}>{i + 1}. {l.titleEn}</option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
@@ -489,7 +567,7 @@ function AssignmentFormModal({ assignment, saving, onSave, onClose }: {
             Cancel
           </button>
           <button
-            onClick={() => onSave({ title, description, dueDate, maxScore })}
+            onClick={() => onSave({ title, description, dueDate, maxScore, lessonId: lessonId || null })}
             disabled={saving || !title.trim()}
             className="px-4 py-2.5 text-sm font-medium bg-primary-600 text-white rounded-xl hover:bg-primary-700 disabled:opacity-50 flex items-center gap-2"
           >

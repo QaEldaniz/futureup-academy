@@ -90,10 +90,10 @@ export default function ParentDashboard() {
               >
                 <div className="flex items-center gap-4 mb-4">
                   <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary-400 to-secondary-500 flex items-center justify-center text-white text-lg font-bold">
-                    {tField(child, 'name').charAt(0).toUpperCase()}
+                    {(child.name || '—').charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1">
-                    <h3 className="font-bold text-gray-900 dark:text-white">{tField(child, 'name')}</h3>
+                    <h3 className="font-bold text-gray-900 dark:text-white">{(child.name || '—')}</h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400">{child.activeCourses} {t('activeCoursesCount')} &bull; {child.relation}</p>
                   </div>
                   <div className="text-right">

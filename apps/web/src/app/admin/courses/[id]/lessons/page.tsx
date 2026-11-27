@@ -53,6 +53,7 @@ interface Lesson {
   descEn?: string | null;
   order: number;
   isPublished: boolean;
+  teacherGuide?: string | null;
   materials: Material[];
   createdAt: string;
   updatedAt: string;
@@ -158,7 +159,7 @@ export default function CourseLessonsPage() {
   };
 
   // ─── Save Lesson ────────────────────────────────────
-  const handleSaveLesson = async (data: { titleAz: string; titleRu: string; titleEn: string; descAz?: string; descRu?: string; descEn?: string }) => {
+  const handleSaveLesson = async (data: { titleAz: string; titleRu: string; titleEn: string; descAz?: string; descRu?: string; descEn?: string; teacherGuide?: string | null }) => {
     setSaving(true);
     try {
       if (lessonModal.lesson) {
@@ -557,6 +558,13 @@ export default function CourseLessonsPage() {
 
 // ═══════════════════════════════════════════════════════════
 // Lesson Form Modal
+// Page-local texts for the teacher guide field (not in admin-translations)
+const teacherGuideTexts: Record<string, { label: string; hint: string }> = {
+  az: { label: 'Müəllim üçün metodik vəsait (Markdown)', hint: 'Tələbələrə göstərilmir.' },
+  ru: { label: 'Методичка для учителя (Markdown)', hint: 'Не показывается студентам.' },
+  en: { label: 'Teacher guide (Markdown)', hint: 'Not visible to students.' },
+};
+
 // ═══════════════════════════════════════════════════════════
 function LessonFormModal({
   lesson,
@@ -581,6 +589,8 @@ function LessonFormModal({
   const [descAz, setDescAz] = useState(lesson?.descAz || '');
   const [descRu, setDescRu] = useState(lesson?.descRu || '');
   const [descEn, setDescEn] = useState(lesson?.descEn || '');
+  const [teacherGuide, setTeacherGuide] = useState(lesson?.teacherGuide || '');
+  const guideT = teacherGuideTexts[adminLocale] || teacherGuideTexts.az;
 
   const canSave = titleAz.trim() && titleRu.trim() && titleEn.trim();
 
@@ -662,6 +672,18 @@ function LessonFormModal({
               className="w-full px-4 py-2.5 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all resize-none"
             />
           </div>
+          {/* Teacher guide (Markdown) — teachers/admins only */}
+          <div>
+            <label className="block text-xs font-medium text-gray-400 mb-1.5">{guideT.label}</label>
+            <textarea
+              value={teacherGuide}
+              onChange={(e) => setTeacherGuide(e.target.value)}
+              rows={8}
+              className="w-full px-4 py-2.5 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white text-xs font-mono placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all resize-y"
+              placeholder={'## ...\n1. ...\n- **...**'}
+            />
+            <p className="text-[11px] text-gray-500 mt-1">{guideT.hint}</p>
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-3 mt-6">
@@ -681,6 +703,7 @@ function LessonFormModal({
                 descAz: descAz.trim() || undefined,
                 descRu: descRu.trim() || undefined,
                 descEn: descEn.trim() || undefined,
+                teacherGuide: teacherGuide.trim() || null,
               })
             }
             className="px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-900 dark:text-white bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700 transition-all shadow-lg shadow-primary-500/25 disabled:opacity-50 disabled:cursor-not-allowed"

@@ -3,6 +3,14 @@ import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from
 import { awardXP } from '../utils/gamification.js';
 import { sendEmail, emailAssignmentGraded, emailNewAssignment } from '../utils/email.js';
 
+
+/** A lesson may only be linked if it belongs to the same course. Returns an error message or null. */
+async function checkLesson(server: FastifyInstance, courseId: string, lessonId: string | null | undefined) {
+  if (!lessonId) return null;
+  const lesson = await server.prisma.lesson.findFirst({ where: { id: lessonId, courseId }, select: { id: true } });
+  return lesson ? null : 'Lesson not found in this course';
+}
+
 export async function assignmentRoutes(server: FastifyInstance) {
   // ==========================================
   // TEACHER/ADMIN ENDPOINTS
@@ -27,6 +35,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       where: { courseId },
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         _count: { select: { submissions: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -56,6 +65,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
     const body = request.body as {
       title: string;
       description?: string;
+      lessonId?: string | null;
       dueDate?: string;
       maxScore?: number;
     };
@@ -63,6 +73,8 @@ export async function assignmentRoutes(server: FastifyInstance) {
     if (!body.title) {
       return reply.status(400).send({ success: false, message: 'Title is required' });
     }
+    const lessonError = await checkLesson(server, courseId, body.lessonId);
+    if (lessonError) return reply.status(400).send({ success: false, message: lessonError });
 
     // Verify teacher access (admin skips)
     if (!isAdmin) {
@@ -83,6 +95,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
     const assignment = await server.prisma.assignment.create({
       data: {
         courseId,
+        lessonId: body.lessonId || null,
         teacherId: isAdmin ? null : id,
         title: body.title,
         description: body.description || null,
@@ -91,6 +104,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       },
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
       },
     });
 
@@ -146,6 +160,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       where: { id: assignmentId, courseId },
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         submissions: {
           include: {
             student: { select: { id: true, name: true, email: true, photo: true } },
@@ -170,6 +185,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
     const body = request.body as {
       title?: string;
       description?: string;
+      lessonId?: string | null;
       dueDate?: string | null;
       maxScore?: number;
       isActive?: boolean;
@@ -197,6 +213,11 @@ export async function assignmentRoutes(server: FastifyInstance) {
 
     const updateData: any = {};
     if (body.title !== undefined) updateData.title = body.title;
+    if (body.lessonId !== undefined) {
+      const lessonError = await checkLesson(server, courseId, body.lessonId);
+      if (lessonError) return reply.status(400).send({ success: false, message: lessonError });
+      updateData.lessonId = body.lessonId || null;
+    }
     if (body.description !== undefined) updateData.description = body.description;
     if (body.dueDate !== undefined) updateData.dueDate = body.dueDate ? new Date(body.dueDate) : null;
     if (body.maxScore !== undefined) updateData.maxScore = body.maxScore;
@@ -207,6 +228,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       data: updateData,
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
       },
     });
 
@@ -381,6 +403,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       include: {
         course: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         submissions: {
           where: { studentId: id },
           select: { id: true, status: true, grade: true, feedback: true, submittedAt: true, gradedAt: true },
@@ -431,6 +454,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       where: { courseId, isActive: true },
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         submissions: {
           where: { studentId: id },
           select: { id: true, status: true, grade: true, feedback: true, fileUrl: true, linkUrl: true, text: true, submittedAt: true, gradedAt: true },

@@ -1,8 +1,12 @@
 import { FastifyInstance } from 'fastify';
 import bcrypt from 'bcrypt';
 import { adminAuth } from '../middleware/auth.middleware.js';
+import { stripSecretsFromResponses } from '../utils/sanitize.js';
 
 export async function parentRoutes(server: FastifyInstance) {
+  // Never return password hashes / lockout state to the admin UI
+  stripSecretsFromResponses(server);
+
   // All routes require admin authentication
   server.addHook('preHandler', adminAuth);
 

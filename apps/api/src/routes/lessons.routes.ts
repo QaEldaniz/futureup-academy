@@ -41,6 +41,7 @@ export async function lessonRoutes(server: FastifyInstance) {
       descEn?: string;
       order?: number;
       isPublished?: boolean;
+      teacherGuide?: string | null;
     };
 
     const course = await server.prisma.course.findUnique({ where: { id: courseId } });
@@ -70,6 +71,7 @@ export async function lessonRoutes(server: FastifyInstance) {
         descEn: body.descEn,
         order,
         isPublished: body.isPublished ?? false,
+        teacherGuide: body.teacherGuide ?? null,
       },
       include: {
         materials: true,
@@ -91,6 +93,7 @@ export async function lessonRoutes(server: FastifyInstance) {
       descEn?: string;
       order?: number;
       isPublished?: boolean;
+      teacherGuide?: string | null;
     };
 
     const existing = await server.prisma.lesson.findUnique({ where: { id } });

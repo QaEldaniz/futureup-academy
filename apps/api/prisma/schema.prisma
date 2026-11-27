@@ -579,6 +579,7 @@ model Lesson {
   descEn      String?  @db.Text
   order       Int      @default(0)
   isPublished Boolean  @default(false)
+  teacherGuide String? @db.Text // Markdown lesson plan for the teacher. Never sent to students/parents.
 
   course     Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   materials  LessonMaterial[]
@@ -586,6 +587,8 @@ model Lesson {
   teacherComments TeacherComment[]
   grades          Grade[]
   aiTutorMaterials AiTutorMaterial[]
+  assignments     Assignment[]
+  quizzes         Quiz[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -898,14 +901,17 @@ model Assignment {
   dueDate     DateTime?
   maxScore    Float    @default(100)
   isActive    Boolean  @default(true)
+  lessonId    String?  // optional: lesson this assignment belongs to (shown inside the lesson)
 
   course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson      Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
   teacher     Teacher? @relation(fields: [teacherId], references: [id])
   submissions AssignmentSubmission[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([lessonId])
   @@map("assignments")
 }
 
@@ -993,8 +999,10 @@ model Quiz {
   isPublished Boolean   @default(false)
   showResults Boolean   @default(true) // Show results after completion
   shuffleQuestions Boolean @default(false)
+  lessonId    String?   // optional: lesson this quiz belongs to (shown inside the lesson)
 
   course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson    Lesson?        @relation(fields: [lessonId], references: [id], onDelete: SetNull)
   teacher   Teacher?       @relation(fields: [teacherId], references: [id])
   questions QuizQuestion[]
   attempts  QuizAttempt[]
@@ -1002,6 +1010,7 @@ model Quiz {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([lessonId])
   @@map("quizzes")
 }
 
