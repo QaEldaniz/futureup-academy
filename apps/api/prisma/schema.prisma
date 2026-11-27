@@ -993,13 +993,16 @@ model Quiz {
   title       String
   description String?   @db.Text
   timeLimit   Int?      // Time limit in minutes (null = no limit)
-  maxAttempts Int       @default(1) // How many times student can attempt
+  maxAttempts Int       @default(1) // How many times student can attempt (0 = unlimited)
   passingScore Float?   // Minimum score to pass (percentage)
   isActive    Boolean   @default(true)
   isPublished Boolean   @default(false)
   showResults Boolean   @default(true) // Show results after completion
   shuffleQuestions Boolean @default(false)
   lessonId    String?   // optional: lesson this quiz belongs to (shown inside the lesson)
+  kind        QuizKind  @default(LESSON)
+  category    String?   // PRACTICE only: "materials" | "logic" | "interview"
+  questionsPerAttempt Int? // random subset size per attempt (null = all questions)
 
   course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
   lesson    Lesson?        @relation(fields: [lessonId], references: [id], onDelete: SetNull)
@@ -1012,6 +1015,12 @@ model Quiz {
 
   @@index([lessonId])
   @@map("quizzes")
+}
+
+enum QuizKind {
+  LESSON
+  PRACTICE
+  EXAM
 }
 
 model QuizQuestion {
@@ -1053,6 +1062,7 @@ model QuizAttempt {
   startedAt   DateTime      @default(now())
   completedAt DateTime?
   timeSpentSec Int?         // Time spent in seconds
+  questionIds Json?         // ids of the questions drawn for this attempt (null = all quiz questions)
 
   quiz    Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
   student Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)

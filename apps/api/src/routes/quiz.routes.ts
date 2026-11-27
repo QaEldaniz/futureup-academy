@@ -11,10 +11,94 @@ async function checkLesson(server: FastifyInstance, courseId: string, lessonId: 
 }
 
 
-/** Max possible points = all questions of the quiz (skipped questions count as 0, not as "not asked"). */
-async function quizMaxPoints(server: FastifyInstance, quizId: string) {
-  const agg = await server.prisma.quizQuestion.aggregate({ where: { quizId }, _sum: { points: true } });
+/**
+ * Max possible points of an attempt (skipped questions count as 0, not as "not asked"):
+ * the drawn questions when the attempt has a random subset (questionIds), otherwise all quiz questions.
+ */
+async function quizMaxPoints(server: FastifyInstance, quizId: string, questionIds?: string[] | null) {
+  const where = questionIds ? { quizId, id: { in: questionIds } } : { quizId };
+  const agg = await server.prisma.quizQuestion.aggregate({ where, _sum: { points: true } });
   return agg._sum.points || 0;
+}
+
+const QUIZ_KINDS = ['LESSON', 'PRACTICE', 'EXAM'] as const;
+type QuizKindValue = typeof QUIZ_KINDS[number];
+const PRACTICE_CATEGORIES = ['materials', 'logic', 'interview'] as const;
+/** Practice tests without an explicit passing score are considered passed at this score (%). */
+const PRACTICE_DEFAULT_PASSING = 60;
+
+/** Ids of the questions drawn for an attempt, or null when the attempt uses all quiz questions. */
+function attemptQuestionIds(attempt: { questionIds: unknown }): string[] | null {
+  return Array.isArray(attempt.questionIds) ? (attempt.questionIds as string[]) : null;
+}
+
+/** Effective passing score: the quiz's own, or the practice default for PRACTICE quizzes. */
+function passMark(q: { passingScore: number | null; kind: string }): number | null {
+  return q.passingScore || (q.kind === 'PRACTICE' ? PRACTICE_DEFAULT_PASSING : null);
+}
+
+function shuffled<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Per-student stats of one quiz from that student's attempts (newest first). */
+function studentQuizStats(
+  q: { maxAttempts: number; passingScore: number | null; kind: string },
+  attempts: Array<{ id: string; score: number | null; status: string; [k: string]: any }>,
+) {
+  const bestAttempt = attempts
+    .filter((a) => a.status === 'COMPLETED' || a.status === 'GRADED')
+    .sort((a, b) => (b.score || 0) - (a.score || 0))[0] || null;
+  const lastAttempt = attempts[0] || null;
+  const attemptsUsed = attempts.filter((a) => a.status !== 'IN_PROGRESS').length;
+  const unlimitedAttempts = q.maxAttempts === 0;
+  const canRetake = unlimitedAttempts || attemptsUsed < q.maxAttempts;
+  const hasInProgress = attempts.some((a) => a.status === 'IN_PROGRESS');
+  const mark = passMark(q);
+  const bestScore = bestAttempt ? bestAttempt.score : null;
+  const passed = bestAttempt && mark ? (bestAttempt.score || 0) >= mark : null;
+  return { bestAttempt, lastAttempt, attemptsUsed, canRetake, unlimitedAttempts, hasInProgress, bestScore, passed };
+}
+
+/**
+ * Validates kind / category / questionsPerAttempt / maxAttempts of a create/update body.
+ * Returns an error message or null; normalised values are written into `out`.
+ */
+function checkQuizSettings(
+  body: { kind?: string; category?: string | null; questionsPerAttempt?: number | null; maxAttempts?: number | null },
+  existing: { kind: string; category: string | null } | null,
+  out: Record<string, any>,
+): string | null {
+  if (body.kind !== undefined) {
+    if (!QUIZ_KINDS.includes(body.kind as QuizKindValue)) return `kind must be one of ${QUIZ_KINDS.join(', ')}`;
+    out.kind = body.kind;
+  }
+  const kind = (body.kind ?? existing?.kind ?? 'LESSON') as QuizKindValue;
+  const category = body.category !== undefined ? (body.category || null) : (existing?.category ?? null);
+  if (kind === 'PRACTICE') {
+    if (!category || !PRACTICE_CATEGORIES.includes(category as any)) {
+      return `category must be one of ${PRACTICE_CATEGORIES.join(', ')} for practice quizzes`;
+    }
+    if (body.category !== undefined || body.kind !== undefined) out.category = category;
+  } else if (body.category !== undefined || body.kind !== undefined) {
+    out.category = null; // category only applies to practice quizzes
+  }
+  if (body.questionsPerAttempt !== undefined) {
+    const n = body.questionsPerAttempt;
+    if (n !== null && (!Number.isInteger(n) || n < 1)) return 'questionsPerAttempt must be a positive integer or null';
+    out.questionsPerAttempt = n;
+  }
+  if (body.maxAttempts !== undefined && body.maxAttempts !== null) {
+    const n = body.maxAttempts;
+    if (!Number.isInteger(n) || n < 0) return 'maxAttempts must be a non-negative integer (0 = unlimited)';
+    out.maxAttempts = n;
+  }
+  return null;
 }
 
 export async function quizRoutes(server: FastifyInstance) {
@@ -84,6 +168,9 @@ export async function quizRoutes(server: FastifyInstance) {
       passingScore?: number;
       showResults?: boolean;
       shuffleQuestions?: boolean;
+      kind?: string;
+      category?: string | null;
+      questionsPerAttempt?: number | null;
       questions?: Array<{
         type: string;
         question: string;
@@ -100,6 +187,9 @@ export async function quizRoutes(server: FastifyInstance) {
     }
     const lessonError = await checkLesson(server, courseId, body.lessonId);
     if (lessonError) return reply.status(400).send({ success: false, message: lessonError });
+    const settings: Record<string, any> = {};
+    const settingsError = checkQuizSettings(body, null, settings);
+    if (settingsError) return reply.status(400).send({ success: false, message: settingsError });
 
     if (!isAdmin) {
       const tc = await server.prisma.teacherCourse.findUnique({
@@ -123,10 +213,13 @@ export async function quizRoutes(server: FastifyInstance) {
         title: body.title,
         description: body.description || null,
         timeLimit: body.timeLimit || null,
-        maxAttempts: body.maxAttempts || 1,
+        maxAttempts: settings.maxAttempts ?? 1,
         passingScore: body.passingScore || null,
         showResults: body.showResults !== undefined ? body.showResults : true,
         shuffleQuestions: body.shuffleQuestions || false,
+        kind: settings.kind ?? 'LESSON',
+        category: settings.category ?? null,
+        questionsPerAttempt: settings.questionsPerAttempt ?? null,
         questions: body.questions ? {
           create: body.questions.map((q, idx) => ({
             type: q.type as any,
@@ -202,6 +295,9 @@ export async function quizRoutes(server: FastifyInstance) {
       shuffleQuestions?: boolean;
       isActive?: boolean;
       isPublished?: boolean;
+      kind?: string;
+      category?: string | null;
+      questionsPerAttempt?: number | null;
     };
 
     if (!isAdmin) {
@@ -223,6 +319,8 @@ export async function quizRoutes(server: FastifyInstance) {
     }
 
     const updateData: any = {};
+    const settingsError = checkQuizSettings(body, existing, updateData);
+    if (settingsError) return reply.status(400).send({ success: false, message: settingsError });
     if (body.title !== undefined) updateData.title = body.title;
     if (body.lessonId !== undefined) {
       const lessonError = await checkLesson(server, courseId, body.lessonId);
@@ -231,7 +329,6 @@ export async function quizRoutes(server: FastifyInstance) {
     }
     if (body.description !== undefined) updateData.description = body.description;
     if (body.timeLimit !== undefined) updateData.timeLimit = body.timeLimit;
-    if (body.maxAttempts !== undefined) updateData.maxAttempts = body.maxAttempts;
     if (body.passingScore !== undefined) updateData.passingScore = body.passingScore;
     if (body.showResults !== undefined) updateData.showResults = body.showResults;
     if (body.shuffleQuestions !== undefined) updateData.shuffleQuestions = body.shuffleQuestions;
@@ -459,8 +556,8 @@ export async function quizRoutes(server: FastifyInstance) {
 
     if (allGraded) {
       const totalPoints = allAnswers.reduce((sum, a) => sum + (a.pointsEarned || 0), 0);
-      const attemptQuiz = await server.prisma.quizAttempt.findUnique({ where: { id: attemptId }, select: { quizId: true } });
-      const maxPoints = attemptQuiz ? await quizMaxPoints(server, attemptQuiz.quizId) : 0;
+      const attemptQuiz = await server.prisma.quizAttempt.findUnique({ where: { id: attemptId }, select: { quizId: true, questionIds: true } });
+      const maxPoints = attemptQuiz ? await quizMaxPoints(server, attemptQuiz.quizId, attemptQuestionIds(attemptQuiz)) : 0;
       const score = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100 * 10) / 10 : 0;
 
       await server.prisma.quizAttempt.update({
@@ -531,27 +628,11 @@ export async function quizRoutes(server: FastifyInstance) {
       orderBy: { createdAt: 'desc' },
     });
 
-    const data = quizzes.map((q) => {
-      const bestAttempt = q.attempts
-        .filter((a) => a.status === 'COMPLETED' || a.status === 'GRADED')
-        .sort((a, b) => (b.score || 0) - (a.score || 0))[0] || null;
-      const lastAttempt = q.attempts[0] || null;
-      const attemptsUsed = q.attempts.filter((a) => a.status !== 'IN_PROGRESS').length;
-      const canRetake = attemptsUsed < q.maxAttempts;
-      const hasInProgress = q.attempts.some((a) => a.status === 'IN_PROGRESS');
-      const passed = bestAttempt && q.passingScore ? (bestAttempt.score || 0) >= q.passingScore : null;
-
-      return {
-        ...q,
-        attempts: undefined,
-        bestAttempt,
-        lastAttempt,
-        attemptsUsed,
-        canRetake,
-        hasInProgress,
-        passed,
-      };
-    });
+    const data = quizzes.map((q) => ({
+      ...q,
+      attempts: undefined,
+      ...studentQuizStats(q, q.attempts),
+    }));
 
     return reply.send({ success: true, data });
   });
@@ -583,27 +664,11 @@ export async function quizRoutes(server: FastifyInstance) {
       orderBy: { createdAt: 'desc' },
     });
 
-    const data = quizzes.map((q) => {
-      const bestAttempt = q.attempts
-        .filter((a) => a.status === 'COMPLETED' || a.status === 'GRADED')
-        .sort((a, b) => (b.score || 0) - (a.score || 0))[0] || null;
-      const lastAttempt = q.attempts[0] || null;
-      const attemptsUsed = q.attempts.filter((a) => a.status !== 'IN_PROGRESS').length;
-      const canRetake = attemptsUsed < q.maxAttempts;
-      const hasInProgress = q.attempts.some((a) => a.status === 'IN_PROGRESS');
-      const passed = bestAttempt && q.passingScore ? (bestAttempt.score || 0) >= q.passingScore : null;
-
-      return {
-        ...q,
-        attempts: undefined,
-        bestAttempt,
-        lastAttempt,
-        attemptsUsed,
-        canRetake,
-        hasInProgress,
-        passed,
-      };
-    });
+    const data = quizzes.map((q) => ({
+      ...q,
+      attempts: undefined,
+      ...studentQuizStats(q, q.attempts),
+    }));
 
     return reply.send({ success: true, data });
   });
@@ -645,10 +710,15 @@ export async function quizRoutes(server: FastifyInstance) {
     });
 
     if (existingInProgress) {
-      // Return existing attempt with questions (no correct answers for student)
-      const questions = quiz.shuffleQuestions
-        ? [...quiz.questions].sort(() => Math.random() - 0.5)
-        : quiz.questions;
+      // Return existing attempt with questions (no correct answers for student).
+      // A random-subset attempt resumes with exactly the same drawn questions, in the drawn order.
+      const drawnIds = attemptQuestionIds(existingInProgress);
+      const byId = new Map(quiz.questions.map((q) => [q.id, q]));
+      const questions = drawnIds
+        ? drawnIds.map((qid) => byId.get(qid)).filter((q): q is (typeof quiz.questions)[number] => !!q)
+        : quiz.shuffleQuestions
+          ? shuffled(quiz.questions)
+          : quiz.questions;
 
       const questionsForStudent = questions.map((q) => ({
         id: q.id,
@@ -675,9 +745,20 @@ export async function quizRoutes(server: FastifyInstance) {
       where: { quizId, studentId: id, status: { in: ['COMPLETED', 'GRADED', 'TIMED_OUT'] } },
     });
 
-    if (completedAttempts >= quiz.maxAttempts) {
+    // maxAttempts 0 = unlimited
+    if (quiz.maxAttempts !== 0 && completedAttempts >= quiz.maxAttempts) {
       return reply.status(400).send({ success: false, message: `Maximum attempts (${quiz.maxAttempts}) reached` });
     }
+
+    // Draw a random subset of the question bank when questionsPerAttempt is smaller than the bank
+    const subset = quiz.questionsPerAttempt && quiz.questionsPerAttempt < quiz.questions.length
+      ? shuffled(quiz.questions).slice(0, quiz.questionsPerAttempt)
+      : null;
+    const questions = subset
+      ? (quiz.shuffleQuestions ? subset : [...subset].sort((a, b) => a.order - b.order))
+      : quiz.shuffleQuestions
+        ? shuffled(quiz.questions)
+        : quiz.questions;
 
     // Create new attempt
     const attempt = await server.prisma.quizAttempt.create({
@@ -685,13 +766,11 @@ export async function quizRoutes(server: FastifyInstance) {
         quizId,
         studentId: id,
         status: 'IN_PROGRESS',
+        questionIds: subset ? questions.map((q) => q.id) : undefined,
       },
     });
 
     // Return questions (without correct answers)
-    const questions = quiz.shuffleQuestions
-      ? [...quiz.questions].sort(() => Math.random() - 0.5)
-      : quiz.questions;
 
     const questionsForStudent = questions.map((q) => ({
       id: q.id,
@@ -735,6 +814,12 @@ export async function quizRoutes(server: FastifyInstance) {
       return reply.status(404).send({ success: false, message: 'Attempt not found or already completed' });
     }
 
+    // Only questions of this quiz — and, for a random-subset attempt, only the drawn ones
+    const drawnIds = attemptQuestionIds(attempt);
+    if (drawnIds && !drawnIds.includes(body.questionId)) {
+      return reply.status(400).send({ success: false, message: 'Question is not part of this attempt' });
+    }
+
     // Check time limit
     if (attempt.quiz.timeLimit) {
       const elapsed = (Date.now() - attempt.startedAt.getTime()) / 1000 / 60; // minutes
@@ -753,7 +838,7 @@ export async function quizRoutes(server: FastifyInstance) {
       where: { id: body.questionId },
     });
 
-    if (!question) {
+    if (!question || question.quizId !== attempt.quizId) {
       return reply.status(404).send({ success: false, message: 'Question not found' });
     }
 
@@ -802,7 +887,7 @@ export async function quizRoutes(server: FastifyInstance) {
       where: { id: attemptId, studentId: id, status: 'IN_PROGRESS' },
       include: {
         quiz: {
-          select: { id: true, title: true, courseId: true, showResults: true, passingScore: true, teacherId: true },
+          select: { id: true, title: true, courseId: true, showResults: true, passingScore: true, teacherId: true, kind: true },
         },
       },
     });
@@ -819,7 +904,7 @@ export async function quizRoutes(server: FastifyInstance) {
 
     // Calculate score (only for auto-graded questions)
     const totalPoints = answers.reduce((sum, a) => sum + (a.pointsEarned || 0), 0);
-    const maxPoints = await quizMaxPoints(server, attempt.quiz.id);
+    const maxPoints = await quizMaxPoints(server, attempt.quiz.id, attemptQuestionIds(attempt));
     const hasManualGrading = answers.some((a) => a.isCorrect === null);
     const score = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100 * 10) / 10 : 0;
 
@@ -887,7 +972,7 @@ export async function quizRoutes(server: FastifyInstance) {
       maxPoints,
       timeSpentSec,
       hasManualGrading,
-      passed: attempt.quiz.passingScore ? score >= attempt.quiz.passingScore : null,
+      passed: passMark(attempt.quiz) ? score >= passMark(attempt.quiz)! : null,
     };
 
     // Include correct answers if showResults is true
@@ -907,7 +992,7 @@ export async function quizRoutes(server: FastifyInstance) {
       where: { id: attemptId, studentId: id, status: { in: ['COMPLETED', 'GRADED', 'TIMED_OUT'] } },
       include: {
         quiz: {
-          select: { title: true, showResults: true, passingScore: true, courseId: true },
+          select: { title: true, showResults: true, passingScore: true, courseId: true, kind: true },
         },
         answers: {
           include: {
@@ -938,9 +1023,168 @@ export async function quizRoutes(server: FastifyInstance) {
       success: true,
       data: {
         ...data,
-        passed: attempt.quiz.passingScore && attempt.score !== null
-          ? attempt.score >= attempt.quiz.passingScore
+        passed: passMark(attempt.quiz) && attempt.score !== null
+          ? attempt.score >= passMark(attempt.quiz)!
           : null,
+      },
+    });
+  });
+
+  // ==========================================
+  // PRACTICE BOARD (Тренажёр тестов)
+  // ==========================================
+
+  // GET /student/courses/:courseId/practice — published practice tests of a course grouped by category, with my stats
+  server.get('/student/courses/:courseId/practice', { preHandler: [studentAuth] }, async (request, reply) => {
+    const { id } = request.user;
+    const { courseId } = request.params as { courseId: string };
+
+    const enrollment = await server.prisma.studentCourse.findUnique({
+      where: { studentId_courseId: { studentId: id, courseId } },
+    });
+    if (!enrollment) {
+      return reply.status(403).send({ success: false, message: 'Not enrolled in this course' });
+    }
+
+    const quizzes = await server.prisma.quiz.findMany({
+      where: { courseId, kind: 'PRACTICE', isActive: true, isPublished: true },
+      include: {
+        _count: { select: { questions: true } },
+        attempts: {
+          where: { studentId: id },
+          select: { id: true, score: true, status: true, startedAt: true, completedAt: true },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const categories: Record<string, any[]> = Object.fromEntries(PRACTICE_CATEGORIES.map((c) => [c, []]));
+    for (const q of quizzes) {
+      const stats = studentQuizStats(q, q.attempts);
+      const bank = q._count.questions;
+      const item = {
+        id: q.id,
+        courseId: q.courseId,
+        title: q.title,
+        description: q.description,
+        kind: q.kind,
+        category: q.category,
+        timeLimit: q.timeLimit,
+        maxAttempts: q.maxAttempts,
+        passingScore: passMark(q),
+        questionsPerAttempt: q.questionsPerAttempt,
+        questionBankSize: bank,
+        questionsInAttempt: q.questionsPerAttempt ? Math.min(q.questionsPerAttempt, bank) : bank,
+        attemptsUsed: stats.attemptsUsed,
+        bestScore: stats.bestScore,
+        bestAttemptId: stats.bestAttempt?.id ?? null,
+        passed: stats.passed,
+        canRetake: stats.canRetake,
+        unlimitedAttempts: stats.unlimitedAttempts,
+        hasInProgress: stats.hasInProgress,
+        lastActivity: stats.lastAttempt ? (stats.lastAttempt.completedAt || stats.lastAttempt.startedAt) : null,
+      };
+      (categories[q.category && categories[q.category] ? q.category : 'materials']).push(item);
+    }
+
+    return reply.send({ success: true, data: { courseId, categories } });
+  });
+
+  // GET /practice/:courseId/leaderboard?period=all|month|week — course practice leaderboard
+  // (students enrolled in the course, teachers of the course, admins)
+  server.get('/practice/:courseId/leaderboard', { preHandler: [anyAuth] }, async (request, reply) => {
+    const { id, type } = request.user;
+    const { courseId } = request.params as { courseId: string };
+    const { period: rawPeriod } = request.query as { period?: string };
+    const period = rawPeriod === 'month' || rawPeriod === 'week' ? rawPeriod : 'all';
+
+    if (type === 'student') {
+      const enrollment = await server.prisma.studentCourse.findUnique({
+        where: { studentId_courseId: { studentId: id, courseId } },
+      });
+      if (!enrollment) return reply.status(403).send({ success: false, message: 'Not enrolled in this course' });
+    } else if (type === 'teacher') {
+      const tc = await server.prisma.teacherCourse.findUnique({
+        where: { teacherId_courseId: { teacherId: id, courseId } },
+      });
+      if (!tc) return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    } else if (type !== 'admin') {
+      return reply.status(403).send({ success: false, message: 'Access denied' });
+    }
+
+    const enrollments = await server.prisma.studentCourse.findMany({
+      where: { courseId, status: 'ACTIVE', student: { isActive: true } },
+      select: { student: { select: { id: true, name: true, photo: true } } },
+    });
+    const students = new Map(enrollments.map((e) => [e.student.id, e.student]));
+
+    const practiceQuizzes = await server.prisma.quiz.findMany({
+      where: { courseId, kind: 'PRACTICE' },
+      select: { id: true, passingScore: true, kind: true },
+    });
+    const quizMap = new Map(practiceQuizzes.map((q) => [q.id, q]));
+
+    // Rolling windows: week = last 7 days, month = last 30 days
+    const since = period === 'week' ? new Date(Date.now() - 7 * 86400_000)
+      : period === 'month' ? new Date(Date.now() - 30 * 86400_000)
+      : null;
+
+    const attempts = students.size && quizMap.size ? await server.prisma.quizAttempt.findMany({
+      where: {
+        quizId: { in: [...quizMap.keys()] },
+        studentId: { in: [...students.keys()] },
+        status: { in: ['COMPLETED', 'GRADED'] },
+        ...(since ? { completedAt: { gte: since } } : {}),
+      },
+      select: { quizId: true, studentId: true, score: true, completedAt: true },
+    }) : [];
+
+    const perStudent = new Map<string, { attempts: number; best: Map<string, number | null>; lastActivity: Date | null }>();
+    for (const a of attempts) {
+      let s = perStudent.get(a.studentId);
+      if (!s) { s = { attempts: 0, best: new Map(), lastActivity: null }; perStudent.set(a.studentId, s); }
+      s.attempts++;
+      const prev = s.best.get(a.quizId);
+      if (a.score !== null && (prev === undefined || prev === null || a.score > prev)) s.best.set(a.quizId, a.score);
+      else if (prev === undefined) s.best.set(a.quizId, null); // awaiting manual grading
+      if (a.completedAt && (!s.lastActivity || a.completedAt > s.lastActivity)) s.lastActivity = a.completedAt;
+    }
+
+    const rows = [...perStudent.entries()].map(([studentId, s]) => {
+      const scored = [...s.best.entries()].filter(([, v]) => v !== null) as Array<[string, number]>;
+      const testsPassed = scored.filter(([qid, v]) => {
+        const mark = passMark(quizMap.get(qid)!);
+        return mark !== null && v >= mark;
+      }).length;
+      const avgBestScore = scored.length
+        ? Math.round((scored.reduce((sum, [, v]) => sum + v, 0) / scored.length) * 10) / 10
+        : 0;
+      const st = students.get(studentId)!;
+      return {
+        studentId,
+        name: st.name,
+        photo: st.photo,
+        testsPassed,
+        testsAttempted: s.best.size,
+        attempts: s.attempts,
+        avgBestScore,
+        lastActivity: s.lastActivity,
+        isMe: type === 'student' && studentId === id,
+      };
+    });
+
+    rows.sort((a, b) => b.testsPassed - a.testsPassed || b.avgBestScore - a.avgBestScore || a.attempts - b.attempts);
+    const ranked = rows.map((r, i) => ({ rank: i + 1, ...r }));
+
+    return reply.send({
+      success: true,
+      data: {
+        courseId,
+        period,
+        totalPracticeTests: practiceQuizzes.length,
+        rows: ranked,
+        me: ranked.find((r) => r.isMe) || null,
       },
     });
   });

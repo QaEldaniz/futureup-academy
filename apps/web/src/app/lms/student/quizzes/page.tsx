@@ -17,7 +17,8 @@ interface QuizData {
   title: string;
   description: string | null;
   timeLimit: number | null;
-  maxAttempts: number;
+  maxAttempts: number; // 0 = unlimited
+  questionsPerAttempt?: number | null;
   passingScore: number | null;
   course: { id: string; titleAz: string; titleRu: string; titleEn: string };
   _count: { questions: number };
@@ -178,9 +179,9 @@ export default function StudentAllQuizzesPage() {
                     {tField(quiz.course, 'title')}
                   </p>
                   <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-                    <span className="flex items-center gap-1"><FileQuestion className="w-3 h-3" /> {quiz._count.questions} Q</span>
+                    <span className="flex items-center gap-1"><FileQuestion className="w-3 h-3" /> {quiz.questionsPerAttempt ? Math.min(quiz.questionsPerAttempt, quiz._count.questions) : quiz._count.questions} Q</span>
                     {quiz.timeLimit && <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {quiz.timeLimit}m</span>}
-                    <span className="flex items-center gap-1"><Target className="w-3 h-3" /> {quiz.attemptsUsed}/{quiz.maxAttempts}</span>
+                    <span className="flex items-center gap-1"><Target className="w-3 h-3" /> {quiz.attemptsUsed}/{quiz.maxAttempts === 0 ? '∞' : quiz.maxAttempts}</span>
                     {quiz.bestAttempt?.score !== null && quiz.bestAttempt?.score !== undefined && (
                       <span className={`flex items-center gap-1 font-medium ${
                         quiz.bestAttempt.score >= 70 ? 'text-green-600' : quiz.bestAttempt.score >= 50 ? 'text-yellow-600' : 'text-red-600'

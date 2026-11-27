@@ -41,6 +41,9 @@ interface QuizData {
   canRetake: boolean;
   hasInProgress: boolean;
   passed: boolean | null;
+  kind?: 'LESSON' | 'PRACTICE' | 'EXAM';
+  category?: string | null;
+  questionsPerAttempt?: number | null;
   createdAt: string;
 }
 
@@ -208,8 +211,25 @@ export default function StudentQuizzesPage() {
     }
   };
 
+  // Opened from the practice board (/lms/student/practice): ?start=<quizId>&from=practice
+  const [fromPractice, setFromPractice] = useState(false);
+  const autoStartRef = useRef(false);
+  useEffect(() => {
+    if (loading || autoStartRef.current) return;
+    autoStartRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('from') === 'practice') setFromPractice(true);
+    const startId = params.get('start');
+    const quiz = startId ? quizzes.find((q) => q.id === startId) : null;
+    if (quiz) handleStartQuiz(quiz);
+  }, [loading, quizzes]);
+
   // Back to list
   const backToList = () => {
+    if (fromPractice) {
+      router.push(`/lms/student/practice?course=${courseId}`);
+      return;
+    }
     setViewMode('list');
     setActiveQuiz(null);
     setAttemptId(null);
@@ -431,7 +451,7 @@ export default function StudentQuizzesPage() {
     return (
       <div className="max-w-3xl mx-auto space-y-6">
         <button onClick={backToList} className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white bg-gray-100 dark:bg-gray-800 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 transition-all">
-          <ArrowLeft className="w-4 h-4" /> {t('backToQuizzes')}
+          <ArrowLeft className="w-4 h-4" /> {fromPractice ? t('practiceBack') : t('backToQuizzes')}
         </button>
 
         {/* Score Card */}
@@ -557,7 +577,7 @@ export default function StudentQuizzesPage() {
         )}
 
         <button onClick={backToList} className="w-full py-3 text-center text-primary-600 hover:text-primary-700 font-medium text-sm">
-          ← {t('backToAllQuizzes')}
+          ← {fromPractice ? t('practiceBack') : t('backToAllQuizzes')}
         </button>
       </div>
     );
@@ -565,10 +585,12 @@ export default function StudentQuizzesPage() {
 
   // ================== QUIZ LIST VIEW ==================
   // Stats
-  const totalQuizzes = quizzes.length;
-  const completedQuizzes = quizzes.filter((q) => q.bestAttempt).length;
-  const passedQuizzes = quizzes.filter((q) => q.passed === true).length;
-  const avgScore = quizzes.filter((q) => q.bestAttempt?.score != null).reduce((sum, q) => sum + (q.bestAttempt?.score || 0), 0) / (completedQuizzes || 1);
+  // Practice-board tests live on /lms/student/practice; keep them out of the course quiz list
+  const listQuizzes = quizzes.filter((q) => q.kind !== 'PRACTICE');
+  const totalQuizzes = listQuizzes.length;
+  const completedQuizzes = listQuizzes.filter((q) => q.bestAttempt).length;
+  const passedQuizzes = listQuizzes.filter((q) => q.passed === true).length;
+  const avgScore = listQuizzes.filter((q) => q.bestAttempt?.score != null).reduce((sum, q) => sum + (q.bestAttempt?.score || 0), 0) / (completedQuizzes || 1);
 
   return (
     <div className="space-y-6">
@@ -604,7 +626,7 @@ export default function StudentQuizzesPage() {
       </div>
 
       {/* Quiz Cards */}
-      {quizzes.length === 0 ? (
+      {listQuizzes.length === 0 ? (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-12 text-center">
           <FileQuestion className="w-16 h-16 text-gray-200 dark:text-gray-700 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-gray-400 dark:text-gray-500">{t('noQuizzesAvailable')}</h3>
@@ -612,7 +634,7 @@ export default function StudentQuizzesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {quizzes.map((quiz) => (
+          {listQuizzes.map((quiz) => (
             <div key={quiz.id} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-shadow">
               <div className="p-5">
                 <div className="flex items-start justify-between mb-3">
@@ -632,7 +654,7 @@ export default function StudentQuizzesPage() {
                 {/* Quiz Meta */}
                 <div className="flex flex-wrap gap-2 mb-4 text-xs">
                   <span className="flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-lg">
-                    <FileQuestion className="w-3 h-3" /> {quiz._count.questions} {t('questions')}
+                    <FileQuestion className="w-3 h-3" /> {quiz.questionsPerAttempt ? Math.min(quiz.questionsPerAttempt, quiz._count.questions) : quiz._count.questions} {t('questions')}
                   </span>
                   {quiz.timeLimit && (
                     <span className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg">
@@ -640,7 +662,7 @@ export default function StudentQuizzesPage() {
                     </span>
                   )}
                   <span className="flex items-center gap-1 px-2 py-1 bg-secondary-50 dark:bg-secondary-900/20 text-secondary-700 dark:text-secondary-400 rounded-lg">
-                    <Target className="w-3 h-3" /> {quiz.attemptsUsed}/{quiz.maxAttempts} {t('attempts')}
+                    <Target className="w-3 h-3" /> {quiz.attemptsUsed}/{quiz.maxAttempts === 0 ? '∞' : quiz.maxAttempts} {t('attempts')}
                   </span>
                   {quiz.passingScore && (
                     <span className="flex items-center gap-1 px-2 py-1 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-lg">

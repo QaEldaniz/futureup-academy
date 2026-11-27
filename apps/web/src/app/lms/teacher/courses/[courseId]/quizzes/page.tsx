@@ -7,7 +7,7 @@ import {
   ArrowLeft, Plus, Trash2, Edit3, Eye, EyeOff, Clock, Target, Users,
   CheckCircle2, XCircle, GripVertical, ChevronDown, ChevronUp, Award,
   BarChart3, FileQuestion, ToggleLeft, ToggleRight, Save, Send, Code,
-  AlignLeft, ListChecks, CircleDot, Hash, BookOpen,
+  AlignLeft, ListChecks, CircleDot, Hash, BookOpen, Trophy,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import MarkdownEditor from '@/components/shared/MarkdownEditor';
@@ -47,12 +47,43 @@ interface Quiz {
   isPublished: boolean;
   showResults: boolean;
   shuffleQuestions: boolean;
+  kind: QuizKind;
+  category: string | null;
+  questionsPerAttempt: number | null;
   teacher: { id: string; nameAz: string; nameRu: string; nameEn: string } | null;
   questions: QuizQuestion[];
   attempts: any[];
   _count: { questions: number; attempts: number };
   stats: { totalAttempts: number; completedAttempts: number; avgScore: number | null };
   createdAt: string;
+}
+
+type QuizKind = 'LESSON' | 'PRACTICE' | 'EXAM';
+
+const QUIZ_KINDS: Array<{ value: QuizKind; label: string }> = [
+  { value: 'LESSON', label: 'Lesson quiz' },
+  { value: 'PRACTICE', label: 'Practice' },
+  { value: 'EXAM', label: 'Exam' },
+];
+
+const PRACTICE_CATEGORIES = [
+  { value: 'materials', label: 'Course materials' },
+  { value: 'logic', label: 'Logic' },
+  { value: 'interview', label: 'Interview questions' },
+];
+
+const KIND_BADGE: Record<QuizKind, string> = {
+  LESSON: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300',
+  PRACTICE: 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400',
+  EXAM: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400',
+};
+
+function kindLabel(kind: QuizKind) {
+  return QUIZ_KINDS.find((k) => k.value === kind)?.label || kind;
+}
+
+function categoryLabel(category: string | null) {
+  return PRACTICE_CATEGORIES.find((c) => c.value === category)?.label || category || '';
 }
 
 const QUESTION_TYPES = [
@@ -91,7 +122,16 @@ export default function TeacherQuizzesPage() {
     showResults: true,
     shuffleQuestions: false,
     lessonId: '',
+    kind: 'LESSON' as QuizKind,
+    category: 'materials',
+    questionsPerAttempt: '',
+    unlimitedAttempts: false,
   });
+  const [formError, setFormError] = useState('');
+  // Practice leaderboard view
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [lbPeriod, setLbPeriod] = useState<'all' | 'month' | 'week'>('all');
+  const [lbRows, setLbRows] = useState<any[] | null>(null);
   const [lessons, setLessons] = useState<LessonOption[]>([]);
   // '' = all lessons, 'none' = not linked to a lesson, otherwise lesson id
   const [lessonFilter, setLessonFilter] = useState('');
@@ -154,6 +194,15 @@ export default function TeacherQuizzesPage() {
       .catch((err) => console.error('Failed to fetch lessons:', err));
   }, [courseId, token]);
 
+  useEffect(() => {
+    if (!showLeaderboard) return;
+    setLbRows(null);
+    authFetch(`${API}/api/quizzes/practice/${courseId}/leaderboard?period=${lbPeriod}`, { headers })
+      .then((r) => r.json())
+      .then((data) => setLbRows(data.success ? data.data.rows : []))
+      .catch((err) => { console.error('Failed to fetch leaderboard:', err); setLbRows([]); });
+  }, [showLeaderboard, lbPeriod, courseId, token]);
+
   const filteredQuizzes = quizzes.filter((q) =>
     !lessonFilter ? true : lessonFilter === 'none' ? !q.lessonId : q.lessonId === lessonFilter
   );
@@ -166,11 +215,14 @@ export default function TeacherQuizzesPage() {
       title: quizForm.title,
       description: quizForm.description || null,
       timeLimit: quizForm.timeLimit ? parseInt(quizForm.timeLimit) : null,
-      maxAttempts: parseInt(quizForm.maxAttempts) || 1,
+      maxAttempts: quizForm.unlimitedAttempts ? 0 : (parseInt(quizForm.maxAttempts) || 1),
       passingScore: quizForm.passingScore ? parseFloat(quizForm.passingScore) : null,
       showResults: quizForm.showResults,
       shuffleQuestions: quizForm.shuffleQuestions,
       lessonId: quizForm.lessonId || null,
+      kind: quizForm.kind,
+      category: quizForm.kind === 'PRACTICE' ? quizForm.category : null,
+      questionsPerAttempt: quizForm.questionsPerAttempt ? parseInt(quizForm.questionsPerAttempt) : null,
     };
 
     const url = editingQuizId
@@ -183,7 +235,9 @@ export default function TeacherQuizzesPage() {
       body: JSON.stringify(payload),
     });
     const data = await res.json();
-    if (data.success) {
+    if (!data.success) {
+      setFormError(data.message || 'Failed to save quiz');
+    } else {
       setShowCreateModal(false);
       resetQuizForm();
       fetchQuizzes();
@@ -307,7 +361,11 @@ export default function TeacherQuizzesPage() {
 
   // Reset forms
   const resetQuizForm = () => {
-    setQuizForm({ title: '', description: '', timeLimit: '', maxAttempts: '1', passingScore: '', showResults: true, shuffleQuestions: false, lessonId: '' });
+    setQuizForm({
+      title: '', description: '', timeLimit: '', maxAttempts: '1', passingScore: '', showResults: true, shuffleQuestions: false, lessonId: '',
+      kind: 'LESSON', category: 'materials', questionsPerAttempt: '', unlimitedAttempts: false,
+    });
+    setFormError('');
     setEditingQuizId(null);
   };
 
@@ -328,12 +386,17 @@ export default function TeacherQuizzesPage() {
       title: quiz.title,
       description: quiz.description || '',
       timeLimit: quiz.timeLimit ? quiz.timeLimit.toString() : '',
-      maxAttempts: quiz.maxAttempts.toString(),
+      maxAttempts: quiz.maxAttempts === 0 ? '1' : quiz.maxAttempts.toString(),
       passingScore: quiz.passingScore ? quiz.passingScore.toString() : '',
       showResults: quiz.showResults,
       shuffleQuestions: quiz.shuffleQuestions,
       lessonId: quiz.lessonId || '',
+      kind: quiz.kind || 'LESSON',
+      category: quiz.category || 'materials',
+      questionsPerAttempt: quiz.questionsPerAttempt ? quiz.questionsPerAttempt.toString() : '',
+      unlimitedAttempts: quiz.maxAttempts === 0,
     });
+    setFormError('');
     setEditingQuizId(quiz.id);
     setShowCreateModal(true);
   };
@@ -394,13 +457,82 @@ export default function TeacherQuizzesPage() {
             <p className="text-sm text-gray-500 dark:text-gray-400">Create and manage course quizzes</p>
           </div>
         </div>
-        <button
-          onClick={() => { resetQuizForm(); setShowCreateModal(true); }}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors"
-        >
-          <Plus className="w-4 h-4" /> New Quiz
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowLeaderboard((v) => !v)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-colors ${
+              showLeaderboard
+                ? 'border-yellow-400 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400'
+                : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+            }`}
+          >
+            <Trophy className="w-4 h-4" /> Leaderboard
+          </button>
+          <button
+            onClick={() => { resetQuizForm(); setShowCreateModal(true); }}
+            className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors"
+          >
+            <Plus className="w-4 h-4" /> New Quiz
+          </button>
+        </div>
       </div>
+
+      {/* Practice leaderboard */}
+      {showLeaderboard && (
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="font-semibold text-gray-900 dark:text-white">Practice leaderboard</h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Ranked by practice tests passed, then average best score, then fewer attempts</p>
+            </div>
+            <div className="flex gap-1 bg-gray-100 dark:bg-gray-900 rounded-lg p-1">
+              {(['all', 'month', 'week'] as const).map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setLbPeriod(p)}
+                  className={`px-3 py-1 rounded-md text-xs font-medium ${
+                    lbPeriod === p ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 dark:text-gray-400'
+                  }`}
+                >
+                  {p === 'all' ? 'All time' : p === 'month' ? 'Last 30 days' : 'Last 7 days'}
+                </button>
+              ))}
+            </div>
+          </div>
+          {lbRows === null ? (
+            <p className="text-sm text-gray-500 py-4 text-center">Loading...</p>
+          ) : lbRows.length === 0 ? (
+            <p className="text-sm text-gray-500 py-4 text-center">No completed practice attempts in this period</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                    <th className="pb-2 font-medium">#</th>
+                    <th className="pb-2 font-medium">Student</th>
+                    <th className="pb-2 font-medium">Tests passed</th>
+                    <th className="pb-2 font-medium">Avg best score</th>
+                    <th className="pb-2 font-medium">Attempts</th>
+                    <th className="pb-2 font-medium">Last activity</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {lbRows.map((r: any) => (
+                    <tr key={r.studentId}>
+                      <td className="py-2 text-xs text-gray-500">{r.rank}</td>
+                      <td className="py-2 text-xs text-gray-900 dark:text-white">{r.name}</td>
+                      <td className="py-2 text-xs text-gray-900 dark:text-white">{r.testsPassed}</td>
+                      <td className="py-2 text-xs text-gray-900 dark:text-white">{r.avgBestScore}%</td>
+                      <td className="py-2 text-xs text-gray-500">{r.attempts}</td>
+                      <td className="py-2 text-xs text-gray-500">{r.lastActivity ? new Date(r.lastActivity).toLocaleDateString() : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Two-column layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -449,6 +581,14 @@ export default function TeacherQuizzesPage() {
                     {quiz.isPublished ? 'Published' : 'Draft'}
                   </span>
                 </div>
+                {quiz.kind && quiz.kind !== 'LESSON' && (
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${KIND_BADGE[quiz.kind]}`}>{kindLabel(quiz.kind)}</span>
+                    {quiz.kind === 'PRACTICE' && quiz.category && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400">{categoryLabel(quiz.category)}</span>
+                    )}
+                  </div>
+                )}
                 {quiz.lesson && (
                   <div className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 mb-2">
                     <BookOpen className="w-3 h-3 shrink-0" />
@@ -500,6 +640,14 @@ export default function TeacherQuizzesPage() {
                 </div>
                 {/* Quiz Settings */}
                 <div className="flex flex-wrap gap-3 text-xs">
+                  <span className={`flex items-center gap-1 px-2 py-1 rounded-lg ${KIND_BADGE[selectedQuiz.kind || 'LESSON']}`}>
+                    {kindLabel(selectedQuiz.kind || 'LESSON')}{selectedQuiz.kind === 'PRACTICE' && selectedQuiz.category ? ` · ${categoryLabel(selectedQuiz.category)}` : ''}
+                  </span>
+                  {selectedQuiz.questionsPerAttempt && (
+                    <span className="flex items-center gap-1 px-2 py-1 bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 rounded-lg">
+                      <FileQuestion className="w-3 h-3" /> {selectedQuiz.questionsPerAttempt} random Q per attempt
+                    </span>
+                  )}
                   {selectedQuiz.lesson && (
                     <span className="flex items-center gap-1 px-2 py-1 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-400 rounded-lg">
                       <BookOpen className="w-3 h-3" /> {selectedQuiz.lesson.titleEn}
@@ -511,7 +659,7 @@ export default function TeacherQuizzesPage() {
                     </span>
                   )}
                   <span className="flex items-center gap-1 px-2 py-1 bg-secondary-50 dark:bg-secondary-900/20 text-secondary-700 dark:text-secondary-400 rounded-lg">
-                    <Target className="w-3 h-3" /> {selectedQuiz.maxAttempts} attempt{selectedQuiz.maxAttempts > 1 ? 's' : ''}
+                    <Target className="w-3 h-3" /> {selectedQuiz.maxAttempts === 0 ? 'Unlimited attempts' : `${selectedQuiz.maxAttempts} attempt${selectedQuiz.maxAttempts > 1 ? 's' : ''}`}
                   </span>
                   {selectedQuiz.passingScore && (
                     <span className="flex items-center gap-1 px-2 py-1 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-lg">
@@ -722,6 +870,34 @@ export default function TeacherQuizzesPage() {
                   placeholder="e.g. JavaScript Basics Quiz"
                 />
               </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kind</label>
+                  <select
+                    value={quizForm.kind}
+                    onChange={(e) => setQuizForm((p) => ({ ...p, kind: e.target.value as QuizKind }))}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  >
+                    {QUIZ_KINDS.map((k) => (
+                      <option key={k.value} value={k.value}>{k.label}</option>
+                    ))}
+                  </select>
+                </div>
+                {quizForm.kind === 'PRACTICE' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Category</label>
+                    <select
+                      value={quizForm.category}
+                      onChange={(e) => setQuizForm((p) => ({ ...p, category: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    >
+                      {PRACTICE_CATEGORIES.map((c) => (
+                        <option key={c.value} value={c.value}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Lesson</label>
                 <select
@@ -760,12 +936,35 @@ export default function TeacherQuizzesPage() {
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Attempts</label>
                   <input
                     type="number"
-                    value={quizForm.maxAttempts}
+                    value={quizForm.unlimitedAttempts ? '' : quizForm.maxAttempts}
                     onChange={(e) => setQuizForm((p) => ({ ...p, maxAttempts: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    disabled={quizForm.unlimitedAttempts}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm disabled:opacity-50"
+                    placeholder={quizForm.unlimitedAttempts ? 'Unlimited' : ''}
                     min="1"
                   />
+                  <label className="flex items-center gap-2 cursor-pointer mt-2">
+                    <input
+                      type="checkbox"
+                      checked={quizForm.unlimitedAttempts}
+                      onChange={(e) => setQuizForm((p) => ({ ...p, unlimitedAttempts: e.target.checked }))}
+                      className="rounded border-gray-300 text-primary-600"
+                    />
+                    <span className="text-xs text-gray-700 dark:text-gray-300">Unlimited attempts</span>
+                  </label>
                 </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Questions per attempt</label>
+                <input
+                  type="number"
+                  value={quizForm.questionsPerAttempt}
+                  onChange={(e) => setQuizForm((p) => ({ ...p, questionsPerAttempt: e.target.value }))}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                  placeholder="All questions"
+                  min="1"
+                />
+                <p className="text-xs text-gray-400 mt-1">If smaller than the number of questions, each attempt draws a random subset from the question bank.</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Passing Score (%)</label>
@@ -799,6 +998,9 @@ export default function TeacherQuizzesPage() {
                 </label>
               </div>
             </div>
+            {formError && (
+              <p className="px-6 pb-2 text-sm text-red-600 dark:text-red-400">{formError}</p>
+            )}
             <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
               <button onClick={() => { setShowCreateModal(false); resetQuizForm(); }} className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl text-sm">
                 Cancel

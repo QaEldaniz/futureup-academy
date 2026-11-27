@@ -7,7 +7,7 @@ import { useAuthStore, UserType } from '@/stores/auth';
 import {
   LayoutDashboard, BookOpen, Award, Bell, User, LogOut, Menu, X,
   Users, MessageSquare, Calendar, ChevronRight, GraduationCap, Baby,
-  ClipboardCheck, Star, CalendarDays, FileText, FileQuestion, Trophy, Bot,
+  ClipboardCheck, Star, CalendarDays, FileText, FileQuestion, Trophy, Bot, Dumbbell,
 } from 'lucide-react';
 import NotificationBell from '@/components/lms/NotificationBell';
 import { LmsLanguageSwitcher } from '@/components/lms/LmsLanguageSwitcher';
@@ -27,6 +27,7 @@ const navByRole: Record<UserType, NavItem[]> = {
     { labelKey: 'navMyCourses', href: '/lms/student/courses', icon: BookOpen },
     { labelKey: 'navAssignments', href: '/lms/student/assignments', icon: FileText },
     { labelKey: 'navQuizzes', href: '/lms/student/quizzes', icon: FileQuestion },
+    { labelKey: 'navPractice', href: '/lms/student/practice', icon: Dumbbell },
     { labelKey: 'navMessages', href: '/lms/student/messages', icon: MessageSquare },
     { labelKey: 'navCalendar', href: '/lms/student/calendar', icon: Calendar },
     { labelKey: 'navAchievements', href: '/lms/student/achievements', icon: Trophy },
