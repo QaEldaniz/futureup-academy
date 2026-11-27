@@ -882,6 +882,40 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   glSaved: { en: 'Saved', az: 'Saxlanıldı', ru: 'Сохранено' },
   glError: { en: 'Could not save. Try again.', az: 'Saxlamaq alınmadı. Yenidən cəhd edin.', ru: 'Не удалось сохранить. Попробуйте ещё раз.' },
 
+  // ─── Change password ───────────────────────────────────
+  navChangePassword: { en: 'Change password', az: 'Şifrəni dəyiş', ru: 'Сменить пароль' },
+  cpTitle: { en: 'Change password', az: 'Şifrəni dəyiş', ru: 'Смена пароля' },
+  cpForcedTitle: { en: 'Set your own password', az: 'Öz şifrənizi təyin edin', ru: 'Задайте свой пароль' },
+  cpForcedHint: {
+    en: 'You signed in with a temporary password. Please set a new password to continue.',
+    az: 'Siz müvəqqəti şifrə ilə daxil oldunuz. Davam etmək üçün yeni şifrə təyin edin.',
+    ru: 'Вы вошли с временным паролем. Чтобы продолжить, задайте новый пароль.',
+  },
+  cpCurrent: { en: 'Current password', az: 'Cari şifrə', ru: 'Текущий пароль' },
+  cpNew: { en: 'New password', az: 'Yeni şifrə', ru: 'Новый пароль' },
+  cpRepeat: { en: 'Repeat new password', az: 'Yeni şifrəni təkrarlayın', ru: 'Повторите новый пароль' },
+  cpShow: { en: 'Show password', az: 'Şifrəni göstər', ru: 'Показать пароль' },
+  cpHide: { en: 'Hide password', az: 'Şifrəni gizlət', ru: 'Скрыть пароль' },
+  cpRequirements: { en: 'Password requirements:', az: 'Şifrə tələbləri:', ru: 'Требования к паролю:' },
+  cpReqLength: { en: 'At least 8 characters', az: 'Ən azı 8 simvol', ru: 'Не менее 8 символов' },
+  cpReqLetter: { en: 'At least one letter', az: 'Ən azı bir hərf', ru: 'Хотя бы одна буква' },
+  cpReqDigit: { en: 'At least one digit', az: 'Ən azı bir rəqəm', ru: 'Хотя бы одна цифра' },
+  cpReqDiffer: { en: 'Differs from the current password', az: 'Cari şifrədən fərqlidir', ru: 'Отличается от текущего пароля' },
+  cpReqMatch: { en: 'Both new passwords match', az: 'Yeni şifrələr üst-üstə düşür', ru: 'Новые пароли совпадают' },
+  cpSubmit: { en: 'Change password', az: 'Şifrəni dəyiş', ru: 'Сменить пароль' },
+  cpSubmitting: { en: 'Saving...', az: 'Saxlanılır...', ru: 'Сохранение...' },
+  cpSuccess: { en: 'Password changed. Redirecting...', az: 'Şifrə dəyişdirildi. Yönləndirilir...', ru: 'Пароль изменён. Перенаправляем...' },
+  cpErrInvalidCurrent: { en: 'The current password is incorrect', az: 'Cari şifrə yanlışdır', ru: 'Текущий пароль указан неверно' },
+  cpErrWeak: {
+    en: 'The new password must be at least 8 characters and contain a letter and a digit',
+    az: 'Yeni şifrə ən azı 8 simvol olmalı, hərf və rəqəm içərməlidir',
+    ru: 'Новый пароль: не менее 8 символов, хотя бы одна буква и одна цифра',
+  },
+  cpErrSame: { en: 'The new password must differ from the current one', az: 'Yeni şifrə cari şifrədən fərqli olmalıdır', ru: 'Новый пароль должен отличаться от текущего' },
+  cpErrMismatch: { en: 'The new passwords do not match', az: 'Yeni şifrələr üst-üstə düşmür', ru: 'Новые пароли не совпадают' },
+  cpErrRequired: { en: 'Fill in all fields', az: 'Bütün sahələri doldurun', ru: 'Заполните все поля' },
+  cpErrGeneric: { en: 'Could not change the password. Try again.', az: 'Şifrəni dəyişmək alınmadı. Yenidən cəhd edin.', ru: 'Не удалось сменить пароль. Попробуйте ещё раз.' },
+  cpBackToDashboard: { en: 'Back to dashboard', az: 'Panelə qayıt', ru: 'Назад в кабинет' },
 };
 
 export default translations;

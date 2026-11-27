@@ -133,13 +133,14 @@ export async function chatRoutes(server: FastifyInstance) {
             include: {
               category: true,
               teachers: {
-                include: { teacher: true },
+                where: { teacher: { isActive: true, isPublic: true } },
+                include: { teacher: { select: { nameAz: true, nameRu: true, nameEn: true } } },
               },
             },
             orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
           }),
           server.prisma.teacher.findMany({
-            where: { isActive: true },
+            where: { isActive: true, isPublic: true },
             include: {
               courses: {
                 include: { course: true },

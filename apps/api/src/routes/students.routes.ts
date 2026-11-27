@@ -156,14 +156,18 @@ export async function studentRoutes(server: FastifyInstance) {
       groupId?: string;
       courseIds?: string[];
       password?: string;
+      mustChangePassword?: boolean;
     };
 
-    const { courseIds, password, ...studentData } = body;
+    const { courseIds, password, mustChangePassword, ...studentData } = body;
 
     const student = await server.prisma.student.create({
       data: {
         ...studentData,
-        ...(password ? { password: await bcrypt.hash(password, 10) } : {}),
+        // A password set by the admin is temporary: changed on first login unless the admin unticks it
+        ...(password
+          ? { password: await bcrypt.hash(password, 10), mustChangePassword: mustChangePassword !== false }
+          : {}),
         courses: courseIds?.length
           ? {
               create: courseIds.map((courseId) => ({ courseId })),
@@ -195,6 +199,7 @@ export async function studentRoutes(server: FastifyInstance) {
       groupId?: string;
       courseIds?: string[];
       password?: string;
+      mustChangePassword?: boolean;
     };
 
     const existing = await server.prisma.student.findUnique({ where: { id } });
@@ -202,9 +207,13 @@ export async function studentRoutes(server: FastifyInstance) {
       return reply.status(404).send({ success: false, message: 'Student not found' });
     }
 
-    const { courseIds, password, ...studentData } = body;
+    const { courseIds, password, mustChangePassword, ...studentData } = body;
     if (password) {
       (studentData as any).password = await bcrypt.hash(password, 10);
+      // A password set by the admin is temporary by default
+      (studentData as any).mustChangePassword = mustChangePassword !== false;
+    } else if (mustChangePassword !== undefined && existing.password) {
+      (studentData as any).mustChangePassword = !!mustChangePassword;
     }
 
     // If courseIds are provided, sync course enrollments: remove the missing ones, add the new ones.

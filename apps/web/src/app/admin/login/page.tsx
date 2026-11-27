@@ -32,13 +32,15 @@ export default function AdminLoginPage() {
             name: string;
             role: string;
             avatar?: string | null;
+            mustChangePassword?: boolean;
           };
         };
       }>('/auth/login', { email, password });
 
       if (res.success) {
         login({ ...res.data.user, type: 'admin' });
-        router.push('/admin');
+        // Temporary password: the API blocks the admin endpoints until it is changed
+        router.push(res.data.user.mustChangePassword ? '/lms/change-password' : '/admin');
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Login failed';

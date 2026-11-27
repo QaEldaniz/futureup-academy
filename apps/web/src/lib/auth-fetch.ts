@@ -9,11 +9,39 @@
  *   - drops an Authorization header that isn't a real JWT (so the cookie is used),
  *   - sends cookies (credentials: 'include'),
  *   - adds X-CSRF-Token on POST/PUT/PATCH/DELETE (double-submit cookie),
- *   - on 401, refreshes the session once via /api/auth/refresh and retries.
+ *   - on 401, refreshes the session once via /api/auth/refresh and retries,
+ *   - on 403 PASSWORD_CHANGE_REQUIRED (temporary password not changed yet), sends the
+ *     browser to the change-password page.
  * Non-API URLs are passed straight through to `fetch`.
  */
 
+export const CHANGE_PASSWORD_PATH = '/lms/change-password';
+export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
+
+/** Redirect to the change-password page (no-op on the server or when already there). */
+export function redirectToChangePassword() {
+  if (typeof window === 'undefined') return;
+  if (window.location.pathname.startsWith(CHANGE_PASSWORD_PATH)) return;
+  window.location.href = CHANGE_PASSWORD_PATH;
+}
+
+/** If `res` is the API's 403 PASSWORD_CHANGE_REQUIRED, redirect. The response body stays readable. */
+async function handlePasswordChangeRequired(res: Response): Promise<void> {
+  if (res.status !== 403) return;
+  try {
+    const body = await res.clone().json();
+    if (body?.code === PASSWORD_CHANGE_REQUIRED) redirectToChangePassword();
+  } catch {
+    /* not JSON — ignore */
+  }
+}
+
 const MUTATING = ['POST', 'PUT', 'PATCH', 'DELETE'];
+const NO_REFRESH = [
+  '/api/auth/login', '/api/auth/unified-login', '/api/auth/teacher/login', '/api/auth/refresh',
+  '/api/auth/logout', '/api/auth/register', '/api/auth/student/register', '/api/auth/parent/register',
+  '/api/auth/verify-email', '/api/auth/resend-code', '/api/auth/forgot-password', '/api/auth/reset-password',
+];
 const isJwt = (v: string) => /^[\w-]+\.[\w-]+\.[\w-]+$/.test(v);
 
 function urlOf(input: RequestInfo | URL): string {
@@ -60,8 +88,13 @@ export async function authFetch(input: RequestInfo | URL, init: RequestInit = {}
   };
 
   const res = await fetch(input, build());
-  if (res.status !== 401 || url.includes('/api/auth/')) return res;
+  await handlePasswordChangeRequired(res);
+  // Login/refresh/logout must not trigger a refresh; /api/auth/me and /api/auth/change-password may.
+  if (res.status !== 401 || NO_REFRESH.some((p) => url.includes(p))) return res;
 
   // Access token (15 min) expired — refresh once, then retry with fresh cookies/CSRF.
-  return (await refreshSession(url)) ? fetch(input, build()) : res;
+  if (!(await refreshSession(url))) return res;
+  const retried = await fetch(input, build());
+  await handlePasswordChangeRequired(retried);
+  return retried;
 }

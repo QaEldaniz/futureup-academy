@@ -2,6 +2,7 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { adminAuth, teacherAuth, anyAuth } from '../middleware/auth.middleware.js';
+import { logServerEvent } from '../utils/events.js';
 import { sendEmail, emailVerificationCode, emailPasswordReset } from '../utils/resend.js';
 import { auditLog } from '../utils/audit.js';
 
@@ -30,6 +31,17 @@ const REFRESH_COOKIE_OPTIONS = {
   path: '/api/auth',
   maxAge: 7 * 24 * 60 * 60, // 7 days
 };
+
+export const CHANGE_PASSWORD_PATH = '/lms/change-password';
+
+/** Password policy for user-chosen passwords: ≥ 8 chars, at least one letter and one digit. Returns an error code or null. */
+export function passwordPolicyError(password: unknown): string | null {
+  if (typeof password !== 'string' || password.length < 8) return 'PASSWORD_TOO_SHORT';
+  if (password.length > 128) return 'PASSWORD_TOO_LONG';
+  if (!/\p{L}/u.test(password)) return 'PASSWORD_NEEDS_LETTER';
+  if (!/\d/.test(password)) return 'PASSWORD_NEEDS_DIGIT';
+  return null;
+}
 
 function generateCode(): string {
   return crypto.randomInt(100000, 999999).toString();
@@ -159,9 +171,12 @@ async function resetFailedAttempts(
 
 export async function authRoutes(server: FastifyInstance) {
   const authRateLimit = { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } };
+  // Login is per-IP limited more loosely: a whole class logs in from one school NAT. Brute force is
+  // still stopped per account (MAX_FAILED_ATTEMPTS lockout).
+  const loginRateLimit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
 
   // POST /login - Admin login (legacy, still works)
-  server.post('/login', authRateLimit, async (request, reply) => {
+  server.post('/login', loginRateLimit, async (request, reply) => {
     const { email, password } = request.body as { email: string; password: string };
 
     if (!email || !password) {
@@ -197,13 +212,13 @@ export async function authRoutes(server: FastifyInstance) {
       success: true,
       data: {
         token,
-        user: { id: user.id, email: user.email, name: user.name, role: user.role, avatar: user.avatar },
+        user: { id: user.id, email: user.email, name: user.name, role: user.role, avatar: user.avatar, mustChangePassword: user.mustChangePassword },
       },
     });
   });
 
   // POST /teacher/login - Teacher login (legacy, still works)
-  server.post('/teacher/login', authRateLimit, async (request, reply) => {
+  server.post('/teacher/login', loginRateLimit, async (request, reply) => {
     const { email, password } = request.body as { email: string; password: string };
 
     if (!email || !password) {
@@ -242,6 +257,7 @@ export async function authRoutes(server: FastifyInstance) {
           id: teacher.id, email: teacher.email,
           nameAz: teacher.nameAz, nameRu: teacher.nameRu, nameEn: teacher.nameEn,
           photo: teacher.photo,
+          mustChangePassword: teacher.mustChangePassword,
         },
       },
     });
@@ -250,7 +266,7 @@ export async function authRoutes(server: FastifyInstance) {
   // ==========================================
   // UNIFIED LOGIN — searches all 4 tables
   // ==========================================
-  server.post('/unified-login', authRateLimit, async (request, reply) => {
+  server.post('/unified-login', loginRateLimit, async (request, reply) => {
     const { email, password } = request.body as { email: string; password: string };
 
     if (!email || !password) {
@@ -274,8 +290,9 @@ export async function authRoutes(server: FastifyInstance) {
         return reply.send({
           success: true,
           data: {
-            token, type: 'admin', redirect: '/admin',
-            user: { id: admin.id, email: admin.email, name: admin.name, role: admin.role, avatar: admin.avatar },
+            token, type: 'admin', redirect: admin.mustChangePassword ? CHANGE_PASSWORD_PATH : '/admin',
+            mustChangePassword: admin.mustChangePassword,
+            user: { id: admin.id, email: admin.email, name: admin.name, role: admin.role, avatar: admin.avatar, mustChangePassword: admin.mustChangePassword },
           },
         });
       }
@@ -297,8 +314,9 @@ export async function authRoutes(server: FastifyInstance) {
         return reply.send({
           success: true,
           data: {
-            token, type: 'teacher', redirect: '/lms/teacher',
-            user: { id: teacher.id, email: teacher.email, nameAz: teacher.nameAz, nameRu: teacher.nameRu, nameEn: teacher.nameEn, photo: teacher.photo },
+            token, type: 'teacher', redirect: teacher.mustChangePassword ? CHANGE_PASSWORD_PATH : '/lms/teacher',
+            mustChangePassword: teacher.mustChangePassword,
+            user: { id: teacher.id, email: teacher.email, nameAz: teacher.nameAz, nameRu: teacher.nameRu, nameEn: teacher.nameEn, photo: teacher.photo, mustChangePassword: teacher.mustChangePassword },
           },
         });
       }
@@ -324,8 +342,9 @@ export async function authRoutes(server: FastifyInstance) {
         return reply.send({
           success: true,
           data: {
-            token, type: 'student', redirect: '/lms/student',
-            user: { id: student.id, email: student.email, name: student.name, photo: student.photo },
+            token, type: 'student', redirect: student.mustChangePassword ? CHANGE_PASSWORD_PATH : '/lms/student',
+            mustChangePassword: student.mustChangePassword,
+            user: { id: student.id, email: student.email, name: student.name, photo: student.photo, mustChangePassword: student.mustChangePassword },
           },
         });
       }
@@ -348,8 +367,9 @@ export async function authRoutes(server: FastifyInstance) {
         return reply.send({
           success: true,
           data: {
-            token, type: 'parent', redirect: '/lms/parent',
-            user: { id: parent.id, email: parent.email, nameAz: parent.nameAz, nameRu: parent.nameRu, nameEn: parent.nameEn, avatar: parent.avatar },
+            token, type: 'parent', redirect: parent.mustChangePassword ? CHANGE_PASSWORD_PATH : '/lms/parent',
+            mustChangePassword: parent.mustChangePassword,
+            user: { id: parent.id, email: parent.email, nameAz: parent.nameAz, nameRu: parent.nameRu, nameEn: parent.nameEn, avatar: parent.avatar, mustChangePassword: parent.mustChangePassword },
           },
         });
       }
@@ -572,7 +592,7 @@ export async function authRoutes(server: FastifyInstance) {
 
     if (type === 'admin') {
       const user = await server.prisma.user.findUnique({
-        where: { id }, select: { id: true, email: true, name: true, role: true, avatar: true, createdAt: true },
+        where: { id }, select: { id: true, email: true, name: true, role: true, avatar: true, createdAt: true, mustChangePassword: true },
       });
       if (!user) return reply.status(404).send({ success: false, message: 'User not found' });
       return reply.send({ success: true, data: { ...user, type: 'admin' } });
@@ -580,7 +600,7 @@ export async function authRoutes(server: FastifyInstance) {
 
     if (type === 'teacher') {
       const teacher = await server.prisma.teacher.findUnique({
-        where: { id }, select: { id: true, email: true, nameAz: true, nameRu: true, nameEn: true, photo: true, specialization: true, createdAt: true },
+        where: { id }, select: { id: true, email: true, nameAz: true, nameRu: true, nameEn: true, photo: true, specialization: true, createdAt: true, mustChangePassword: true },
       });
       if (!teacher) return reply.status(404).send({ success: false, message: 'Teacher not found' });
       return reply.send({ success: true, data: { ...teacher, type: 'teacher' } });
@@ -588,7 +608,7 @@ export async function authRoutes(server: FastifyInstance) {
 
     if (type === 'student') {
       const student = await server.prisma.student.findUnique({
-        where: { id }, select: { id: true, email: true, name: true, phone: true, photo: true, createdAt: true },
+        where: { id }, select: { id: true, email: true, name: true, phone: true, photo: true, createdAt: true, mustChangePassword: true },
       });
       if (!student) return reply.status(404).send({ success: false, message: 'Student not found' });
       return reply.send({ success: true, data: { ...student, type: 'student' } });
@@ -596,7 +616,7 @@ export async function authRoutes(server: FastifyInstance) {
 
     if (type === 'parent') {
       const parent = await server.prisma.parent.findUnique({
-        where: { id }, select: { id: true, email: true, nameAz: true, nameRu: true, nameEn: true, phone: true, avatar: true, createdAt: true },
+        where: { id }, select: { id: true, email: true, nameAz: true, nameRu: true, nameEn: true, phone: true, avatar: true, createdAt: true, mustChangePassword: true },
       });
       if (!parent) return reply.status(404).send({ success: false, message: 'Parent not found' });
       return reply.send({ success: true, data: { ...parent, type: 'parent' } });
@@ -729,14 +749,84 @@ export async function authRoutes(server: FastifyInstance) {
 
     const hashed = await bcrypt.hash(newPassword, 10);
 
-    if (token.userType === 'student') await server.prisma.student.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null } });
-    else if (token.userType === 'parent') await server.prisma.parent.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null } });
-    else if (token.userType === 'teacher') await server.prisma.teacher.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null } });
-    else if (token.userType === 'admin') await server.prisma.user.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null } });
+    if (token.userType === 'student') await server.prisma.student.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
+    else if (token.userType === 'parent') await server.prisma.parent.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
+    else if (token.userType === 'teacher') await server.prisma.teacher.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
+    else if (token.userType === 'admin') await server.prisma.user.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
 
     await auditLog(server.prisma, request, { event: 'PASSWORD_RESET', userType: token.userType, email: emailLower });
 
     return reply.send({ success: true, message: 'Password reset successfully' });
+  });
+
+  // ==========================================
+  // CHANGE PASSWORD — any logged-in user (student / teacher / parent / admin).
+  // Also the way out of the forced change of a temporary password (mustChangePassword).
+  // CSRF: not in the skip list of app.ts, so the double-submit header is required with the cookie.
+  // ==========================================
+  // Rate limit per account (not per IP): a whole class behind one school NAT changes passwords at once.
+  const changePasswordRateLimit = {
+    rateLimit: {
+      max: 10,
+      timeWindow: '1 minute',
+      keyGenerator: (req: FastifyRequest) => {
+        try {
+          const token = req.cookies.futureup_token || req.headers.authorization?.replace(/^Bearer\s+/i, '');
+          const p = token ? server.jwt.verify<{ id: string; type: string }>(token) : null;
+          if (p?.id) return `change-password:${p.type}:${p.id}`;
+        } catch { /* invalid / expired token — fall back to the IP (the request gets 401 anyway) */ }
+        return `change-password:ip:${req.ip}`;
+      },
+    },
+  };
+  server.post('/change-password', { preHandler: [anyAuth], config: changePasswordRateLimit }, async (request, reply) => {
+    const { id, type } = request.user;
+    const { currentPassword, newPassword } = (request.body || {}) as { currentPassword?: unknown; newPassword?: unknown };
+
+    if (typeof currentPassword !== 'string' || !currentPassword || typeof newPassword !== 'string' || !newPassword) {
+      return reply.status(400).send({ success: false, code: 'PASSWORD_REQUIRED', message: 'Current and new password are required' });
+    }
+
+    const model = type === 'admin' ? 'user' : type;
+    if (!['user', 'teacher', 'student', 'parent'].includes(model)) {
+      return reply.status(400).send({ success: false, message: 'Invalid user type' });
+    }
+    const account = await (server.prisma[model as 'user'] as any).findUnique({
+      where: { id },
+      select: { id: true, email: true, password: true, isActive: true },
+    }) as { id: string; email: string | null; password: string | null; isActive: boolean } | null;
+    if (!account || !account.password || (type !== 'student' && !account.isActive)) {
+      return reply.status(401).send({ success: false, message: 'Unauthorized' });
+    }
+
+    const currentOk = await bcrypt.compare(currentPassword, account.password);
+    if (!currentOk) {
+      await auditLog(server.prisma, request, {
+        event: 'PASSWORD_CHANGE_FAILED', userId: id, userType: type, email: account.email || undefined,
+        metadata: { reason: 'invalid_current_password' },
+      });
+      return reply.status(400).send({ success: false, code: 'INVALID_CURRENT_PASSWORD', message: 'Current password is incorrect' });
+    }
+
+    const policyError = passwordPolicyError(newPassword);
+    if (policyError) {
+      return reply.status(400).send({ success: false, code: policyError, message: 'Password must be at least 8 characters and contain a letter and a digit' });
+    }
+    if (newPassword === currentPassword || (await bcrypt.compare(newPassword, account.password))) {
+      return reply.status(400).send({ success: false, code: 'PASSWORD_SAME_AS_CURRENT', message: 'New password must differ from the current one' });
+    }
+
+    const hashed = await bcrypt.hash(newPassword, 10);
+    await (server.prisma[model as 'user'] as any).update({
+      where: { id },
+      data: { password: hashed, mustChangePassword: false, failedLoginAttempts: 0, lockedUntil: null },
+    });
+
+    await auditLog(server.prisma, request, { event: 'PASSWORD_CHANGED', userId: id, userType: type, email: account.email || undefined });
+    logServerEvent(server.prisma, request, { type: 'password_change' });
+
+    const redirect = type === 'admin' ? '/admin' : `/lms/${type}`;
+    return reply.send({ success: true, message: 'Password changed', data: { redirect, mustChangePassword: false } });
   });
 
   // ==========================================

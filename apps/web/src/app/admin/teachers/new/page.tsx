@@ -23,6 +23,7 @@ import {
   ToggleRight,
   Loader2,
 } from 'lucide-react';
+import { AccountCheckbox } from '@/components/admin/AccountCheckbox';
 
 type LangTab = 'az' | 'ru' | 'en';
 
@@ -46,6 +47,8 @@ interface FormData {
   linkedin: string;
   github: string;
   isActive: boolean;
+  isPublic: boolean;
+  mustChangePassword: boolean;
 }
 
 const initialFormData: FormData = {
@@ -62,6 +65,8 @@ const initialFormData: FormData = {
   linkedin: '',
   github: '',
   isActive: true,
+  isPublic: true,
+  mustChangePassword: true,
 };
 
 export default function AdminNewTeacherPage() {
@@ -336,6 +341,13 @@ export default function AdminNewTeacherPage() {
               )}
             </button>
           </div>
+          <div className="pt-2">
+            <AccountCheckbox
+              kind="showOnSite"
+              checked={form.isPublic}
+              onChange={(v) => updateField('isPublic', v)}
+            />
+          </div>
         </div>
 
         {/* Portal Credentials */}
@@ -383,6 +395,12 @@ export default function AdminNewTeacherPage() {
               </div>
             </div>
           </div>
+          <AccountCheckbox
+            kind="mustChangePassword"
+            checked={form.mustChangePassword}
+            onChange={(v) => updateField('mustChangePassword', v)}
+            disabled={false}
+            />
         </div>
 
         {/* Form Actions */}

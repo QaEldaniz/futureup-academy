@@ -16,6 +16,7 @@ import {
   Loader2,
   Lock,
 } from 'lucide-react';
+import { AccountCheckbox } from '@/components/admin/AccountCheckbox';
 
 interface FormData {
   name: string;
@@ -47,6 +48,7 @@ export default function AdminNewStudentPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState('');
+  const [mustChangePassword, setMustChangePassword] = useState(true);
 
   const validate = (): boolean => {
     const newErrors: FormErrors = {};
@@ -89,13 +91,16 @@ export default function AdminNewStudentPage() {
     setApiError('');
 
     try {
-      const payload: Record<string, string> = {
+      const payload: Record<string, string | boolean> = {
         name: formData.name.trim(),
         email: formData.email.trim(),
       };
       if (formData.phone.trim()) payload.phone = formData.phone.trim();
       if (formData.photo.trim()) payload.photo = formData.photo.trim();
-      if (formData.password.trim()) payload.password = formData.password.trim();
+      if (formData.password.trim()) {
+        payload.password = formData.password.trim();
+        payload.mustChangePassword = mustChangePassword;
+      }
 
       await api.post('/admin/students', payload, {
         token: token || undefined,
@@ -269,6 +274,14 @@ export default function AdminNewStudentPage() {
                 placeholder="Min 6 characters"
                 minLength={6}
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all text-sm"
+              />
+            </div>
+            <div className="mt-3">
+              <AccountCheckbox
+                kind="mustChangePassword"
+                checked={mustChangePassword}
+                onChange={setMustChangePassword}
+                disabled={!formData.password.trim()}
               />
             </div>
           </div>

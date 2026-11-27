@@ -13,86 +13,78 @@ export async function teacherRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data });
   });
 
-  // GET / - List all teachers (used by both admin panel and public pages)
-  server.get('/', async (request, reply) => {
-    const teachers = await server.prisma.teacher.findMany({
-      select: {
-        id: true,
-        nameAz: true,
-        nameRu: true,
-        nameEn: true,
-        bioAz: true,
-        bioRu: true,
-        bioEn: true,
-        photo: true,
-        specialization: true,
-        email: true,
-        linkedin: true,
-        github: true,
-        website: true,
-        isActive: true,
-        courses: {
-          include: {
-            course: {
-              select: {
-                id: true,
-                slug: true,
-                titleAz: true,
-                titleRu: true,
-                titleEn: true,
-                image: true,
-              },
-            },
-          },
-        },
-        _count: {
-          select: { courses: true },
-        },
-      },
-      orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
-    });
+  // The same plugin is registered at /api/teachers (public site) and /api/admin/teachers (admin panel).
+  // Public scope: only teachers shown on the site (isActive && isPublic), and never the e-mail
+  // (= Teacher Portal login) or any account/service field. Admin scope: admin auth + full card.
+  const adminScope = server.prefix.startsWith('/api/admin');
 
+  const courseSelect = {
+    include: {
+      course: {
+        select: { id: true, slug: true, titleAz: true, titleRu: true, titleEn: true, image: true },
+      },
+    },
+  } as const;
+
+  const publicSelect = {
+    id: true,
+    nameAz: true,
+    nameRu: true,
+    nameEn: true,
+    bioAz: true,
+    bioRu: true,
+    bioEn: true,
+    photo: true,
+    specialization: true,
+    linkedin: true,
+    github: true,
+    website: true,
+    courses: courseSelect,
+  } as const;
+
+  const adminSelect = {
+    id: true,
+    email: true,
+    nameAz: true,
+    nameRu: true,
+    nameEn: true,
+    bioAz: true,
+    bioRu: true,
+    bioEn: true,
+    photo: true,
+    specialization: true,
+    linkedin: true,
+    github: true,
+    website: true,
+    isActive: true,
+    isPublic: true,
+    mustChangePassword: true,
+    order: true,
+    createdAt: true,
+    courses: courseSelect,
+    _count: { select: { courses: true } },
+  } as const;
+
+  const publicWhere = { isActive: true, isPublic: true };
+
+  // GET / - List teachers (public: visible ones without e-mail; admin: all with e-mail)
+  server.get('/', { preHandler: adminScope ? [adminAuth] : [] }, async (request, reply) => {
+    const orderBy = [{ order: 'asc' as const }, { createdAt: 'desc' as const }];
+    if (adminScope) {
+      const teachers = await server.prisma.teacher.findMany({ select: adminSelect, orderBy });
+      return reply.send({ success: true, data: teachers });
+    }
+    const teachers = await server.prisma.teacher.findMany({ where: publicWhere, select: publicSelect, orderBy });
     return reply.send({ success: true, data: teachers });
   });
 
-  // GET /:id - Get teacher by ID (public)
-  server.get('/:id', async (request, reply) => {
+  // GET /:id - Get teacher by ID (public: only a visible teacher, without e-mail; admin: full card)
+  server.get('/:id', { preHandler: adminScope ? [adminAuth] : [] }, async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const teacher = await server.prisma.teacher.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        email: true,
-        nameAz: true,
-        nameRu: true,
-        nameEn: true,
-        bioAz: true,
-        bioRu: true,
-        bioEn: true,
-        photo: true,
-        specialization: true,
-        linkedin: true,
-        github: true,
-        website: true,
-        isActive: true,
-        order: true,
-        courses: {
-          include: {
-            course: {
-              select: {
-                id: true,
-                slug: true,
-                titleAz: true,
-                titleRu: true,
-                titleEn: true,
-                image: true,
-              },
-            },
-          },
-        },
-      },
-    });
+    const teacher = adminScope
+      ? await server.prisma.teacher.findUnique({ where: { id }, select: adminSelect })
+      : await server.prisma.teacher.findFirst({ where: { id, ...publicWhere }, select: publicSelect });
 
     if (!teacher) {
       return reply.status(404).send({ success: false, message: 'Teacher not found' });
@@ -120,11 +112,16 @@ export async function teacherRoutes(server: FastifyInstance) {
       email?: string;
       password?: string;
       courseIds?: string[];
+      isPublic?: boolean;
+      mustChangePassword?: boolean;
     };
 
-    const { courseIds, password, ...teacherData } = body;
+    const { courseIds, password, mustChangePassword, ...teacherData } = body;
+    if (teacherData.email) teacherData.email = teacherData.email.toLowerCase().trim();
+    if (teacherData.isPublic !== undefined) teacherData.isPublic = !!teacherData.isPublic;
 
-    // Hash password if provided (for teacher portal access)
+    // Hash password if provided (for teacher portal access). An admin-issued password is temporary:
+    // the teacher must change it on first login unless the admin unticks the checkbox.
     let hashedPassword: string | undefined;
     if (password) {
       hashedPassword = await bcrypt.hash(password, 10);
@@ -134,6 +131,7 @@ export async function teacherRoutes(server: FastifyInstance) {
       data: {
         ...teacherData,
         password: hashedPassword,
+        mustChangePassword: !!password && mustChangePassword !== false,
         courses: courseIds?.length
           ? {
               create: courseIds.map((courseId) => ({ courseId })),
@@ -149,8 +147,8 @@ export async function teacherRoutes(server: FastifyInstance) {
       },
     });
 
-    // Exclude password from response
-    const { password: _, ...teacherWithoutPassword } = teacher as any;
+    // Exclude password / lockout state from response
+    const { password: _, failedLoginAttempts: _f, lockedUntil: _l, ...teacherWithoutPassword } = teacher as any;
 
     return reply.status(201).send({ success: true, data: teacherWithoutPassword });
   });
@@ -175,6 +173,8 @@ export async function teacherRoutes(server: FastifyInstance) {
       email?: string;
       password?: string;
       courseIds?: string[];
+      isPublic?: boolean;
+      mustChangePassword?: boolean;
     };
 
     const existing = await server.prisma.teacher.findUnique({ where: { id } });
@@ -182,12 +182,21 @@ export async function teacherRoutes(server: FastifyInstance) {
       return reply.status(404).send({ success: false, message: 'Teacher not found' });
     }
 
-    const { courseIds, password, ...teacherData } = body;
+    const { courseIds, password, mustChangePassword, ...teacherData } = body;
+    // Never let the admin form write account internals through the spread
+    delete (teacherData as any).failedLoginAttempts;
+    delete (teacherData as any).lockedUntil;
+    delete (teacherData as any).id;
+    if (teacherData.email) teacherData.email = teacherData.email.toLowerCase().trim();
+    if (teacherData.isPublic !== undefined) teacherData.isPublic = !!teacherData.isPublic;
 
-    // Hash password if a new one is provided
+    // Hash password if a new one is provided; a password set by the admin is temporary by default
     let updateData: any = { ...teacherData };
     if (password) {
       updateData.password = await bcrypt.hash(password, 10);
+      updateData.mustChangePassword = mustChangePassword !== false;
+    } else if (mustChangePassword !== undefined && existing.password) {
+      updateData.mustChangePassword = !!mustChangePassword;
     }
 
     // If courseIds are provided, replace course associations
@@ -212,8 +221,8 @@ export async function teacherRoutes(server: FastifyInstance) {
       },
     });
 
-    // Exclude password from response
-    const { password: _, ...teacherWithoutPassword } = teacher as any;
+    // Exclude password / lockout state from response
+    const { password: _, failedLoginAttempts: _f, lockedUntil: _l, ...teacherWithoutPassword } = teacher as any;
 
     return reply.send({ success: true, data: teacherWithoutPassword });
   });

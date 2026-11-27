@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { ArrowLeft, Save, Plus, X } from 'lucide-react';
+import { AccountCheckbox } from '@/components/admin/AccountCheckbox';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -18,6 +19,7 @@ export default function NewParentPage() {
     nameAz: '', nameRu: '', nameEn: '',
     email: '', password: '', phone: '',
     childrenIds: [] as { studentId: string; relation: string }[],
+    mustChangePassword: true,
   });
 
   useEffect(() => {
@@ -88,6 +90,13 @@ export default function NewParentPage() {
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               className="w-full px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
             />
+            <div className="mt-3">
+              <AccountCheckbox
+                kind="mustChangePassword"
+                checked={form.mustChangePassword}
+                onChange={(v) => setForm({ ...form, mustChangePassword: v })}
+              />
+            </div>
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-1">Phone</label>

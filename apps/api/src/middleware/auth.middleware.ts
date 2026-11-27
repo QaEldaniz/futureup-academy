@@ -1,5 +1,52 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 
+// ==========================================
+// FORCED PASSWORD CHANGE (temporary admin-issued password)
+// ==========================================
+// While the account's `mustChangePassword` flag is set, every authenticated endpoint answers
+// 403 { code: 'PASSWORD_CHANGE_REQUIRED' } — except the few the user needs to change the password.
+// The flag is read from the database (never trusted from the JWT) and cached for the request.
+
+export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
+
+const PASSWORD_CHANGE_EXEMPT = new Set([
+  '/api/auth/change-password',
+  '/api/auth/me',
+  '/api/auth/logout',
+  '/api/auth/refresh',
+]);
+
+const mustChangeCache = new WeakMap<FastifyRequest, boolean>();
+
+export async function mustChangePasswordFor(request: FastifyRequest): Promise<boolean> {
+  const cached = mustChangeCache.get(request);
+  if (cached !== undefined) return cached;
+  const { id, type } = request.user;
+  const prisma = request.server.prisma;
+  const select = { mustChangePassword: true } as const;
+  let row: { mustChangePassword: boolean } | null = null;
+  if (type === 'student') row = await prisma.student.findUnique({ where: { id }, select });
+  else if (type === 'teacher') row = await prisma.teacher.findUnique({ where: { id }, select });
+  else if (type === 'parent') row = await prisma.parent.findUnique({ where: { id }, select });
+  else if (type === 'admin') row = await prisma.user.findUnique({ where: { id }, select });
+  const must = !!row?.mustChangePassword;
+  mustChangeCache.set(request, must);
+  return must;
+}
+
+/** Returns true (and sends 403) when the request must be blocked until the password is changed. */
+async function blockedByPasswordChange(request: FastifyRequest, reply: FastifyReply): Promise<boolean> {
+  const path = request.url.split('?')[0];
+  if (PASSWORD_CHANGE_EXEMPT.has(path)) return false;
+  if (!(await mustChangePasswordFor(request))) return false;
+  reply.status(403).send({
+    success: false,
+    code: PASSWORD_CHANGE_REQUIRED,
+    message: 'Password change required',
+  });
+  return true;
+}
+
 export async function adminAuth(request: FastifyRequest, reply: FastifyReply) {
   try {
     await request.jwtVerify();
@@ -9,6 +56,7 @@ export async function adminAuth(request: FastifyRequest, reply: FastifyReply) {
   } catch (err) {
     return reply.status(401).send({ success: false, message: 'Unauthorized' });
   }
+  if (await blockedByPasswordChange(request, reply)) return reply;
 }
 
 export async function teacherAuth(request: FastifyRequest, reply: FastifyReply) {
@@ -20,6 +68,7 @@ export async function teacherAuth(request: FastifyRequest, reply: FastifyReply) 
   } catch (err) {
     return reply.status(401).send({ success: false, message: 'Unauthorized' });
   }
+  if (await blockedByPasswordChange(request, reply)) return reply;
 }
 
 export async function studentAuth(request: FastifyRequest, reply: FastifyReply) {
@@ -31,6 +80,7 @@ export async function studentAuth(request: FastifyRequest, reply: FastifyReply) 
   } catch (err) {
     return reply.status(401).send({ success: false, message: 'Unauthorized' });
   }
+  if (await blockedByPasswordChange(request, reply)) return reply;
 }
 
 export async function parentAuth(request: FastifyRequest, reply: FastifyReply) {
@@ -42,6 +92,7 @@ export async function parentAuth(request: FastifyRequest, reply: FastifyReply) {
   } catch (err) {
     return reply.status(401).send({ success: false, message: 'Unauthorized' });
   }
+  if (await blockedByPasswordChange(request, reply)) return reply;
 }
 
 export async function anyAuth(request: FastifyRequest, reply: FastifyReply) {
@@ -50,6 +101,7 @@ export async function anyAuth(request: FastifyRequest, reply: FastifyReply) {
   } catch (err) {
     return reply.status(401).send({ success: false, message: 'Unauthorized' });
   }
+  if (await blockedByPasswordChange(request, reply)) return reply;
 }
 
 // Admin or Teacher access
@@ -62,6 +114,7 @@ export async function adminOrTeacherAuth(request: FastifyRequest, reply: Fastify
   } catch (err) {
     return reply.status(401).send({ success: false, message: 'Unauthorized' });
   }
+  if (await blockedByPasswordChange(request, reply)) return reply;
 }
 
 // SUPER_ADMIN only. The role is re-read from the database (not trusted from the JWT, which keeps
@@ -82,6 +135,7 @@ export async function superAdminAuth(request: FastifyRequest, reply: FastifyRepl
   if (!user || !user.isActive || user.role !== 'SUPER_ADMIN') {
     return reply.status(403).send({ success: false, message: 'Super admin access required' });
   }
+  if (await blockedByPasswordChange(request, reply)) return reply;
 }
 
 // Admin with write access (ADMIN or SUPER_ADMIN; EDITOR is read-only). The role is re-read from the database.
@@ -101,4 +155,5 @@ export async function adminWriteAuth(request: FastifyRequest, reply: FastifyRepl
   if (!user || !user.isActive || (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN')) {
     return reply.status(403).send({ success: false, message: 'ADMIN or SUPER_ADMIN role required' });
   }
+  if (await blockedByPasswordChange(request, reply)) return reply;
 }

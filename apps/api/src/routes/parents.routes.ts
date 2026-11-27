@@ -99,6 +99,7 @@ export async function parentRoutes(server: FastifyInstance) {
       password: string;
       phone?: string;
       childrenIds?: { studentId: string; relation?: string }[];
+      mustChangePassword?: boolean;
     };
 
     if (!body.nameAz || !body.email || !body.password) {
@@ -122,6 +123,8 @@ export async function parentRoutes(server: FastifyInstance) {
         nameEn: body.nameEn || body.nameAz,
         email: emailLower,
         password: hashed,
+        // A password set by the admin is temporary: changed on first login unless the admin unticks it
+        mustChangePassword: body.mustChangePassword !== false,
         phone: body.phone,
         ...(body.childrenIds && body.childrenIds.length > 0
           ? {
@@ -157,6 +160,7 @@ export async function parentRoutes(server: FastifyInstance) {
       password?: string;
       phone?: string;
       isActive?: boolean;
+      mustChangePassword?: boolean;
     };
 
     const existing = await server.prisma.parent.findUnique({ where: { id } });
@@ -184,6 +188,9 @@ export async function parentRoutes(server: FastifyInstance) {
 
     if (body.password) {
       data.password = await bcrypt.hash(body.password, 10);
+      data.mustChangePassword = body.mustChangePassword !== false;
+    } else if (body.mustChangePassword !== undefined) {
+      data.mustChangePassword = !!body.mustChangePassword;
     }
 
     const parent = await server.prisma.parent.update({

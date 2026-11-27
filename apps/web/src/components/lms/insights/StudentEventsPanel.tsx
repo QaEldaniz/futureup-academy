@@ -8,7 +8,7 @@ import { apiGet, card, downloadFromApi, fmtDateTime } from './shared';
 const TYPES = [
   'page_view', 'click', 'submit', 'lesson_view', 'quiz_start', 'quiz_answer', 'quiz_complete',
   'assignment_submit', 'ai_message', 'ai_chat_clear', 'video', 'download', 'material_open',
-  'presentation_open', 'link_open', 'copy', 'visibility', 'error', 'login', 'logout',
+  'presentation_open', 'link_open', 'copy', 'visibility', 'error', 'login', 'logout', 'password_change',
 ];
 
 /** "Actions" tab: activity journal of a user — aggregates, day timeline and a paged event feed. */

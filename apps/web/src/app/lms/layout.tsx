@@ -1,13 +1,13 @@
 'use client';
 
-import { authFetch } from '@/lib/auth-fetch';
+import { authFetch, CHANGE_PASSWORD_PATH } from '@/lib/auth-fetch';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore, UserType } from '@/stores/auth';
 import {
   LayoutDashboard, BookOpen, Award, Bell, User, LogOut, Menu, X,
   Users, MessageSquare, Calendar, ChevronRight, GraduationCap, Baby,
-  ClipboardCheck, Star, CalendarDays, FileText, FileQuestion, Trophy, Bot, Dumbbell,
+  ClipboardCheck, Star, CalendarDays, FileText, FileQuestion, Trophy, Bot, Dumbbell, KeyRound,
 } from 'lucide-react';
 import NotificationBell from '@/components/lms/NotificationBell';
 import { LmsLanguageSwitcher } from '@/components/lms/LmsLanguageSwitcher';
@@ -47,11 +47,13 @@ const navByRole: Record<UserType, NavItem[]> = {
     { labelKey: 'navStudents', href: '/lms/teacher/students', icon: Users },
     { labelKey: 'navAttendance', href: '/lms/teacher/attendance', icon: ClipboardCheck },
     { labelKey: 'navGrades', href: '/lms/teacher/grades', icon: Star },
+    { labelKey: 'navChangePassword', href: CHANGE_PASSWORD_PATH, icon: KeyRound },
   ],
   parent: [
     { labelKey: 'navDashboard', href: '/lms/parent', icon: LayoutDashboard },
     { labelKey: 'navChildren', href: '/lms/parent/children', icon: Baby },
     { labelKey: 'navProfile', href: '/lms/parent/profile', icon: User },
+    { labelKey: 'navChangePassword', href: CHANGE_PASSWORD_PATH, icon: KeyRound },
   ],
   admin: [
     { labelKey: 'navDashboard', href: '/lms/teacher', icon: LayoutDashboard },
@@ -73,7 +75,7 @@ function getUserDisplayName(user: any): string {
 export default function LMSLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isAuthenticated, token, logout, isLoading } = useAuthStore();
+  const { user, isAuthenticated, token, logout, isLoading, setMustChangePassword } = useAuthStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { t } = useLmsT();
@@ -100,6 +102,26 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {});
   }, [mounted, token, logout, router]);
+
+  // Sync the forced-password-change flag with the server ("who am I"); the API is the source of truth
+  useEffect(() => {
+    if (!mounted || !isAuthenticated) return;
+    authFetch(`${API_URL}/api/auth/me`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && d.data) setMustChangePassword(!!d.data.mustChangePassword);
+      })
+      .catch(() => {});
+  }, [mounted, isAuthenticated, setMustChangePassword]);
+
+  // Temporary password: nothing else in the LMS is reachable until it is changed
+  const mustChangePassword = !!user?.mustChangePassword;
+  const onChangePasswordPage = pathname === CHANGE_PASSWORD_PATH;
+  useEffect(() => {
+    if (mounted && mustChangePassword && !onChangePasswordPage) {
+      router.replace(CHANGE_PASSWORD_PATH);
+    }
+  }, [mounted, mustChangePassword, onChangePasswordPage, router]);
 
   // Role guard: redirect if user tries to access wrong role's pages
   useEffect(() => {
@@ -133,6 +155,36 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
   }
 
   if (!isAuthenticated || !user) return null;
+
+  // Forced change of a temporary password: minimal shell, no navigation / widgets that call the API
+  if (mustChangePassword) {
+    if (!onChangePasswordPage) return null;
+    return (
+      <div className="dark">
+        <div className="min-h-screen bg-gray-950">
+          <header className="h-16 flex items-center justify-between px-4 lg:px-8 border-b border-gray-800">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500 to-secondary-600 flex items-center justify-center">
+                <GraduationCap className="w-5 h-5 text-white" />
+              </div>
+              <span className="font-bold text-white">FutureUp LMS</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <LmsLanguageSwitcher />
+              <button
+                onClick={() => { logout(); router.push('/login'); }}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-red-400 hover:bg-red-900/10 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                {t('signOut')}
+              </button>
+            </div>
+          </header>
+          <main className="p-4 lg:p-8">{children}</main>
+        </div>
+      </div>
+    );
+  }
 
   const navItems = navByRole[user.type] || [];
   const displayName = getUserDisplayName(user);

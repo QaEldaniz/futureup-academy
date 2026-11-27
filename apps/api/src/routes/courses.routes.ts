@@ -3,6 +3,10 @@ import { Level, Audience, AgeGroup } from '@prisma/client';
 import { adminAuth } from '../middleware/auth.middleware.js';
 
 export async function courseRoutes(server: FastifyInstance) {
+  // The same handlers serve /api/courses (public site) and /api/admin/courses (admin panel).
+  // On the public scope, only teachers shown on the site (isActive && isPublic) are listed.
+  const publicScope = !server.prefix.startsWith('/api/admin');
+  const publicTeacherWhere = publicScope ? { teacher: { isActive: true, isPublic: true } } : undefined;
   // GET /list - Simple list for dropdowns (admin auth)
   server.get('/list', { preHandler: [adminAuth] }, async (request, reply) => {
     const courses = await server.prisma.course.findMany({
@@ -83,6 +87,7 @@ export async function courseRoutes(server: FastifyInstance) {
         include: {
           category: true,
           teachers: {
+            where: publicTeacherWhere,
             include: {
               teacher: {
                 select: {
@@ -117,11 +122,18 @@ export async function courseRoutes(server: FastifyInstance) {
   // GET /:slugOrId - Get course by slug OR by id (for admin edit page)
   server.get('/:slugOrId', async (request, reply) => {
     const { slugOrId } = request.params as { slugOrId: string };
-    const isAdmin = !!(request.headers.authorization?.startsWith('Bearer '));
+    // Enrolled students (with e-mails = portal logins) only for a verified admin session.
+    // Previously any "Authorization: Bearer <anything>" header unlocked them.
+    let isAdmin = false;
+    try {
+      await request.jwtVerify();
+      isAdmin = request.user?.type === 'admin';
+    } catch { /* anonymous / invalid token — public view */ }
 
     const courseInclude: any = {
       category: true,
       teachers: {
+        where: publicTeacherWhere,
         include: {
           teacher: {
             select: {

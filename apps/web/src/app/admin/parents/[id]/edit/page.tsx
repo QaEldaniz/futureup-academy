@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { ArrowLeft, Save, Plus, X, Link2, Unlink } from 'lucide-react';
+import { AccountCheckbox, useAdminCommonT } from '@/components/admin/AccountCheckbox';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -24,6 +25,8 @@ export default function EditParentPage() {
     nameAz: '', nameRu: '', nameEn: '',
     email: '', password: '', phone: '', isActive: true,
   });
+  const [mustChangePassword, setMustChangePassword] = useState(true);
+  const adminCommonT = useAdminCommonT();
 
   useEffect(() => {
     if (!token || !parentId) return;
@@ -54,6 +57,7 @@ export default function EditParentPage() {
     try {
       const body: any = { ...form };
       if (!body.password) delete body.password;
+      else body.mustChangePassword = mustChangePassword;
       const res = await authFetch(`${API_URL}/api/admin/parents/${parentId}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -135,6 +139,15 @@ export default function EditParentPage() {
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               className="w-full px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
             />
+            <div className="mt-3">
+              <AccountCheckbox
+                kind="mustChangePassword"
+                checked={mustChangePassword}
+                onChange={setMustChangePassword}
+                disabled={!form.password}
+                note={parent?.mustChangePassword ? adminCommonT.mustChangePasswordPending : undefined}
+              />
+            </div>
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-1">Phone</label>

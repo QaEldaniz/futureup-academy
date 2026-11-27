@@ -23,6 +23,7 @@ import {
   ToggleRight,
   Loader2,
 } from 'lucide-react';
+import { AccountCheckbox, useAdminCommonT } from '@/components/admin/AccountCheckbox';
 
 type LangTab = 'az' | 'ru' | 'en';
 
@@ -46,6 +47,8 @@ interface FormData {
   linkedin: string;
   github: string;
   isActive: boolean;
+  isPublic: boolean;
+  mustChangePassword: boolean;
 }
 
 const initialFormData: FormData = {
@@ -62,6 +65,8 @@ const initialFormData: FormData = {
   linkedin: '',
   github: '',
   isActive: true,
+  isPublic: true,
+  mustChangePassword: true,
 };
 
 interface TeacherResponse {
@@ -80,6 +85,8 @@ export default function AdminEditTeacherPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingPasswordChange, setPendingPasswordChange] = useState(false);
+  const adminCommonT = useAdminCommonT();
 
   useEffect(() => {
     async function fetchTeacher() {
@@ -105,7 +112,10 @@ export default function AdminEditTeacherPage() {
             linkedin: t.linkedin || '',
             github: t.github || '',
             isActive: t.isActive ?? true,
+            isPublic: t.isPublic ?? true,
+            mustChangePassword: true,
           });
+          setPendingPasswordChange(!!t.mustChangePassword);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load teacher data.');
@@ -143,6 +153,8 @@ export default function AdminEditTeacherPage() {
       const payload: Partial<FormData> = { ...form };
       if (!payload.password?.trim()) {
         delete payload.password;
+        // The flag only applies together with a new admin-set password
+        delete payload.mustChangePassword;
       }
 
       await api.put(`/admin/teachers/${teacherId}`, payload, {
@@ -436,6 +448,13 @@ export default function AdminEditTeacherPage() {
               )}
             </button>
           </div>
+          <div className="pt-2">
+            <AccountCheckbox
+              kind="showOnSite"
+              checked={form.isPublic}
+              onChange={(v) => updateField('isPublic', v)}
+            />
+          </div>
         </div>
 
         {/* Portal Credentials */}
@@ -486,6 +505,13 @@ export default function AdminEditTeacherPage() {
               </div>
             </div>
           </div>
+          <AccountCheckbox
+            kind="mustChangePassword"
+            checked={form.mustChangePassword}
+            onChange={(v) => updateField('mustChangePassword', v)}
+            disabled={!form.password.trim()}
+            note={pendingPasswordChange ? adminCommonT.mustChangePasswordPending : undefined}
+            />
         </div>
 
         {/* Form Actions */}

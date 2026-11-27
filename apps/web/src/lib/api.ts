@@ -1,3 +1,5 @@
+import { redirectToChangePassword } from './auth-fetch';
+
 // In browser: use relative /api (nginx proxies to backend)
 // On server (SSR): use full URL from env
 const API_URL = (() => {
@@ -96,6 +98,10 @@ class ApiClient {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: 'An error occurred' }));
+      // Temporary password not changed yet — the API blocks everything until it is
+      if (response.status === 403 && error?.code === 'PASSWORD_CHANGE_REQUIRED') {
+        redirectToChangePassword();
+      }
       throw new Error(error.message || `HTTP error! status: ${response.status}`);
     }
 

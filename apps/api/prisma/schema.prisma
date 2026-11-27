@@ -21,6 +21,7 @@ model User {
   isActive  Boolean  @default(true)
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime?
+  mustChangePassword  Boolean   @default(false) // temporary password: forced change on next login
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -144,8 +145,10 @@ model Teacher {
   github         String?
   website        String?
   isActive       Boolean @default(true)
+  isPublic       Boolean @default(true) // shown on the public site (/teachers, course pages)
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime?
+  mustChangePassword  Boolean   @default(false) // temporary password: forced change on next login
   order          Int     @default(0)
 
   courses           TeacherCourse[]
@@ -190,6 +193,7 @@ model Student {
   isActive  Boolean  @default(true)
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime?
+  mustChangePassword  Boolean   @default(false) // temporary password: forced change on next login
   lastLoginAt DateTime?
 
   courses         StudentCourse[]
@@ -744,6 +748,7 @@ model Parent {
   isActive    Boolean  @default(true)
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime?
+  mustChangePassword  Boolean   @default(false) // temporary password: forced change on next login
   lastLoginAt DateTime?
 
   children StudentParent[]

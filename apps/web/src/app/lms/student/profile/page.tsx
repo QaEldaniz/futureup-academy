@@ -2,7 +2,9 @@
 
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
-import { User, Mail, Phone, Calendar } from 'lucide-react';
+import Link from 'next/link';
+import { User, Mail, Phone, Calendar, KeyRound } from 'lucide-react';
+import { CHANGE_PASSWORD_PATH } from '@/lib/auth-fetch';
 
 export default function StudentProfilePage() {
   const { user } = useAuthStore();
@@ -31,6 +33,13 @@ export default function StudentProfilePage() {
               <p className="text-sm font-medium text-gray-900 dark:text-white">{user?.email}</p>
             </div>
           </div>
+          <Link
+            href={CHANGE_PASSWORD_PATH}
+            className="flex items-center gap-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          >
+            <KeyRound className="w-5 h-5 text-gray-400" />
+            <span className="text-sm font-medium text-primary-600 dark:text-primary-400">{t('navChangePassword')}</span>
+          </Link>
         </div>
       </div>
     </div>

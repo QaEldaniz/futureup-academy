@@ -28,6 +28,19 @@ const translations = {
     navigate: { az: 'Naviqasiya', ru: 'Навигация', en: 'Navigate' },
     open: { az: 'Aç', ru: 'Открыть', en: 'Open' },
     close: { az: 'Bağla', ru: 'Закрыть', en: 'Close' },
+    mustChangePassword: { az: 'Girişdə şifrəni dəyişməyi tələb et', ru: 'Попросить сменить пароль при входе', en: 'Require a password change at next login' },
+    mustChangePasswordHint: {
+      az: 'Təyin etdiyiniz şifrə müvəqqəti olur: istifadəçi ilk girişdə öz şifrəsini qurmalıdır.',
+      ru: 'Заданный вами пароль станет временным: при первом входе пользователь задаст свой.',
+      en: 'The password you set becomes temporary: the user sets their own at first login.',
+    },
+    mustChangePasswordPending: { az: 'İstifadəçi hələ müvəqqəti şifrəni dəyişməyib', ru: 'Пользователь ещё не сменил временный пароль', en: 'The user has not changed the temporary password yet' },
+    showOnSite: { az: 'Saytda göstər', ru: 'Показывать на сайте', en: 'Show on the website' },
+    showOnSiteHint: {
+      az: 'Söndürülübsə, müəllim /teachers səhifəsində və kurs səhifələrində görünmür (portal girişi işləyir).',
+      ru: 'Если выключено, учитель не виден на /teachers и страницах курсов (вход в портал работает).',
+      en: 'When off, the teacher is hidden from /teachers and course pages (portal login still works).',
+    },
   },
 
   // ═══════════════════════════════════════════

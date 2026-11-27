@@ -17,6 +17,7 @@ import {
   AlertCircle,
   Lock,
 } from 'lucide-react';
+import { AccountCheckbox, useAdminCommonT } from '@/components/admin/AccountCheckbox';
 import { StudentActivityCard } from '@/components/lms/insights/StudentActivityCard';
 import { StudentEventsPanel } from '@/components/lms/insights/StudentEventsPanel';
 import { StudentQuizSummary } from '@/components/lms/insights/StudentQuizSummary';
@@ -30,6 +31,7 @@ interface Student {
   phone?: string;
   photo?: string | null;
   isActive: boolean;
+  mustChangePassword?: boolean;
   courses?: Array<{ course: { id: string; titleAz: string; titleRu: string; titleEn: string } }>;
 }
 
@@ -55,6 +57,7 @@ export default function AdminEditStudentPage() {
   const studentId = params.id as string;
   const { token, user } = useAuthStore();
   const isSuperAdmin = user?.type === 'admin' && user?.role === 'SUPER_ADMIN';
+  const adminCommonT = useAdminCommonT();
   const [courses, setCourses] = useState<Array<{ id: string; titleAz: string; titleRu: string; titleEn: string }>>([]);
 
   const [formData, setFormData] = useState<FormData>({
@@ -70,6 +73,8 @@ export default function AdminEditStudentPage() {
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState('');
   const [notFound, setNotFound] = useState(false);
+  const [mustChangePassword, setMustChangePassword] = useState(true);
+  const [pendingPasswordChange, setPendingPasswordChange] = useState(false);
 
   useEffect(() => {
     async function fetchStudent() {
@@ -89,6 +94,7 @@ export default function AdminEditStudentPage() {
             password: '',
           });
           setCourses((res.data.courses || []).map((c) => c.course).filter(Boolean));
+          setPendingPasswordChange(!!res.data.mustChangePassword);
         }
       } catch (err) {
         console.error('Failed to fetch student:', err);
@@ -153,7 +159,10 @@ export default function AdminEditStudentPage() {
       else payload.phone = '';
       if (formData.photo.trim()) payload.photo = formData.photo.trim();
       else payload.photo = '';
-      if (formData.password.trim()) payload.password = formData.password.trim();
+      if (formData.password.trim()) {
+        payload.password = formData.password.trim();
+        payload.mustChangePassword = mustChangePassword;
+      }
 
       await api.put(`/admin/students/${studentId}`, payload, {
         token: token || undefined,
@@ -392,6 +401,15 @@ export default function AdminEditStudentPage() {
                 placeholder="Min 6 characters"
                 minLength={6}
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all text-sm"
+              />
+            </div>
+            <div className="mt-3">
+              <AccountCheckbox
+                kind="mustChangePassword"
+                checked={mustChangePassword}
+                onChange={setMustChangePassword}
+                disabled={!formData.password.trim()}
+                note={pendingPasswordChange ? adminCommonT.mustChangePasswordPending : undefined}
               />
             </div>
           </div>

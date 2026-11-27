@@ -14,6 +14,8 @@ interface User {
   avatar?: string | null;
   photo?: string | null;
   type: UserType;
+  /** Temporary (admin-issued) password: the user must set a new one before using the LMS. */
+  mustChangePassword?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ interface AuthState {
   login: (userOrToken: User | string, user?: User) => void;
   logout: () => void;
   setLoading: (loading: boolean) => void;
+  setMustChangePassword: (value: boolean) => void;
   setAdminLocale: (locale: string) => void;
 }
 
@@ -74,6 +77,8 @@ export const useAuthStore = create<AuthState>()(
         });
       },
       setLoading: (loading) => set({ isLoading: loading }),
+      setMustChangePassword: (value) =>
+        set((state) => (state.user ? { user: { ...state.user, mustChangePassword: value } } : {})),
       setAdminLocale: (locale) => set({ adminLocale: locale }),
     }),
     {
