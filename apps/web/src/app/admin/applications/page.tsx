@@ -26,6 +26,7 @@ interface Application {
   phone: string;
   courseName?: string;
   courseId?: string;
+  course?: { id: string; titleAz?: string; titleRu?: string; titleEn?: string } | null;
   message?: string;
   status: 'NEW' | 'CONTACTED' | 'ENROLLED' | 'REJECTED';
   notes?: string;
@@ -323,7 +324,7 @@ export default function AdminApplicationsPage() {
                     {/* Course */}
                     <div className="col-span-2">
                       <span className="text-sm text-gray-300">
-                        {app.courseName || t.na}
+                        {app.courseName || (adminLocale === 'ru' ? app.course?.titleRu : adminLocale === 'en' ? app.course?.titleEn : app.course?.titleAz) || app.course?.titleAz || app.course?.titleRu || app.course?.titleEn || t.na}
                       </span>
                     </div>
 
