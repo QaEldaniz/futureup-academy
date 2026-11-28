@@ -33,6 +33,8 @@ const REFRESH_COOKIE_OPTIONS = {
 };
 
 export const CHANGE_PASSWORD_PATH = '/lms/change-password';
+/** Landing page of an admin-panel account: the CEO gets the simplified read-only dashboard. */
+const adminHome = (role?: string | null) => (role === 'CEO' ? '/admin/ceo' : '/admin');
 
 /** Password policy for user-chosen passwords: ≥ 8 chars, at least one letter and one digit. Returns an error code or null. */
 export function passwordPolicyError(password: unknown): string | null {
@@ -290,7 +292,7 @@ export async function authRoutes(server: FastifyInstance) {
         return reply.send({
           success: true,
           data: {
-            token, type: 'admin', redirect: admin.mustChangePassword ? CHANGE_PASSWORD_PATH : '/admin',
+            token, type: 'admin', redirect: admin.mustChangePassword ? CHANGE_PASSWORD_PATH : adminHome(admin.role),
             mustChangePassword: admin.mustChangePassword,
             user: { id: admin.id, email: admin.email, name: admin.name, role: admin.role, avatar: admin.avatar, mustChangePassword: admin.mustChangePassword },
           },
@@ -829,7 +831,10 @@ export async function authRoutes(server: FastifyInstance) {
     await auditLog(server.prisma, request, { event: 'PASSWORD_CHANGED', userId: id, userType: type, email: account.email || undefined });
     logServerEvent(server.prisma, request, { type: 'password_change' });
 
-    const redirect = type === 'admin' ? '/admin' : `/lms/${type}`;
+    const adminRole = type === 'admin'
+      ? (await server.prisma.user.findUnique({ where: { id }, select: { role: true } }))?.role
+      : undefined;
+    const redirect = type === 'admin' ? adminHome(adminRole) : `/lms/${type}`;
     return reply.send({ success: true, message: 'Password changed', data: { redirect, mustChangePassword: false } });
   });
 

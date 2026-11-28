@@ -23,6 +23,7 @@ import { StudentEventsPanel } from '@/components/lms/insights/StudentEventsPanel
 import { StudentQuizSummary } from '@/components/lms/insights/StudentQuizSummary';
 import { AiConversationsPanel, ParentAiAccessToggle } from '@/components/lms/insights/AiConversations';
 import { StudentCourseGroups } from '@/components/admin/StudentCourseGroups';
+import { StudentPayments } from '@/components/admin/ceo/StudentPayments';
 
 interface Student {
   id: string;
@@ -464,6 +465,7 @@ export default function AdminEditStudentPage() {
     {/* Student insights: time on site, quiz results, actions journal, AI conversations (super admin) */}
     <div className="max-w-5xl mx-auto mt-10 space-y-6">
       <StudentCourseGroups studentId={studentId} />
+      <StudentPayments studentId={studentId} />
       <StudentActivityCard studentId={studentId} />
       {courses.map((c) => (
         <StudentQuizSummary key={c.id} courseId={c.id} studentId={studentId} />

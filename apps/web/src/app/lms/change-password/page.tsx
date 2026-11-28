@@ -20,8 +20,8 @@ const ERROR_KEYS: Record<string, string> = {
   PASSWORD_REQUIRED: 'cpErrRequired',
 };
 
-function dashboardFor(type?: string) {
-  if (type === 'admin') return '/admin';
+function dashboardFor(type?: string, role?: string) {
+  if (type === 'admin') return role === 'CEO' ? '/admin/ceo' : '/admin';
   if (type === 'teacher' || type === 'parent') return `/lms/${type}`;
   return '/lms/student';
 }
@@ -106,7 +106,7 @@ export default function ChangePasswordPage() {
       setCurrentPassword('');
       setNewPassword('');
       setRepeatPassword('');
-      router.replace(data.data?.redirect || dashboardFor(user?.type));
+      router.replace(data.data?.redirect || dashboardFor(user?.type, user?.role));
     } catch {
       setError(t('cpErrGeneric'));
     } finally {
@@ -118,7 +118,7 @@ export default function ChangePasswordPage() {
     <div className="max-w-md mx-auto py-6">
       {!forced && (
         <button
-          onClick={() => router.push(dashboardFor(user?.type))}
+          onClick={() => router.push(dashboardFor(user?.type, user?.role))}
           className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-primary-400 mb-4"
         >
           <ArrowLeft className="w-4 h-4" />

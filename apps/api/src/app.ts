@@ -42,6 +42,7 @@ import { aiTutorRoutes } from './routes/ai-tutor.routes.js';
 import { activityRoutes } from './routes/activity.routes.js';
 import { viewAsRoutes } from './routes/view-as.routes.js';
 import { courseOverviewRoutes } from './routes/course-overview.routes.js';
+import { ceoRoutes } from './routes/ceo.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 
 // Extend Fastify types
@@ -227,6 +228,7 @@ export async function buildApp() {
   await app.register(scheduleAdminRoutes, { prefix: '/api/admin/schedules' });
   await app.register(adminGroupRoutes, { prefix: '/api/admin/groups' });
   await app.register(courseOverviewRoutes, { prefix: '/api/admin/course-overview' });
+  await app.register(ceoRoutes, { prefix: '/api/admin/ceo' }); // CEO dashboard + tuition payments
 
   // Error handler
   app.setErrorHandler((error: any, _request, reply) => {

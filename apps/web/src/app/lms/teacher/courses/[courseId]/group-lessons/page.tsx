@@ -13,7 +13,7 @@ export default function GroupLessonsPage() {
   const { user } = useAuthStore();
   const { t } = useLmsT();
   // EDITOR admins see the page read-only (the API refuses their changes too)
-  const isEditor = user?.type === 'admin' && user?.role === 'EDITOR';
+  const isEditor = user?.type === 'admin' && (user?.role === 'EDITOR' || user?.role === 'CEO');
 
   return (
     <div className="space-y-6">

@@ -40,7 +40,7 @@ export default function AdminLoginPage() {
       if (res.success) {
         login({ ...res.data.user, type: 'admin' });
         // Temporary password: the API blocks the admin endpoints until it is changed
-        router.push(res.data.user.mustChangePassword ? '/lms/change-password' : '/admin');
+        router.push(res.data.user.mustChangePassword ? '/lms/change-password' : res.data.user.role === 'CEO' ? '/admin/ceo' : '/admin');
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Login failed';

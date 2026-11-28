@@ -84,6 +84,8 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const currentLocale = adminLocale || 'az';
+  // CEO (read-only simplified dashboard): no page search, no applications/reviews notifications
+  const isCeo = user?.type === 'admin' && user?.role === 'CEO';
   const t = getAdminT('header', currentLocale);
   const tCommon = getAdminT('common', currentLocale);
   const tSidebar = getAdminT('sidebar', currentLocale);
@@ -143,7 +145,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
 
   // Fetch notification data from dashboard API
   const fetchNotifications = useCallback(async () => {
-    if (!token) return;
+    if (!token || isCeo) return;
     setNotifLoading(true);
     try {
       const res = await api.get<{ success: boolean; data: { stats: NotificationData; recentApplications: RecentApplication[]; recentReviews: RecentReview[] } }>('/admin/dashboard', { token });
@@ -159,7 +161,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
     } finally {
       setNotifLoading(false);
     }
-  }, [token]);
+  }, [token, isCeo]);
 
   // Fetch on mount and periodically
   useEffect(() => {
@@ -198,7 +200,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
   // ⌘K / Ctrl+K shortcut to open search
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k' && !isCeo) {
         e.preventDefault();
         setSearchOpen(true);
         setSearchQuery('');
@@ -210,7 +212,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [isCeo]);
 
   // Focus input when search opens
   useEffect(() => {
@@ -257,7 +259,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
           </button>
 
           {/* Search trigger */}
-          <button
+          {!isCeo && <button
             onClick={() => { setSearchOpen(true); setSearchQuery(''); setSearchIndex(0); }}
             className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-100 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700/30 w-64 lg:w-80 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors"
           >
@@ -266,7 +268,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
             <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700/50 text-[10px] text-gray-400 font-mono">
               ⌘K
             </kbd>
-          </button>
+          </button>}
         </div>
 
         {/* Right side */}
@@ -311,7 +313,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
           </div>
 
           {/* Notifications */}
-          <div className="relative" ref={notifRef}>
+          {!isCeo && <div className="relative" ref={notifRef}>
             <button
               onClick={() => {
                 setNotifOpen(!notifOpen);
@@ -449,7 +451,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
                 </div>
               </div>
             )}
-          </div>
+          </div>}
 
           {/* User dropdown */}
           <div className="relative" ref={dropdownRef}>
@@ -487,7 +489,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
                   <button
                     onClick={() => {
                       setDropdownOpen(false);
-                      router.push('/admin/settings');
+                      router.push(isCeo ? '/lms/change-password' : '/admin/settings');
                     }}
                     className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/50 hover:text-gray-900 dark:hover:text-white transition-colors"
                   >
