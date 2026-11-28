@@ -3,6 +3,7 @@ import { studentAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
 import { studentAccess, lessonNumbers, LOCKED_MESSAGE, progressFromAccess, GroupProgress } from '../utils/lesson-access.js';
+import { gradeFeed, gradeAverage } from '../utils/grade-feed.js';
 
 export async function studentPortalRoutes(server: FastifyInstance) {
   // All routes require student authentication
@@ -413,24 +414,9 @@ export async function studentPortalRoutes(server: FastifyInstance) {
     const { id } = request.user;
     const { courseId, type } = request.query as { courseId?: string; type?: string };
 
-    const where: any = { studentId: id };
-    if (courseId) where.courseId = courseId;
-    if (type) where.type = type;
-
-    const data = await server.prisma.grade.findMany({
-      where,
-      include: {
-        course: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
-        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
-        teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    // Calculate average
-    const avg = data.length > 0
-      ? Math.round((data.reduce((sum, g) => sum + (g.value / g.maxValue) * 100, 0) / data.length) * 10) / 10
-      : 0;
+    // Manual grades + best quiz attempt per quiz (LESSON/EXAM) + graded assignments
+    const data = await gradeFeed(server.prisma, { studentId: id, courseId, type });
+    const avg = gradeAverage(data);
 
     return reply.send({ success: true, data, average: avg });
   });

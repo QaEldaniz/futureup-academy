@@ -36,3 +36,24 @@ export function getLocalizedField<T extends Record<string, unknown>>(
   const fallbackKey = `${field}Az` as keyof T;
   return (item[localizedKey] as string) || (item[fallbackKey] as string) || '';
 }
+
+/**
+ * Markdown → one-line plain text for short previews (cards). Rendering markdown blocks
+ * (paragraphs, lists, headings with their own margins/line-heights) inside a `line-clamp`
+ * box clamps unevenly and can paint lines over each other; a plain string clamps cleanly.
+ */
+export function markdownToPlainText(md: string): string {
+  return (md || '')
+    .replace(/```[\s\S]*?```/g, ' ')            // fenced code
+    // raw HTML tags only — keep placeholders like «<Фамилия Имя>»
+    .replace(/<\/?(?:a|b|i|u|s|em|strong|span|div|p|br|hr|img|ul|ol|li|h[1-6]|code|pre|blockquote|table|thead|tbody|tr|td|th|sup|sub|small|mark|iframe|video|details|summary)\b[^<>]*>/gi, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')    // images → alt
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')     // links → text
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')          // headings
+    .replace(/^\s{0,3}>\s?/gm, '')               // blockquotes
+    .replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/gm, '') // list markers / task boxes
+    .replace(/(\*\*|__|\*|~~|`)(?=\S)([\s\S]*?\S)\1/g, '$2') // emphasis / inline code
+    .replace(/^\s*(?:---|\*\*\*|___)\s*$/gm, ' ') // horizontal rules
+    .replace(/\s+/g, ' ')
+    .trim();
+}

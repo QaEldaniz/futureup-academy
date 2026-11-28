@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import { getAllowedOrigins } from './utils/cors-origins.js';
 import jwt from '@fastify/jwt';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
@@ -87,7 +88,7 @@ export async function buildApp() {
   });
 
   // CORS — restrict to allowed origins
-  const allowedOrigins = (process.env.CORS_ORIGINS || 'https://futureup.az,http://localhost:3000').split(',').map(s => s.trim());
+  const allowedOrigins = getAllowedOrigins();
   await app.register(cors, {
     origin: (origin, cb) => {
       if (!origin || allowedOrigins.includes(origin)) {

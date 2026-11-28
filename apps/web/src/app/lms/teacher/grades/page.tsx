@@ -145,7 +145,7 @@ export default function TeacherGradesPage() {
           >
             <option value="">{t('allTypes')}</option>
             {GRADE_TYPES.map((gt) => (
-              <option key={gt} value={gt}>{gt.charAt(0) + gt.slice(1).toLowerCase()}</option>
+              <option key={gt} value={gt}>{t(`gradeType_${gt}`)}</option>
             ))}
           </select>
         </div>
@@ -199,7 +199,7 @@ export default function TeacherGradesPage() {
                 {grades.map((g) => (
                   <tr key={g.id} className="border-b border-gray-100 dark:border-gray-800/50 last:border-0">
                     <td className="px-4 py-3">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{tField(g.student, 'name')}</p>
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">{g.student?.name || tField(g.student, 'name')}</p>
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span className={`text-sm font-bold ${
@@ -211,11 +211,12 @@ export default function TeacherGradesPage() {
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${TYPE_COLORS[g.type] || ''}`}>
-                        {g.type}
+                        {t(`gradeType_${g.type}`)}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="text-sm text-gray-600 dark:text-gray-400 truncate max-w-[200px]">{g.comment || '—'}</p>
+                      {g.title && <p className="text-sm text-gray-900 dark:text-white truncate max-w-[200px]">{g.title}</p>}
+                      <p className="text-sm text-gray-600 dark:text-gray-400 truncate max-w-[200px]">{g.comment || (g.title ? '' : '—')}</p>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <p className="text-xs text-gray-500">{new Date(g.createdAt).toLocaleDateString()}</p>
@@ -246,7 +247,7 @@ export default function TeacherGradesPage() {
               >
                 <option value="">{t('selectStudent2')}</option>
                 {students.map((s) => (
-                  <option key={s.student.id} value={s.student.id}>{tField(s.student, 'name')}</option>
+                  <option key={s.student.id} value={s.student.id}>{s.student?.name || tField(s.student, 'name')}</option>
                 ))}
               </select>
             </div>
@@ -281,7 +282,7 @@ export default function TeacherGradesPage() {
                 className="w-full px-4 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none"
               >
                 {GRADE_TYPES.map((gt) => (
-                  <option key={gt} value={gt}>{gt.charAt(0) + gt.slice(1).toLowerCase()}</option>
+                  <option key={gt} value={gt}>{t(`gradeType_${gt}`)}</option>
                 ))}
               </select>
             </div>

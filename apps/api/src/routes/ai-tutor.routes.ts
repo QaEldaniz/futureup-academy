@@ -8,9 +8,11 @@ import {
   buildTutorSystemPrompt,
   buildQuizGenerationPrompt,
   buildAnalyticsPrompt,
+  detectMessageLocale,
   TutorMaterial,
 } from '../utils/claude.js';
 import { extractContentFromUrl } from '../utils/url-parser.js';
+import { corsOriginFor } from '../utils/cors-origins.js';
 import { awardXP, checkAndAwardBadges } from '../utils/gamification.js';
 
 /* ================================================================== */
@@ -330,10 +332,11 @@ export async function aiTutorRoutes(server: FastifyInstance) {
     config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
   }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
-    const { message, lessonId, assignmentId } = request.body as {
+    const { message, lessonId, assignmentId, uiLocale } = request.body as {
       message: string;
       lessonId?: string;
       assignmentId?: string;
+      uiLocale?: string;
     };
 
     if (!message || message.trim().length === 0) {
@@ -443,6 +446,8 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       materials,
       socraticMode: config.socraticMode,
       locale: config.locale,
+      uiLocale,
+      messageLocale: detectMessageLocale(message),
       studentProfile: aiProfile ? {
         interests: (aiProfile.interests as string[]) || undefined,
         learningStyle: aiProfile.learningStyle || undefined,
@@ -508,13 +513,8 @@ export async function aiTutorRoutes(server: FastifyInstance) {
 
       // Hijack reply for raw streaming (same pattern as chat.routes.ts)
       reply.hijack();
-      const allowedOrigins = [
-        'http://localhost:3000',
-        'https://futureup.az',
-        'https://www.futureup.az',
-      ];
-      const origin = request.headers.origin || '';
-      const corsOrigin = allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
+      // Hijacked replies skip @fastify/cors, so mirror its allow-list (CORS_ORIGINS) here.
+      const corsOrigin = corsOriginFor(request.headers.origin);
       reply.raw.writeHead(200, {
         'Content-Type': 'application/x-ndjson',
         'Transfer-Encoding': 'chunked',

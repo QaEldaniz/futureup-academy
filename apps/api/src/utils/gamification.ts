@@ -55,10 +55,15 @@ export async function checkAndAwardBadges(studentId: string): Promise<void> {
       const met = await isConditionMet(studentId, condition, student.xpTotal);
 
       if (met) {
-        // Award badge
-        await prisma.studentBadge.create({
-          data: { studentId, badgeId: badge.id },
+        // Award badge idempotently: concurrent checks (e.g. quiz submit + lesson
+        // complete firing at once) may race. skipDuplicates relies on the
+        // @@unique([studentId, badgeId]) constraint; count === 0 means another
+        // call already awarded it, so skip bonus XP / notification / email.
+        const { count } = await prisma.studentBadge.createMany({
+          data: [{ studentId, badgeId: badge.id }],
+          skipDuplicates: true,
         });
+        if (count === 0) continue;
 
         // Award bonus XP from badge
         if (badge.xpReward > 0) {

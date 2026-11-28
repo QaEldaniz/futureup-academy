@@ -7,7 +7,7 @@ import { useAuthStore } from '@/stores/auth';
 import {
   ArrowLeft, ArrowRight, CheckCircle2, Play, FileText, Video,
   Presentation, Sheet, Link2, File, ChevronLeft, ChevronRight,
-  ClipboardList, HelpCircle, Clock
+  ClipboardList, HelpCircle, Clock, ExternalLink, Copy
 } from 'lucide-react';
 import Link from 'next/link';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -86,30 +86,75 @@ const lessonTasksTexts = {
   },
 } as const;
 
-function getEmbedUrl(url: string, type: string): string | null {
-  // YouTube embed
-  if (type === 'VIDEO' && url.includes('youtube.com')) {
-    const match = url.match(/[?&]v=([^&]+)/);
-    if (match) return `https://www.youtube.com/embed/${match[1]}`;
+type GoogleKind = 'document' | 'spreadsheets' | 'forms' | 'presentation' | 'file';
+
+/** Parse a Google Docs/Sheets/Forms/Slides/Drive link into its kind + file id. */
+function parseGoogleUrl(url: string): { kind: GoogleKind; id: string | null; isCopy: boolean } | null {
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  const isCopy = /\/copy\/?$/.test(u.pathname);
+  if (u.hostname === 'docs.google.com') {
+    // /d/<id>/... or published /d/e/<pubId>/... (id keeps the "e/" so derived URLs stay valid)
+    const m = u.pathname.match(/^\/(document|spreadsheets|forms|presentation)\/(?:u\/\d+\/)?d\/((?:e\/)?[\w-]+)/);
+    if (m) return { kind: m[1] as GoogleKind, id: m[2], isCopy };
+    const k = u.pathname.match(/^\/(document|spreadsheets|forms|presentation)\//);
+    if (k) return { kind: k[1] as GoogleKind, id: null, isCopy };
+    return null;
   }
-  if (type === 'VIDEO' && url.includes('youtu.be')) {
-    const match = url.match(/youtu\.be\/([^?]+)/);
-    if (match) return `https://www.youtube.com/embed/${match[1]}`;
-  }
-  // Google Slides embed
-  if (type === 'SLIDES' && url.includes('docs.google.com/presentation')) {
-    return url.replace('/edit', '/embed').replace('/pub', '/embed');
-  }
-  // Google Docs embed
-  if (type === 'DOCUMENT' && url.includes('docs.google.com/document')) {
-    return url.replace('/edit', '/preview');
-  }
-  // Google Sheets embed
-  if (type === 'SPREADSHEET' && url.includes('docs.google.com/spreadsheets')) {
-    return url.replace('/edit', '/preview');
+  if (u.hostname === 'drive.google.com') {
+    const m = u.pathname.match(/\/file\/d\/([\w-]+)/);
+    const id = m?.[1] || u.searchParams.get('id'); // also /open?id=<id>
+    return { kind: 'file', id, isCopy };
   }
   return null;
 }
+
+function getEmbedUrl(url: string, type: string): string | null {
+  // YouTube embed
+  if (url.includes('youtube.com')) {
+    const match = url.match(/[?&]v=([^&]+)/) || url.match(/youtube\.com\/(?:embed|shorts|live)\/([\w-]+)/);
+    if (match) return `https://www.youtube.com/embed/${match[1]}`;
+  }
+  if (url.includes('youtu.be')) {
+    const match = url.match(/youtu\.be\/([^?&/]+)/);
+    if (match) return `https://www.youtube.com/embed/${match[1]}`;
+  }
+  const g = parseGoogleUrl(url);
+  if (g) {
+    // /copy links force the "make a copy" flow and 401 inside an iframe — never embed.
+    if (g.isCopy || !g.id) return null;
+    // Google Slides embed well
+    if (g.kind === 'presentation') return `https://docs.google.com/presentation/d/${g.id}/embed`;
+    // Drive files (PDF etc.): /file/d/<id>/preview embeds
+    if (g.kind === 'file') return `https://drive.google.com/file/d/${g.id}/preview`;
+    // Docs / Sheets / Forms: embedding edit links shows 401 for students → card instead
+    return null;
+  }
+  return null;
+}
+
+/** For Google Docs/Sheets/Forms/Slides/Drive links that aren't embedded: open + copy URLs. */
+function getGoogleCard(url: string): { kind: GoogleKind; openUrl: string; copyUrl: string | null } | null {
+  const g = parseGoogleUrl(url);
+  if (!g) return null;
+  if (!g.id) return { kind: g.kind, openUrl: url, copyUrl: null };
+  if (g.kind === 'file') {
+    return { kind: g.kind, openUrl: `https://drive.google.com/file/d/${g.id}/view`, copyUrl: null };
+  }
+  const base = `https://docs.google.com/${g.kind}/d/${g.id}`;
+  const published = g.id.startsWith('e/'); // published-to-web: can't be copied
+  // Forms are filled in, not copied; /viewform is the student-facing page.
+  if (g.kind === 'forms') return { kind: g.kind, openUrl: g.isCopy ? `${base}/viewform` : url, copyUrl: null };
+  return { kind: g.kind, openUrl: g.isCopy ? `${base}/edit` : url, copyUrl: published ? null : `${base}/copy` };
+}
+
+const googleKindLabel: Record<GoogleKind, string> = {
+  document: 'materialGoogleDoc',
+  spreadsheets: 'materialGoogleSheet',
+  forms: 'materialGoogleForm',
+  presentation: 'materialGoogleSlides',
+  file: 'materialGoogleFile',
+};
 
 export default function LessonViewPage() {
   const router = useRouter();
@@ -187,6 +232,7 @@ export default function LessonViewPage() {
   const materials = lesson.materials || [];
   const currentMaterial = materials[activeMaterial];
   const embedUrl = currentMaterial ? getEmbedUrl(currentMaterial.url, currentMaterial.type) : null;
+  const googleCard = currentMaterial && !embedUrl ? getGoogleCard(currentMaterial.url) : null;
   const isCompleted = lesson.progress?.status === 'COMPLETED';
   const lessonAssignments: any[] = lesson.assignments || [];
   const lessonQuizzes: any[] = lesson.quizzes || [];
@@ -299,6 +345,39 @@ export default function LessonViewPage() {
                   allowFullScreen
                   frameBorder="0"
                 />
+              ) : googleCard ? (
+                <div className="p-8 flex flex-col items-center text-center gap-4" data-testid="material-card">
+                  <div className="w-14 h-14 rounded-2xl bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center">
+                    {(() => { const Icon = materialIcons[currentMaterial.type] || File; return <Icon className="w-7 h-7 text-primary-500" />; })()}
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{t(googleKindLabel[googleCard.kind])}</p>
+                    <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{currentMaterial.title}</p>
+                    <p className="mt-2 max-w-md text-sm text-gray-500 dark:text-gray-400">
+                      {t(googleCard.copyUrl ? 'materialExternalHint' : 'materialExternalHintNoCopy')}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-3">
+                    <a
+                      href={googleCard.openUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary-500 text-white font-semibold hover:bg-primary-600 transition-colors"
+                    >
+                      <ExternalLink className="w-5 h-5" /> {t('materialOpen')}
+                    </a>
+                    {googleCard.copyUrl && (
+                      <a
+                        href={googleCard.copyUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-semibold hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                      >
+                        <Copy className="w-5 h-5" /> {t('materialMakeCopy')}
+                      </a>
+                    )}
+                  </div>
+                </div>
               ) : (
                 <div className="p-8 text-center">
                   <a

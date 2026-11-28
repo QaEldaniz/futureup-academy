@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import Groq from 'groq-sdk';
 import { z } from 'zod';
+import { corsOriginFor } from '../utils/cors-origins.js';
 
 /* ------------------------------------------------------------------ */
 /* Validation                                                          */
@@ -245,7 +246,7 @@ export async function chatRoutes(server: FastifyInstance) {
           'Transfer-Encoding': 'chunked',
           'Cache-Control': 'no-cache',
           Connection: 'keep-alive',
-          'Access-Control-Allow-Origin': request.headers.origin || '*',
+          'Access-Control-Allow-Origin': corsOriginFor(request.headers.origin),
           'Access-Control-Allow-Credentials': 'true',
         });
 

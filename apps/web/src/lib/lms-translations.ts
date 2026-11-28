@@ -141,6 +141,31 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   lesson: { en: 'Lesson', az: 'Dərs', ru: 'Урок' },
   markComplete: { en: 'Mark Complete', az: 'Tamamlandı işarələ', ru: 'Отметить выполненным' },
   openMaterial: { en: 'Open Material', az: 'Materialı aç', ru: 'Открыть материал' },
+  materialOpen: { en: 'Open', az: 'Aç', ru: 'Открыть' },
+  materialMakeCopy: { en: 'Make a copy', az: 'Surətini çıxar', ru: 'Сделать копию' },
+  materialGoogleDoc: { en: 'Google Doc', az: 'Google Sənəd', ru: 'Google Документ' },
+  materialGoogleSheet: { en: 'Google Sheet', az: 'Google Cədvəl', ru: 'Google Таблица' },
+  materialGoogleForm: { en: 'Google Form', az: 'Google Forma', ru: 'Google Форма' },
+  materialGoogleSlides: { en: 'Google Slides', az: 'Google Təqdimat', ru: 'Google Презентация' },
+  materialGoogleFile: { en: 'Google Drive file', az: 'Google Drive faylı', ru: 'Файл Google Drive' },
+  materialExternalHint: {
+    en: 'This material opens in Google in a new tab. Use "Make a copy" to get your own editable version in your Google Drive.',
+    az: 'Bu material Google-da yeni pəncərədə açılır. Öz Google Drive-ınızda redaktə edilə bilən versiya üçün "Surətini çıxar" düyməsini basın.',
+    ru: 'Этот материал открывается в Google в новой вкладке. Чтобы получить свою редактируемую версию в Google Drive, нажмите «Сделать копию».',
+  },
+  materialExternalHintNoCopy: {
+    en: 'This material opens in Google in a new tab.',
+    az: 'Bu material Google-da yeni pəncərədə açılır.',
+    ru: 'Этот материал открывается в Google в новой вкладке.',
+  },
+
+  // ─── Grade types (grades pages) ───────────────────────
+  gradeType_ASSIGNMENT: { en: 'Assignment', az: 'Tapşırıq', ru: 'Задание' },
+  gradeType_QUIZ: { en: 'Quiz', az: 'Test', ru: 'Тест' },
+  gradeType_EXAM: { en: 'Exam', az: 'İmtahan', ru: 'Экзамен' },
+  gradeType_PROJECT: { en: 'Project', az: 'Layihə', ru: 'Проект' },
+  gradeType_PARTICIPATION: { en: 'Participation', az: 'Fəallıq', ru: 'Активность' },
+  gradeAutoQuiz: { en: 'best attempt', az: 'ən yaxşı cəhd', ru: 'лучшая попытка' },
 
   // ─── Assignments ───────────────────────────────────────
   myAssignments: { en: 'My Assignments', az: 'Tapşırıqlarım', ru: 'Мои задания' },

@@ -29,6 +29,50 @@ const LANG_INSTRUCTIONS: Record<string, string> = {
   en: 'You MUST respond in English.',
 };
 
+export type TutorLocale = 'az' | 'ru' | 'en';
+
+const isLocale = (l: string | undefined | null): l is TutorLocale =>
+  l === 'az' || l === 'ru' || l === 'en';
+
+// Common Azerbaijani words that are often typed without special letters (ə, ı, ş …).
+const AZ_WORDS = new Set([
+  'salam', 'necesen', 'nece', 'necə', 'nedir', 'nədir', 'niye', 'niyə', 'mene', 'mənə',
+  'men', 'mən', 'sen', 'sən', 'bu', 'ne', 'nə', 've', 'və', 'ile', 'ilə', 'ucun', 'üçün',
+  'deyil', 'var', 'yox', 'bele', 'belə', 'olar', 'edim', 'etmek', 'etmək', 'bilmirem',
+  'bilmirəm', 'anlamadim', 'anlamadım', 'zehmet', 'zəhmət', 'olmasa', 'sagol', 'sağol',
+  'dərs', 'ders', 'sual', 'cavab', 'tapsiriq', 'tapşırıq', 'haqqinda', 'haqqında', 'izah',
+  'et', 'kömək', 'komek', 'hansı', 'hansi', 'harada', 'necedir', 'nəyə', 'neye',
+]);
+const EN_WORDS = new Set([
+  'the', 'is', 'are', 'what', 'how', 'why', 'can', 'you', 'please', 'help', 'me', 'i',
+  'do', 'does', 'this', 'that', 'explain', 'with', 'my', 'it', 'and', 'of', 'to', 'in',
+  'hello', 'hi', 'thanks', 'which', 'where', 'when', 'should', 'would', 'could',
+]);
+
+/**
+ * Cheap heuristic for the language of one student message.
+ * Returns null when it can't tell (very short / mixed / only numbers or code).
+ */
+export function detectMessageLocale(text: string): TutorLocale | null {
+  const t = (text || '').toLowerCase();
+  const cyr = (t.match(/[а-яё]/g) || []).length;
+  const lat = (t.match(/[a-zəğıöüşç]/g) || []).length;
+  if (cyr + lat < 2) return null;
+  if (cyr > lat) return 'ru';
+  if (/[əğı]/.test(t)) return 'az'; // letters that don't occur in English (or Turkish ə)
+  const words = t.split(/[^a-zəğıöüşç]+/).filter(Boolean);
+  let az = 0;
+  let en = 0;
+  for (const w of words) {
+    if (AZ_WORDS.has(w)) az++;
+    if (EN_WORDS.has(w)) en++;
+  }
+  if (/[şçöü]/.test(t)) az += 1;
+  if (az > en) return 'az';
+  if (en > az) return 'en';
+  return null;
+}
+
 export interface TutorMaterial {
   title: string;
   content: string;
@@ -52,14 +96,19 @@ export function buildTutorSystemPrompt(params: {
   lessonName?: string;
   materials: TutorMaterial[];
   socraticMode: boolean;
+  /** Course locale (AiTutorConfig.locale) — last-resort fallback. */
   locale: string;
+  /** The student's LMS interface language, sent by the web client. */
+  uiLocale?: string;
+  /** Heuristic language of the student's latest message (detectMessageLocale). */
+  messageLocale?: TutorLocale | null;
   studentProfile?: StudentProfile;
   extraInstructions?: string;
   isHomeworkHelp?: boolean;
   assignmentText?: string;
 }): string {
   const {
-    courseName, lessonName, materials, socraticMode, locale,
+    courseName, lessonName, materials, socraticMode, locale, uiLocale, messageLocale,
     studentProfile, extraInstructions, isHomeworkHelp, assignmentText,
   } = params;
 
@@ -69,9 +118,15 @@ export function buildTutorSystemPrompt(params: {
     prompt += ` The student is studying the lesson "${lessonName}".`;
   }
 
-  // Language rule
-  prompt += `\n\n=== LANGUAGE ===\n${LANG_INSTRUCTIONS[locale] || LANG_INSTRUCTIONS.en}`;
-  prompt += `\nAlways respond in ${LOCALE_NAMES[locale] || 'English'}.`;
+  // Language rule: mirror the student's language. Priority: language of the latest
+  // student message → student's UI locale → course locale.
+  const fallback: TutorLocale = isLocale(uiLocale) ? uiLocale : isLocale(locale) ? locale : 'en';
+  const replyLocale: TutorLocale = messageLocale || fallback;
+  prompt += `\n\n=== LANGUAGE ===
+Reply in the language the student used in their LATEST message (Azerbaijani, Russian or English), even if the course materials or earlier messages are in another language.
+If the language of the latest message is unclear (very short, only code/numbers, mixed), reply in ${LOCALE_NAMES[fallback]}.
+For the current message the expected reply language is ${LOCALE_NAMES[replyLocale]}: ${LANG_INSTRUCTIONS[replyLocale]}
+Keep code, formulas and technical terms as they are; translate explanations only.`;
 
   // Socratic mode
   if (socraticMode) {

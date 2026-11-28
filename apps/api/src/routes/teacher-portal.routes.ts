@@ -5,6 +5,7 @@ import { teacherAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.j
 import { awardXP } from '../utils/gamification.js';
 import { sendEmail, emailAbsentNotice } from '../utils/email.js';
 import { courseProgressMap, studentAccess, progressFromAccess, REAL_STUDENT } from '../utils/lesson-access.js';
+import { gradeFeed } from '../utils/grade-feed.js';
 
 
 /** Ids from `studentIds` that are NOT enrolled in the course (teachers may only act on their course's students). */
@@ -658,19 +659,9 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       }
     }
 
-    const where: any = { courseId };
-    if (studentId) where.studentId = studentId;
-    else where.student = REAL_STUDENT;
-    if (type) where.type = type;
-
-    const data = await server.prisma.grade.findMany({
-      where,
-      include: {
-        student: { select: { id: true, name: true, email: true, photo: true } },
-        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    // Manual grades + best quiz attempt per quiz + graded assignments (test students excluded
+    // unless a specific student is requested). Derived rows have source QUIZ/ASSIGNMENT.
+    const data = await gradeFeed(server.prisma, { courseId, studentId, type, includeStudent: true });
 
     return reply.send({ success: true, data });
   });

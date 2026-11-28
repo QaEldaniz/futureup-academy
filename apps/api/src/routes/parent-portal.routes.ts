@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { activitySummaryFor } from '../utils/activity.js';
 import { parentAuth } from '../middleware/auth.middleware.js';
 import { studentAccess, studentProgress, progressFromAccess, lessonNumbers, GroupProgress } from '../utils/lesson-access.js';
+import { gradeFeed, gradeAverage } from '../utils/grade-feed.js';
 
 export async function parentPortalRoutes(server: FastifyInstance) {
   // All routes require parent authentication
@@ -278,24 +279,10 @@ export async function parentPortalRoutes(server: FastifyInstance) {
       return reply.status(403).send({ success: false, message: 'Access denied' });
     }
 
-    const { courseId } = request.query as { courseId?: string };
-    const where: any = { studentId };
-    if (courseId) where.courseId = courseId;
-
-    const data = await server.prisma.grade.findMany({
-      where,
-      include: {
-        course: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
-        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
-        teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    // Calculate average
-    const avg = data.length > 0
-      ? Math.round((data.reduce((sum, g) => sum + (g.value / g.maxValue) * 100, 0) / data.length) * 10) / 10
-      : 0;
+    const { courseId, type } = request.query as { courseId?: string; type?: string };
+    // Same feed as the student's own grades page (manual grades + quizzes + assignments)
+    const data = await gradeFeed(server.prisma, { studentId, courseId, type });
+    const avg = gradeAverage(data);
 
     return reply.send({ success: true, data, average: avg });
   });

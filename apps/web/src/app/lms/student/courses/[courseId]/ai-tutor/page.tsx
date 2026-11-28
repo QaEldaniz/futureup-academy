@@ -94,7 +94,7 @@ function StudentAiTutorContent() {
   const lessonId = searchParams.get('lessonId') || undefined;
   const assignmentId = searchParams.get('assignmentId') || undefined;
   const { token } = useAuthStore();
-  const { t } = useLmsT();
+  const { t, locale } = useLmsT();
 
   const [profile, setProfile] = useState<AiProfile | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -179,7 +179,7 @@ function StudentAiTutorContent() {
       const res = await authFetch(`${API_URL}/api/ai-tutor/chat/${courseId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ message: userMessage, lessonId, assignmentId }),
+        body: JSON.stringify({ message: userMessage, lessonId, assignmentId, uiLocale: locale }),
       });
 
       if (!res.ok) {

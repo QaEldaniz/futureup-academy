@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import MarkdownEditor from '@/components/shared/MarkdownEditor';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
+import { markdownToPlainText } from '@/lib/utils';
 import { useLmsT } from '@/hooks/useLmsT';
 import { useViewAsReadOnly } from '@/hooks/useViewAs';
 
@@ -169,9 +170,14 @@ export default function StudentCourseAssignmentsPage() {
                     <StatusBadge status={a.submission?.status || 'NOT_SUBMITTED'} isOverdue={a.isOverdue} />
                   </div>
                   {a.description && (
-                    <div className="text-sm text-gray-600 dark:text-gray-400 line-clamp-3">
-                      <MarkdownRenderer content={a.description} className="prose-xs" />
-                    </div>
+                    // Plain-text preview: clamping rendered markdown blocks overlapped lines.
+                    // The full formatted text is in the «Ətraflı / Подробнее» modal.
+                    <p
+                      data-testid="assignment-preview"
+                      className="text-sm leading-6 text-gray-600 dark:text-gray-400 line-clamp-3 break-words"
+                    >
+                      {markdownToPlainText(a.description)}
+                    </p>
                   )}
                 </div>
                 {a.submission?.status === 'GRADED' && (

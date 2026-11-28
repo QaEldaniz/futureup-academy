@@ -110,7 +110,7 @@ export default function StudentGradesPage() {
         >
           <option value="">{t('allTypes')}</option>
           {['ASSIGNMENT', 'QUIZ', 'EXAM', 'PROJECT', 'PARTICIPATION'].map((tp) => (
-            <option key={tp} value={tp}>{tp.charAt(0) + tp.slice(1).toLowerCase()}</option>
+            <option key={tp} value={tp}>{t(`gradeType_${tp}`)}</option>
           ))}
         </select>
       </div>
@@ -137,12 +137,18 @@ export default function StudentGradesPage() {
                     <div className="flex items-center gap-2 mb-1">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">{tField(g.course, 'title')}</p>
                       <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${TYPE_COLORS[g.type] || ''}`}>
-                        {g.type}
+                        {t(`gradeType_${g.type}`)}
                       </span>
                     </div>
-                    <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
+                    {g.title && (
+                      <p className="text-sm text-gray-700 dark:text-gray-300 mb-1">
+                        {g.title}
+                        {g.source === 'QUIZ' && <span className="text-xs text-gray-400"> · {t('gradeAutoQuiz')}</span>}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
                       {g.lesson && <span>{tField(g.lesson, 'title')}</span>}
-                      <span>{t('by')} {tField(g.teacher, 'name')}</span>
+                      {g.teacher && <span>{t('by')} {tField(g.teacher, 'name')}</span>}
                       <span>{new Date(g.createdAt).toLocaleDateString()}</span>
                     </div>
                     {g.comment && <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{g.comment}</p>}
