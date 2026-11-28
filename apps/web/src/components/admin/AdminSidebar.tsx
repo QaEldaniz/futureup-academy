@@ -26,6 +26,7 @@ import {
   ClipboardList,
   Banknote,
   KeyRound,
+  Scale,
 } from 'lucide-react';
 
 interface AdminSidebarProps {
@@ -33,7 +34,7 @@ interface AdminSidebarProps {
   onClose: () => void;
 }
 
-type SidebarKey = 'dashboard' | 'courses' | 'teachers' | 'students' | 'applications' | 'certificates' | 'news' | 'testimonials' | 'reviews' | 'scholarships' | 'partners' | 'lms' | 'aiAnalytics' | 'payments' | 'settings';
+type SidebarKey = 'dashboard' | 'courses' | 'teachers' | 'students' | 'applications' | 'certificates' | 'news' | 'testimonials' | 'reviews' | 'scholarships' | 'partners' | 'lms' | 'aiAnalytics' | 'aiCompare' | 'payments' | 'settings';
 
 const menuItems: { key: SidebarKey; href: string; icon: typeof LayoutDashboard }[] = [
   { key: 'dashboard', href: '/admin', icon: LayoutDashboard },
@@ -42,6 +43,7 @@ const menuItems: { key: SidebarKey; href: string; icon: typeof LayoutDashboard }
   { key: 'students', href: '/admin/students', icon: GraduationCap },
   { key: 'lms', href: '/lms/teacher', icon: GraduationCap },
   { key: 'aiAnalytics', href: '/admin/ai-analytics', icon: Brain },
+  { key: 'aiCompare', href: '/admin/ai-compare', icon: Scale },
   { key: 'payments', href: '/admin/ceo', icon: Banknote },
   { key: 'applications', href: '/admin/applications', icon: FileText },
   { key: 'certificates', href: '/admin/certificates', icon: Award },
@@ -54,11 +56,12 @@ const menuItems: { key: SidebarKey; href: string; icon: typeof LayoutDashboard }
 ];
 
 /** CEO (read-only): only the simplified sections. */
-const ceoMenu: { key: 'navOverview' | 'navStudents' | 'navGrades' | 'navSchedule'; href: string; icon: typeof LayoutDashboard }[] = [
+const ceoMenu: { key: 'navOverview' | 'navStudents' | 'navGrades' | 'navSchedule' | 'navAiCompare'; href: string; icon: typeof LayoutDashboard }[] = [
   { key: 'navOverview', href: '/admin/ceo', icon: LayoutDashboard },
   { key: 'navStudents', href: '/admin/ceo/students', icon: Banknote },
   { key: 'navGrades', href: '/admin/ceo/grades', icon: ClipboardList },
   { key: 'navSchedule', href: '/admin/ceo/schedule', icon: CalendarDays },
+  { key: 'navAiCompare', href: '/admin/ai-compare', icon: Scale },
 ];
 
 export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
@@ -73,7 +76,8 @@ export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
   const items = isCeo
     ? ceoMenu.map((i) => ({ key: i.key, href: i.href, icon: i.icon, label: tc[i.key] }))
     : menuItems
-      .filter((i) => i.key !== 'payments' || canSeePayments)
+      // «Сравнение ИИ» is for SUPER_ADMIN / ADMIN (and the CEO, above); the API refuses EDITOR
+      .filter((i) => (i.key !== 'payments' && i.key !== 'aiCompare') || canSeePayments)
       .map((i) => ({ key: i.key, href: i.href, icon: i.icon, label: i.key === 'payments' ? tc.navAdminEntry : t[i.key] }));
 
   const isActive = (href: string) => {

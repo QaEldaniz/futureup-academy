@@ -12,7 +12,8 @@
     "db:studio": "prisma studio",
     "db:generate": "prisma generate",
     "ai:analytics": "tsx scripts/ai-analytics-run.mjs",
-    "accounts:local": "node scripts/create-local-test-accounts.mjs"
+    "accounts:local": "node scripts/create-local-test-accounts.mjs",
+    "ai:compare": "tsx scripts/ai-compare-run.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78.0",

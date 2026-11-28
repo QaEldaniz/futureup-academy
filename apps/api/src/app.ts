@@ -44,6 +44,7 @@ import { activityRoutes } from './routes/activity.routes.js';
 import { viewAsRoutes } from './routes/view-as.routes.js';
 import { courseOverviewRoutes } from './routes/course-overview.routes.js';
 import { ceoRoutes } from './routes/ceo.routes.js';
+import { aiCompareRoutes } from './routes/ai-compare.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 
 // Extend Fastify types
@@ -199,6 +200,7 @@ export async function buildApp() {
   await app.register(gamificationRoutes, { prefix: '/api/gamification' });
   await app.register(calendarRoutes, { prefix: '/api/calendar' });
   await app.register(aiTutorRoutes, { prefix: '/api/ai-tutor' });
+  await app.register(aiCompareRoutes, { prefix: '/api/ai-compare' }); // «Сравнение ИИ» (teachers, CEO, admins)
   await app.register(dashboardRoutes, { prefix: '/api/admin/dashboard' });
   await app.register(teacherPortalRoutes, { prefix: '/api/teacher' });
   await app.register(groupLessonRoutes, { prefix: '/api/teacher' });

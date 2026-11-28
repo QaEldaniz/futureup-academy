@@ -5,12 +5,16 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { Sparkles } from 'lucide-react';
 
+/** Admin-panel pages the read-only CEO may open. */
+const ceoAllowed = (p: string) => p.startsWith('/admin/ceo') || p.startsWith('/admin/ai-compare');
+
 export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { isAuthenticated, token, setLoading, user } = useAuthStore();
   // CEO (read-only role): only the simplified dashboard /admin/ceo/* (the API refuses every change anyway)
-  const ceoOutsideDashboard = user?.type === 'admin' && user?.role === 'CEO' && !pathname.startsWith('/admin/ceo');
+  // and «Сравнение ИИ» /admin/ai-compare (rating is explicitly allowed for the CEO).
+  const ceoOutsideDashboard = user?.type === 'admin' && user?.role === 'CEO' && !ceoAllowed(pathname);
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
@@ -19,7 +23,7 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
       const state = useAuthStore.getState();
       if (!state.isAuthenticated || !state.token) {
         router.replace('/admin/login');
-      } else if (state.user?.type === 'admin' && state.user?.role === 'CEO' && !window.location.pathname.startsWith('/admin/ceo')) {
+      } else if (state.user?.type === 'admin' && state.user?.role === 'CEO' && !ceoAllowed(window.location.pathname)) {
         router.replace('/admin/ceo');
       } else {
         setLoading(false);
