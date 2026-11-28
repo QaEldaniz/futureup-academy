@@ -1,7 +1,9 @@
 import { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { superAdminAuth, adminOrTeacherAuth, parentAuth } from '../middleware/auth.middleware.js';
-import { getClaudeClient } from '../utils/claude.js';
+import {
+  AI_RUN_LOCALLY_BODY, AiJobError, analyzeCourseTopics, getStoredTopicsAnalysis, isAiOffloadHeavy, pickTestModel,
+} from '../services/ai-heavy.js';
 import { logServerEvent } from '../utils/events.js';
 
 /*
@@ -187,75 +189,30 @@ export async function aiConversationRoutes(server: FastifyInstance) {
     return reply.send('﻿' + lines.join('\n'));
   });
 
-  // POST /conversations/:courseId/analyze { lessonId?, days? } — AI: topics students ask about most, with examples
+  // POST /conversations/:courseId/analyze { lessonId?, days?, testModel? } — AI: topics students ask about most, with examples.
+  // The result is also stored (see analyzeCourseTopics) and readable via GET /conversations/:courseId/analysis.
   server.post('/conversations/:courseId/analyze', { preHandler: [superAdminAuth] }, async (request, reply) => {
+    if (isAiOffloadHeavy()) return reply.status(403).send(AI_RUN_LOCALLY_BODY);
     const { courseId } = request.params as { courseId: string };
-    const body = (request.body || {}) as { lessonId?: string; days?: number };
-    const days = Math.min(365, Math.max(1, Number(body.days) || 30));
-    const rows = await server.prisma.aiChatMessage.findMany({
-      where: {
-        courseId, role: 'user', student: { isTest: false },
-        ...(body.lessonId ? { lessonId: body.lessonId } : {}),
-        createdAt: { gte: new Date(Date.now() - days * 86400_000) },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 300,
-      select: { content: true, lessonId: true, studentId: true },
-    });
-    if (rows.length === 0) return reply.send({ success: true, data: { topics: [], questionsAnalyzed: 0 } });
-
-    const lessonIds = [...new Set(rows.map((r) => r.lessonId).filter((x): x is string => !!x))];
-    const lessons = lessonIds.length ? await server.prisma.lesson.findMany({ where: { id: { in: lessonIds } }, select: { id: true, titleRu: true, titleEn: true, titleAz: true } }) : [];
-    const title = new Map(lessons.map((l) => [l.id, l.titleRu || l.titleEn || l.titleAz]));
-    let budget = 40_000;
-    const lines: string[] = [];
-    for (const r of rows) {
-      const text = r.content.replace(/\s+/g, ' ').slice(0, 400);
-      if (text.length > budget) break;
-      budget -= text.length;
-      lines.push(`- [${r.lessonId ? title.get(r.lessonId) || 'lesson' : 'no lesson'}] ${text}`);
-    }
-    const config = await server.prisma.aiTutorConfig.findUnique({ where: { courseId } });
-    const lang = config?.locale === 'az' ? 'Azerbaijani' : config?.locale === 'en' ? 'English' : 'Russian';
-
-    let anthropic;
-    try { anthropic = getClaudeClient(); } catch (e: any) {
-      return reply.status(503).send({ success: false, message: e.message || 'AI is not configured' });
-    }
-    const prompt = `Below are students' questions to the course AI tutor (newest first). Group them into the topics
-students ask about most / find hardest. Respond in ${lang}.
-
-${lines.join('\n')}
-
-Return ONLY a JSON object:
-{"topics":[{"topic":"short topic name","lesson":"lesson title or null","count":5,"why":"one sentence on what is unclear","examples":["up to 3 short verbatim questions"]}]}
-Sort by count descending, at most 15 topics.`;
-    const response = await anthropic.messages.create({
-      model: 'claude-opus-5',
-      max_tokens: 12000,
-      messages: [{ role: 'user', content: prompt }],
-    });
-    if (response.stop_reason === 'refusal') {
-      return reply.status(502).send({ success: false, message: 'The AI declined this analysis.' });
-    }
-    // With thinking on, the first block is a thinking block — read the text block(s).
-    const text = response.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
-    let topics: any[] = [];
+    const body = (request.body || {}) as { lessonId?: string; days?: number; testModel?: string };
     try {
-      const m = text.match(/\{[\s\S]*\}/);
-      topics = m ? (JSON.parse(m[0]).topics || []) : [];
-    } catch {
-      return reply.status(502).send({ success: false, message: 'Failed to parse AI response. Please try again.' });
+      const data = await analyzeCourseTopics(server.prisma, {
+        courseId, lessonId: body.lessonId, days: body.days, model: pickTestModel(body.testModel) || undefined,
+      });
+      return reply.send({ success: true, data });
+    } catch (e: any) {
+      if (e instanceof AiJobError) return reply.status(e.status).send({ success: false, message: e.message });
+      if (/ANTHROPIC_API_KEY/.test(String(e?.message))) {
+        return reply.status(503).send({ success: false, message: e.message || 'AI is not configured' });
+      }
+      throw e;
     }
-    return reply.send({
-      success: true,
-      data: {
-        topics: Array.isArray(topics) ? topics.slice(0, 15) : [],
-        questionsAnalyzed: lines.length,
-        students: new Set(rows.map((r) => r.studentId)).size,
-        truncated: response.stop_reason === 'max_tokens',
-      },
-    });
+  });
+
+  // GET /conversations/:courseId/analysis — the latest stored topics analysis (run here or by the owner's runner)
+  server.get('/conversations/:courseId/analysis', { preHandler: [superAdminAuth] }, async (request, reply) => {
+    const { courseId } = request.params as { courseId: string };
+    return reply.send({ success: true, data: await getStoredTopicsAnalysis(server.prisma, courseId) });
   });
 
   // GET /parent-access?parentId=|studentId= — parent ↔ child links with the AI-chat access flag

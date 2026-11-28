@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { adminAuth, studentAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
+import { adminAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { logServerEvent } from '../utils/events.js';
 import { studentAccess, assignmentOpen, LOCKED_MESSAGE } from '../utils/lesson-access.js';
 import { aiConversationRoutes, hasCourseAccess, isSuperAdmin } from './ai-conversations.routes.js';
@@ -7,13 +7,16 @@ import {
   getClaudeClient,
   buildTutorSystemPrompt,
   buildQuizGenerationPrompt,
-  buildAnalyticsPrompt,
   detectMessageLocale,
   TutorMaterial,
 } from '../utils/claude.js';
 import { extractContentFromUrl } from '../utils/url-parser.js';
 import { corsOriginFor } from '../utils/cors-origins.js';
 import { awardXP, checkAndAwardBadges } from '../utils/gamification.js';
+import { isClaudeCliEnabled } from '../utils/claude-cli.js';
+import {
+  AI_RUN_LOCALLY_BODY, TEST_MODELS, generateCourseAnalytics, isAiOffloadHeavy, lastAiUpdates, pickTestModel, withoutChatQuotes,
+} from '../services/ai-heavy.js';
 
 /* ================================================================== */
 /* AI Tutor Routes                                                     */
@@ -23,6 +26,25 @@ export async function aiTutorRoutes(server: FastifyInstance) {
   // Saved conversations: SUPER_ADMIN feed/search/export/analysis, teacher topic summary (no texts),
   // parent read-only feed (when granted). See ai-conversations.routes.ts.
   await aiConversationRoutes(server);
+
+  // GET /capabilities?courseId= — what the web may offer:
+  //  offloadHeavy: analytics / topics analysis / quiz generation are run by the owner outside the site
+  //  (AI_OFFLOAD_HEAVY=true → those endpoints return 403 AI_RUN_LOCALLY);
+  //  testModels: model picker for LOCAL testing, only while the claude-cli provider is active (never on prod).
+  server.get('/capabilities', { preHandler: [anyAuth] }, async (request, reply) => {
+    const { courseId } = request.query as { courseId?: string };
+    const cli = isClaudeCliEnabled();
+    const data: Record<string, unknown> = {
+      offloadHeavy: isAiOffloadHeavy(),
+      localCliProvider: cli,
+      testModels: cli ? TEST_MODELS : [],
+    };
+    if (courseId && (request.user.type === 'admin' || request.user.type === 'teacher')
+      && (await hasCourseAccess(server, request.user, courseId))) {
+      Object.assign(data, await lastAiUpdates(server.prisma, courseId));
+    }
+    return reply.send({ success: true, data });
+  });
 
   // ============================================================
   // TEACHER/ADMIN: Config & Materials
@@ -332,12 +354,15 @@ export async function aiTutorRoutes(server: FastifyInstance) {
     config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
   }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
-    const { message, lessonId, assignmentId, uiLocale } = request.body as {
+    const { message, lessonId, assignmentId, uiLocale, testModel: rawTestModel } = request.body as {
       message: string;
       lessonId?: string;
       assignmentId?: string;
       uiLocale?: string;
+      /** LOCAL TESTING ONLY: opus | sonnet | haiku — ignored unless the claude-cli provider is active. */
+      testModel?: string;
     };
+    const testModel = pickTestModel(rawTestModel);
 
     if (!message || message.trim().length === 0) {
       return reply.status(400).send({ success: false, message: 'Message is required' });
@@ -463,7 +488,8 @@ export async function aiTutorRoutes(server: FastifyInstance) {
     });
 
     // 10. Save the student's question right away (append-only log) — kept even if the answer fails
-    const TUTOR_MODEL = 'claude-opus-5';
+    const TUTOR_MODEL = testModel ? `claude-cli:${testModel}` : 'claude-opus-5';
+    const startedAt = Date.now();
     const studentId = request.user.id;
     const userLog = await server.prisma.aiChatMessage.create({
       data: {
@@ -499,7 +525,7 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       const anthropic = getClaudeClient();
 
       const stream = anthropic.messages.stream({
-        model: TUTOR_MODEL,
+        model: testModel || TUTOR_MODEL,
         // Opus 5 thinks adaptively by default; medium effort keeps chat replies quick, and the
         // larger budget leaves room for thinking so the visible answer isn't cut off.
         max_tokens: 8000,
@@ -580,7 +606,11 @@ export async function aiTutorRoutes(server: FastifyInstance) {
           server.log.error(saveErr, 'Failed to save chat session or award XP');
         }
 
-        reply.raw.end(JSON.stringify({ done: true, sessionId: session!.id }) + '\n');
+        reply.raw.end(JSON.stringify({
+          done: true, sessionId: session!.id,
+          // Local model comparison (claude-cli only): which model answered and how long it took.
+          ...(testModel ? { testModel, ms: Date.now() - startedAt } : {}),
+        }) + '\n');
       });
 
       stream.on('error', (error) => {
@@ -609,8 +639,9 @@ export async function aiTutorRoutes(server: FastifyInstance) {
 
   // POST /generate-quiz/:courseId/:lessonId — AI generates quiz
   server.post('/generate-quiz/:courseId/:lessonId', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
+    if (isAiOffloadHeavy()) return reply.status(403).send(AI_RUN_LOCALLY_BODY);
     const { courseId, lessonId } = request.params as { courseId: string; lessonId: string };
-    const body = (request.body || {}) as { questionCount?: number; locale?: string };
+    const body = (request.body || {}) as { questionCount?: number; locale?: string; testModel?: string };
     const questionCount = body.questionCount ?? 8;
 
     // Teachers may only generate quizzes for their own courses
@@ -663,7 +694,7 @@ export async function aiTutorRoutes(server: FastifyInstance) {
 
       // Claude Opus 5 thinks by default; thinking tokens count toward max_tokens, so leave room.
       const response = await anthropic.messages.create({
-        model: 'claude-opus-5',
+        model: pickTestModel(body.testModel) || 'claude-opus-5',
         max_tokens: 16000,
         messages: [{ role: 'user', content: prompt }],
       });
@@ -875,131 +906,21 @@ export async function aiTutorRoutes(server: FastifyInstance) {
   // The students' AI-tutor conversations are fed into the analysis only when a SUPER_ADMIN runs it;
   // for teachers/other admins it uses quiz + assignment results and chat activity counts only.
   server.post('/analytics/:courseId/generate', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
+    if (isAiOffloadHeavy()) return reply.status(403).send(AI_RUN_LOCALLY_BODY);
     const { courseId } = request.params as { courseId: string };
-    const { period = 'week', periodRef } = (request.body || {}) as { period?: string; periodRef?: string };
+    const { period = 'week', periodRef, testModel } = (request.body || {}) as { period?: string; periodRef?: string; testModel?: string };
     if (!(await hasCourseAccess(server, request.user, courseId))) {
       return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
     }
     const useChats = await isSuperAdmin(server, request.user);
 
-    const course = await server.prisma.course.findUnique({
-      where: { id: courseId },
-      select: { titleEn: true },
+    const results = await generateCourseAnalytics(server.prisma, {
+      courseId, period, periodRef, useChats,
+      model: pickTestModel(testModel) || undefined,
+      log: { warn: (m) => server.log.warn(m), error: (e, m) => server.log.error(e, m) },
     });
 
-    // Get enrolled students
-    const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId, status: 'ACTIVE', student: { isTest: false } },
-      include: { student: { select: { id: true, name: true } } },
-    });
-
-    const config = await server.prisma.aiTutorConfig.findUnique({ where: { courseId } });
-    const locale = config?.locale || 'en';
-    const anthropic = getClaudeClient();
-    const results: any[] = [];
-
-    for (const enrollment of enrollments) {
-      const sid = enrollment.student.id;
-
-      // Gather data
-      const quizAttempts = await server.prisma.quizAttempt.findMany({
-        where: { studentId: sid, quiz: { courseId } },
-        select: { score: true, maxPoints: true, totalPoints: true, quizId: true },
-        orderBy: { createdAt: 'desc' },
-        take: 10,
-      });
-
-      // Full saved history (AiChatMessage, incl. messages the student "cleared"), newest first, capped.
-      const chatCount = await server.prisma.aiChatMessage.count({ where: { studentId: sid, courseId, role: 'user' } });
-      const questions = useChats ? await recentStudentQuestions(server, { studentId: sid, courseId }, 80, 12_000) : [];
-
-      const assignments = await server.prisma.assignmentSubmission.findMany({
-        where: { studentId: sid, assignment: { courseId } },
-        select: { grade: true, status: true, assignmentId: true },
-      });
-
-      const prompt = buildAnalyticsPrompt({
-        studentName: enrollment.student.name,
-        courseName: course?.titleEn || 'Course',
-        period,
-        quizData: quizAttempts,
-        chatSummary: {
-          messageCount: chatCount,
-          topics: [],
-          questions: questions.map((q) => ({ lesson: q.lessonTitle, text: q.content, at: q.createdAt.toISOString().slice(0, 10) })),
-        },
-        assignmentData: assignments,
-        locale,
-      });
-
-      try {
-        // Claude Opus 5 thinks by default; thinking tokens count toward max_tokens.
-        const response = await anthropic.messages.create({
-          model: 'claude-opus-5',
-          max_tokens: 8000,
-          messages: [{ role: 'user', content: prompt }],
-        });
-        if (response.stop_reason === 'refusal') throw new Error('AI declined to analyse this student');
-        if (response.stop_reason === 'max_tokens') server.log.warn(`Analytics output truncated for student ${sid}`);
-
-        // With thinking on, the first block is a thinking block — read the text block(s).
-        const text = response.content.map((b) => (b.type === 'text' ? b.text : '')).join('') || '{}';
-        let parsed;
-        try {
-          const jsonMatch = text.match(/\{[\s\S]*\}/);
-          parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
-        } catch {
-          parsed = { strengths: [], weaknesses: [], recommendations: [], overallScore: 0, engagement: 'unknown' };
-        }
-
-        const snapshot = await server.prisma.aiAnalyticsSnapshot.create({
-          data: {
-            studentId: sid,
-            courseId,
-            period,
-            periodRef: periodRef || new Date().toISOString().slice(0, 10),
-            strengths: parsed.strengths || [],
-            weaknesses: parsed.weaknesses || [],
-            recommendations: parsed.recommendations || [],
-            overallScore: parsed.overallScore || null,
-            engagement: parsed.engagement || null,
-            quizScores: quizAttempts,
-            chatActivity: {
-              messageCount: chatCount,
-              questionsAnalyzed: questions.length,
-              usedConversations: useChats,
-              confusingTopics: Array.isArray(parsed.confusingTopics) ? parsed.confusingTopics.slice(0, 15) : [],
-            },
-            assignmentData: assignments,
-          },
-        });
-
-        // Update student AI profile strengths/weaknesses
-        if (parsed.strengths?.length || parsed.weaknesses?.length) {
-          await server.prisma.studentAiProfile.upsert({
-            where: { studentId: sid },
-            create: {
-              studentId: sid,
-              strengths: parsed.strengths || [],
-              weaknesses: parsed.weaknesses || [],
-              engagementLevel: parsed.engagement || null,
-            },
-            update: {
-              strengths: parsed.strengths || [],
-              weaknesses: parsed.weaknesses || [],
-              engagementLevel: parsed.engagement || null,
-            },
-          });
-        }
-
-        results.push(withoutChatQuotes({ studentId: sid, studentName: enrollment.student.name, ...parsed }, useChats));
-      } catch (err) {
-        server.log.error(err, `Analytics generation failed for student ${sid}`);
-        results.push({ studentId: sid, studentName: enrollment.student.name, error: 'Failed to generate' });
-      }
-    }
-
-    return reply.send({ success: true, data: results });
+    return reply.send({ success: true, data: results.map((r) => withoutChatQuotes(r, useChats)) });
   });
 
   // GET /analytics/:courseId/:studentId — Single student analytics
@@ -1035,50 +956,4 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       },
     });
   });
-}
-
-/**
- * Removes example quotes from the students' conversations (confusingTopics[].examples) for anyone
- * but a SUPER_ADMIN: teachers only get the list of topics.
- */
-function withoutChatQuotes<T extends Record<string, any>>(obj: T, full: boolean): T {
-  if (full) return obj;
-  const strip = (topics: unknown) => Array.isArray(topics)
-    ? topics.map((t: any) => (t && typeof t === 'object' ? { topic: t.topic, count: t.count, lesson: t.lesson } : { topic: String(t) }))
-    : topics;
-  const out: any = { ...obj };
-  if ('confusingTopics' in out) out.confusingTopics = strip(out.confusingTopics);
-  if (out.chatActivity && typeof out.chatActivity === 'object') {
-    out.chatActivity = { ...out.chatActivity, confusingTopics: strip(out.chatActivity.confusingTopics) };
-  }
-  return out;
-}
-
-/** The student's latest questions to the AI tutor (newest first), capped by count and characters. */
-async function recentStudentQuestions(
-  server: FastifyInstance,
-  where: { studentId: string; courseId: string },
-  maxMessages: number,
-  maxChars: number,
-) {
-  const rows = await server.prisma.aiChatMessage.findMany({
-    where: { ...where, role: 'user' },
-    orderBy: { createdAt: 'desc' },
-    take: maxMessages,
-    select: { content: true, lessonId: true, createdAt: true },
-  });
-  const lessonIds = [...new Set(rows.map((r) => r.lessonId).filter((x): x is string => !!x))];
-  const lessons = lessonIds.length
-    ? await server.prisma.lesson.findMany({ where: { id: { in: lessonIds } }, select: { id: true, titleEn: true, titleRu: true, titleAz: true } })
-    : [];
-  const title = new Map(lessons.map((l) => [l.id, l.titleRu || l.titleEn || l.titleAz]));
-  let budget = maxChars;
-  const out: Array<{ content: string; lessonTitle: string | null; createdAt: Date }> = [];
-  for (const r of rows) {
-    const text = r.content.length > 600 ? r.content.slice(0, 600) + '…' : r.content;
-    if (text.length > budget) break;
-    budget -= text.length;
-    out.push({ content: text, lessonTitle: r.lessonId ? title.get(r.lessonId) || null : null, createdAt: r.createdAt });
-  }
-  return out;
 }

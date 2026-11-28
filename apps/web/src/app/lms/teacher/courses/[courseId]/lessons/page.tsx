@@ -1,6 +1,9 @@
 'use client';
 
 import { authFetch } from '@/lib/auth-fetch';
+import { useLmsT } from '@/hooks/useLmsT';
+import { useAiCapabilities, useTestModel } from '@/hooks/useAiCapabilities';
+import { RunByManagementNote, TestModelSelect } from '@/components/lms/ai/AiLocalControls';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -92,6 +95,9 @@ export default function TeacherLessonsPage() {
   const router = useRouter();
   const courseId = params.courseId as string;
   const { token } = useAuthStore();
+  const { t } = useLmsT();
+  const { caps } = useAiCapabilities();
+  const { testModel, model, setModel } = useTestModel(caps);
 
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [loading, setLoading] = useState(true);
@@ -323,7 +329,7 @@ export default function TeacherLessonsPage() {
       const res = await authFetch(`${API_URL}/api/ai-tutor/generate-quiz/${courseId}/${lesson.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ questionCount }),
+        body: JSON.stringify({ questionCount, ...(testModel ? { testModel } : {}) }),
       });
       const data = await res.json();
       if (data.success) {
@@ -364,6 +370,7 @@ export default function TeacherLessonsPage() {
           <p className="text-gray-500 dark:text-gray-400 mt-1">
             {lessons.length} lesson{lessons.length !== 1 ? 's' : ''} &middot; {totalMaterials} material{totalMaterials !== 1 ? 's' : ''}
           </p>
+          {caps.offloadHeavy && <RunByManagementNote text={t('aiQuizRunByManagement')} className="mt-1" />}
         </div>
         <button
           onClick={() => setLessonModal({ open: true, lesson: null })}
@@ -464,7 +471,7 @@ export default function TeacherLessonsPage() {
 
                   {/* Action buttons */}
                   <div className="flex items-center gap-1 shrink-0">
-                    <button
+                    {!caps.offloadHeavy && <button
                       onClick={(e) => {
                         e.stopPropagation();
                         setQuizGenError(null);
@@ -475,7 +482,7 @@ export default function TeacherLessonsPage() {
                       title="Generate AI Quiz"
                     >
                       {generatingQuiz === lesson.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Bot className="w-3.5 h-3.5" />}
-                    </button>
+                    </button>}
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -666,6 +673,7 @@ export default function TeacherLessonsPage() {
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
               The quiz is created as a draft linked to this lesson. Review it before publishing.
             </p>
+            <div className="mt-2"><TestModelSelect caps={caps} value={model} onChange={setModel} /></div>
             {quizGenError && (
               <p className="text-sm text-red-600 dark:text-red-400 mt-3">{quizGenError}</p>
             )}

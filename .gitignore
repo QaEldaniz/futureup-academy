@@ -53,3 +53,6 @@ uploads/
 
 # Generated certificates
 apps/api/certificates/*.pdf
+
+# Local manual-testing credentials (scripts/create-local-test-accounts.mjs)
+apps/api/LOCAL_TEST_ACCOUNTS.md

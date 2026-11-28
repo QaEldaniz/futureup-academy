@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { useLmsT } from '@/hooks/useLmsT';
 import { AiTopicsSummary, AiConversationsPanel } from '@/components/lms/insights/AiConversations';
+import { useAiCapabilities, useTestModel } from '@/hooks/useAiCapabilities';
+import { RunByManagementNote, TestModelSelect } from '@/components/lms/ai/AiLocalControls';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -29,6 +31,9 @@ export default function TeacherAiAnalyticsPage() {
   const [generating, setGenerating] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
   const [studentDetail, setStudentDetail] = useState<any>(null);
+  const [capsReload, setCapsReload] = useState(0);
+  const { caps } = useAiCapabilities(courseId, capsReload);
+  const { testModel, model, setModel } = useTestModel(caps);
 
   const fetchData = useCallback(async () => {
     if (!token) return;
@@ -64,9 +69,10 @@ export default function TeacherAiAnalyticsPage() {
       await authFetch(`${API_URL}/api/ai-tutor/analytics/${courseId}/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ period }),
+        body: JSON.stringify({ period, ...(testModel ? { testModel } : {}) }),
       });
       await fetchData();
+      setCapsReload((n) => n + 1);
     } catch (err) {
       console.error('Failed to generate:', err);
     } finally {
@@ -115,7 +121,7 @@ export default function TeacherAiAnalyticsPage() {
             {t('aiAnalytics')}
           </h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Period selector */}
           <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
             {['lesson', 'week', 'month'].map(p => (
@@ -125,11 +131,18 @@ export default function TeacherAiAnalyticsPage() {
               </button>
             ))}
           </div>
-          <button onClick={handleGenerate} disabled={generating}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50">
-            {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-            {t('generateAnalysis')}
-          </button>
+          {caps.offloadHeavy ? (
+            <RunByManagementNote updatedAt={caps.analyticsUpdatedAt ?? null} />
+          ) : (
+            <>
+              <TestModelSelect caps={caps} value={model} onChange={setModel} />
+              <button onClick={handleGenerate} disabled={generating}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50">
+                {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                {t('generateAnalysis')}
+              </button>
+            </>
+          )}
         </div>
       </div>
 

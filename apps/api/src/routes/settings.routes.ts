@@ -1,10 +1,13 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
 import { adminAuth } from '../middleware/auth.middleware.js';
 
+const PRIVATE_PREFIX = '_private.';
+
 export async function settingsRoutes(server: FastifyInstance) {
   // GET / - Get all site settings (public)
   server.get('/', async (request, reply) => {
-    const settings = await server.prisma.siteSetting.findMany();
+    // "_private." keys hold internal data (e.g. AI topics analysis with students' quotes) — never public.
+    const settings = await server.prisma.siteSetting.findMany({ where: { NOT: { key: { startsWith: PRIVATE_PREFIX } } } });
 
     // Transform array to key-value object for easier consumption
     const settingsMap: Record<string, string> = {};
@@ -26,7 +29,7 @@ export async function settingsRoutes(server: FastifyInstance) {
       });
     }
 
-    const entries = Object.entries(body);
+    const entries = Object.entries(body).filter(([key]) => !key.startsWith(PRIVATE_PREFIX));
 
     if (entries.length === 0) {
       return reply.status(400).send({
@@ -47,7 +50,8 @@ export async function settingsRoutes(server: FastifyInstance) {
     );
 
     // Return updated settings
-    const settings = await server.prisma.siteSetting.findMany();
+    // "_private." keys hold internal data (e.g. AI topics analysis with students' quotes) — never public.
+    const settings = await server.prisma.siteSetting.findMany({ where: { NOT: { key: { startsWith: PRIVATE_PREFIX } } } });
     const settingsMap: Record<string, string> = {};
     for (const setting of settings) {
       settingsMap[setting.key] = setting.value;

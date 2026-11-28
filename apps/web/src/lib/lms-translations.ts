@@ -1036,6 +1036,13 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   coAiTopics: { en: 'Topics of questions to the AI tutor', az: 'AI müəllimə sualların mövzuları', ru: 'Темы вопросов к ИИ' },
   coAiFull: { en: 'Full AI conversations (super admin)', az: 'Tam AI yazışmaları (super admin)', ru: 'Полные переписки с ИИ (супер-админ)' },
   coLoadError: { en: 'Could not load data', az: 'Məlumatı yükləmək alınmadı', ru: 'Не удалось загрузить данные' },
+  // AI jobs run by the management outside the site (AI_OFFLOAD_HEAVY) + local model picker (claude-cli only)
+  aiRunByManagement: { en: 'Analytics is updated by the school management', az: 'Təhlili məktəb rəhbərliyi yeniləyir', ru: 'Аналитику обновляет руководство школы' },
+  aiQuizRunByManagement: { en: 'AI quiz generation is done by the school management', az: 'AI test yaradılmasını məktəb rəhbərliyi həyata keçirir', ru: 'Генерацию квизов ИИ выполняет руководство школы' },
+  aiLastUpdated: { en: 'Last update: {date}', az: 'Son yenilənmə: {date}', ru: 'Последнее обновление: {date}' },
+  aiNotUpdatedYet: { en: 'Not updated yet', az: 'Hələ yenilənməyib', ru: 'Ещё не обновлялась' },
+  aiTestModel: { en: 'Model (local test)', az: 'Model (lokal test)', ru: 'Модель (локальный тест)' },
+  aiAnsweredBy: { en: '{model} · {sec} s', az: '{model} · {sec} san', ru: '{model} · {sec} с' },
 };
 
 export default translations;

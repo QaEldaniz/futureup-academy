@@ -14,6 +14,8 @@ import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 import { useLmsT } from '@/hooks/useLmsT';
 import { useViewAsReadOnly } from '@/hooks/useViewAs';
 import { isViewAsTab } from '@/lib/view-as';
+import { useAiCapabilities, useTestModel } from '@/hooks/useAiCapabilities';
+import { TestModelSelect } from '@/components/lms/ai/AiLocalControls';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -21,6 +23,8 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
+  /** Local model comparison (claude-cli provider only): which model answered and how long it took. */
+  testMeta?: { model: string; ms: number };
 }
 
 interface AiProfile {
@@ -95,6 +99,8 @@ function StudentAiTutorContent() {
   const assignmentId = searchParams.get('assignmentId') || undefined;
   const { token } = useAuthStore();
   const { t, locale } = useLmsT();
+  const { caps } = useAiCapabilities();
+  const { testModel, model, setModel } = useTestModel(caps);
 
   const [profile, setProfile] = useState<AiProfile | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -179,7 +185,7 @@ function StudentAiTutorContent() {
       const res = await authFetch(`${API_URL}/api/ai-tutor/chat/${courseId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ message: userMessage, lessonId, assignmentId, uiLocale: locale }),
+        body: JSON.stringify({ message: userMessage, lessonId, assignmentId, uiLocale: locale, ...(testModel ? { testModel } : {}) }),
       });
 
       if (!res.ok) {
@@ -216,6 +222,13 @@ function StudentAiTutorContent() {
             if (parsed.sessionId) {
               setSessionId(parsed.sessionId);
             }
+            if (parsed.testModel) {
+            setMessages(prev => {
+              const updated = [...prev];
+              updated[updated.length - 1] = { ...updated[updated.length - 1], testMeta: { model: parsed.testModel, ms: parsed.ms || 0 } };
+              return updated;
+            });
+          }
             if (parsed.error) {
               fullResponse = parsed.error;
               setMessages(prev => {
@@ -242,6 +255,13 @@ function StudentAiTutorContent() {
             });
           }
           if (parsed.sessionId) setSessionId(parsed.sessionId);
+          if (parsed.testModel) {
+            setMessages(prev => {
+              const updated = [...prev];
+              updated[updated.length - 1] = { ...updated[updated.length - 1], testMeta: { model: parsed.testModel, ms: parsed.ms || 0 } };
+              return updated;
+            });
+          }
         } catch {}
       }
     } catch (err: any) {
@@ -425,6 +445,11 @@ function StudentAiTutorContent() {
                   {msg.content || ''}
                 </div>
               )}
+              {msg.role === 'assistant' && msg.testMeta && (
+                <p className="mt-1 text-[10px] text-amber-600 dark:text-amber-400">
+                  {t('aiAnsweredBy', { model: msg.testMeta.model, sec: (msg.testMeta.ms / 1000).toFixed(1) })}
+                </p>
+              )}
               {/* Feedback buttons for assistant messages */}
               {msg.role === 'assistant' && msg.content && !isStreaming && sessionId && (
                 <div className="flex items-center gap-1 mt-1">
@@ -454,6 +479,7 @@ function StudentAiTutorContent() {
 
       {/* Input */}
       <div className="pt-4 border-t border-gray-200 dark:border-gray-800">
+        {caps.localCliProvider && <div className="mb-2"><TestModelSelect caps={caps} value={model} onChange={setModel} /></div>}
         <div className="flex items-end gap-2">
           <textarea
             ref={inputRef}

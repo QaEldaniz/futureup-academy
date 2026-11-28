@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import Groq from 'groq-sdk';
 import { z } from 'zod';
 import { corsOriginFor } from '../utils/cors-origins.js';
+import { isClaudeCliEnabled, streamClaudeCliText } from '../utils/claude-cli.js';
 
 /* ------------------------------------------------------------------ */
 /* Validation                                                          */
@@ -107,7 +108,9 @@ export async function chatRoutes(server: FastifyInstance) {
     async (request, reply) => {
       // Check API key
       const apiKey = process.env.GROQ_API_KEY;
-      if (!apiKey) {
+      // LOCAL TESTING ONLY: AI_PROVIDER=claude-cli routes the widget through the Claude Code CLI.
+      const useCli = isClaudeCliEnabled();
+      if (!apiKey && !useCli) {
         return reply.status(503).send({
           success: false,
           message: 'Chat service is not configured',
@@ -220,23 +223,34 @@ export async function chatRoutes(server: FastifyInstance) {
         // Trim to last 10 messages
         const trimmedMessages = messages.slice(-10);
 
-        // Initialize Groq
-        const groq = new Groq({ apiKey });
+        // Text chunks from either the Claude CLI (local testing) or Groq (default)
+        let tokens: AsyncIterable<string>;
+        if (useCli) {
+          tokens = streamClaudeCliText({ model: 'sonnet', system: systemPrompt, messages: trimmedMessages });
+        } else {
+          const groq = new Groq({ apiKey });
 
-        // Create streaming completion
-        const stream = await groq.chat.completions.create({
-          model: 'llama-3.3-70b-versatile',
-          messages: [
-            { role: 'system', content: systemPrompt },
-            ...trimmedMessages.map((m) => ({
-              role: m.role as 'user' | 'assistant',
-              content: m.content,
-            })),
-          ],
-          stream: true,
-          temperature: 0.7,
-          max_tokens: 2048,
-        });
+          // Create streaming completion
+          const stream = await groq.chat.completions.create({
+            model: 'llama-3.3-70b-versatile',
+            messages: [
+              { role: 'system', content: systemPrompt },
+              ...trimmedMessages.map((m) => ({
+                role: m.role as 'user' | 'assistant',
+                content: m.content,
+              })),
+            ],
+            stream: true,
+            temperature: 0.7,
+            max_tokens: 2048,
+          });
+          tokens = (async function* () {
+            for await (const chunk of stream) {
+              const content = chunk.choices[0]?.delta?.content;
+              if (content) yield content;
+            }
+          })();
+        }
 
         // Hijack reply for raw streaming
         reply.hijack();
@@ -250,11 +264,8 @@ export async function chatRoutes(server: FastifyInstance) {
           'Access-Control-Allow-Credentials': 'true',
         });
 
-        for await (const chunk of stream) {
-          const content = chunk.choices[0]?.delta?.content;
-          if (content) {
-            reply.raw.write(JSON.stringify({ token: content }) + '\n');
-          }
+        for await (const content of tokens) {
+          reply.raw.write(JSON.stringify({ token: content }) + '\n');
         }
 
         reply.raw.end(JSON.stringify({ done: true }) + '\n');

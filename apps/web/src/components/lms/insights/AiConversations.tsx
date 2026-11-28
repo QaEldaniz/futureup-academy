@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Bot, Download, Search, Sparkles, ArrowLeft, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { useLmsT } from '@/hooks/useLmsT';
 import { apiGet, apiSend, card, downloadFromApi, fmtDateTime } from './shared';
+import { useAiCapabilities, useTestModel } from '@/hooks/useAiCapabilities';
+import { RunByManagementNote, TestModelSelect } from '@/components/lms/ai/AiLocalControls';
 
 const input = 'px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs text-gray-700 dark:text-gray-300';
 
@@ -54,6 +56,15 @@ export function AiConversationsPanel({ studentId, courses = [], fixedCourseId }:
   const [messages, setMessages] = useState<any[] | null>(null);
   const [topics, setTopics] = useState<any>(null);
   const [analyzing, setAnalyzing] = useState(false);
+  const { caps } = useAiCapabilities();
+  const { testModel, model, setModel } = useTestModel(caps);
+
+  // Latest stored analysis (run here or by the management's local runner)
+  useEffect(() => {
+    setTopics(null);
+    if (!courseId) return;
+    apiGet(`/api/ai-tutor/conversations/${courseId}/analysis`).then((r) => { if (r.data) setTopics(r.data); }).catch(() => {});
+  }, [courseId]);
 
   const params = useCallback((extra: Record<string, string> = {}) => {
     const p = new URLSearchParams();
@@ -85,8 +96,8 @@ export function AiConversationsPanel({ studentId, courses = [], fixedCourseId }:
     setAnalyzing(true);
     setTopics(null);
     try {
-      const r = await apiSend(`/api/ai-tutor/conversations/${courseId}/analyze`, 'POST', { days: 30 });
-      setTopics(r.data);
+      const r = await apiSend(`/api/ai-tutor/conversations/${courseId}/analyze`, 'POST', { days: 30, ...(testModel ? { testModel } : {}) });
+      setTopics({ ...r.data, generatedAt: new Date().toISOString(), model: testModel || undefined });
     } catch (e: any) { alert(e.message); }
     setAnalyzing(false);
   };
@@ -112,7 +123,9 @@ export function AiConversationsPanel({ studentId, courses = [], fixedCourseId }:
           <button type="submit" className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700" aria-label="search"><Search className="w-3.5 h-3.5 text-gray-500" /></button>
         </form>
         <button onClick={exportCsv} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-300"><Download className="w-3.5 h-3.5" /> CSV</button>
-        {courseId && (
+        {courseId && caps.offloadHeavy && <RunByManagementNote updatedAt={topics?.generatedAt ?? null} />}
+        {courseId && !caps.offloadHeavy && <TestModelSelect caps={caps} value={model} onChange={setModel} />}
+        {courseId && !caps.offloadHeavy && (
           <button onClick={analyze} disabled={analyzing} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary-600 text-white text-xs disabled:opacity-50">
             <Sparkles className="w-3.5 h-3.5" /> {analyzing ? t('aiConvAnalyzing') : t('aiConvAnalyze')}
           </button>
@@ -123,9 +136,9 @@ export function AiConversationsPanel({ studentId, courses = [], fixedCourseId }:
 
       {topics && (
         <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-          <p className="text-sm font-semibold text-gray-900 dark:text-white mb-2">{t('aiConvTopics')} <span className="text-xs font-normal text-gray-400">({topics.questionsAnalyzed} {t('aiConvQuestions')})</span></p>
+          <p className="text-sm font-semibold text-gray-900 dark:text-white mb-2">{t('aiConvTopics')} <span className="text-xs font-normal text-gray-400">({topics.questionsAnalyzed} {t('aiConvQuestions')}{topics.generatedAt ? ` · ${fmtDateTime(topics.generatedAt)}` : ''}{caps.localCliProvider && topics.model ? ` · ${topics.model}` : ''})</span></p>
           <ul className="space-y-2">
-            {topics.topics.map((tp: any, i: number) => (
+            {(topics.topics || []).map((tp: any, i: number) => (
               <li key={i} className="text-xs">
                 <span className="font-semibold text-gray-900 dark:text-white">{tp.topic}</span>
                 {tp.count ? <span className="text-gray-400"> · {tp.count}</span> : null}

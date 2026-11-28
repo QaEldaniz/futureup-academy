@@ -1,8 +1,14 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { createClaudeCliClient, isClaudeCliEnabled } from './claude-cli.js';
 
 let client: Anthropic | null = null;
 
 export function getClaudeClient(): Anthropic {
+  if (!client && isClaudeCliEnabled()) {
+    // LOCAL TESTING ONLY (AI_PROVIDER=claude-cli, never in production): the Claude Code CLI
+    // adapter implements the messages.create / messages.stream subset the routes use.
+    client = createClaudeCliClient() as unknown as Anthropic;
+  }
   if (!client) {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
