@@ -1526,3 +1526,68 @@ model AiAnalyticsSnapshot {
   @@index([studentId, courseId, period])
   @@map("ai_analytics_snapshots")
 }
+
+// ==========================================
+// AI MODEL COMPARISON («Сравнение ИИ»)
+// ==========================================
+// Blind comparison of tutor models by teachers / CEO / admins. NOT student data: never joined into
+// student analytics or the AI-conversation feeds. courseId / lessonId are plain references (no FK).
+
+model AiCompareRun {
+  id          String   @id @default(cuid())
+  userId      String   // who asked: User.id (admin) or Teacher.id
+  userType    String   // 'admin' | 'teacher'
+  courseId    String
+  lessonId    String?
+  question    String   @db.Text
+  locale      String   @db.VarChar(5) // az | ru | en
+  source      String   @default("api") // 'api' (paid API key) | 'subscription' (owner's local Claude Code CLI)
+  promptChars Int?     // system prompt + question length (approximate API cost of subscription runs)
+  createdAt   DateTime @default(now())
+
+  answers AiCompareAnswer[]
+
+  @@index([createdAt])
+  @@index([courseId])
+  @@index([userId, userType, createdAt])
+  @@map("ai_compare_runs")
+}
+
+model AiCompareAnswer {
+  id               String   @id @default(cuid())
+  runId            String
+  label            String   @db.VarChar(1) // 'A' | 'B' | 'C' (shuffled per run)
+  model            String   // claude-opus-5 | claude-sonnet-5 | claude-haiku-4-5
+  text             String   @db.Text
+  latencyMs        Int
+  inputTokens      Int?
+  outputTokens     Int?
+  cacheReadTokens  Int?
+  cacheWriteTokens Int?
+  costUsd          Decimal? @db.Decimal(10, 5) // null for subscription runs
+
+  run     AiCompareRun      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  ratings AiCompareRating[]
+
+  @@unique([runId, label])
+  @@index([model])
+  @@map("ai_compare_answers")
+}
+
+model AiCompareRating {
+  id        String   @id @default(cuid())
+  answerId  String
+  raterId   String
+  raterType String   // 'admin' | 'teacher'
+  raterRole String   // SUPER_ADMIN | ADMIN | CEO | TEACHER
+  score     Int      // 1–5
+  comment   String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  answer AiCompareAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+
+  @@unique([answerId, raterId, raterType])
+  @@index([raterId, raterType])
+  @@map("ai_compare_ratings")
+}
