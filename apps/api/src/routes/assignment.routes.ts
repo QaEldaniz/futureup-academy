@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
-import { studentAccess, studentAccessMap, assignmentOpen, LOCKED_MESSAGE, REAL_STUDENT } from '../utils/lesson-access.js';
+import { studentAccess, assignmentOpen, lessonNumbers, LOCKED_MESSAGE, REAL_STUDENT, StudentAccess } from '../utils/lesson-access.js';
 import { sendEmail, emailAssignmentGraded, emailNewAssignment } from '../utils/email.js';
 
 
@@ -11,6 +11,51 @@ async function checkLesson(server: FastifyInstance, courseId: string, lessonId: 
   if (!lessonId) return null;
   const lesson = await server.prisma.lesson.findFirst({ where: { id: lessonId, courseId }, select: { id: true } });
   return lesson ? null : 'Lesson not found in this course';
+}
+
+/**
+ * Sorts assignments in lesson order: by the lesson's index in `pos` (the student's group order, or the
+ * course order for staff), then by creation inside a lesson. Assignments without a lesson (course-level
+ * projects) go after all lesson assignments.
+ */
+function byLessonOrder<T extends { lessonId: string | null; createdAt: Date }>(items: T[], pos: Map<string, number>): T[] {
+  const key = (a: T) => (a.lessonId && pos.has(a.lessonId) ? pos.get(a.lessonId)! : Number.MAX_SAFE_INTEGER);
+  return [...items].sort((a, b) => key(a) - key(b) || a.createdAt.getTime() - b.createdAt.getTime());
+}
+
+/** lessonId -> 0-based index in the student's group order. */
+const groupPositions = (access: StudentAccess) => new Map(access.ordered.map((r, i) => [r.lessonId, i]));
+
+/** Course order of lessons (teacher side): lessonId -> 0-based index. */
+async function coursePositions(server: FastifyInstance, courseId: string) {
+  const lessons = await server.prisma.lesson.findMany({
+    where: { courseId }, orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], select: { id: true },
+  });
+  return new Map(lessons.map((l, i) => [l.id, i]));
+}
+
+/** A submitted link must be an absolute http(s) URL. */
+function validUrl(v: string | undefined | null) {
+  if (!v) return true;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** Submission statuses that wait for the teacher. */
+const AWAITING_GRADE = ['SUBMITTED', 'LATE'];
+
+/** Student-facing shape: single submission, overdue flag, lesson number. */
+function forStudent<T extends { dueDate: Date | null; lessonId: string | null; submissions: Array<{ status: string }> }>(
+  a: T, numbers: Map<string, string>,
+) {
+  const { submissions, ...rest } = a;
+  const submission: T['submissions'][number] | null = submissions[0] || null;
+  const isOverdue = !!a.dueDate && a.dueDate < new Date() && (!submission || submission.status === 'NOT_SUBMITTED');
+  return { ...rest, submission, isOverdue, lessonNumber: a.lessonId ? numbers.get(a.lessonId) ?? null : null };
 }
 
 export async function assignmentRoutes(server: FastifyInstance) {
@@ -33,30 +78,41 @@ export async function assignmentRoutes(server: FastifyInstance) {
       }
     }
 
-    const assignments = await server.prisma.assignment.findMany({
-      where: { courseId },
-      include: {
-        teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
-        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
-        _count: { select: { submissions: { where: { student: REAL_STUDENT } } } },
+    const [assignments, pos, numbers, counts] = await Promise.all([
+      server.prisma.assignment.findMany({
+        where: { courseId },
+        include: {
+          teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+          lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
+          _count: { select: { submissions: { where: { student: REAL_STUDENT } } } },
+        },
+      }),
+      coursePositions(server, courseId),
+      lessonNumbers(server.prisma, courseId),
+      server.prisma.assignmentSubmission.groupBy({
+        by: ['assignmentId', 'status'],
+        where: { assignment: { courseId }, student: REAL_STUDENT },
+        _count: { _all: true },
+      }),
+    ]);
+
+    // Submission stats per assignment (one query instead of two per assignment)
+    const stat = (assignmentId: string, statuses: string[]) => counts
+      .filter((c) => c.assignmentId === assignmentId && statuses.includes(c.status))
+      .reduce((n, c) => n + c._count._all, 0);
+
+    // Lesson order of the course, then creation; assignments without a lesson at the end
+    const data = byLessonOrder(assignments, pos).map((a) => ({
+      ...a,
+      lessonNumber: a.lessonId ? numbers.get(a.lessonId) ?? null : null,
+      stats: {
+        submitted: stat(a.id, ['SUBMITTED', 'LATE', 'GRADED', 'RETURNED']),
+        graded: stat(a.id, ['GRADED']),
+        toGrade: stat(a.id, AWAITING_GRADE),
       },
-      orderBy: { createdAt: 'desc' },
-    });
+    }));
 
-    // Get submission stats for each assignment
-    const assignmentsWithStats = await Promise.all(
-      assignments.map(async (a) => {
-        const submitted = await server.prisma.assignmentSubmission.count({
-          where: { assignmentId: a.id, status: { in: ['SUBMITTED', 'LATE', 'GRADED', 'RETURNED'] }, student: REAL_STUDENT },
-        });
-        const graded = await server.prisma.assignmentSubmission.count({
-          where: { assignmentId: a.id, status: 'GRADED', student: REAL_STUDENT },
-        });
-        return { ...a, stats: { submitted, graded } };
-      })
-    );
-
-    return reply.send({ success: true, data: assignmentsWithStats });
+    return reply.send({ success: true, data });
   });
 
   // POST /courses/:courseId — Create assignment (teacher/admin)
@@ -110,11 +166,18 @@ export async function assignmentRoutes(server: FastifyInstance) {
       },
     });
 
-    // Create notifications for all enrolled students
-    const enrollments = await server.prisma.studentCourse.findMany({
+    // Notify enrolled students who can already see it (an assignment of a lesson that is not opened for
+    // the student's group stays hidden until then, so its title must not leak through a notification)
+    const activeEnrollments = await server.prisma.studentCourse.findMany({
       where: { courseId, status: 'ACTIVE' },
       select: { studentId: true },
     });
+    const enrollments: typeof activeEnrollments = [];
+    for (const e of activeEnrollments) {
+      if (!assignment.lessonId || assignmentOpen(assignment, await studentAccess(server.prisma, e.studentId, courseId))) {
+        enrollments.push(e);
+      }
+    }
 
     if (enrollments.length > 0) {
       await server.prisma.notification.createMany({
@@ -124,7 +187,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
           type: 'NEW_ASSIGNMENT' as const,
           title: 'New Assignment',
           message: `New assignment "${body.title}" has been posted${body.dueDate ? ` (due: ${new Date(body.dueDate).toLocaleDateString()})` : ''}`,
-          link: `/lms/student/courses/${courseId}/assignments`,
+          link: `/lms/student/courses/${courseId}/assignments?assignment=${assignment.id}`,
         })),
       });
 
@@ -168,7 +231,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
           include: {
             student: { select: { id: true, name: true, email: true, photo: true } },
           },
-          orderBy: { updatedAt: 'desc' },
+          orderBy: [{ submittedAt: { sort: 'desc', nulls: 'last' } }, { updatedAt: 'desc' }],
         },
       },
     });
@@ -177,7 +240,15 @@ export async function assignmentRoutes(server: FastifyInstance) {
       return reply.status(404).send({ success: false, message: 'Assignment not found' });
     }
 
-    return reply.send({ success: true, data: assignment });
+    // Waiting for a grade first, then returned for revision, then graded
+    const rank = (st: string) => (AWAITING_GRADE.includes(st) ? 0 : st === 'RETURNED' ? 1 : st === 'GRADED' ? 2 : 3);
+    const submissions = [...assignment.submissions].sort((a, b) => rank(a.status) - rank(b.status));
+    const numbers = assignment.lessonId ? await lessonNumbers(server.prisma, courseId) : new Map<string, string>();
+
+    return reply.send({
+      success: true,
+      data: { ...assignment, submissions, lessonNumber: assignment.lessonId ? numbers.get(assignment.lessonId) ?? null : null },
+    });
   });
 
   // PUT /courses/:courseId/:assignmentId — Update assignment (teacher/admin)
@@ -282,8 +353,16 @@ export async function assignmentRoutes(server: FastifyInstance) {
       status?: string;
     };
 
-    if (body.grade === undefined) {
+    if (body.status && !['GRADED', 'RETURNED'].includes(body.status)) {
+      return reply.status(400).send({ success: false, message: 'Invalid status' });
+    }
+    // RETURNED = sent back for revision: no grade, the student can submit a new version
+    const returned = body.status === 'RETURNED';
+    if (!returned && (typeof body.grade !== 'number' || Number.isNaN(body.grade))) {
       return reply.status(400).send({ success: false, message: 'Grade is required' });
+    }
+    if (returned && !body.feedback?.trim()) {
+      return reply.status(400).send({ success: false, message: 'Feedback is required to return a submission' });
     }
 
     const submission = await server.prisma.assignmentSubmission.findUnique({
@@ -307,23 +386,39 @@ export async function assignmentRoutes(server: FastifyInstance) {
       }
     }
 
-    if (body.grade < 0 || body.grade > submission.assignment.maxScore) {
+    if (!returned && (body.grade < 0 || body.grade > submission.assignment.maxScore)) {
       return reply.status(400).send({ success: false, message: `Grade must be between 0 and ${submission.assignment.maxScore}` });
     }
 
     const updated = await server.prisma.assignmentSubmission.update({
       where: { id: submissionId },
       data: {
-        grade: body.grade,
+        grade: returned ? null : body.grade,
         feedback: body.feedback || null,
-        status: (body.status as any) || 'GRADED',
-        gradedAt: new Date(),
+        status: returned ? 'RETURNED' : 'GRADED',
+        gradedAt: returned ? null : new Date(),
       },
       include: {
         student: { select: { id: true, name: true, email: true } },
         assignment: { select: { id: true, title: true, courseId: true } },
       },
     });
+
+    const studentLink = `/lms/student/courses/${updated.assignment.courseId}/assignments?assignment=${updated.assignment.id}`;
+    if (returned) {
+      // Sent back for revision: tell the student, no XP / grade email / parent notification
+      await server.prisma.notification.create({
+        data: {
+          userId: updated.studentId,
+          userType: 'student',
+          type: 'ASSIGNMENT_GRADED',
+          title: 'Assignment Returned',
+          message: `Your submission for "${updated.assignment.title}" was returned for revision`,
+          link: studentLink,
+        },
+      });
+      return reply.send({ success: true, data: updated });
+    }
 
     // Create notification for the student
     await server.prisma.notification.create({
@@ -333,7 +428,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
         type: 'ASSIGNMENT_GRADED',
         title: 'Assignment Graded',
         message: `Your submission for "${updated.assignment.title}" has been graded: ${body.grade}/${submission.assignment.maxScore}`,
-        link: `/lms/student/courses/${updated.assignment.courseId}/assignments`,
+        link: studentLink,
       },
     });
 
@@ -385,21 +480,23 @@ export async function assignmentRoutes(server: FastifyInstance) {
   // STUDENT ENDPOINTS
   // ==========================================
 
-  // GET /student/my — Get all assignments for the student's enrolled courses
+  // GET /student/my — Assignments of the student's enrolled courses, grouped by course, in lesson order
   server.get('/student/my', { preHandler: [studentAuth] }, async (request, reply) => {
     const { id } = request.user;
     const { status, courseId } = request.query as { status?: string; courseId?: string };
 
-    // Get enrolled course IDs
+    // Enrolled courses (a courseId filter can only narrow them down)
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { studentId: id, status: 'ACTIVE' },
-      select: { courseId: true },
+      where: { studentId: id, status: 'ACTIVE', ...(courseId ? { courseId } : {}) },
+      select: { courseId: true, startDate: true, course: { select: { titleAz: true } } },
     });
-    const courseIds = courseId ? [courseId] : enrollments.map((e) => e.courseId);
-
-    if (courseIds.length === 0) {
+    if (enrollments.length === 0) {
       return reply.send({ success: true, data: [] });
     }
+    // Course order: enrollment start, then title
+    enrollments.sort((x, y) => (x.startDate?.getTime() ?? 0) - (y.startDate?.getTime() ?? 0)
+      || x.course.titleAz.localeCompare(y.course.titleAz));
+    const courseIds = enrollments.map((e) => e.courseId);
 
     const assignments = await server.prisma.assignment.findMany({
       where: { courseId: { in: courseIds }, isActive: true },
@@ -412,37 +509,30 @@ export async function assignmentRoutes(server: FastifyInstance) {
           select: { id: true, status: true, grade: true, feedback: true, submittedAt: true, gradedAt: true },
         },
       },
-      orderBy: { createdAt: 'desc' },
     });
 
-    // Assignments of lessons not opened for the student's group are hidden
-    const accessMap = await studentAccessMap(server.prisma, id, assignments.map((a) => a.courseId));
-    // Add computed fields
-    const data = assignments.filter((a) => assignmentOpen(a, accessMap.get(a.courseId)!)).map((a) => {
-      const submission = a.submissions[0] || null;
-      const isOverdue = a.dueDate && new Date(a.dueDate) < new Date() && (!submission || submission.status === 'NOT_SUBMITTED');
-      return {
-        ...a,
-        submission,
-        isOverdue,
-        submissions: undefined, // remove the array, use singular
-      };
-    });
-
-    // Filter by status if provided
-    let filteredData = data;
-    if (status === 'pending') {
-      filteredData = data.filter((d) => !d.submission || d.submission.status === 'NOT_SUBMITTED');
-    } else if (status === 'submitted') {
-      filteredData = data.filter((d) => d.submission && ['SUBMITTED', 'LATE'].includes(d.submission.status));
-    } else if (status === 'graded') {
-      filteredData = data.filter((d) => d.submission && d.submission.status === 'GRADED');
+    // Per course: hide assignments of lessons not opened for the student's group, sort by the group's lesson order
+    const data: Array<ReturnType<typeof forStudent<(typeof assignments)[number]>>> = [];
+    for (const cid of courseIds) {
+      const own = assignments.filter((a) => a.courseId === cid);
+      if (!own.length) continue;
+      const [access, numbers] = await Promise.all([studentAccess(server.prisma, id, cid), lessonNumbers(server.prisma, cid)]);
+      const visible = own.filter((a) => assignmentOpen(a, access));
+      for (const a of byLessonOrder(visible, groupPositions(access))) data.push(forStudent(a, numbers));
     }
 
-    return reply.send({ success: true, data: filteredData });
+    // Optional status filter (pending = needs the student's work: not submitted or returned for revision)
+    const st = (d: (typeof data)[number]) => d.submission?.status || 'NOT_SUBMITTED';
+    const filtered = status === 'pending' ? data.filter((d) => ['NOT_SUBMITTED', 'RETURNED'].includes(st(d)))
+      : status === 'submitted' ? data.filter((d) => AWAITING_GRADE.includes(st(d)))
+      : status === 'graded' ? data.filter((d) => st(d) === 'GRADED')
+      : status === 'overdue' ? data.filter((d) => d.isOverdue)
+      : data;
+
+    return reply.send({ success: true, data: filtered });
   });
 
-  // GET /student/courses/:courseId — Get assignments for a specific course (student)
+  // GET /student/courses/:courseId — Assignments of one course (student), in the group's lesson order
   server.get('/student/courses/:courseId', { preHandler: [studentAuth] }, async (request, reply) => {
     const { id } = request.user;
     const { courseId } = request.params as { courseId: string };
@@ -455,25 +545,24 @@ export async function assignmentRoutes(server: FastifyInstance) {
       return reply.status(403).send({ success: false, message: 'Not enrolled in this course' });
     }
 
-    const assignments = await server.prisma.assignment.findMany({
-      where: { courseId, isActive: true },
-      include: {
-        teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
-        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
-        submissions: {
-          where: { studentId: id },
-          select: { id: true, status: true, grade: true, feedback: true, fileUrl: true, linkUrl: true, text: true, submittedAt: true, gradedAt: true },
+    const [assignments, access, numbers] = await Promise.all([
+      server.prisma.assignment.findMany({
+        where: { courseId, isActive: true },
+        include: {
+          teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
+          lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
+          submissions: {
+            where: { studentId: id },
+            select: { id: true, status: true, grade: true, feedback: true, fileUrl: true, linkUrl: true, text: true, submittedAt: true, gradedAt: true },
+          },
         },
-      },
-      orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }],
-    });
+      }),
+      studentAccess(server.prisma, id, courseId),
+      lessonNumbers(server.prisma, courseId),
+    ]);
 
-    const access = await studentAccess(server.prisma, id, courseId);
-    const data = assignments.filter((a) => assignmentOpen(a, access)).map((a) => {
-      const submission = a.submissions[0] || null;
-      const isOverdue = a.dueDate && new Date(a.dueDate) < new Date() && (!submission || submission.status === 'NOT_SUBMITTED');
-      return { ...a, submission, isOverdue, submissions: undefined };
-    });
+    const visible = assignments.filter((a) => assignmentOpen(a, access));
+    const data = byLessonOrder(visible, groupPositions(access)).map((a) => forStudent(a, numbers));
 
     return reply.send({ success: true, data });
   });
@@ -488,8 +577,14 @@ export async function assignmentRoutes(server: FastifyInstance) {
       text?: string;
     };
 
-    if (!body.fileUrl && !body.linkUrl && !body.text) {
-      return reply.status(400).send({ success: false, message: 'At least one of fileUrl, linkUrl, or text is required' });
+    const fileUrl = body.fileUrl?.trim() || null;
+    const linkUrl = body.linkUrl?.trim() || null;
+    const text = body.text?.trim() ? body.text : null;
+    if (!fileUrl && !linkUrl && !text) {
+      return reply.status(400).send({ success: false, code: 'EMPTY', message: 'At least one of fileUrl, linkUrl, or text is required' });
+    }
+    if (!validUrl(fileUrl) || !validUrl(linkUrl)) {
+      return reply.status(400).send({ success: false, code: 'INVALID_URL', message: 'Links must start with http:// or https://' });
     }
 
     // Verify enrollment
@@ -511,6 +606,15 @@ export async function assignmentRoutes(server: FastifyInstance) {
       return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
     }
 
+    // A graded work is final; the teacher returns it for revision to allow a new version
+    const existingSub = await server.prisma.assignmentSubmission.findUnique({
+      where: { assignmentId_studentId: { assignmentId, studentId: id } },
+      select: { status: true },
+    });
+    if (existingSub?.status === 'GRADED') {
+      return reply.status(409).send({ success: false, code: 'ALREADY_GRADED', message: 'This assignment has already been graded' });
+    }
+
     // Determine if late
     const isLate = assignment.dueDate && new Date() > new Date(assignment.dueDate);
     const submissionStatus = isLate ? 'LATE' : 'SUBMITTED';
@@ -520,16 +624,16 @@ export async function assignmentRoutes(server: FastifyInstance) {
       create: {
         assignmentId,
         studentId: id,
-        fileUrl: body.fileUrl || null,
-        linkUrl: body.linkUrl || null,
-        text: body.text || null,
+        fileUrl,
+        linkUrl,
+        text,
         status: submissionStatus as any,
         submittedAt: new Date(),
       },
       update: {
-        fileUrl: body.fileUrl || null,
-        linkUrl: body.linkUrl || null,
-        text: body.text || null,
+        fileUrl,
+        linkUrl,
+        text,
         status: submissionStatus as any,
         submittedAt: new Date(),
         grade: null, // reset grade on re-submit
@@ -555,14 +659,14 @@ export async function assignmentRoutes(server: FastifyInstance) {
           type: 'NEW_ASSIGNMENT' as const,
           title: 'New Submission',
           message: `${student?.name || 'A student'} submitted "${assignment.title}"${isLate ? ' (late)' : ''}`,
-          link: `/lms/teacher/courses/${courseId}/assignments/${assignmentId}`,
+          link: `/lms/teacher/courses/${courseId}/assignments?assignment=${assignmentId}`,
         },
       });
     }
 
     logServerEvent(server.prisma, request, {
       type: 'assignment_submit', courseId, assignmentId,
-      meta: { late: !!isLate, hasFile: !!body.fileUrl, hasLink: !!body.linkUrl },
+      meta: { late: !!isLate, hasFile: !!fileUrl, hasLink: !!linkUrl },
     });
 
     return reply.status(201).send({ success: true, data: submission });
@@ -586,6 +690,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       include: {
         course: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true, photo: true } },
+        lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         submissions: {
           where: { studentId: id },
         },
@@ -599,12 +704,6 @@ export async function assignmentRoutes(server: FastifyInstance) {
       return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
     }
 
-    const submission = assignment.submissions[0] || null;
-    const isOverdue = assignment.dueDate && new Date(assignment.dueDate) < new Date() && (!submission || submission.status === 'NOT_SUBMITTED');
-
-    return reply.send({
-      success: true,
-      data: { ...assignment, submission, isOverdue, submissions: undefined },
-    });
+    return reply.send({ success: true, data: forStudent(assignment, await lessonNumbers(server.prisma, courseId)) });
   });
 }

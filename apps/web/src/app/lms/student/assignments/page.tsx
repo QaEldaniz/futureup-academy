@@ -2,66 +2,30 @@
 
 import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
+import { FileText, Award, Calendar, BookOpen, ArrowRight } from 'lucide-react';
 import {
-  Clock, CheckCircle2, AlertCircle, Send, FileText, Award,
-  Calendar, BookOpen, ArrowRight,
-} from 'lucide-react';
+  AssignmentFilter, AssignmentFilterCards, AssignmentStatusBadge, StudentAssignment, isPending, matchesFilter, subStatus,
+} from '@/components/lms/StudentAssignment';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
-interface AssignmentItem {
-  id: string;
-  title: string;
-  description: string | null;
-  dueDate: string | null;
-  maxScore: number;
-  courseId: string;
-  course: { id: string; titleAz: string; titleRu: string; titleEn: string };
-  teacher: { id: string; nameAz: string; nameRu: string; nameEn: string } | null;
-  submission: {
-    id: string;
-    status: string;
-    grade: number | null;
-    feedback: string | null;
-    submittedAt: string | null;
-  } | null;
-  isOverdue: boolean;
-  createdAt: string;
-}
-
-function StatusBadge({ status, isOverdue }: { status: string; isOverdue?: boolean }) {
-  const { t } = useLmsT();
-  if (isOverdue && (!status || status === 'NOT_SUBMITTED')) {
-    return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"><AlertCircle className="w-3 h-3" />{t('statusOverdue')}</span>;
-  }
-  const config: Record<string, { labelKey: string; color: string }> = {
-    NOT_SUBMITTED: { labelKey: 'statusPending', color: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' },
-    SUBMITTED: { labelKey: 'statusSubmitted', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
-    LATE: { labelKey: 'statusLate', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' },
-    GRADED: { labelKey: 'statusGraded', color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
-    RETURNED: { labelKey: 'statusReturned', color: 'bg-secondary-100 text-secondary-700 dark:bg-secondary-900/30 dark:text-secondary-400' },
-  };
-  const c = config[status] || config.NOT_SUBMITTED;
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${c.color}`}>{t(c.labelKey)}</span>;
-}
-
-type FilterType = 'all' | 'pending' | 'submitted' | 'graded';
+const assignmentHref = (a: StudentAssignment) => `/lms/student/courses/${a.courseId}/assignments?assignment=${a.id}`;
 
 export default function StudentAllAssignmentsPage() {
-  const router = useRouter();
   const { t, tField } = useLmsT();
   const { token } = useAuthStore();
 
-  const [assignments, setAssignments] = useState<AssignmentItem[]>([]);
+  // Full list (server order: course, then the group's lesson order); filters and counters work on it locally
+  const [assignments, setAssignments] = useState<StudentAssignment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<FilterType>('all');
+  const [filter, setFilter] = useState<AssignmentFilter>('all');
 
   const fetchAssignments = useCallback(async () => {
     try {
-      const res = await authFetch(`${API_URL}/api/assignments/student/my${filter !== 'all' ? `?status=${filter}` : ''}`, {
+      const res = await authFetch(`${API_URL}/api/assignments/student/my`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -71,21 +35,17 @@ export default function StudentAllAssignmentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [token, filter]);
+  }, [token]);
 
-  useEffect(() => { setLoading(true); fetchAssignments(); }, [fetchAssignments]);
+  useEffect(() => { fetchAssignments(); }, [fetchAssignments]);
 
-  const filters: { key: FilterType; label: string; icon: React.ElementType }[] = [
-    { key: 'all', label: t('all'), icon: FileText },
-    { key: 'pending', label: t('statusPending'), icon: Clock },
-    { key: 'submitted', label: t('statusSubmitted'), icon: Send },
-    { key: 'graded', label: t('statusGraded'), icon: CheckCircle2 },
-  ];
-
-  // Summary counts
-  const allItems = assignments;
-  const pendingCount = allItems.filter((a) => !a.submission || a.submission.status === 'NOT_SUBMITTED').length;
-  const overdueCount = allItems.filter((a) => a.isOverdue).length;
+  // Course sections in server order
+  const sections: Array<{ courseId: string; course: StudentAssignment['course']; items: StudentAssignment[] }> = [];
+  for (const a of assignments) {
+    let s = sections.find((x) => x.courseId === a.courseId);
+    if (!s) sections.push((s = { courseId: a.courseId, course: a.course, items: [] }));
+    s.items.push(a);
+  }
 
   return (
     <div className="space-y-6">
@@ -95,49 +55,8 @@ export default function StudentAllAssignmentsPage() {
         <p className="text-sm text-gray-500 dark:text-gray-400">{t('allAssignmentsCourses')}</p>
       </div>
 
-      {/* Summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-          <p className="text-2xl font-bold text-gray-900 dark:text-white">{allItems.length}</p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('total')}</p>
-        </div>
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-          <p className="text-2xl font-bold text-orange-600 dark:text-orange-400">{pendingCount}</p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('statusPending')}</p>
-        </div>
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-          <p className="text-2xl font-bold text-red-600 dark:text-red-400">{overdueCount}</p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('overdue')}</p>
-        </div>
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-          <p className="text-2xl font-bold text-green-600 dark:text-green-400">
-            {allItems.filter((a) => a.submission?.status === 'GRADED').length}
-          </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('statusGraded')}</p>
-        </div>
-      </div>
+      {!loading && assignments.length > 0 && <AssignmentFilterCards items={assignments} value={filter} onChange={setFilter} />}
 
-      {/* Filter tabs */}
-      <div className="flex gap-2 flex-wrap">
-        {filters.map((f) => {
-          const Icon = f.icon;
-          return (
-            <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-                filter === f.key
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800'
-              }`}
-            >
-              <Icon className="w-4 h-4" /> {f.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Assignment list */}
       {loading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
@@ -147,45 +66,80 @@ export default function StudentAllAssignmentsPage() {
       ) : assignments.length === 0 ? (
         <div className="text-center py-16 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800">
           <FileText className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-700 mb-3" />
-          <p className="text-gray-500 dark:text-gray-400">
-            {filter === 'all' ? t('noAssignmentsYet') : `${t('noData')}`}
-          </p>
+          <p className="text-gray-500 dark:text-gray-400">{t('noAssignmentsYet')}</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {assignments.map((a) => (
-            <div
-              key={a.id}
-              onClick={() => router.push(`/lms/student/courses/${a.courseId}/assignments`)}
-              className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 hover:shadow-md transition-all cursor-pointer group"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-semibold text-gray-900 dark:text-white text-sm">{a.title}</h3>
-                    <StatusBadge status={a.submission?.status || 'NOT_SUBMITTED'} isOverdue={a.isOverdue} />
-                  </div>
-                  <div className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 mb-2">
-                    <BookOpen className="w-3 h-3" />
-                    {tField(a.course, 'title')}
-                  </div>
-                  <div className="flex flex-wrap gap-3 text-xs text-gray-500 dark:text-gray-400">
-                    {a.dueDate && (
-                      <span className={`flex items-center gap-1 ${a.isOverdue ? 'text-red-500 font-medium' : ''}`}>
-                        <Calendar className="w-3 h-3" />
-                        {new Date(a.dueDate).toLocaleDateString()}
-                      </span>
-                    )}
-                    <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {a.maxScore} {t('pts')}</span>
-                    {a.submission?.grade !== null && a.submission?.grade !== undefined && (
-                      <span className="font-semibold text-green-600 dark:text-green-400">{a.submission.grade}/{a.maxScore}</span>
-                    )}
-                  </div>
+        <div className="space-y-8">
+          {sections.map((s) => {
+            const items = s.items.filter((a) => matchesFilter(a, filter));
+            const next = s.items.find(isPending);
+            if (!items.length && filter !== 'all') return null;
+            return (
+              <section key={s.courseId} className="space-y-3" data-testid="asg-course-section">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900 dark:text-white">
+                    <BookOpen className="w-5 h-5 text-primary-600 shrink-0" /> {tField(s.course, 'title')}
+                  </h2>
+                  <Link href={`/lms/student/courses/${s.courseId}/assignments`} className="text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+                    {t('asgAllOfCourse')} →
+                  </Link>
                 </div>
-                <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-primary-600 transition-colors flex-shrink-0 mt-1" />
-              </div>
-            </div>
-          ))}
+
+                {next && filter === 'all' && (
+                  <Link
+                    href={assignmentHref(next)}
+                    data-testid="asg-next"
+                    className="flex items-center gap-3 p-3 rounded-xl border border-primary-200 dark:border-primary-800/50 bg-primary-50 dark:bg-primary-900/10 hover:border-primary-400 transition-colors"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium text-primary-600 dark:text-primary-400">{t('asgNext')}</p>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{next.title}</p>
+                    </div>
+                    <ArrowRight className="w-5 h-5 text-primary-600 shrink-0" />
+                  </Link>
+                )}
+
+                {items.map((a) => (
+                  <Link
+                    key={a.id}
+                    href={assignmentHref(a)}
+                    data-testid="assignment-row"
+                    className="block bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 hover:shadow-md transition-all group"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                          <h3 className="font-semibold text-gray-900 dark:text-white text-sm break-words">{a.title}</h3>
+                          <AssignmentStatusBadge a={a} />
+                        </div>
+                        {a.lesson && (
+                          <p className="text-xs text-primary-600 dark:text-primary-400 mb-1.5 truncate">
+                            {t('lesson')} {a.lessonNumber ? `${a.lessonNumber}: ` : ''}{tField(a.lesson, 'title')}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                          {a.dueDate && (
+                            <span className={`flex items-center gap-1 ${a.isOverdue ? 'text-red-500 font-medium' : ''}`}>
+                              <Calendar className="w-3 h-3" />
+                              {new Date(a.dueDate).toLocaleDateString()}
+                            </span>
+                          )}
+                          <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {a.maxScore} {t('pts')}</span>
+                          {subStatus(a) === 'GRADED' && a.submission?.grade != null && (
+                            <span className="font-semibold text-green-600 dark:text-green-400">{a.submission.grade}/{a.maxScore}</span>
+                          )}
+                        </div>
+                      </div>
+                      <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-primary-600 transition-colors flex-shrink-0 mt-1" />
+                    </div>
+                  </Link>
+                ))}
+              </section>
+            );
+          })}
+          {sections.every((s) => !s.items.some((a) => matchesFilter(a, filter))) && (
+            <p className="text-center py-10 text-sm text-gray-500 dark:text-gray-400">{t('asgNoneForFilter')}</p>
+          )}
         </div>
       )}
     </div>

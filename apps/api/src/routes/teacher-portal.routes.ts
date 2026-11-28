@@ -4,7 +4,7 @@ import { MaterialType } from '@prisma/client';
 import { teacherAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 import { sendEmail, emailAbsentNotice } from '../utils/email.js';
-import { courseProgressMap, studentAccess, progressFromAccess, REAL_STUDENT } from '../utils/lesson-access.js';
+import { courseProgressMap, studentAccess, progressFromAccess, REAL_STUDENT, lessonNumbers } from '../utils/lesson-access.js';
 import { gradeFeed } from '../utils/grade-feed.js';
 
 
@@ -929,10 +929,12 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
           orderBy: { order: 'asc' },
         },
       },
-      orderBy: { order: 'asc' },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
     });
+    // Lesson numbers ("2.1") as the student sees them
+    const numbers = await lessonNumbers(server.prisma, courseId);
 
-    return reply.send({ success: true, data: lessons });
+    return reply.send({ success: true, data: lessons.map((l) => ({ ...l, number: numbers.get(l.id) ?? null })) });
   });
 
   // POST /courses/:courseId/lessons - Create a lesson

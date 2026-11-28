@@ -1,7 +1,7 @@
 'use client';
 
 import { authFetch } from '@/lib/auth-fetch';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import {
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import MarkdownEditor from '@/components/shared/MarkdownEditor';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
+import { useLmsT } from '@/hooks/useLmsT';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -20,6 +21,7 @@ interface LessonOption {
   titleRu: string;
   titleEn: string;
   order: number;
+  number?: string | null;
 }
 
 interface Assignment {
@@ -34,8 +36,9 @@ interface Assignment {
   maxScore: number;
   isActive: boolean;
   teacher: { id: string; nameAz: string; nameRu: string; nameEn: string } | null;
+  lessonNumber?: string | null;
   _count: { submissions: number };
-  stats: { submitted: number; graded: number };
+  stats: { submitted: number; graded: number; toGrade: number };
   createdAt: string;
 }
 
@@ -60,15 +63,34 @@ interface AssignmentDetail extends Assignment {
 
 // ---- Status Badge ----
 function StatusBadge({ status }: { status: string }) {
+  const { t } = useLmsT();
   const config: Record<string, { label: string; color: string }> = {
-    NOT_SUBMITTED: { label: 'Not Submitted', color: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' },
-    SUBMITTED: { label: 'Submitted', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
-    LATE: { label: 'Late', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' },
-    GRADED: { label: 'Graded', color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
-    RETURNED: { label: 'Returned', color: 'bg-secondary-100 text-secondary-700 dark:bg-secondary-900/30 dark:text-secondary-400' },
+    NOT_SUBMITTED: { label: t('statusNotSubmitted'), color: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' },
+    SUBMITTED: { label: t('statusSubmitted'), color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
+    LATE: { label: `${t('statusSubmitted')} · ${t('statusLate')}`, color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' },
+    GRADED: { label: t('statusGraded'), color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
+    RETURNED: { label: t('statusReturned'), color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' },
   };
   const c = config[status] || config.NOT_SUBMITTED;
-  return <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${c.color}`}>{c.label}</span>;
+  return <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${c.color}`}>{c.label}</span>;
+}
+
+/** "1.3 · <lesson title>" in the teacher's LMS language. */
+function useLessonLabel() {
+  const { tField } = useLmsT();
+  return (l: { number?: string | null; titleAz: string; titleRu: string; titleEn: string } | null, number?: string | null) =>
+    l ? `${number ?? l.number ?? ''}${(number ?? l.number) ? ' · ' : ''}${tField(l, 'title')}` : '';
+}
+
+/** Deep link from notifications: ?assignment=<id> opens that assignment's submissions. */
+function linkedAssignmentId() {
+  return typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('assignment');
+}
+function setLinkedAssignmentId(id: string | null) {
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set('assignment', id);
+  else url.searchParams.delete('assignment');
+  window.history.replaceState(window.history.state, '', url.toString());
 }
 
 export default function TeacherAssignmentsPage() {
@@ -76,6 +98,10 @@ export default function TeacherAssignmentsPage() {
   const router = useRouter();
   const courseId = params.courseId as string;
   const { token } = useAuthStore();
+  const { t } = useLmsT();
+  const lessonLabel = useLessonLabel();
+  const detailRef = useRef<HTMLDivElement>(null);
+  const deepLinkDone = useRef(false);
 
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,6 +117,9 @@ export default function TeacherAssignmentsPage() {
   const [lessons, setLessons] = useState<LessonOption[]>([]);
   // '' = all lessons, 'none' = not linked to a lesson, otherwise lesson id
   const [lessonFilter, setLessonFilter] = useState('');
+  const [onlyToGrade, setOnlyToGrade] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [gradeError, setGradeError] = useState<string | null>(null);
 
   // ---- Fetch course lessons (for the lesson select / filter) ----
   useEffect(() => {
@@ -102,16 +131,17 @@ export default function TeacherAssignmentsPage() {
         if (json.success) {
           setLessons(
             (json.data || [])
-              .map((l: any) => ({ id: l.id, titleAz: l.titleAz, titleRu: l.titleRu, titleEn: l.titleEn, order: l.order }))
-              .sort((a: LessonOption, b: LessonOption) => a.order - b.order)
+              .map((l: any) => ({ id: l.id, titleAz: l.titleAz, titleRu: l.titleRu, titleEn: l.titleEn, order: l.order, number: l.number }))
           );
         }
       })
       .catch((err) => console.error('Failed to fetch lessons:', err));
   }, [courseId, token]);
 
+  // Server order: lesson order of the course, then creation; assignments without a lesson last
   const filteredAssignments = assignments.filter((a) =>
-    !lessonFilter ? true : lessonFilter === 'none' ? !a.lessonId : a.lessonId === lessonFilter
+    (!lessonFilter ? true : lessonFilter === 'none' ? !a.lessonId : a.lessonId === lessonFilter)
+    && (!onlyToGrade || a.stats.toGrade > 0)
   );
 
   // ---- Fetch assignments ----
@@ -132,20 +162,38 @@ export default function TeacherAssignmentsPage() {
   useEffect(() => { fetchAssignments(); }, [fetchAssignments]);
 
   // ---- Fetch single assignment with submissions ----
-  const fetchAssignmentDetail = async (assignmentId: string) => {
-    setLoadingDetail(true);
+  const fetchAssignmentDetail = useCallback(async (assignmentId: string, opts: { quiet?: boolean; scroll?: boolean } = {}) => {
+    if (!opts.quiet) setLoadingDetail(true);
     try {
       const res = await authFetch(`${API_URL}/api/assignments/courses/${courseId}/${assignmentId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
-      if (json.success) setSelectedAssignment(json.data);
+      if (json.success) {
+        setSelectedAssignment(json.data);
+        setLinkedAssignmentId(assignmentId);
+      }
     } catch (err) {
       console.error('Failed to fetch assignment detail:', err);
     } finally {
       setLoadingDetail(false);
+      // On a phone the details are below the (long) list: bring them into view
+      if (opts.scroll !== false && window.matchMedia('(max-width: 1023px)').matches) {
+        requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      }
     }
-  };
+  }, [courseId, token]);
+
+  // ?assignment=<id> (link of the "New submission" notification) opens that assignment
+  useEffect(() => {
+    if (loading || deepLinkDone.current) return;
+    deepLinkDone.current = true;
+    const id = linkedAssignmentId();
+    if (id && assignments.some((a) => a.id === id)) {
+      fetchAssignmentDetail(id);
+      requestAnimationFrame(() => document.getElementById(`ta-${id}`)?.scrollIntoView({ block: 'nearest' }));
+    }
+  }, [loading, assignments, fetchAssignmentDetail]);
 
   // ---- Create / Update assignment ----
   const handleSaveAssignment = async (data: { title: string; description: string; dueDate: string; maxScore: number; lessonId: string | null }) => {
@@ -164,10 +212,15 @@ export default function TeacherAssignmentsPage() {
       const json = await res.json();
       if (json.success) {
         setFormModal({ open: false, assignment: null });
+        setFormError(null);
         fetchAssignments();
+        if (isEdit && selectedAssignment?.id === formModal.assignment!.id) fetchAssignmentDetail(selectedAssignment.id, { quiet: true, scroll: false });
+      } else {
+        setFormError(json.message || t('asgSaveFailed'));
       }
     } catch (err) {
       console.error('Failed to save assignment:', err);
+      setFormError(t('asgSaveFailed'));
     } finally {
       setSaving(false);
     }
@@ -185,6 +238,7 @@ export default function TeacherAssignmentsPage() {
       if (json.success) {
         setDeleteModal({ open: false, id: '', name: '' });
         setSelectedAssignment(null);
+        setLinkedAssignmentId(null);
         fetchAssignments();
       }
     } catch (err) {
@@ -195,7 +249,7 @@ export default function TeacherAssignmentsPage() {
   };
 
   // ---- Grade submission ----
-  const handleGrade = async (data: { grade: number; feedback: string }) => {
+  const handleGrade = async (data: { grade: number; feedback: string; status: 'GRADED' | 'RETURNED' }) => {
     if (!gradeModal.submission) return;
     setSaving(true);
     try {
@@ -207,11 +261,15 @@ export default function TeacherAssignmentsPage() {
       const json = await res.json();
       if (json.success) {
         setGradeModal({ open: false, submission: null, maxScore: 100 });
-        if (selectedAssignment) fetchAssignmentDetail(selectedAssignment.id);
+        setGradeError(null);
+        if (selectedAssignment) fetchAssignmentDetail(selectedAssignment.id, { quiet: true, scroll: false });
         fetchAssignments();
+      } else {
+        setGradeError(json.message || t('asgSaveFailed'));
       }
     } catch (err) {
       console.error('Failed to grade submission:', err);
+      setGradeError(t('asgSaveFailed'));
     } finally {
       setSaving(false);
     }
@@ -234,21 +292,21 @@ export default function TeacherAssignmentsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button onClick={() => router.push(`/lms/teacher/courses/${courseId}`)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
             <ArrowLeft className="w-5 h-5 text-gray-600 dark:text-gray-400" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Assignments</h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">{assignments.length} assignments</p>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('assignments')}</h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('nAssignments', { count: assignments.length })}</p>
           </div>
         </div>
         <button
-          onClick={() => setFormModal({ open: true, assignment: null })}
+          onClick={() => { setFormError(null); setFormModal({ open: true, assignment: null }); }}
           className="flex items-center gap-2 px-4 py-2.5 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors font-medium text-sm"
         >
-          <Plus className="w-4 h-4" /> New Assignment
+          <Plus className="w-4 h-4" /> {t('newAssignment')}
         </button>
       </div>
 
@@ -261,26 +319,34 @@ export default function TeacherAssignmentsPage() {
               onChange={(e) => setLessonFilter(e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
             >
-              <option value="">All lessons</option>
-              {lessons.map((l, i) => (
-                <option key={l.id} value={l.id}>{i + 1}. {l.titleEn}</option>
+              <option value="">{t('asgAllLessons')}</option>
+              {lessons.map((l) => (
+                <option key={l.id} value={l.id}>{lessonLabel(l)}</option>
               ))}
-              <option value="none">— No lesson —</option>
+              <option value="none">{t('asgNoLessonOption')}</option>
             </select>
           )}
+          {assignments.some((a) => a.stats.toGrade > 0) && (
+            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 px-1 cursor-pointer">
+              <input type="checkbox" checked={onlyToGrade} onChange={(e) => setOnlyToGrade(e.target.checked)} className="rounded" />
+              {t('asgOnlyToGrade')} ({assignments.filter((a) => a.stats.toGrade > 0).length})
+            </label>
+          )}
           {assignments.length > 0 && filteredAssignments.length === 0 && (
-            <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-6">No assignments for this lesson</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-6">{t('asgNoneForLesson')}</p>
           )}
           {assignments.length === 0 ? (
             <div className="text-center py-12 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800">
               <FileText className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-700 mb-3" />
-              <p className="text-gray-500 dark:text-gray-400">No assignments yet</p>
-              <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">Create your first assignment</p>
+              <p className="text-gray-500 dark:text-gray-400">{t('noAssignmentsYetTeacher')}</p>
+              <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">{t('createFirstAssignment')}</p>
             </div>
           ) : (
             filteredAssignments.map((a) => (
               <div
                 key={a.id}
+                id={`ta-${a.id}`}
+                data-testid="teacher-assignment"
                 onClick={() => fetchAssignmentDetail(a.id)}
                 className={`p-4 bg-white dark:bg-gray-900 rounded-xl border cursor-pointer transition-all hover:shadow-md ${
                   selectedAssignment?.id === a.id
@@ -288,29 +354,36 @@ export default function TeacherAssignmentsPage() {
                     : 'border-gray-200 dark:border-gray-800'
                 }`}
               >
-                <div className="flex items-start justify-between mb-2">
-                  <h3 className="font-semibold text-gray-900 dark:text-white text-sm line-clamp-1">{a.title}</h3>
-                  {!a.isActive && <span className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-500 rounded-full">Inactive</span>}
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <h3 className="font-semibold text-gray-900 dark:text-white text-sm line-clamp-2">{a.title}</h3>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {a.stats.toGrade > 0 && (
+                      <span className="text-xs px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-full whitespace-nowrap">
+                        {t('asgToGrade', { count: a.stats.toGrade })}
+                      </span>
+                    )}
+                    {!a.isActive && <span className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-500 rounded-full">{t('statusInactive')}</span>}
+                  </div>
                 </div>
                 {a.lesson && (
                   <div className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 mb-2">
                     <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{a.lesson.titleEn}</span>
+                    <span className="truncate">{t('lesson')} {lessonLabel(a.lesson, a.lessonNumber)}</span>
                   </div>
                 )}
                 {a.dueDate && (
                   <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 mb-2">
                     <Clock className="w-3.5 h-3.5" />
-                    <span>Due: {new Date(a.dueDate).toLocaleDateString()}</span>
+                    <span>{t('due')} {new Date(a.dueDate).toLocaleDateString()}</span>
                     {new Date(a.dueDate) < new Date() && (
-                      <span className="text-red-500 font-medium ml-1">Overdue</span>
+                      <span className="text-red-500 font-medium ml-1">{t('overdue')}</span>
                     )}
                   </div>
                 )}
-                <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-                  <span className="flex items-center gap-1"><Send className="w-3 h-3" /> {a.stats.submitted} submitted</span>
-                  <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {a.stats.graded} graded</span>
-                  <span className="flex items-center gap-1"><Award className="w-3 h-3" /> Max: {a.maxScore}</span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                  <span className="flex items-center gap-1"><Send className="w-3 h-3" /> {t('asgSubmittedN', { count: a.stats.submitted })}</span>
+                  <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {t('asgGradedN', { count: a.stats.graded })}</span>
+                  <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {t('asgMaxShort', { max: a.maxScore })}</span>
                 </div>
               </div>
             ))
@@ -318,7 +391,7 @@ export default function TeacherAssignmentsPage() {
         </div>
 
         {/* Right: Assignment detail / submissions */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 scroll-mt-20" ref={detailRef}>
           {loadingDetail ? (
             <div className="flex items-center justify-center h-64 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800">
               <Loader2 className="w-8 h-8 text-primary-500 animate-spin" />
@@ -327,17 +400,19 @@ export default function TeacherAssignmentsPage() {
             <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
               {/* Detail header */}
               <div className="p-6 border-b border-gray-200 dark:border-gray-800">
-                <div className="flex items-start justify-between mb-3">
-                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">{selectedAssignment.title}</h2>
-                  <div className="flex items-center gap-2">
+                <div className="flex items-start justify-between gap-2 mb-3">
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white break-words min-w-0">{selectedAssignment.title}</h2>
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
-                      onClick={() => setFormModal({ open: true, assignment: selectedAssignment as any })}
+                      onClick={() => { setFormError(null); setFormModal({ open: true, assignment: selectedAssignment as any }); }}
+                      aria-label={t('editAssignment')}
                       className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => setDeleteModal({ open: true, id: selectedAssignment.id, name: selectedAssignment.title })}
+                      aria-label={t('deleteAssignment')}
                       className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -345,7 +420,7 @@ export default function TeacherAssignmentsPage() {
                   </div>
                 </div>
                 {selectedAssignment.description && (
-                  <div className="mb-3">
+                  <div className="mb-3 max-h-96 overflow-y-auto break-words">
                     <MarkdownRenderer content={selectedAssignment.description} />
                   </div>
                 )}
@@ -353,63 +428,67 @@ export default function TeacherAssignmentsPage() {
                   {selectedAssignment.dueDate && (
                     <span className="flex items-center gap-1.5">
                       <Calendar className="w-4 h-4" />
-                      Due: {new Date(selectedAssignment.dueDate).toLocaleString()}
+                      {t('due')} {new Date(selectedAssignment.dueDate).toLocaleString()}
                     </span>
                   )}
                   <span className="flex items-center gap-1.5">
-                    <Award className="w-4 h-4" /> Max Score: {selectedAssignment.maxScore}
+                    <Award className="w-4 h-4" /> {t('maxScore')} {selectedAssignment.maxScore}
                   </span>
                   {selectedAssignment.lesson && (
                     <span className="flex items-center gap-1.5">
-                      <BookOpen className="w-4 h-4" /> Lesson: {selectedAssignment.lesson.titleEn}
+                      <BookOpen className="w-4 h-4" /> {t('lesson')} {lessonLabel(selectedAssignment.lesson, selectedAssignment.lessonNumber)}
                     </span>
                   )}
                   <span className="flex items-center gap-1.5">
-                    <Users className="w-4 h-4" /> {selectedAssignment.submissions.length} students
+                    <Users className="w-4 h-4" /> {t('asgStudentsN', { count: selectedAssignment.submissions.length })}
                   </span>
                 </div>
               </div>
 
               {/* Submissions list */}
-              <div className="p-6">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-4">Student Submissions</h3>
+              <div className="p-4 sm:p-6">
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-4">{t('studentSubmissions')}</h3>
                 {selectedAssignment.submissions.length === 0 ? (
-                  <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-8">No submissions yet</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-8">{t('noSubmissionsYet')}</p>
                 ) : (
                   <div className="space-y-3">
                     {selectedAssignment.submissions.map((sub) => (
-                      <div key={sub.id} className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-secondary-500 flex items-center justify-center text-white font-bold text-sm">
+                      <div key={sub.id} data-testid="teacher-submission" className="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl">
+                        <div className="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-primary-400 to-secondary-500 flex items-center justify-center text-white font-bold text-sm">
                           {(sub.student?.name || 'S').charAt(0).toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
+                          <div className="flex flex-wrap items-center gap-2 mb-1">
                             <span className="font-medium text-sm text-gray-900 dark:text-white">{sub.student.name}</span>
                             <StatusBadge status={sub.status} />
                           </div>
-                          <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-                            {sub.submittedAt && <span>Submitted: {new Date(sub.submittedAt).toLocaleString()}</span>}
-                            {sub.fileUrl && <a href={sub.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary-600 hover:underline"><FileText className="w-3 h-3" />File</a>}
-                            {sub.linkUrl && <a href={sub.linkUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary-600 hover:underline"><Link2 className="w-3 h-3" />Link</a>}
-                            {sub.text && <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" />Text</span>}
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                            {sub.submittedAt && <span>{t('submitted')} {new Date(sub.submittedAt).toLocaleString()}</span>}
+                            {sub.fileUrl && <a href={sub.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary-600 hover:underline"><FileText className="w-3 h-3" />{t('file')}</a>}
+                            {sub.linkUrl && <a href={sub.linkUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary-600 hover:underline"><Link2 className="w-3 h-3" />{t('link')}</a>}
+                            {sub.text && <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" />{t('text')}</span>}
                           </div>
                           {sub.text && (
                             <div className="mt-1 text-xs text-gray-600 dark:text-gray-400 line-clamp-3">
                               <MarkdownRenderer content={sub.text} className="prose-xs" />
                             </div>
                           )}
-                          {sub.grade !== null && (
+                          {sub.status === 'RETURNED' && sub.feedback && (
+                            <div className="mt-1 text-xs text-amber-700 dark:text-amber-400">— {sub.feedback}</div>
+                          )}
+                          {sub.grade !== null && sub.status !== 'RETURNED' && (
                             <div className="mt-1 text-xs">
                               <span className="font-semibold text-green-600 dark:text-green-400">{sub.grade}/{selectedAssignment.maxScore}</span>
-                              {sub.feedback && <span className="ml-2 text-gray-500">— {sub.feedback}</span>}
+                              {sub.grade !== null && sub.feedback && <span className="ml-2 text-gray-500">— {sub.feedback}</span>}
                             </div>
                           )}
                         </div>
                         <button
-                          onClick={() => setGradeModal({ open: true, submission: sub, maxScore: selectedAssignment.maxScore })}
-                          className="px-3 py-1.5 text-xs font-medium bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                          onClick={() => { setGradeError(null); setGradeModal({ open: true, submission: sub, maxScore: selectedAssignment.maxScore }); }}
+                          data-testid="teacher-grade-btn"
+                          className="ml-auto sm:ml-0 shrink-0 px-3 py-1.5 text-xs font-medium bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
                         >
-                          {sub.status === 'GRADED' ? 'Re-grade' : 'Grade'}
+                          {sub.status === 'GRADED' ? t('regrade') : t('grade')}
                         </button>
                       </div>
                     ))}
@@ -421,7 +500,7 @@ export default function TeacherAssignmentsPage() {
             <div className="flex items-center justify-center h-64 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800">
               <div className="text-center">
                 <Eye className="w-10 h-10 mx-auto text-gray-300 dark:text-gray-700 mb-2" />
-                <p className="text-gray-500 dark:text-gray-400 text-sm">Select an assignment to view details</p>
+                <p className="text-gray-500 dark:text-gray-400 text-sm">{t('selectAssignment')}</p>
               </div>
             </div>
           )}
@@ -434,6 +513,7 @@ export default function TeacherAssignmentsPage() {
           assignment={formModal.assignment}
           lessons={lessons}
           saving={saving}
+          error={formError}
           onSave={handleSaveAssignment}
           onClose={() => setFormModal({ open: false, assignment: null })}
         />
@@ -445,6 +525,7 @@ export default function TeacherAssignmentsPage() {
           submission={gradeModal.submission}
           maxScore={gradeModal.maxScore}
           saving={saving}
+          error={gradeError}
           onSave={handleGrade}
           onClose={() => setGradeModal({ open: false, submission: null, maxScore: 100 })}
         />
@@ -458,18 +539,18 @@ export default function TeacherAssignmentsPage() {
               <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg">
                 <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Delete Assignment</h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t('deleteAssignment')}</h3>
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-              Are you sure you want to delete <strong>&ldquo;{deleteModal.name}&rdquo;</strong>? All submissions will be permanently deleted.
+              <strong>&ldquo;{deleteModal.name}&rdquo;</strong> — {t('deleteAssignmentConfirm')}
             </p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setDeleteModal({ open: false, id: '', name: '' })} className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl">
-                Cancel
+                {t('cancel')}
               </button>
               <button onClick={handleDelete} disabled={deleting} className="px-4 py-2 text-sm font-medium bg-red-600 text-white rounded-xl hover:bg-red-700 disabled:opacity-50 flex items-center gap-2">
                 {deleting && <Loader2 className="w-4 h-4 animate-spin" />}
-                Delete
+                {t('delete')}
               </button>
             </div>
           </div>
@@ -480,16 +561,24 @@ export default function TeacherAssignmentsPage() {
 }
 
 // ---- Assignment Form Modal ----
-function AssignmentFormModal({ assignment, lessons, saving, onSave, onClose }: {
+function AssignmentFormModal({ assignment, lessons, saving, error, onSave, onClose }: {
   assignment: Assignment | null;
   lessons: LessonOption[];
   saving: boolean;
+  error: string | null;
   onSave: (data: { title: string; description: string; dueDate: string; maxScore: number; lessonId: string | null }) => void;
   onClose: () => void;
 }) {
+  const { t } = useLmsT();
+  const lessonLabel = useLessonLabel();
   const [title, setTitle] = useState(assignment?.title || '');
   const [description, setDescription] = useState(assignment?.description || '');
-  const [dueDate, setDueDate] = useState(assignment?.dueDate ? new Date(assignment.dueDate).toISOString().slice(0, 16) : '');
+  // datetime-local works in local time (toISOString() would shift the deadline by the UTC offset)
+  const toLocalInput = (iso: string) => {
+    const d = new Date(iso);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+  const [dueDate, setDueDate] = useState(assignment?.dueDate ? toLocalInput(assignment.dueDate) : '');
   const [maxScore, setMaxScore] = useState(assignment?.maxScore || 100);
   const [lessonId, setLessonId] = useState(assignment?.lessonId || '');
 
@@ -498,7 +587,7 @@ function AssignmentFormModal({ assignment, lessons, saving, onSave, onClose }: {
       <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 w-full max-w-3xl mx-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-            {assignment ? 'Edit Assignment' : 'New Assignment'}
+            {assignment ? t('editAssignment') : t('newAssignment')}
           </h3>
           <button onClick={onClose} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
             <X className="w-5 h-5 text-gray-500" />
@@ -507,41 +596,41 @@ function AssignmentFormModal({ assignment, lessons, saving, onSave, onClose }: {
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Title *</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('titleRequired')}</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Build a To-Do App"
+              placeholder={t('asgTitlePlaceholder')}
               className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Lesson</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('lesson')}</label>
             <select
               value={lessonId}
               onChange={(e) => setLessonId(e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
             >
-              <option value="">— No lesson —</option>
-              {lessons.map((l, i) => (
-                <option key={l.id} value={l.id}>{i + 1}. {l.titleEn}</option>
+              <option value="">{t('asgNoLessonOption')}</option>
+              {lessons.map((l) => (
+                <option key={l.id} value={l.id}>{lessonLabel(l)}</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('description')}</label>
             <MarkdownEditor
               value={description}
               onChange={setDescription}
-              label="Assignment Description"
+              label={t('description')}
               placeholder={'Describe the assignment...\n\n## Requirements\n- Build a responsive web page\n- Use **HTML**, **CSS**, and **JavaScript**\n\n## Example\n```javascript\nconsole.log("Hello World");\n```\n\n| Criteria | Points |\n|----------|--------|\n| Design   | 30     |\n| Code     | 70     |'}
               minRows={10}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Due Date</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('dueDate')}</label>
               <input
                 type="datetime-local"
                 value={dueDate}
@@ -550,7 +639,7 @@ function AssignmentFormModal({ assignment, lessons, saving, onSave, onClose }: {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Score</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('maxScore')}</label>
               <input
                 type="number"
                 value={maxScore}
@@ -562,17 +651,20 @@ function AssignmentFormModal({ assignment, lessons, saving, onSave, onClose }: {
           </div>
         </div>
 
+        {error && <p className="mt-4 p-3 rounded-xl bg-red-50 dark:bg-red-900/20 text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>}
+
         <div className="flex justify-end gap-3 mt-6">
           <button onClick={onClose} className="px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl">
-            Cancel
+            {t('cancel')}
           </button>
           <button
-            onClick={() => onSave({ title, description, dueDate, maxScore, lessonId: lessonId || null })}
+            // Deadline is sent as an absolute time (the input value is local time)
+            onClick={() => onSave({ title, description, dueDate: dueDate ? new Date(dueDate).toISOString() : '', maxScore, lessonId: lessonId || null })}
             disabled={saving || !title.trim()}
             className="px-4 py-2.5 text-sm font-medium bg-primary-600 text-white rounded-xl hover:bg-primary-700 disabled:opacity-50 flex items-center gap-2"
           >
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-            {assignment ? 'Save Changes' : 'Create Assignment'}
+            {assignment ? t('saveChanges') : t('createAssignment')}
           </button>
         </div>
       </div>
@@ -581,21 +673,25 @@ function AssignmentFormModal({ assignment, lessons, saving, onSave, onClose }: {
 }
 
 // ---- Grade Modal ----
-function GradeModal({ submission, maxScore, saving, onSave, onClose }: {
+function GradeModal({ submission, maxScore, saving, error, onSave, onClose }: {
   submission: Submission;
   maxScore: number;
   saving: boolean;
-  onSave: (data: { grade: number; feedback: string }) => void;
+  error: string | null;
+  onSave: (data: { grade: number; feedback: string; status: 'GRADED' | 'RETURNED' }) => void;
   onClose: () => void;
 }) {
-  const [grade, setGrade] = useState(submission.grade ?? 0);
+  const { t } = useLmsT();
+  const [grade, setGrade] = useState<string>(submission.grade != null ? String(submission.grade) : '');
   const [feedback, setFeedback] = useState(submission.feedback || '');
+  const num = grade.trim() === '' ? NaN : Number(grade);
+  const gradeValid = Number.isFinite(num) && num >= 0 && num <= maxScore;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 w-full max-w-lg mx-4">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Grade Submission</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t('gradeSubmission')}</h3>
           <button onClick={onClose} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
             <X className="w-5 h-5 text-gray-500" />
           </button>
@@ -606,9 +702,9 @@ function GradeModal({ submission, maxScore, saving, onSave, onClose }: {
           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-secondary-500 flex items-center justify-center text-white font-bold text-sm">
             {submission.student.name.charAt(0).toUpperCase()}
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="font-medium text-sm text-gray-900 dark:text-white">{submission.student.name}</p>
-            <p className="text-xs text-gray-500">{submission.student.email}</p>
+            <p className="text-xs text-gray-500 truncate">{submission.student.email}</p>
           </div>
           <StatusBadge status={submission.status} />
         </div>
@@ -617,12 +713,12 @@ function GradeModal({ submission, maxScore, saving, onSave, onClose }: {
         <div className="mb-4 space-y-2">
           {submission.fileUrl && (
             <a href={submission.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary-600 hover:underline">
-              <FileText className="w-4 h-4" /> View submitted file
+              <FileText className="w-4 h-4" /> {t('viewSubmittedFile')}
             </a>
           )}
           {submission.linkUrl && (
             <a href={submission.linkUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary-600 hover:underline">
-              <Link2 className="w-4 h-4" /> View submitted link
+              <Link2 className="w-4 h-4" /> {t('viewSubmittedLink')}
             </a>
           )}
           {submission.text && (
@@ -636,40 +732,55 @@ function GradeModal({ submission, maxScore, saving, onSave, onClose }: {
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Grade (0 - {maxScore})
+              {t('gradeRange', { max: maxScore })}
             </label>
             <input
               type="number"
+              inputMode="decimal"
               value={grade}
-              onChange={(e) => setGrade(parseFloat(e.target.value) || 0)}
+              onChange={(e) => setGrade(e.target.value)}
               min={0}
               max={maxScore}
-              className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
+              data-testid="teacher-grade-input"
+              className={`w-full px-4 py-2.5 border ${grade.trim() && !gradeValid ? 'border-red-400' : 'border-gray-300 dark:border-gray-700'} rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm`}
             />
+            {grade.trim() !== '' && !gradeValid && <p className="text-xs text-red-500 mt-1">{t('asgGradeInvalid', { max: maxScore })}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Feedback</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('feedback')}</label>
             <textarea
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
               rows={3}
-              placeholder="Optional feedback for the student..."
+              placeholder={t('feedbackPlaceholder')}
               className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm resize-none"
             />
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 mt-6">
+        {error && <p className="mt-4 p-3 rounded-xl bg-red-50 dark:bg-red-900/20 text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>}
+
+        <div className="flex flex-wrap justify-end gap-2 sm:gap-3 mt-6">
           <button onClick={onClose} className="px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl">
-            Cancel
+            {t('cancel')}
+          </button>
+          {/* Return for revision: the student can submit a new version (the grade field is ignored) */}
+          <button
+            onClick={() => onSave({ grade: gradeValid ? num : 0, feedback, status: 'RETURNED' })}
+            disabled={saving || !feedback.trim()}
+            title={!feedback.trim() ? t('feedbackPlaceholder') : undefined}
+            className="px-4 py-2.5 text-sm font-medium text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/30 rounded-xl hover:bg-amber-200 disabled:opacity-50"
+          >
+            {t('asgReturn')}
           </button>
           <button
-            onClick={() => onSave({ grade, feedback })}
-            disabled={saving}
+            onClick={() => onSave({ grade: num, feedback, status: 'GRADED' })}
+            disabled={saving || !gradeValid}
+            data-testid="teacher-grade-save"
             className="px-4 py-2.5 text-sm font-medium bg-green-600 text-white rounded-xl hover:bg-green-700 disabled:opacity-50 flex items-center gap-2"
           >
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-            Save Grade
+            {t('asgSaveGrade')}
           </button>
         </div>
       </div>

@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useLmsT } from '@/hooks/useLmsT';
 import { useViewAsReadOnly } from '@/hooks/useViewAs';
 import { isViewAsTab } from '@/lib/view-as';
+import { getEmbedUrl, getGoogleCard, googleKindLabel } from '@/lib/google-links';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -85,76 +86,6 @@ const lessonTasksTexts = {
     completed: 'Completed',
   },
 } as const;
-
-type GoogleKind = 'document' | 'spreadsheets' | 'forms' | 'presentation' | 'file';
-
-/** Parse a Google Docs/Sheets/Forms/Slides/Drive link into its kind + file id. */
-function parseGoogleUrl(url: string): { kind: GoogleKind; id: string | null; isCopy: boolean } | null {
-  let u: URL;
-  try { u = new URL(url); } catch { return null; }
-  const isCopy = /\/copy\/?$/.test(u.pathname);
-  if (u.hostname === 'docs.google.com') {
-    // /d/<id>/... or published /d/e/<pubId>/... (id keeps the "e/" so derived URLs stay valid)
-    const m = u.pathname.match(/^\/(document|spreadsheets|forms|presentation)\/(?:u\/\d+\/)?d\/((?:e\/)?[\w-]+)/);
-    if (m) return { kind: m[1] as GoogleKind, id: m[2], isCopy };
-    const k = u.pathname.match(/^\/(document|spreadsheets|forms|presentation)\//);
-    if (k) return { kind: k[1] as GoogleKind, id: null, isCopy };
-    return null;
-  }
-  if (u.hostname === 'drive.google.com') {
-    const m = u.pathname.match(/\/file\/d\/([\w-]+)/);
-    const id = m?.[1] || u.searchParams.get('id'); // also /open?id=<id>
-    return { kind: 'file', id, isCopy };
-  }
-  return null;
-}
-
-function getEmbedUrl(url: string, type: string): string | null {
-  // YouTube embed
-  if (url.includes('youtube.com')) {
-    const match = url.match(/[?&]v=([^&]+)/) || url.match(/youtube\.com\/(?:embed|shorts|live)\/([\w-]+)/);
-    if (match) return `https://www.youtube.com/embed/${match[1]}`;
-  }
-  if (url.includes('youtu.be')) {
-    const match = url.match(/youtu\.be\/([^?&/]+)/);
-    if (match) return `https://www.youtube.com/embed/${match[1]}`;
-  }
-  const g = parseGoogleUrl(url);
-  if (g) {
-    // /copy links force the "make a copy" flow and 401 inside an iframe — never embed.
-    if (g.isCopy || !g.id) return null;
-    // Google Slides embed well
-    if (g.kind === 'presentation') return `https://docs.google.com/presentation/d/${g.id}/embed`;
-    // Drive files (PDF etc.): /file/d/<id>/preview embeds
-    if (g.kind === 'file') return `https://drive.google.com/file/d/${g.id}/preview`;
-    // Docs / Sheets / Forms: embedding edit links shows 401 for students → card instead
-    return null;
-  }
-  return null;
-}
-
-/** For Google Docs/Sheets/Forms/Slides/Drive links that aren't embedded: open + copy URLs. */
-function getGoogleCard(url: string): { kind: GoogleKind; openUrl: string; copyUrl: string | null } | null {
-  const g = parseGoogleUrl(url);
-  if (!g) return null;
-  if (!g.id) return { kind: g.kind, openUrl: url, copyUrl: null };
-  if (g.kind === 'file') {
-    return { kind: g.kind, openUrl: `https://drive.google.com/file/d/${g.id}/view`, copyUrl: null };
-  }
-  const base = `https://docs.google.com/${g.kind}/d/${g.id}`;
-  const published = g.id.startsWith('e/'); // published-to-web: can't be copied
-  // Forms are filled in, not copied; /viewform is the student-facing page.
-  if (g.kind === 'forms') return { kind: g.kind, openUrl: g.isCopy ? `${base}/viewform` : url, copyUrl: null };
-  return { kind: g.kind, openUrl: g.isCopy ? `${base}/edit` : url, copyUrl: published ? null : `${base}/copy` };
-}
-
-const googleKindLabel: Record<GoogleKind, string> = {
-  document: 'materialGoogleDoc',
-  spreadsheets: 'materialGoogleSheet',
-  forms: 'materialGoogleForm',
-  presentation: 'materialGoogleSlides',
-  file: 'materialGoogleFile',
-};
 
 export default function LessonViewPage() {
   const router = useRouter();
@@ -231,7 +162,7 @@ export default function LessonViewPage() {
 
   const materials = lesson.materials || [];
   const currentMaterial = materials[activeMaterial];
-  const embedUrl = currentMaterial ? getEmbedUrl(currentMaterial.url, currentMaterial.type) : null;
+  const embedUrl = currentMaterial ? getEmbedUrl(currentMaterial.url) : null;
   const googleCard = currentMaterial && !embedUrl ? getGoogleCard(currentMaterial.url) : null;
   const isCompleted = lesson.progress?.status === 'COMPLETED';
   const lessonAssignments: any[] = lesson.assignments || [];
@@ -405,7 +336,7 @@ export default function LessonViewPage() {
               return (
                 <Link
                   key={a.id}
-                  href={`/lms/student/courses/${courseId}/assignments`}
+                  href={`/lms/student/courses/${courseId}/assignments?assignment=${a.id}`}
                   className="flex items-center justify-between gap-4 p-4 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-300 transition-all"
                 >
                   <div className="flex items-start gap-3 min-w-0">
