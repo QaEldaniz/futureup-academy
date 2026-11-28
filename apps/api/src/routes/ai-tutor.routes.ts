@@ -248,6 +248,10 @@ export async function aiTutorRoutes(server: FastifyInstance) {
   // Feedback messageIndex is relative to the returned list (the server stores absolute indexes).
   server.get('/history/:courseId', { preHandler: [studentAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
+    // Read-only "view as student": full AI conversations stay SUPER_ADMIN-only (as in the insights panels)
+    if (request.user.viewAs && request.user.viewAs.byRole !== 'SUPER_ADMIN') {
+      return reply.send({ success: true, data: { messages: [], feedback: [], hiddenInViewAs: true } });
+    }
     const session = await server.prisma.aiChatSession.findUnique({
       where: { studentId_courseId: { studentId: request.user.id, courseId } },
       include: { feedback: true },

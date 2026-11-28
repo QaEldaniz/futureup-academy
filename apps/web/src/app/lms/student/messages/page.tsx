@@ -4,6 +4,8 @@ import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
+import { useViewAsReadOnly } from '@/hooks/useViewAs';
+import { isViewAsTab } from '@/lib/view-as';
 import { MessageSquare, Send, Plus, X, Users, Search, ArrowLeft } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -22,6 +24,7 @@ export default function StudentMessagesPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [sending, setSending] = useState(false);
+  const readOnly = useViewAsReadOnly();
   const [showNewChat, setShowNewChat] = useState(false);
   const [courses, setCourses] = useState<any[]>([]);
   const [mobileShowChat, setMobileShowChat] = useState(false);
@@ -45,7 +48,7 @@ export default function StudentMessagesPage() {
       const json = await res.json();
       if (json.success) {
         setMessages((json.data || []).reverse());
-        authFetch(`${API_URL}/api/messages/${convId}/read`, { method: 'PUT', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+        if (!isViewAsTab()) authFetch(`${API_URL}/api/messages/${convId}/read`, { method: 'PUT', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
       }
     } catch (e) { console.error(e); }
     setLoadingMsgs(false);
@@ -72,7 +75,7 @@ export default function StudentMessagesPage() {
   }, [showNewChat, token]);
 
   const handleSend = async () => {
-    if (!messageText.trim() || !activeConvId || !token || sending) return;
+    if (!messageText.trim() || !activeConvId || !token || sending || readOnly) return;
     setSending(true);
     try {
       const res = await authFetch(`${API_URL}/api/messages/${activeConvId}/messages`, {
@@ -86,7 +89,7 @@ export default function StudentMessagesPage() {
   };
 
   const startDirectChat = async (targetId: string, targetType: string) => {
-    if (!token) return;
+    if (!token || readOnly) return;
     try {
       const res = await authFetch(`${API_URL}/api/messages/direct`, {
         method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -128,7 +131,7 @@ export default function StudentMessagesPage() {
               <input type="text" placeholder={t('search')} value={search} onChange={e => setSearch(e.target.value)}
                 className="w-full pl-9 pr-3 py-2 text-sm rounded-xl bg-gray-100 dark:bg-gray-800 border-0 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500" />
             </div>
-            <button onClick={() => setShowNewChat(true)} className="w-full flex items-center justify-center gap-2 py-2 text-sm font-medium rounded-xl bg-primary-500 hover:bg-primary-600 text-white">
+            <button onClick={() => setShowNewChat(true)} disabled={readOnly} title={readOnly ? t('vaDisabledHint') : undefined} className="disabled:opacity-50 disabled:cursor-not-allowed w-full flex items-center justify-center gap-2 py-2 text-sm font-medium rounded-xl bg-primary-500 hover:bg-primary-600 text-white">
               <Plus className="w-4 h-4" /> {t('newChat')}
             </button>
           </div>
@@ -197,10 +200,10 @@ export default function StudentMessagesPage() {
 
               <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
                 <div className="flex items-center gap-2">
-                  <input type="text" placeholder={t('typeMessage')} value={messageText} onChange={e => setMessageText(e.target.value)}
+                  <input type="text" placeholder={readOnly ? t('vaDisabledHint') : t('typeMessage')} disabled={readOnly} value={messageText} onChange={e => setMessageText(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
                     className="flex-1 px-4 py-2.5 text-sm rounded-xl bg-gray-100 dark:bg-gray-800 border-0 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500" />
-                  <button onClick={handleSend} disabled={!messageText.trim() || sending}
+                  <button onClick={handleSend} disabled={!messageText.trim() || sending || readOnly} title={readOnly ? t('vaDisabledHint') : undefined}
                     className="p-2.5 rounded-xl bg-primary-500 hover:bg-primary-600 disabled:bg-gray-300 dark:disabled:bg-gray-700 text-white transition-colors">
                     <Send className="w-4 h-4" />
                   </button>

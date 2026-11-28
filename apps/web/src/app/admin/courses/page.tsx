@@ -23,6 +23,7 @@ import {
   ImageIcon,
   Baby,
   Users,
+  Eye,
 } from 'lucide-react';
 
 interface Course {
@@ -266,7 +267,7 @@ export default function AdminCoursesPage() {
       {/* Table */}
       <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
         {/* Table Header */}
-        <div className="hidden md:grid md:grid-cols-[3.5fr_1.5fr_1fr_1fr_1fr_1fr] gap-4 px-6 py-3.5 border-b border-gray-200 dark:border-gray-800/50 bg-gray-900/30">
+        <div className="hidden md:grid md:grid-cols-[3fr_1.3fr_1fr_0.8fr_0.7fr_auto] gap-4 px-6 py-3.5 border-b border-gray-200 dark:border-gray-800/50 bg-gray-900/30">
           <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t.courseCol}</span>
           <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t.category}</span>
           <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t.level.replace(':', '')}</span>
@@ -281,7 +282,7 @@ export default function AdminCoursesPage() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="grid grid-cols-1 md:grid-cols-[3.5fr_1.5fr_1fr_1fr_1fr_1fr] gap-4 px-6 py-4 items-center"
+                className="grid grid-cols-1 md:grid-cols-[3fr_1.3fr_1fr_0.8fr_0.7fr_auto] gap-4 px-6 py-4 items-center"
               >
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-gray-200 dark:bg-gray-700/50 animate-pulse shrink-0" />
@@ -330,7 +331,7 @@ export default function AdminCoursesPage() {
             {courses.map((course) => (
               <div
                 key={course.id}
-                className="grid grid-cols-1 md:grid-cols-[3.5fr_1.5fr_1fr_1fr_1fr_1fr] gap-4 px-6 py-4 items-center hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors group"
+                className="grid grid-cols-1 md:grid-cols-[3fr_1.3fr_1fr_0.8fr_0.7fr_auto] gap-4 px-6 py-4 items-center hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors group"
               >
                 {/* Course Info */}
                 <div className="flex items-center gap-4">
@@ -350,7 +351,13 @@ export default function AdminCoursesPage() {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{getLocalized(course, 'title', adminLocale)}</p>
+                    <Link
+                      href={`/admin/courses/${course.id}`}
+                      className="block text-sm font-medium text-gray-900 dark:text-white truncate hover:text-primary-500 hover:underline"
+                      title={t.openCourseHint}
+                    >
+                      {getLocalized(course, 'title', adminLocale)}
+                    </Link>
                     <p className="text-xs text-gray-500 truncate">{course.slug}</p>
                   </div>
                 </div>
@@ -412,6 +419,14 @@ export default function AdminCoursesPage() {
 
                 {/* Actions */}
                 <div className="flex items-center justify-end gap-1">
+                  <Link
+                    href={`/admin/courses/${course.id}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 mr-1 rounded-lg text-xs font-semibold text-primary-600 dark:text-primary-400 border border-primary-500/30 hover:bg-primary-500/10 transition-all whitespace-nowrap"
+                    title={t.openCourseHint}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    {t.openCourse}
+                  </Link>
                   <button
                     onClick={() => router.push(`/admin/courses/${course.id}/groups`)}
                     className="p-2 rounded-lg text-gray-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all"

@@ -15,6 +15,8 @@
  * Non-API URLs are passed straight through to `fetch`.
  */
 
+import { viewAsHeaderFor, VIEW_AS_HEADER, noteViewAsResponse, isViewAsTab } from './view-as';
+
 export const CHANGE_PASSWORD_PATH = '/lms/change-password';
 export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
 
@@ -79,6 +81,10 @@ export async function authFetch(input: RequestInfo | URL, init: RequestInit = {}
     const auth = headers.get('Authorization');
     if (auth && !isJwt(auth.replace(/^Bearer\s+/i, '').trim())) headers.delete('Authorization');
 
+    // "View as student" tab: the API authenticates this tab from the view-as cookie
+    const viewAs = viewAsHeaderFor(url);
+    if (viewAs) headers.set(VIEW_AS_HEADER, viewAs);
+
     const method = (init.method || 'GET').toUpperCase();
     if (MUTATING.includes(method) && !headers.has('X-CSRF-Token')) {
       const csrf = csrfToken();
@@ -88,6 +94,11 @@ export async function authFetch(input: RequestInfo | URL, init: RequestInit = {}
   };
 
   const res = await fetch(input, build());
+  if (isViewAsTab()) {
+    // Read-only view: no password-change redirect, no session refresh (the viewer's session is not used here)
+    await noteViewAsResponse(res);
+    return res;
+  }
   await handlePasswordChangeRequired(res);
   // Login/refresh/logout must not trigger a refresh; /api/auth/me and /api/auth/change-password may.
   if (res.status !== 401 || NO_REFRESH.some((p) => url.includes(p))) return res;

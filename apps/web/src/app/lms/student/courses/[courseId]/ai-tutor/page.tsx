@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 import { useLmsT } from '@/hooks/useLmsT';
+import { useViewAsReadOnly } from '@/hooks/useViewAs';
+import { isViewAsTab } from '@/lib/view-as';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -99,6 +101,7 @@ function StudentAiTutorContent() {
   const [feedbackMap, setFeedbackMap] = useState<Map<number, number>>(new Map());
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [input, setInput] = useState('');
+  const readOnly = useViewAsReadOnly();
   const [isStreaming, setIsStreaming] = useState(false);
   const [loading, setLoading] = useState(true);
   const [enabled, setEnabled] = useState(false);
@@ -131,10 +134,10 @@ function StudentAiTutorContent() {
 
       if (profileData.success && profileData.data) {
         setProfile(profileData.data);
-        if (!profileData.data.surveyCompleted) setShowSurvey(true);
+        if (!profileData.data.surveyCompleted && !isViewAsTab()) setShowSurvey(true);
       } else {
         setProfile({ surveyCompleted: false });
-        setShowSurvey(true);
+        if (!isViewAsTab()) setShowSurvey(true);
       }
 
       if (historyData.success && historyData.data) {
@@ -160,7 +163,7 @@ function StudentAiTutorContent() {
 
   // Send message
   const handleSend = async () => {
-    if (!input.trim() || isStreaming || !token) return;
+    if (!input.trim() || isStreaming || !token || readOnly) return;
     const userMessage = input.trim();
     setInput('');
     setIsStreaming(true);
@@ -255,7 +258,7 @@ function StudentAiTutorContent() {
 
   // Submit feedback
   const handleFeedback = async (messageIndex: number, rating: number) => {
-    if (!token || !sessionId) return;
+    if (!token || !sessionId || readOnly) return;
     try {
       await authFetch(`${API_URL}/api/ai-tutor/feedback`, {
         method: 'POST',
@@ -268,7 +271,7 @@ function StudentAiTutorContent() {
 
   // Clear history
   const handleClear = async () => {
-    if (!token) return;
+    if (!token || readOnly) return;
     try {
       await authFetch(`${API_URL}/api/ai-tutor/history/${courseId}`, {
         method: 'DELETE',
@@ -345,6 +348,7 @@ function StudentAiTutorContent() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowSurvey(true)}
+            disabled={readOnly}
             className="p-2 rounded-lg text-gray-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-all"
             title={t('updateAiProfile')}
           >
@@ -353,6 +357,7 @@ function StudentAiTutorContent() {
           {messages.length > 0 && (
             <button
               onClick={handleClear}
+              disabled={readOnly}
               className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
               title={t('clearChat')}
             >
@@ -456,13 +461,15 @@ function StudentAiTutorContent() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             rows={1}
-            disabled={isStreaming}
+            disabled={isStreaming || readOnly}
+            title={readOnly ? t('vaDisabledHint') : undefined}
             className="flex-1 px-4 py-3 rounded-xl bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white text-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 resize-none disabled:opacity-50"
-            placeholder={assignmentId ? t('describeStuckOn') : t('askQuestion')}
+            placeholder={readOnly ? t('vaDisabledHint') : assignmentId ? t('describeStuckOn') : t('askQuestion')}
           />
           <button
             onClick={handleSend}
-            disabled={!input.trim() || isStreaming}
+            disabled={!input.trim() || isStreaming || readOnly}
+            title={readOnly ? t('vaDisabledHint') : undefined}
             className="p-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isStreaming ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}

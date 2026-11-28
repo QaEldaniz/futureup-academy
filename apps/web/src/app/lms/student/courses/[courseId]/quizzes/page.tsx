@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
+import { useViewAsReadOnly } from '@/hooks/useViewAs';
+import { isViewAsTab } from '@/lib/view-as';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -68,6 +70,7 @@ export default function StudentQuizzesPage() {
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const readOnly = useViewAsReadOnly();
   const [results, setResults] = useState<any>(null);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -113,6 +116,8 @@ export default function StudentQuizzesPage() {
 
   // Start Quiz
   const handleStartQuiz = async (quiz: QuizData) => {
+    // Read-only "view as student": a quiz is never started on behalf of the student
+    if (isViewAsTab()) return;
     try {
       const res = await authFetch(`${API}/api/quizzes/student/courses/${courseId}/${quiz.id}/start`, {
         method: 'POST',
@@ -693,14 +698,18 @@ export default function StudentQuizzesPage() {
                   ) : quiz.hasInProgress ? (
                     <button
                       onClick={() => handleStartQuiz(quiz)}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-500 text-white rounded-xl hover:bg-yellow-600 text-sm font-medium transition-colors"
+                      disabled={readOnly}
+                      title={readOnly ? t('vaDisabledHint') : undefined}
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-500 text-white rounded-xl hover:bg-yellow-600 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <RotateCcw className="w-4 h-4" /> {t('continueQuiz')}
                     </button>
                   ) : quiz.canRetake ? (
                     <button
                       onClick={() => handleStartQuiz(quiz)}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 text-white rounded-xl hover:bg-primary-700 text-sm font-medium transition-colors"
+                      disabled={readOnly}
+                      title={readOnly ? t('vaDisabledHint') : undefined}
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 text-white rounded-xl hover:bg-primary-700 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Play className="w-4 h-4" /> {quiz.attemptsUsed > 0 ? t('retake') : t('startQuiz')}
                     </button>

@@ -1,6 +1,7 @@
 'use client';
 
 import { authFetch } from '@/lib/auth-fetch';
+import { isViewAsTab } from '@/lib/view-as';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
@@ -112,6 +113,7 @@ export default function NotificationBell() {
 
   // Mark single as read
   const markRead = async (id: string) => {
+    if (isViewAsTab()) return; // read-only "view as student": the student's notifications stay unread
     try {
       await authFetch(`${API_URL}/api/notifications/${id}/read`, {
         method: 'PUT',
@@ -124,6 +126,7 @@ export default function NotificationBell() {
 
   // Mark all as read
   const markAllRead = async () => {
+    if (isViewAsTab()) return;
     try {
       await authFetch(`${API_URL}/api/notifications/read-all`, {
         method: 'PUT',

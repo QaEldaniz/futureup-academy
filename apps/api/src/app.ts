@@ -40,6 +40,9 @@ import { gamificationRoutes } from './routes/gamification.routes.js';
 import { calendarRoutes } from './routes/calendar.routes.js';
 import { aiTutorRoutes } from './routes/ai-tutor.routes.js';
 import { activityRoutes } from './routes/activity.routes.js';
+import { viewAsRoutes } from './routes/view-as.routes.js';
+import { courseOverviewRoutes } from './routes/course-overview.routes.js';
+import { viewAsHook } from './utils/view-as.js';
 
 // Extend Fastify types
 declare module 'fastify' {
@@ -50,8 +53,17 @@ declare module 'fastify' {
 
 declare module '@fastify/jwt' {
   interface FastifyJWT {
-    payload: { id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent' };
-    user: { id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent' };
+    payload: {
+      id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent';
+      /** Present only on read-only "view as student" tokens (cookie futureup_viewas). */
+      viewAs?: { byId: string; byType: 'admin' | 'teacher'; byRole: string };
+      readOnly?: boolean;
+    };
+    user: {
+      id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent';
+      viewAs?: { byId: string; byType: 'admin' | 'teacher'; byRole: string };
+      readOnly?: boolean;
+    };
   }
 }
 
@@ -126,6 +138,10 @@ export async function buildApp() {
     }
   });
 
+  // "View as student" (read-only): requests with the X-View-As header are authenticated from the
+  // futureup_viewas cookie; non-GET → 403 READ_ONLY_VIEW. See utils/view-as.ts.
+  app.addHook('onRequest', viewAsHook(app));
+
   // CSRF protection — double-submit cookie pattern
   app.addHook('onRequest', async (request, reply) => {
     // Only check state-changing methods
@@ -188,6 +204,7 @@ export async function buildApp() {
   await app.register(parentPortalRoutes, { prefix: '/api/parent' });
   // Time on site + activity journal: /api/student/activity/ping, /api/activity/*, /api/parent/children/:id/activity
   await app.register(activityRoutes, { prefix: '/api' });
+  await app.register(viewAsRoutes, { prefix: '/api/view-as' });
 
   // Admin routes (same handlers, /api/admin/* prefix for frontend admin panel)
   await app.register(courseRoutes, { prefix: '/api/admin/courses' });
@@ -209,6 +226,7 @@ export async function buildApp() {
   await app.register(parentRoutes, { prefix: '/api/admin/parents' });
   await app.register(scheduleAdminRoutes, { prefix: '/api/admin/schedules' });
   await app.register(adminGroupRoutes, { prefix: '/api/admin/groups' });
+  await app.register(courseOverviewRoutes, { prefix: '/api/admin/course-overview' });
 
   // Error handler
   app.setErrorHandler((error: any, _request, reply) => {

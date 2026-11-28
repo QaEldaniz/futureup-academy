@@ -1,4 +1,5 @@
 import { redirectToChangePassword } from './auth-fetch';
+import { viewAsHeaderFor, VIEW_AS_HEADER, noteViewAsResponse, isViewAsTab } from './view-as';
 
 // In browser: use relative /api (nginx proxies to backend)
 // On server (SSR): use full URL from env
@@ -69,6 +70,10 @@ class ApiClient {
       delete headers['authorization'];
     }
 
+    // "View as student" tab (read-only): authenticated from the view-as cookie by the API
+    const viewAs = viewAsHeaderFor(`/api${endpoint}`);
+    if (viewAs) headers[VIEW_AS_HEADER] = viewAs;
+
     // Add CSRF header for state-changing requests
     const method = (fetchOptions.method || 'GET').toUpperCase();
     if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
@@ -84,8 +89,10 @@ class ApiClient {
       credentials: 'include',
     });
 
+    if (isViewAsTab()) await noteViewAsResponse(response);
+
     // Auto-refresh on 401 (access token expired)
-    if (response.status === 401 && !isRetry && !endpoint.includes('/auth/refresh') && !endpoint.includes('/auth/login')) {
+    if (response.status === 401 && !isViewAsTab() && !isRetry && !endpoint.includes('/auth/refresh') && !endpoint.includes('/auth/login')) {
       const refreshed = await this.refreshToken();
       if (refreshed) {
         return this.request<T>(endpoint, options, true);
@@ -99,7 +106,7 @@ class ApiClient {
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: 'An error occurred' }));
       // Temporary password not changed yet — the API blocks everything until it is
-      if (response.status === 403 && error?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      if (response.status === 403 && error?.code === 'PASSWORD_CHANGE_REQUIRED' && !isViewAsTab()) {
         redirectToChangePassword();
       }
       throw new Error(error.message || `HTTP error! status: ${response.status}`);
@@ -148,6 +155,9 @@ class ApiClient {
       delete headers['authorization'];
     }
 
+    const viewAs = viewAsHeaderFor(`/api${endpoint}`);
+    if (viewAs) headers[VIEW_AS_HEADER] = viewAs;
+
     // CSRF for uploads too
     const csrf = this.getCsrfToken();
     if (csrf) {
@@ -162,8 +172,10 @@ class ApiClient {
       credentials: 'include',
     });
 
+    if (isViewAsTab()) await noteViewAsResponse(response);
+
     // Auto-refresh on 401 for uploads
-    if (response.status === 401) {
+    if (response.status === 401 && !isViewAsTab()) {
       const refreshed = await this.refreshToken();
       if (refreshed) {
         return this.upload<T>(endpoint, formData, options);

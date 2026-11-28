@@ -43,14 +43,25 @@ export async function courseRoutes(server: FastifyInstance) {
     const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
     const skip = (pageNum - 1) * limitNum;
 
-    // If authenticated admin, show all courses; otherwise only active
+    // If authenticated admin, show all courses (inactive ones too); otherwise only active.
+    // The admin panel authenticates with the httpOnly cookie (no Authorization header), so the
+    // cookie counts as well on the admin prefix — before, admins never saw inactive courses in
+    // /admin/courses. (The public /api/courses keeps hiding them even for a signed-in admin.)
     let isAdmin = false;
     try {
-      if (request.headers.authorization?.startsWith('Bearer ')) {
+      const adminPrefix = request.url.startsWith('/api/admin/courses');
+      if (request.headers.authorization?.startsWith('Bearer ') || (adminPrefix && request.cookies?.futureup_token)) {
         await request.jwtVerify();
-        isAdmin = request.user?.role === 'ADMIN' || request.user?.type === 'admin';
+        isAdmin = request.user?.type === 'admin';
       }
-    } catch { /* not authenticated or invalid token — show only active */ }
+    } catch {
+      // Admin panel with an expired access cookie: 401 so the client refreshes the session and
+      // retries (otherwise it silently got the public list without inactive courses).
+      if (request.url.startsWith('/api/admin/courses')) {
+        return reply.status(401).send({ success: false, message: 'Unauthorized' });
+      }
+      /* public: not authenticated or invalid token — show only active */
+    }
     const where: any = isAdmin ? {} : { isActive: true };
 
     if (categoryId) {

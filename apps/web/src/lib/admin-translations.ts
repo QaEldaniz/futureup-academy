@@ -123,6 +123,8 @@ const translations = {
     tryAdjusting: { az: 'Axtarış və ya filtrləri dəyişməyə çalışın.', ru: 'Попробуйте изменить поиск или фильтры.', en: 'Try adjusting your search or filters.' },
     getStarted: { az: 'İlk kursunuzu yaratmaqla başlayın.', ru: 'Начните с создания первого курса.', en: 'Get started by creating your first course.' },
     editCourse: { az: 'Kursu redaktə et', ru: 'Редактировать курс', en: 'Edit course' },
+    openCourse: { az: 'Kursu aç', ru: 'Открыть курс', en: 'Open course' },
+    openCourseHint: { az: 'Tələbələr, dərslər, testlər, tapşırıqlar, aktivlik', ru: 'Студенты, уроки, квизы, задания, активность', en: 'Students, lessons, quizzes, assignments, activity' },
     deleteCourse: { az: 'Kursu sil', ru: 'Удалить курс', en: 'Delete course' },
     deleteTitle: { az: 'Kursu sil', ru: 'Удалить курс', en: 'Delete Course' },
     cannotUndo: { az: 'Bu əməliyyatı geri qaytarmaq mümkün deyil.', ru: 'Это действие нельзя отменить.', en: 'This action cannot be undone.' },

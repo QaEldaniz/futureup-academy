@@ -611,6 +611,10 @@ export async function authRoutes(server: FastifyInstance) {
         where: { id }, select: { id: true, email: true, name: true, phone: true, photo: true, createdAt: true, mustChangePassword: true },
       });
       if (!student) return reply.status(404).send({ success: false, message: 'Student not found' });
+      if (request.user.viewAs) {
+        // Read-only "view as student": the student's temporary password does not block the viewer
+        return reply.send({ success: true, data: { ...student, mustChangePassword: false, type: 'student', viewAs: request.user.viewAs, readOnly: true } });
+      }
       return reply.send({ success: true, data: { ...student, type: 'student' } });
     }
 
@@ -858,6 +862,7 @@ export async function authRoutes(server: FastifyInstance) {
     reply.clearCookie('futureup_token', { path: '/' });
     reply.clearCookie('futureup_refresh', { path: '/api/auth' });
     reply.clearCookie('futureup_csrf', { path: '/' });
+    reply.clearCookie('futureup_viewas', { path: '/' });
     return reply.send({ success: true, message: 'Logged out' });
   });
 }

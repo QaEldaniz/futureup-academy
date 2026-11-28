@@ -13,6 +13,8 @@ import NotificationBell from '@/components/lms/NotificationBell';
 import { LmsLanguageSwitcher } from '@/components/lms/LmsLanguageSwitcher';
 import { useLmsT } from '@/hooks/useLmsT';
 import { ActivityTracker } from '@/components/lms/ActivityTracker';
+import { ViewAsBanner, VIEW_AS_BANNER_H } from '@/components/lms/ViewAsBanner';
+import { isViewAsTab } from '@/lib/view-as';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -80,7 +82,11 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
   const { t } = useLmsT();
 
+  // Read-only "view as student" tab (see lib/view-as.ts)
+  const [viewAs, setViewAs] = useState(false);
+
   useEffect(() => {
+    setViewAs(isViewAsTab());
     setMounted(true);
   }, []);
 
@@ -109,13 +115,14 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
     authFetch(`${API_URL}/api/auth/me`, { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.success && d.data) setMustChangePassword(!!d.data.mustChangePassword);
+        // In view mode the student's temporary password never blocks the viewer
+        if (d?.success && d.data) setMustChangePassword(!isViewAsTab() && !!d.data.mustChangePassword);
       })
       .catch(() => {});
   }, [mounted, isAuthenticated, setMustChangePassword]);
 
   // Temporary password: nothing else in the LMS is reachable until it is changed
-  const mustChangePassword = !!user?.mustChangePassword;
+  const mustChangePassword = !!user?.mustChangePassword && !viewAs;
   const onChangePasswordPage = pathname === CHANGE_PASSWORD_PATH;
   useEffect(() => {
     if (mounted && mustChangePassword && !onChangePasswordPage) {
@@ -190,14 +197,19 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
   const displayName = getUserDisplayName(user);
 
   const handleLogout = () => {
+    if (viewAs) {
+      // A view-as tab only ends the view; the banner's exit returns to where the viewer came from
+      document.querySelector<HTMLButtonElement>('[data-viewas-exit]')?.click();
+      return;
+    }
     logout();
     router.push('/login');
   };
 
   return (
     <div className="dark">
-    <ActivityTracker />
-    <div className="min-h-screen bg-gray-950">
+    {viewAs ? <ViewAsBanner /> : <ActivityTracker />}
+    <div className="min-h-screen bg-gray-950" style={viewAs ? { paddingTop: VIEW_AS_BANNER_H } : undefined}>
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setSidebarOpen(false)} />
@@ -205,6 +217,7 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar */}
       <aside
+        style={viewAs ? { top: VIEW_AS_BANNER_H, height: `calc(100% - ${VIEW_AS_BANNER_H}px)` } : undefined}
         className={`fixed top-0 left-0 z-50 h-full w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transform transition-transform duration-300 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -282,7 +295,7 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
           >
             <LogOut className="w-4 h-4" />
-            {t('signOut')}
+            {viewAs ? t('vaExit') : t('signOut')}
           </button>
         </div>
       </aside>
@@ -290,7 +303,7 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <div className="lg:ml-64">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800 h-16 flex items-center px-4 lg:px-8">
+        <header style={viewAs ? { top: VIEW_AS_BANNER_H } : undefined} className="sticky top-0 z-30 bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800 h-16 flex items-center px-4 lg:px-8">
           <button
             onClick={() => setSidebarOpen(true)}
             className="lg:hidden mr-4 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"

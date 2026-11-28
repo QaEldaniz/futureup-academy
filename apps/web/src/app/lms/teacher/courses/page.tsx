@@ -21,31 +21,17 @@ export default function TeacherCoursesPage() {
   useEffect(() => {
     if (!token) return;
 
-    if (isAdmin) {
-      // Admin: fetch all courses via /api/teacher/courses
-      authFetch(`${API_URL}/api/teacher/courses`, {
-        headers: { Authorization: `Bearer ${token}` },
+    // /api/teacher/courses: own courses for a teacher, every course for an admin (any admin role).
+    // Not branched on the stored user type, so a stale client profile can't produce an empty list.
+    authFetch(`${API_URL}/api/teacher/courses`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success) setCourses((d.data || []).map((c: any) => ({ course: c })));
       })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d.success) {
-            // Normalize: wrap each course in { course: ... } format
-            const normalized = (d.data || []).map((c: any) => ({ course: c }));
-            setCourses(normalized);
-          }
-        })
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    } else {
-      // Teacher: fetch own courses via /api/teacher/me
-      authFetch(`${API_URL}/api/teacher/me`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-        .then((r) => r.json())
-        .then((d) => { if (d.success) setCourses(d.data?.courses || []); })
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    }
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, [token, isAdmin]);
 
   return (
@@ -77,6 +63,7 @@ export default function TeacherCoursesPage() {
                   <div className="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400 mt-1">
                     <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {course._count?.students || 0} {t('students')}</span>
                     <span>{course.level}</span>
+                    {course.isActive === false && <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-xs">{t('courseInactive')}</span>}
                   </div>
                 </div>
                 <ArrowRight className="w-5 h-5 text-gray-400" />

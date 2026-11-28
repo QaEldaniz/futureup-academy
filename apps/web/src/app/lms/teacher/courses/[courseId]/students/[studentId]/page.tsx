@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
-import { ArrowLeft, Send, MessageSquare, CheckCircle2, Circle, PlayCircle, Lock } from 'lucide-react';
+import { ArrowLeft, Send, MessageSquare, CheckCircle2, Circle, PlayCircle, Lock, Eye } from 'lucide-react';
+import { openViewAs } from '@/lib/view-as';
 import { StudentActivityCard } from '@/components/lms/insights/StudentActivityCard';
 import { StudentQuizSummary } from '@/components/lms/insights/StudentQuizSummary';
 import { StudentEventsPanel } from '@/components/lms/insights/StudentEventsPanel';
@@ -21,6 +22,8 @@ export default function TeacherStudentProgress() {
   const { token, user } = useAuthStore();
   // Full AI-tutor conversations are visible to SUPER_ADMIN only (API enforces it too)
   const isSuperAdmin = user?.type === 'admin' && user?.role === 'SUPER_ADMIN';
+  // "View as student" (read-only): teachers (own students), ADMIN / SUPER_ADMIN; not EDITOR
+  const canViewAs = user?.type === 'teacher' || (user?.type === 'admin' && user?.role !== 'EDITOR');
   const [tab, setTab] = useState<'progress' | 'actions' | 'ai'>('progress');
   const { t, tField } = useLmsT();
   const [data, setData] = useState<any>(null);
@@ -82,7 +85,16 @@ export default function TeacherStudentProgress() {
             <h1 className="text-xl font-bold text-gray-900 dark:text-white">{tField(data?.student, 'name')}</h1>
             <p className="text-sm text-gray-500 dark:text-gray-400">{data?.student?.email}</p>
           </div>
-          <div className="ml-auto text-right">
+          {canViewAs && data?.student && (
+            <button
+              onClick={() => openViewAs({ studentId })}
+              title={t('vaViewAsHint')}
+              className="ml-auto inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/20 text-sm font-medium"
+            >
+              <Eye className="w-4 h-4" /> <span className="hidden sm:inline">{t('vaViewAsStudent')}</span>
+            </button>
+          )}
+          <div className={`${canViewAs && data?.student ? '' : 'ml-auto '}text-right`}>
             <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">{data?.progress || 0}%</p>
             <p className="text-xs text-gray-400">{t('progress')}</p>
             {data?.openLessons !== undefined && (

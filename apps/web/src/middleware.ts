@@ -31,6 +31,14 @@ export default function middleware(request: NextRequest) {
   const isLmsRoute = pathname.startsWith('/lms');
   const isTeacherPortal = pathname.startsWith('/teacher-portal') && !pathname.startsWith('/teacher-portal/login');
 
+  // Read-only "view as student" tab: student LMS pages are served from the view-as cookie (the API
+  // authorises every data request itself; this only lets the page shell load). See lib/view-as.ts.
+  if (pathname.startsWith('/lms/student')) {
+    const va = request.cookies.get('futureup_viewas')?.value;
+    const vp = va ? (decodeJwtPayload(va) as { type?: string; viewAs?: unknown } | null) : null;
+    if (vp && vp.type === 'student' && vp.viewAs) return NextResponse.next();
+  }
+
   if (isAdminRoute || isLmsRoute || isTeacherPortal) {
     const token = request.cookies.get('futureup_token')?.value;
 
@@ -80,7 +88,7 @@ export default function middleware(request: NextRequest) {
   }
 
   // Skip i18n for remaining non-public routes
-  if (pathname.startsWith('/admin') || pathname.startsWith('/teacher-portal') || pathname.startsWith('/embed') || pathname.startsWith('/sandbox')) {
+  if (pathname.startsWith('/admin') || pathname.startsWith('/teacher-portal') || pathname.startsWith('/embed') || pathname.startsWith('/sandbox') || pathname.startsWith('/view-as')) {
     return NextResponse.next();
   }
 

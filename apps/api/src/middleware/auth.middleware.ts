@@ -36,6 +36,9 @@ export async function mustChangePasswordFor(request: FastifyRequest): Promise<bo
 
 /** Returns true (and sends 403) when the request must be blocked until the password is changed. */
 async function blockedByPasswordChange(request: FastifyRequest, reply: FastifyReply): Promise<boolean> {
+  // Read-only "view as student": the viewer is not the student, the student's temporary password
+  // must not block the view (and every write is refused anyway).
+  if (request.user?.viewAs && (request as any).viewAsMode) return false;
   const path = request.url.split('?')[0];
   if (PASSWORD_CHANGE_EXEMPT.has(path)) return false;
   if (!(await mustChangePasswordFor(request))) return false;
@@ -104,7 +107,13 @@ export async function anyAuth(request: FastifyRequest, reply: FastifyReply) {
   if (await blockedByPasswordChange(request, reply)) return reply;
 }
 
-// Admin or Teacher access
+export const READ_ONLY_ROLE = 'READ_ONLY_ROLE';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** Endpoints of the admin panel itself that an EDITOR may still call with adminOrTeacherAuth. */
+const EDITOR_WRITE_EXEMPT = ['/api/upload/'];
+
+// Admin or Teacher access. In the teacher LMS an admin works on every course; an EDITOR is read-only
+// there (any non-GET answers 403 READ_ONLY_ROLE). The role is re-read from the database for writes.
 export async function adminOrTeacherAuth(request: FastifyRequest, reply: FastifyReply) {
   try {
     await request.jwtVerify();
@@ -115,6 +124,16 @@ export async function adminOrTeacherAuth(request: FastifyRequest, reply: Fastify
     return reply.status(401).send({ success: false, message: 'Unauthorized' });
   }
   if (await blockedByPasswordChange(request, reply)) return reply;
+  if (request.user.type === 'admin' && !SAFE_METHODS.has(request.method)
+    && !EDITOR_WRITE_EXEMPT.some((p) => request.url.startsWith(p))) {
+    const user = await request.server.prisma.user.findUnique({
+      where: { id: request.user.id },
+      select: { role: true, isActive: true },
+    });
+    if (!user || !user.isActive || (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN')) {
+      return reply.status(403).send({ success: false, code: READ_ONLY_ROLE, message: 'Read-only role (EDITOR)' });
+    }
+  }
 }
 
 // SUPER_ADMIN only. The role is re-read from the database (not trusted from the JWT, which keeps

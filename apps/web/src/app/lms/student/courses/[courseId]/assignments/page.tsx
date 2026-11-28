@@ -12,6 +12,7 @@ import {
 import MarkdownEditor from '@/components/shared/MarkdownEditor';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 import { useLmsT } from '@/hooks/useLmsT';
+import { useViewAsReadOnly } from '@/hooks/useViewAs';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -68,6 +69,7 @@ export default function StudentCourseAssignmentsPage() {
   const [submitModal, setSubmitModal] = useState<{ open: boolean; assignment: AssignmentItem | null }>({ open: false, assignment: null });
   const [detailModal, setDetailModal] = useState<{ open: boolean; assignment: AssignmentItem | null }>({ open: false, assignment: null });
   const [saving, setSaving] = useState(false);
+  const readOnly = useViewAsReadOnly();
 
   const fetchAssignments = useCallback(async () => {
     try {
@@ -205,7 +207,9 @@ export default function StudentCourseAssignmentsPage() {
                 {(!a.submission || a.submission.status === 'NOT_SUBMITTED' || a.submission.status === 'RETURNED') && (
                   <button
                     onClick={() => setSubmitModal({ open: true, assignment: a })}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors"
+                    disabled={readOnly}
+                    title={readOnly ? t('vaDisabledHint') : undefined}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Upload className="w-4 h-4" /> {t('submit')}
                   </button>
@@ -213,7 +217,9 @@ export default function StudentCourseAssignmentsPage() {
                 {a.submission && ['SUBMITTED', 'LATE'].includes(a.submission.status) && (
                   <button
                     onClick={() => setSubmitModal({ open: true, assignment: a })}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-orange-600 text-white rounded-xl hover:bg-orange-700 transition-colors"
+                    disabled={readOnly}
+                    title={readOnly ? t('vaDisabledHint') : undefined}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-orange-600 text-white rounded-xl hover:bg-orange-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Upload className="w-4 h-4" /> {t('reSubmit')}
                   </button>

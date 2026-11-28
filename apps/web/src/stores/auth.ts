@@ -1,5 +1,27 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
+import { isViewAsTab, clearViewAsTab, viewAsEndedInThisPage } from '@/lib/view-as';
+
+/**
+ * Where this tab keeps the auth store: localStorage normally; sessionStorage (this tab only) in a
+ * "view as student" tab, so the viewed student's profile never replaces the viewer's own.
+ */
+const noopStorage: StateStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+const tabStorage: StateStorage = {
+  getItem: (n) => pickStorage().getItem(n),
+  setItem: (n, v) => pickStorage().setItem(n, v),
+  removeItem: (n) => pickStorage().removeItem(n),
+};
+function pickStorage(): StateStorage {
+  try {
+    if (typeof window === 'undefined') return noopStorage;
+    // Leaving the view mode: never let the student's store state reach the viewer's localStorage
+    if (viewAsEndedInThisPage()) return noopStorage;
+    return isViewAsTab() ? window.sessionStorage : window.localStorage;
+  } catch {
+    return noopStorage;
+  }
+}
 
 export type UserType = 'admin' | 'teacher' | 'student' | 'parent';
 
@@ -65,6 +87,18 @@ export const useAuthStore = create<AuthState>()(
         });
       },
       logout: () => {
+        if (isViewAsTab()) {
+          // A view-as tab never logs the viewer out: it only ends the read-only view
+          const csrf = typeof document !== 'undefined' ? document.cookie.match(/(?:^|;\s*)futureup_csrf=([^;]+)/)?.[1] : undefined;
+          fetch(`${API_URL}/api/view-as/stop`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: csrf ? { 'X-CSRF-Token': csrf } : undefined,
+          }).catch(() => {});
+          set({ token: null, user: null, isAuthenticated: false, isLoading: false });
+          clearViewAsTab();
+          return;
+        }
         fetch(`${API_URL}/api/auth/logout`, {
           method: 'POST',
           credentials: 'include',
@@ -83,6 +117,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'futureup-auth',
+      storage: createJSONStorage(() => tabStorage),
       partialize: (state) => ({
         user: state.user,
         isAuthenticated: state.isAuthenticated,

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
+import { useViewAsReadOnly } from '@/hooks/useViewAs';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -78,6 +79,7 @@ export default function StudentPracticePage() {
   const [period, setPeriod] = useState<Period>('all');
   const [leaderboard, setLeaderboard] = useState<{ rows: LeaderboardRow[]; me: LeaderboardRow | null } | null>(null);
   const [loading, setLoading] = useState(true);
+  const readOnly = useViewAsReadOnly();
   const [loadingTests, setLoadingTests] = useState(false);
 
   // Student's courses (pre-select ?course=<id> when coming back from a test)
@@ -279,14 +281,18 @@ export default function StudentPracticePage() {
                       ) : test.hasInProgress ? (
                         <button
                           onClick={() => startTest(test)}
-                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-500 text-white rounded-xl hover:bg-yellow-600 text-sm font-medium transition-colors"
+                          disabled={readOnly}
+                          title={readOnly ? t('vaDisabledHint') : undefined}
+                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-500 text-white rounded-xl hover:bg-yellow-600 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <RotateCcw className="w-4 h-4" /> {t('continueQuiz')}
                         </button>
                       ) : test.canRetake ? (
                         <button
                           onClick={() => startTest(test)}
-                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 text-white rounded-xl hover:bg-primary-700 text-sm font-medium transition-colors"
+                          disabled={readOnly}
+                          title={readOnly ? t('vaDisabledHint') : undefined}
+                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 text-white rounded-xl hover:bg-primary-700 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <Play className="w-4 h-4" /> {test.attemptsUsed > 0 ? t('practiceRetake') : t('practiceStart')}
                         </button>

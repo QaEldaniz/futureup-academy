@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useLmsT } from '@/hooks/useLmsT';
+import { useViewAsReadOnly } from '@/hooks/useViewAs';
+import { isViewAsTab } from '@/lib/view-as';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -120,6 +122,7 @@ export default function LessonViewPage() {
   const [loading, setLoading] = useState(true);
   const [activeMaterial, setActiveMaterial] = useState(0);
   const [locked, setLocked] = useState(false);
+  const readOnly = useViewAsReadOnly();
 
   useEffect(() => {
     if (!token || !courseId || !lessonId) return;
@@ -132,7 +135,8 @@ export default function LessonViewPage() {
         if (d.success) {
           setLesson(d.data);
           // Mark as in-progress if not started
-          if (d.data.progress?.status === 'NOT_STARTED') {
+          // (never in a read-only "view as student" tab: nothing is saved for the student)
+          if (d.data.progress?.status === 'NOT_STARTED' && !isViewAsTab()) {
             authFetch(`${API_URL}/api/student/courses/${courseId}/lessons/${lessonId}/progress`, {
               method: 'POST',
               headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -146,7 +150,7 @@ export default function LessonViewPage() {
   }, [token, courseId, lessonId]);
 
   const markComplete = async () => {
-    if (!token) return;
+    if (!token || readOnly) return;
     const res = await authFetch(`${API_URL}/api/student/courses/${courseId}/lessons/${lessonId}/progress`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -249,7 +253,9 @@ export default function LessonViewPage() {
           ) : (
             <button
               onClick={markComplete}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition-colors"
+              disabled={readOnly}
+              title={readOnly ? t('vaDisabledHint') : undefined}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-green-500"
             >
               <CheckCircle2 className="w-4 h-4" /> {t('markComplete')}
             </button>

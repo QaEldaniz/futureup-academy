@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { isViewAsTab } from '@/lib/view-as';
 import { usePathname } from 'next/navigation';
 import { authFetch } from '@/lib/auth-fetch';
 import { useAuthStore } from '@/stores/auth';
@@ -124,7 +125,9 @@ export function ActivityTracker() {
   const queue = useRef<TrackEvent[]>([]);
   const sid = useRef<string>('');
   const isStudent = user?.type === 'student';
-  const enabled = !!(isAuthenticated && user);
+  // Never in a read-only "view as student" tab: nothing is recorded on behalf of the student
+  // (the API ignores / refuses it too).
+  const enabled = !!(isAuthenticated && user) && !isViewAsTab();
 
   // time accumulators (students)
   const time = useRef({ active: 0, passive: 0, lastTick: 0, lastInput: 0, lastPing: 0, section: 'other', courseId: undefined as string | undefined, playing: 0 });
@@ -163,7 +166,7 @@ export function ActivityTracker() {
   };
 
   const flushPing = (keepalive = false) => {
-    if (!isStudent) return;
+    if (!isStudent || !enabled) return;
     tick();
     const t = time.current;
     const active = Math.round(t.active);

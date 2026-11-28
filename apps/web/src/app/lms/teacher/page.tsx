@@ -20,30 +20,16 @@ export default function TeacherDashboard() {
 
   useEffect(() => {
     if (!token) return;
-    if (isAdmin) {
-      // Admin: fetch all courses directly
-      authFetch(`${API_URL}/api/teacher/courses`, {
-        headers: { Authorization: `Bearer ${token}` },
+    // Own courses for a teacher, every course for an admin (the API decides by the session, not the stored profile)
+    authFetch(`${API_URL}/api/teacher/courses`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success) setData({ courses: (d.data || []).map((c: any) => ({ course: c })) });
       })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d.success) {
-            // Format like teacher /me response for compatibility
-            const courses = (d.data || []).map((c: any) => ({ course: c }));
-            setData({ courses });
-          }
-        })
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    } else {
-      authFetch(`${API_URL}/api/teacher/me`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-        .then((r) => r.json())
-        .then((d) => { if (d.success) setData(d.data); })
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    }
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, [token, isAdmin]);
 
   const displayName = user?.nameEn || user?.nameAz || user?.name || (isAdmin ? t('roleAdmin') : t('roleTeacher'));

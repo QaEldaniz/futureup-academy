@@ -62,6 +62,8 @@ export function logServerEvent(
 ) {
   const u = user || (request.user as { id?: string; type?: string } | undefined);
   if (!u?.id || !u.type) return;
+  // Read-only "view as student": never record anything on behalf of the viewed student
+  if ((request as any).viewAsMode && u.id === (request.user as { id?: string } | undefined)?.id) return;
   prisma.activityEvent
     .create({
       data: {

@@ -181,7 +181,10 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
     const isAdmin = request.user.type === 'admin';
 
     if (isAdmin) {
+      // Admin (ADMIN / SUPER_ADMIN / EDITOR) works on every course in the teacher LMS:
+      // active courses first, inactive (hidden from the site, still taught) after them, flagged by isActive
       const courses = await server.prisma.course.findMany({
+        orderBy: [{ isActive: 'desc' }, { order: 'asc' }, { createdAt: 'asc' }],
         include: {
           category: true,
           _count: {
