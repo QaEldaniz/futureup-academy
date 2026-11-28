@@ -23,6 +23,7 @@ import {
   Ban,
 } from 'lucide-react';
 import { ActivityCell, LastSeenCell } from '@/components/lms/insights/StudentActivityCard';
+import { useAdminCommonT } from '@/components/admin/AccountCheckbox';
 
 interface Student {
   id: string;
@@ -32,6 +33,7 @@ interface Student {
   photo?: string | null;
   enrolledCourses?: number;
   isActive?: boolean;
+  isTest?: boolean;
   courses?: { courseId: string }[];
   _count?: { certificates?: number; reviewsReceived?: number };
   activity?: { last7: { active: number; passive: number; total: number }; lastSeenAt: string | null } | null;
@@ -61,6 +63,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
 export default function AdminStudentsPage() {
   const router = useRouter();
   const { token } = useAuthStore();
+  const commonT = useAdminCommonT();
 
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
@@ -351,6 +354,11 @@ export default function AdminStudentsPage() {
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
                               {student.name}
+                              {student.isTest && (
+                                <span className="ml-2 inline-block px-1.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-500 border border-amber-500/30 align-middle">
+                                  {commonT.testBadge}
+                                </span>
+                              )}
                             </p>
                             <p className="text-xs text-gray-500 md:hidden truncate">
                               {student.email}

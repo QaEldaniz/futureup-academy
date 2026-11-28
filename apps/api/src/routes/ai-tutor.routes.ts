@@ -157,7 +157,7 @@ export async function aiTutorRoutes(server: FastifyInstance) {
     }
 
     const sessions = await server.prisma.aiChatSession.findMany({
-      where: { courseId },
+      where: { courseId, student: { isTest: false } },
       include: {
         feedback: true,
         student: { select: { id: true, name: true } },
@@ -753,10 +753,10 @@ export async function aiTutorRoutes(server: FastifyInstance) {
       totalQuizzesGenerated,
       courseConfigs,
     ] = await Promise.all([
-      server.prisma.aiChatSession.count(),
-      server.prisma.aiChatSession.aggregate({ _sum: { messageCount: true } }),
-      server.prisma.aiFeedback.count(),
-      server.prisma.aiFeedback.count({ where: { rating: 1 } }),
+      server.prisma.aiChatSession.count({ where: { student: { isTest: false } } }),
+      server.prisma.aiChatSession.aggregate({ where: { student: { isTest: false } }, _sum: { messageCount: true } }),
+      server.prisma.aiFeedback.count({ where: { session: { student: { isTest: false } } } }),
+      server.prisma.aiFeedback.count({ where: { rating: 1, session: { student: { isTest: false } } } }),
       server.prisma.quiz.count({ where: { title: { contains: 'AI Quiz' } } }),
       server.prisma.aiTutorConfig.findMany({
         where: { isEnabled: true },
@@ -764,7 +764,7 @@ export async function aiTutorRoutes(server: FastifyInstance) {
           course: {
             select: {
               id: true, titleEn: true, titleAz: true, titleRu: true,
-              _count: { select: { students: true } },
+              _count: { select: { students: { where: { student: { isTest: false } } } } },
             },
           },
         },
@@ -798,7 +798,7 @@ export async function aiTutorRoutes(server: FastifyInstance) {
 
     // Get latest snapshots per student
     const snapshots = await server.prisma.aiAnalyticsSnapshot.findMany({
-      where: { courseId },
+      where: { courseId, student: { isTest: false } },
       include: { student: { select: { id: true, name: true, xpTotal: true } } },
       orderBy: { createdAt: 'desc' },
     });
@@ -862,7 +862,7 @@ export async function aiTutorRoutes(server: FastifyInstance) {
     }
 
     const snapshots = await server.prisma.aiAnalyticsSnapshot.findMany({
-      where: { courseId, period },
+      where: { courseId, period, student: { isTest: false } },
       include: { student: { select: { id: true, name: true, email: true, xpTotal: true } } },
       orderBy: { createdAt: 'desc' },
     });
@@ -889,7 +889,7 @@ export async function aiTutorRoutes(server: FastifyInstance) {
 
     // Get enrolled students
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId, status: 'ACTIVE' },
+      where: { courseId, status: 'ACTIVE', student: { isTest: false } },
       include: { student: { select: { id: true, name: true } } },
     });
 

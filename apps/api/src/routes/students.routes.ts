@@ -4,13 +4,21 @@ import { adminAuth } from '../middleware/auth.middleware.js';
 import bcrypt from 'bcrypt';
 import { stripSecretsFromResponses } from '../utils/sanitize.js';
 
+/** Student.isTest may only be changed by a SUPER_ADMIN (role re-read from the database). */
+async function isSuperAdmin(server: FastifyInstance, request: FastifyRequest) {
+  const u = await server.prisma.user.findUnique({ where: { id: request.user.id }, select: { role: true, isActive: true } });
+  return !!u && u.isActive && u.role === 'SUPER_ADMIN';
+}
+
 export async function studentRoutes(server: FastifyInstance) {
   // Never return password hashes / lockout state to the admin UI
   stripSecretsFromResponses(server);
 
   // GET /list - Simple list for dropdowns (admin auth)
   server.get('/list', { preHandler: [adminAuth] }, async (request, reply) => {
+    // Test accounts are not offered in dropdowns (certificates, reviews, ...)
     const students = await server.prisma.student.findMany({
+      where: { isTest: false },
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
     });
@@ -157,13 +165,16 @@ export async function studentRoutes(server: FastifyInstance) {
       courseIds?: string[];
       password?: string;
       mustChangePassword?: boolean;
+      isTest?: boolean;
     };
 
-    const { courseIds, password, mustChangePassword, ...studentData } = body;
+    const { courseIds, password, mustChangePassword, isTest, ...studentData } = body;
+    const testFlag = isTest !== undefined && (await isSuperAdmin(server, request)) ? { isTest: !!isTest } : {};
 
     const student = await server.prisma.student.create({
       data: {
         ...studentData,
+        ...testFlag,
         // A password set by the admin is temporary: changed on first login unless the admin unticks it
         ...(password
           ? { password: await bcrypt.hash(password, 10), mustChangePassword: mustChangePassword !== false }
@@ -200,6 +211,7 @@ export async function studentRoutes(server: FastifyInstance) {
       courseIds?: string[];
       password?: string;
       mustChangePassword?: boolean;
+      isTest?: boolean;
     };
 
     const existing = await server.prisma.student.findUnique({ where: { id } });
@@ -207,7 +219,9 @@ export async function studentRoutes(server: FastifyInstance) {
       return reply.status(404).send({ success: false, message: 'Student not found' });
     }
 
-    const { courseIds, password, mustChangePassword, ...studentData } = body;
+    const { courseIds, password, mustChangePassword, isTest, ...studentData } = body;
+    // Test account flag: SUPER_ADMIN only, silently ignored for other roles
+    if (isTest !== undefined && (await isSuperAdmin(server, request))) (studentData as any).isTest = !!isTest;
     if (password) {
       (studentData as any).password = await bcrypt.hash(password, 10);
       // A password set by the admin is temporary by default

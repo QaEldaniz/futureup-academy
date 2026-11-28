@@ -195,6 +195,8 @@ model Student {
   lockedUntil         DateTime?
   mustChangePassword  Boolean   @default(false) // temporary password: forced change on next login
   lastLoginAt DateTime?
+  // Test account of the school: everything of enrolled courses is open, never counted in statistics/lists
+  isTest    Boolean  @default(false)
 
   courses         StudentCourse[]
   certificates    Certificate[]

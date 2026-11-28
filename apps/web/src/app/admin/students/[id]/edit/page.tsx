@@ -32,6 +32,7 @@ interface Student {
   photo?: string | null;
   isActive: boolean;
   mustChangePassword?: boolean;
+  isTest?: boolean;
   courses?: Array<{ course: { id: string; titleAz: string; titleRu: string; titleEn: string } }>;
 }
 
@@ -75,6 +76,7 @@ export default function AdminEditStudentPage() {
   const [notFound, setNotFound] = useState(false);
   const [mustChangePassword, setMustChangePassword] = useState(true);
   const [pendingPasswordChange, setPendingPasswordChange] = useState(false);
+  const [isTest, setIsTest] = useState(false);
 
   useEffect(() => {
     async function fetchStudent() {
@@ -95,6 +97,7 @@ export default function AdminEditStudentPage() {
           });
           setCourses((res.data.courses || []).map((c) => c.course).filter(Boolean));
           setPendingPasswordChange(!!res.data.mustChangePassword);
+          setIsTest(!!res.data.isTest);
         }
       } catch (err) {
         console.error('Failed to fetch student:', err);
@@ -163,6 +166,8 @@ export default function AdminEditStudentPage() {
         payload.password = formData.password.trim();
         payload.mustChangePassword = mustChangePassword;
       }
+      // Test account flag: only a SUPER_ADMIN may change it (the API ignores it for other roles)
+      if (isSuperAdmin) payload.isTest = isTest;
 
       await api.put(`/admin/students/${studentId}`, payload, {
         token: token || undefined,
@@ -386,6 +391,13 @@ export default function AdminEditStudentPage() {
               {formData.isActive ? 'Active' : 'Inactive'}
             </button>
           </div>
+
+          {/* Test account (SUPER_ADMIN only) */}
+          {isSuperAdmin && (
+            <div>
+              <AccountCheckbox kind="testAccount" checked={isTest} onChange={setIsTest} />
+            </div>
+          )}
 
           {/* New Password (optional) */}
           <div>

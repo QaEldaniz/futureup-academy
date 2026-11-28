@@ -3,7 +3,7 @@ import { adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { auditLog } from '../utils/audit.js';
 import { logServerEvent } from '../utils/events.js';
 import {
-  ensureDefaultGroup, defaultGroupId, syncGroupLessons, lessonNumbers, isTrainer, courseProgressMap,
+  ensureDefaultGroup, defaultGroupId, syncGroupLessons, lessonNumbers, isTrainer, courseProgressMap, REAL_STUDENT,
 } from '../utils/lesson-access.js';
 
 /**
@@ -143,7 +143,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
     });
     // Membership is per enrollment (StudentCourse.groupId); null or a group of another course = default group
     const enrolled = await server.prisma.studentCourse.findMany({
-      where: { courseId: r.courseId, status: 'ACTIVE' },
+      where: { courseId: r.courseId, status: 'ACTIVE', student: REAL_STUDENT },
       select: { groupId: true },
     });
     const realIds = new Set(groups.filter((g) => !g.isDefault).map((g) => g.id));
@@ -173,8 +173,8 @@ export async function groupLessonRoutes(server: FastifyInstance) {
     const isDef = r.groupId === defaultGroupId(r.courseId);
     const rows = await server.prisma.studentCourse.findMany({
       where: isDef
-        ? { courseId: r.courseId, OR: [{ groupId: null }, { groupId: r.groupId }, { group: { courseId: { not: r.courseId } } }] }
-        : { courseId: r.courseId, groupId: r.groupId },
+        ? { courseId: r.courseId, student: REAL_STUDENT, OR: [{ groupId: null }, { groupId: r.groupId }, { group: { courseId: { not: r.courseId } } }] }
+        : { courseId: r.courseId, groupId: r.groupId, student: REAL_STUDENT },
       select: { status: true, student: { select: { id: true, name: true, email: true, photo: true } } },
       orderBy: { student: { name: 'asc' } },
     });

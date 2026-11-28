@@ -34,11 +34,14 @@ export async function isSuperAdmin(server: FastifyInstance, user: { id: string; 
 type FeedQuery = {
   studentId?: string; courseId?: string; lessonId?: string; assignmentId?: string;
   from?: string; to?: string; q?: string; role?: string; page?: string; limit?: string; order?: string;
+  /** '1' = include test accounts (Student.isTest); excluded by default unless studentId is given. */
+  includeTest?: string;
 };
 
 function feedWhere(q: FeedQuery, allowSearch: boolean): Prisma.AiChatMessageWhereInput {
   const where: Prisma.AiChatMessageWhereInput = {};
   if (q.studentId) where.studentId = q.studentId;
+  else if (q.includeTest !== '1') where.student = { isTest: false };
   if (q.courseId) where.courseId = q.courseId;
   if (q.lessonId) where.lessonId = q.lessonId === 'none' ? null : q.lessonId;
   if (q.assignmentId) where.assignmentId = q.assignmentId;
@@ -191,7 +194,7 @@ export async function aiConversationRoutes(server: FastifyInstance) {
     const days = Math.min(365, Math.max(1, Number(body.days) || 30));
     const rows = await server.prisma.aiChatMessage.findMany({
       where: {
-        courseId, role: 'user',
+        courseId, role: 'user', student: { isTest: false },
         ...(body.lessonId ? { lessonId: body.lessonId } : {}),
         createdAt: { gte: new Date(Date.now() - days * 86400_000) },
       },
@@ -304,7 +307,7 @@ Sort by count descending, at most 15 topics.`;
     }
     const days = Math.min(365, Math.max(1, parseInt((request.query as any).days || '30', 10) || 30));
     const since = new Date(Date.now() - days * 86400_000);
-    const where = { courseId, role: 'user', createdAt: { gte: since } };
+    const where = { courseId, role: 'user', createdAt: { gte: since }, student: { isTest: false } };
 
     const [byLesson, studentsByLesson, totalQuestions, students, snapshots] = await Promise.all([
       server.prisma.aiChatMessage.groupBy({ by: ['lessonId'], where, _count: { _all: true }, _max: { createdAt: true } }),
@@ -312,7 +315,7 @@ Sort by count descending, at most 15 topics.`;
       server.prisma.aiChatMessage.count({ where }),
       server.prisma.aiChatMessage.groupBy({ by: ['studentId'], where }),
       server.prisma.aiAnalyticsSnapshot.findMany({
-        where: { courseId }, orderBy: { createdAt: 'desc' }, select: { studentId: true, weaknesses: true, chatActivity: true },
+        where: { courseId, student: { isTest: false } }, orderBy: { createdAt: 'desc' }, select: { studentId: true, weaknesses: true, chatActivity: true },
       }),
     ]);
     const lessonIds = byLesson.map((b) => b.lessonId).filter((x): x is string => !!x);

@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
-import { studentAccess, studentAccessMap, assignmentOpen, LOCKED_MESSAGE } from '../utils/lesson-access.js';
+import { studentAccess, studentAccessMap, assignmentOpen, LOCKED_MESSAGE, REAL_STUDENT } from '../utils/lesson-access.js';
 import { sendEmail, emailAssignmentGraded, emailNewAssignment } from '../utils/email.js';
 
 
@@ -38,7 +38,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
         lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
-        _count: { select: { submissions: true } },
+        _count: { select: { submissions: { where: { student: REAL_STUDENT } } } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -47,10 +47,10 @@ export async function assignmentRoutes(server: FastifyInstance) {
     const assignmentsWithStats = await Promise.all(
       assignments.map(async (a) => {
         const submitted = await server.prisma.assignmentSubmission.count({
-          where: { assignmentId: a.id, status: { in: ['SUBMITTED', 'LATE', 'GRADED', 'RETURNED'] } },
+          where: { assignmentId: a.id, status: { in: ['SUBMITTED', 'LATE', 'GRADED', 'RETURNED'] }, student: REAL_STUDENT },
         });
         const graded = await server.prisma.assignmentSubmission.count({
-          where: { assignmentId: a.id, status: 'GRADED' },
+          where: { assignmentId: a.id, status: 'GRADED', student: REAL_STUDENT },
         });
         return { ...a, stats: { submitted, graded } };
       })
@@ -164,6 +164,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
         lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         submissions: {
+          where: { student: REAL_STUDENT },
           include: {
             student: { select: { id: true, name: true, email: true, photo: true } },
           },

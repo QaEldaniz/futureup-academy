@@ -6,9 +6,9 @@ export async function dashboardRoutes(server: FastifyInstance) {
   server.get('/public-stats', async (_request, reply) => {
     const [totalCourses, totalStudents, totalTeachers, totalCertificates] = await Promise.all([
       server.prisma.course.count({ where: { isActive: true } }),
-      server.prisma.student.count(),
+      server.prisma.student.count({ where: { isTest: false } }),
       server.prisma.teacher.count({ where: { isActive: true } }),
-      server.prisma.certificate.count(),
+      server.prisma.certificate.count({ where: { student: { isTest: false } } }),
     ]);
 
     return reply.send({
@@ -37,12 +37,12 @@ export async function dashboardRoutes(server: FastifyInstance) {
       recentReviews,
     ] = await Promise.all([
       server.prisma.course.count(),
-      server.prisma.student.count(),
+      server.prisma.student.count({ where: { isTest: false } }),
       server.prisma.teacher.count(),
       server.prisma.application.count(),
       server.prisma.application.count({ where: { status: 'NEW' } }),
       server.prisma.review.count({ where: { status: 'PENDING' } }),
-      server.prisma.certificate.count(),
+      server.prisma.certificate.count({ where: { student: { isTest: false } } }),
       server.prisma.news.count(),
       server.prisma.application.findMany({
         orderBy: { createdAt: 'desc' },
@@ -104,7 +104,7 @@ export async function dashboardRoutes(server: FastifyInstance) {
     sixMonthsAgo.setHours(0, 0, 0, 0);
 
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { startDate: { gte: sixMonthsAgo } },
+      where: { startDate: { gte: sixMonthsAgo }, student: { isTest: false } },
       select: { startDate: true },
       orderBy: { startDate: 'asc' },
     });
@@ -136,6 +136,7 @@ export async function dashboardRoutes(server: FastifyInstance) {
 
     const where: any = { courseId };
     if (studentId) where.studentId = studentId;
+    else where.student = { isTest: false };
     if (type) where.type = type;
 
     const data = await server.prisma.grade.findMany({
@@ -253,6 +254,8 @@ export async function dashboardRoutes(server: FastifyInstance) {
     }
     if (studentId) {
       where.studentId = studentId;
+    } else {
+      where.student = { isTest: false };
     }
 
     const data = await server.prisma.attendance.findMany({
@@ -316,7 +319,7 @@ export async function dashboardRoutes(server: FastifyInstance) {
     const { courseId } = request.params as { courseId: string };
 
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId, status: 'ACTIVE' },
+      where: { courseId, status: 'ACTIVE', student: { isTest: false } },
       include: {
         student: {
           select: { id: true, name: true, email: true, photo: true },

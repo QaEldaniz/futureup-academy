@@ -41,6 +41,17 @@ const translations = {
       ru: 'Если выключено, учитель не виден на /teachers и страницах курсов (вход в портал работает).',
       en: 'When off, the teacher is hidden from /teachers and course pages (portal login still works).',
     },
+    testAccount: {
+      az: 'Test hesabı (statistikaya düşmür, hər şey açıqdır)',
+      ru: 'Тестовый аккаунт (не попадает в статистику, всё открыто)',
+      en: 'Test account (excluded from statistics, everything is open)',
+    },
+    testAccountHint: {
+      az: 'Bütün kurslara yazılır, bütün dərslər və imtahanlar açıqdır; müəllim siyahılarında, qruplarda, reytinqlərdə və hesabatlarda görünmür.',
+      ru: 'Записан на все курсы, все уроки и экзамены открыты; не виден в списках учителя, группах, рейтингах и отчётах.',
+      en: 'Enrolled in every course, all lessons and exams are open; hidden from teacher lists, groups, ratings and reports.',
+    },
+    testBadge: { az: 'Test', ru: 'Тестовый', en: 'Test' },
   },
 
   // ═══════════════════════════════════════════

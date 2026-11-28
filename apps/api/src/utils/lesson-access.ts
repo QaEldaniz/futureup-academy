@@ -106,7 +106,74 @@ export interface StudentAccess {
   openQuizIds: Set<string>;
 }
 
+/**
+ * Test students (Student.isTest): the school's own account for trying the LMS as a student.
+ * Everything of their enrolled courses is open (all published lessons in course order, all module exams,
+ * trainers draw from all lessons). They are excluded from every statistic / list shown to staff:
+ * use REAL_STUDENT in `student` where-filters (or `student: REAL_STUDENT` on relations).
+ */
+export const REAL_STUDENT = { isTest: false } as const;
+
+/** Where-filter for rows that belong to a real (non-test) student via a `student` relation. */
+export const realStudentRel = { student: { isTest: false } } as const;
+
+export async function isTestStudent(prisma: PrismaClient, studentId: string): Promise<boolean> {
+  const s = await prisma.student.findUnique({ where: { id: studentId }, select: { isTest: true } });
+  return !!s?.isTest;
+}
+
+const testSyncAt = new Map<string, number>();
+const TEST_SYNC_EVERY_MS = 60_000;
+
+/**
+ * Test student: enrolled (ACTIVE, no real group) in EVERY course of the Course table, including inactive ones
+ * and courses created later. Called from studentAuth for test students (throttled per process), so a new
+ * course appears for the test account automatically; idempotent (createMany skipDuplicates).
+ */
+export async function syncTestStudentEnrollments(prisma: PrismaClient, studentId: string, force = false) {
+  const now = Date.now();
+  if (!force && now - (testSyncAt.get(studentId) || 0) < TEST_SYNC_EVERY_MS) return;
+  testSyncAt.set(studentId, now);
+  const [courses, existing] = await Promise.all([
+    prisma.course.findMany({ select: { id: true } }),
+    prisma.studentCourse.findMany({ where: { studentId }, select: { courseId: true, status: true } }),
+  ]);
+  const have = new Set(existing.map((e) => e.courseId));
+  const missing = courses.filter((c) => !have.has(c.id));
+  if (missing.length) {
+    await prisma.studentCourse.createMany({
+      data: missing.map((c) => ({ studentId, courseId: c.id, status: 'ACTIVE' as const, startDate: new Date(), groupId: null })),
+      skipDuplicates: true,
+    });
+  }
+  if (existing.some((e) => e.status !== 'ACTIVE')) {
+    await prisma.studentCourse.updateMany({ where: { studentId, status: { not: 'ACTIVE' } }, data: { status: 'ACTIVE' } });
+  }
+}
+
+/** Full access for a test student: every published lesson in course order, every EXAM quiz of the course. */
+async function testStudentAccess(prisma: PrismaClient, studentId: string, courseId: string): Promise<StudentAccess> {
+  const groupId = await studentGroupId(prisma, studentId, courseId);
+  const [lessons, exams] = await Promise.all([
+    prisma.lesson.findMany({
+      where: { courseId, isPublished: true },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true },
+    }),
+    prisma.quiz.findMany({ where: { courseId, kind: 'EXAM' }, select: { id: true } }),
+  ]);
+  const now = new Date();
+  const ordered = lessons.map((l, i) => ({ lessonId: l.id, position: i + 1, openedAt: now, openedById: null, open: true }));
+  return {
+    groupId,
+    ordered,
+    openIds: new Set(lessons.map((l) => l.id)),
+    openQuizIds: new Set(exams.map((q) => q.id)),
+  };
+}
+
 export async function studentAccess(prisma: PrismaClient, studentId: string, courseId: string): Promise<StudentAccess> {
+  if (await isTestStudent(prisma, studentId)) return testStudentAccess(prisma, studentId, courseId);
   const groupId = await studentGroupId(prisma, studentId, courseId);
   const [rows, published, quizAccess] = await Promise.all([
     syncGroupLessons(prisma, groupId, courseId),

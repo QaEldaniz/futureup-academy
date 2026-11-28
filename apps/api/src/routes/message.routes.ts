@@ -259,7 +259,7 @@ export async function messageRoutes(server: FastifyInstance) {
         include: {
           teachers: { include: { teacher: true } },
           students: {
-            where: { status: 'ACTIVE' },
+            where: { status: 'ACTIVE', student: { isTest: false } }, // test accounts stay out of group chats
             include: { student: true },
           },
         },

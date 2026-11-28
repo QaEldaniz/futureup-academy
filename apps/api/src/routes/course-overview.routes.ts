@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { adminAuth } from '../middleware/auth.middleware.js';
 import { activitySummaryFor, bakuDayOffset, asApMap } from '../utils/activity.js';
-import { courseProgressMap, ensureDefaultGroup, effectiveGroupId, lessonNumbers } from '../utils/lesson-access.js';
+import { courseProgressMap, ensureDefaultGroup, effectiveGroupId, lessonNumbers, REAL_STUDENT } from '../utils/lesson-access.js';
 
 /**
  * Admin course overview (/admin/courses/[id]). Registered under /api/admin/course-overview.
@@ -32,8 +32,8 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
     const course = await courseOr404(courseId, reply);
     if (!course) return;
     const [students, activeStudents, lessons, published, quizzes, assignments, groups, me] = await Promise.all([
-      server.prisma.studentCourse.count({ where: { courseId } }),
-      server.prisma.studentCourse.count({ where: { courseId, status: 'ACTIVE' } }),
+      server.prisma.studentCourse.count({ where: { courseId, student: REAL_STUDENT } }),
+      server.prisma.studentCourse.count({ where: { courseId, status: 'ACTIVE', student: REAL_STUDENT } }),
       server.prisma.lesson.count({ where: { courseId } }),
       server.prisma.lesson.count({ where: { courseId, isPublished: true } }),
       server.prisma.quiz.count({ where: { courseId } }),
@@ -59,7 +59,7 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
     if (!course) return;
     await ensureDefaultGroup(server.prisma, courseId);
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId },
+      where: { courseId, student: REAL_STUDENT },
       select: {
         status: true, startDate: true, groupId: true,
         group: { select: { id: true, name: true, isDefault: true, courseId: true } },
@@ -132,7 +132,7 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
       }),
       server.prisma.quizAttempt.groupBy({
         by: ['quizId'],
-        where: { quiz: { courseId }, status: { in: [...DONE_ATTEMPT] } },
+        where: { quiz: { courseId }, status: { in: [...DONE_ATTEMPT] }, student: REAL_STUDENT },
         _count: { _all: true },
         _avg: { score: true },
       }),
@@ -140,7 +140,7 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
     ]);
     const students = await server.prisma.quizAttempt.groupBy({
       by: ['quizId', 'studentId'],
-      where: { quiz: { courseId }, status: { in: [...DONE_ATTEMPT] } },
+      where: { quiz: { courseId }, status: { in: [...DONE_ATTEMPT] }, student: REAL_STUDENT },
     });
     const studentCount = new Map<string, number>();
     for (const s of students) studentCount.set(s.quizId, (studentCount.get(s.quizId) || 0) + 1);
@@ -176,7 +176,7 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
       }),
       server.prisma.assignmentSubmission.groupBy({
         by: ['assignmentId', 'status'],
-        where: { assignment: { courseId } },
+        where: { assignment: { courseId }, student: REAL_STUDENT },
         _count: { _all: true },
       }),
     ]);
@@ -203,7 +203,7 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
     const days = Math.min(90, Math.max(1, parseInt(q.days || '14', 10) || 14));
 
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId },
+      where: { courseId, student: REAL_STUDENT },
       select: { studentId: true, groupId: true, group: { select: { courseId: true, isDefault: true } } },
     });
     const groupFilter = q.groupId && q.groupId !== 'all' ? q.groupId : null;

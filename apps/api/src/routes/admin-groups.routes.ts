@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { adminAuth, adminWriteAuth } from '../middleware/auth.middleware.js';
 import { auditLog } from '../utils/audit.js';
 import { logServerEvent } from '../utils/events.js';
-import { ensureDefaultGroup, defaultGroupId, courseProgressMap } from '../utils/lesson-access.js';
+import { ensureDefaultGroup, defaultGroupId, courseProgressMap, REAL_STUDENT } from '../utils/lesson-access.js';
 
 /**
  * Admin: study groups of a course and their members. Registered under /api/admin/groups.
@@ -78,7 +78,7 @@ export async function adminGroupRoutes(server: FastifyInstance) {
     const def = await ensureDefaultGroup(prisma, courseId);
     const [groups, enrolled, openCounts] = await Promise.all([
       prisma.group.findMany({ where: { courseId }, orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }], select: groupSelect }),
-      prisma.studentCourse.findMany({ where: { courseId }, select: { groupId: true, status: true } }),
+      prisma.studentCourse.findMany({ where: { courseId, student: REAL_STUDENT }, select: { groupId: true, status: true } }),
       prisma.groupLesson.groupBy({ by: ['groupId'], where: { group: { courseId }, openedAt: { not: null } }, _count: { _all: true } }),
     ]);
     const realIds = new Set(groups.filter((g) => !g.isDefault).map((g) => g.id));
@@ -102,11 +102,13 @@ export async function adminGroupRoutes(server: FastifyInstance) {
   /** Enrollments of the course (optionally only of one group), with effective group and progress. */
   async function enrollments(courseId: string, opts: { groupId?: string; search?: string } = {}) {
     const def = defaultGroupId(courseId);
-    const where: Prisma.StudentCourseWhereInput = { courseId };
+    // Test accounts (Student.isTest) are never listed / counted as group members
+    const where: Prisma.StudentCourseWhereInput = { courseId, student: REAL_STUDENT };
     if (opts.groupId === def) where.OR = [{ groupId: null }, { groupId: def }, { group: { courseId: { not: courseId } } }];
     else if (opts.groupId) where.groupId = opts.groupId;
     if (opts.search) {
       where.student = {
+        ...REAL_STUDENT,
         OR: [
           { name: { contains: opts.search, mode: 'insensitive' } },
           { email: { contains: opts.search, mode: 'insensitive' } },

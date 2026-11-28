@@ -4,7 +4,7 @@ import { MaterialType } from '@prisma/client';
 import { teacherAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 import { sendEmail, emailAbsentNotice } from '../utils/email.js';
-import { courseProgressMap, studentAccess, progressFromAccess } from '../utils/lesson-access.js';
+import { courseProgressMap, studentAccess, progressFromAccess, REAL_STUDENT } from '../utils/lesson-access.js';
 
 
 /** Ids from `studentIds` that are NOT enrolled in the course (teachers may only act on their course's students). */
@@ -50,7 +50,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
                 titleEn: true,
                 image: true,
                 level: true,
-                _count: { select: { students: true } },
+                _count: { select: { students: { where: { student: REAL_STUDENT } } } },
               },
             },
           },
@@ -108,7 +108,8 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       }
     }
 
-    const where: any = {};
+    // Test accounts (Student.isTest) never appear in teacher lists
+    const where: any = { isTest: false };
 
     if (!isAdmin) {
       where.courses = {
@@ -189,8 +190,8 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
           category: true,
           _count: {
             select: {
-              students: true,
-              certificates: true,
+              students: { where: { student: REAL_STUDENT } },
+              certificates: { where: { student: REAL_STUDENT } },
             },
           },
         },
@@ -207,8 +208,8 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
             category: true,
             _count: {
               select: {
-                students: true,
-                certificates: true,
+                students: { where: { student: REAL_STUDENT } },
+                certificates: { where: { student: REAL_STUDENT } },
               },
             },
           },
@@ -251,7 +252,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
 
     // Get enrolled students with progress
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId },
+      where: { courseId, student: REAL_STUDENT },
       include: {
         student: { select: { id: true, name: true, email: true, photo: true } },
         group: { select: { id: true, name: true, isDefault: true, courseId: true } },
@@ -294,7 +295,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
     }
 
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId },
+      where: { courseId, student: REAL_STUDENT },
       include: {
         student: { select: { id: true, name: true, email: true, photo: true } },
       },
@@ -556,6 +557,8 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
     }
     if (studentId) {
       where.studentId = studentId;
+    } else {
+      where.student = REAL_STUDENT;
     }
 
     const data = await server.prisma.attendance.findMany({
@@ -657,6 +660,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
 
     const where: any = { courseId };
     if (studentId) where.studentId = studentId;
+    else where.student = REAL_STUDENT;
     if (type) where.type = type;
 
     const data = await server.prisma.grade.findMany({
@@ -789,7 +793,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
 
     // Get enrolled students
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId },
+      where: { courseId, student: REAL_STUDENT },
       include: {
         student: { select: { id: true, name: true } },
       },

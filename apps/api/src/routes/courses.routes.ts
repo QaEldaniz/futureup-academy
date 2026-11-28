@@ -167,6 +167,7 @@ export async function courseRoutes(server: FastifyInstance) {
     // Only include students data for admin requests (security)
     if (isAdmin) {
       courseInclude.students = {
+        where: { student: { isTest: false } }, // test accounts are not listed among the course's students
         include: {
           student: {
             select: {

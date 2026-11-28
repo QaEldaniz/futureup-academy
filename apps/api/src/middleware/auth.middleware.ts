@@ -1,4 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
+import { syncTestStudentEnrollments } from '../utils/lesson-access.js';
 
 // ==========================================
 // FORCED PASSWORD CHANGE (temporary admin-issued password)
@@ -17,6 +18,8 @@ const PASSWORD_CHANGE_EXEMPT = new Set([
 ]);
 
 const mustChangeCache = new WeakMap<FastifyRequest, boolean>();
+/** Student.isTest of the request's student, read together with mustChangePassword. */
+const isTestCache = new WeakMap<FastifyRequest, boolean>();
 
 export async function mustChangePasswordFor(request: FastifyRequest): Promise<boolean> {
   const cached = mustChangeCache.get(request);
@@ -25,7 +28,11 @@ export async function mustChangePasswordFor(request: FastifyRequest): Promise<bo
   const prisma = request.server.prisma;
   const select = { mustChangePassword: true } as const;
   let row: { mustChangePassword: boolean } | null = null;
-  if (type === 'student') row = await prisma.student.findUnique({ where: { id }, select });
+  if (type === 'student') {
+    const st = await prisma.student.findUnique({ where: { id }, select: { mustChangePassword: true, isTest: true } });
+    isTestCache.set(request, !!st?.isTest);
+    row = st;
+  }
   else if (type === 'teacher') row = await prisma.teacher.findUnique({ where: { id }, select });
   else if (type === 'parent') row = await prisma.parent.findUnique({ where: { id }, select });
   else if (type === 'admin') row = await prisma.user.findUnique({ where: { id }, select });
@@ -84,6 +91,15 @@ export async function studentAuth(request: FastifyRequest, reply: FastifyReply) 
     return reply.status(401).send({ success: false, message: 'Unauthorized' });
   }
   if (await blockedByPasswordChange(request, reply)) return reply;
+  // Test account (Student.isTest): keep it enrolled in every course (new courses appear automatically)
+  if (!isTestCache.has(request)) await mustChangePasswordFor(request);
+  if (isTestCache.get(request)) {
+    try {
+      await syncTestStudentEnrollments(request.server.prisma, request.user.id);
+    } catch (err) {
+      request.log.warn({ err }, 'test student enrollment sync failed');
+    }
+  }
 }
 
 export async function parentAuth(request: FastifyRequest, reply: FastifyReply) {

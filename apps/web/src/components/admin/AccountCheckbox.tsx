@@ -3,7 +3,7 @@
 import { useAuthStore } from '@/stores/auth';
 import { getAdminT } from '@/lib/admin-translations';
 
-type Kind = 'mustChangePassword' | 'showOnSite';
+type Kind = 'mustChangePassword' | 'showOnSite' | 'testAccount';
 
 /** Checkbox for admin account forms: "require password change at next login" / "show on the website". */
 export function AccountCheckbox({
@@ -11,8 +11,8 @@ export function AccountCheckbox({
 }: { kind: Kind; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; note?: string }) {
   const adminLocale = useAuthStore((s) => s.adminLocale);
   const t = getAdminT('common', adminLocale);
-  const label = kind === 'mustChangePassword' ? t.mustChangePassword : t.showOnSite;
-  const hint = kind === 'mustChangePassword' ? t.mustChangePasswordHint : t.showOnSiteHint;
+  const label = kind === 'mustChangePassword' ? t.mustChangePassword : kind === 'testAccount' ? t.testAccount : t.showOnSite;
+  const hint = kind === 'mustChangePassword' ? t.mustChangePasswordHint : kind === 'testAccount' ? t.testAccountHint : t.showOnSiteHint;
   return (
     <label className={`flex items-start gap-3 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
       <input

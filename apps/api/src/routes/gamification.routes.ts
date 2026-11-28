@@ -19,8 +19,10 @@ export async function gamificationRoutes(server: FastifyInstance) {
 
   // GET /leaderboard/global — Global leaderboard top 20 students
   server.get('/leaderboard/global', { preHandler: [anyAuth] }, async (request, reply) => {
+    // Test accounts are hidden from leaderboards (a test student still sees themselves)
+    const self = request.user.type === 'student' ? request.user.id : null;
     const students = await server.prisma.student.findMany({
-      where: { isActive: true },
+      where: { isActive: true, ...(self ? { OR: [{ isTest: false }, { id: self }] } : { isTest: false }) },
       orderBy: { xpTotal: 'desc' },
       take: 20,
       select: {
@@ -69,6 +71,7 @@ export async function gamificationRoutes(server: FastifyInstance) {
             photo: true,
             xpTotal: true,
             isActive: true,
+            isTest: true,
             _count: { select: { studentBadges: true } },
           },
         },
@@ -76,7 +79,7 @@ export async function gamificationRoutes(server: FastifyInstance) {
     });
 
     const students = enrollments
-      .filter((e) => e.student.isActive)
+      .filter((e) => e.student.isActive && (!e.student.isTest || (request.user.type === 'student' && e.student.id === request.user.id)))
       .map((e) => e.student)
       .sort((a, b) => b.xpTotal - a.xpTotal)
       .slice(0, 20);
@@ -146,6 +149,7 @@ export async function gamificationRoutes(server: FastifyInstance) {
     const rank = await server.prisma.student.count({
       where: {
         isActive: true,
+        isTest: false,
         xpTotal: { gt: student.xpTotal },
       },
     });
@@ -177,6 +181,7 @@ export async function gamificationRoutes(server: FastifyInstance) {
     const higherCount = await server.prisma.student.count({
       where: {
         isActive: true,
+        isTest: false,
         xpTotal: { gt: student.xpTotal },
       },
     });

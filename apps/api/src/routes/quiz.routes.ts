@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
-import { studentAccess, studentAccessMap, quizOpen, isTrainer, trainerQuestionAllowed } from '../utils/lesson-access.js';
+import { studentAccess, studentAccessMap, quizOpen, isTrainer, trainerQuestionAllowed, REAL_STUDENT } from '../utils/lesson-access.js';
 
 
 /** A lesson may only be linked if it belongs to the same course. Returns an error message or null. */
@@ -168,7 +168,7 @@ export async function quizRoutes(server: FastifyInstance) {
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
         lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
-        _count: { select: { questions: true, attempts: true } },
+        _count: { select: { questions: true, attempts: { where: { student: REAL_STUDENT } } } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -177,10 +177,10 @@ export async function quizRoutes(server: FastifyInstance) {
     const quizzesWithStats = await Promise.all(
       quizzes.map(async (q) => {
         const completedAttempts = await server.prisma.quizAttempt.count({
-          where: { quizId: q.id, status: { in: ['COMPLETED', 'GRADED'] } },
+          where: { quizId: q.id, status: { in: ['COMPLETED', 'GRADED'] }, student: REAL_STUDENT },
         });
         const avgScore = await server.prisma.quizAttempt.aggregate({
-          where: { quizId: q.id, status: { in: ['COMPLETED', 'GRADED'] }, score: { not: null } },
+          where: { quizId: q.id, status: { in: ['COMPLETED', 'GRADED'] }, score: { not: null }, student: REAL_STUDENT },
           _avg: { score: true },
         });
         return {
@@ -338,11 +338,11 @@ export async function quizRoutes(server: FastifyInstance) {
 
     const [enrollments, attempts] = await Promise.all([
       server.prisma.studentCourse.findMany({
-        where: { courseId },
+        where: { courseId, student: REAL_STUDENT },
         select: { status: true, student: { select: { id: true, name: true, email: true, photo: true } } },
       }),
       server.prisma.quizAttempt.findMany({
-        where: { quizId },
+        where: { quizId, student: REAL_STUDENT },
         include: {
           student: { select: { id: true, name: true, email: true, photo: true } },
           answers: { select: { id: true, questionId: true, isCorrect: true, pointsEarned: true, answer: true } },
@@ -1471,8 +1471,12 @@ export async function quizRoutes(server: FastifyInstance) {
       return reply.status(403).send({ success: false, message: 'Access denied' });
     }
 
+    // Test accounts are hidden from the rating; a test student still sees their own row
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId, status: 'ACTIVE', student: { isActive: true } },
+      where: {
+        courseId, status: 'ACTIVE',
+        student: { isActive: true, ...(type === 'student' ? { OR: [{ isTest: false }, { id }] } : { isTest: false }) },
+      },
       select: { student: { select: { id: true, name: true, photo: true } } },
     });
     const students = new Map(enrollments.map((e) => [e.student.id, e.student]));
