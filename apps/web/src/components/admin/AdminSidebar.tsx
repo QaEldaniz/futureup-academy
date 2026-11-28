@@ -22,6 +22,10 @@ import {
   UserCog,
   Wallet,
   Brain,
+  CalendarDays,
+  ClipboardList,
+  Banknote,
+  KeyRound,
 } from 'lucide-react';
 
 interface AdminSidebarProps {
@@ -29,7 +33,7 @@ interface AdminSidebarProps {
   onClose: () => void;
 }
 
-type SidebarKey = 'dashboard' | 'courses' | 'teachers' | 'students' | 'applications' | 'certificates' | 'news' | 'testimonials' | 'reviews' | 'scholarships' | 'partners' | 'lms' | 'aiAnalytics' | 'settings';
+type SidebarKey = 'dashboard' | 'courses' | 'teachers' | 'students' | 'applications' | 'certificates' | 'news' | 'testimonials' | 'reviews' | 'scholarships' | 'partners' | 'lms' | 'aiAnalytics' | 'payments' | 'settings';
 
 const menuItems: { key: SidebarKey; href: string; icon: typeof LayoutDashboard }[] = [
   { key: 'dashboard', href: '/admin', icon: LayoutDashboard },
@@ -38,6 +42,7 @@ const menuItems: { key: SidebarKey; href: string; icon: typeof LayoutDashboard }
   { key: 'students', href: '/admin/students', icon: GraduationCap },
   { key: 'lms', href: '/lms/teacher', icon: GraduationCap },
   { key: 'aiAnalytics', href: '/admin/ai-analytics', icon: Brain },
+  { key: 'payments', href: '/admin/ceo', icon: Banknote },
   { key: 'applications', href: '/admin/applications', icon: FileText },
   { key: 'certificates', href: '/admin/certificates', icon: Award },
   { key: 'news', href: '/admin/news', icon: Newspaper },
@@ -48,13 +53,33 @@ const menuItems: { key: SidebarKey; href: string; icon: typeof LayoutDashboard }
   { key: 'settings', href: '/admin/settings', icon: Settings },
 ];
 
+/** CEO (read-only): only the simplified sections. */
+const ceoMenu: { key: 'navOverview' | 'navStudents' | 'navGrades' | 'navSchedule'; href: string; icon: typeof LayoutDashboard }[] = [
+  { key: 'navOverview', href: '/admin/ceo', icon: LayoutDashboard },
+  { key: 'navStudents', href: '/admin/ceo/students', icon: Banknote },
+  { key: 'navGrades', href: '/admin/ceo/grades', icon: ClipboardList },
+  { key: 'navSchedule', href: '/admin/ceo/schedule', icon: CalendarDays },
+];
+
 export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
   const pathname = usePathname();
-  const { adminLocale } = useAuthStore();
+  const { adminLocale, user } = useAuthStore();
   const t = getAdminT('sidebar', adminLocale);
+  const tc = getAdminT('ceo', adminLocale);
+  const isCeo = user?.type === 'admin' && user?.role === 'CEO';
+  // The CEO view with payment editing is for ADMIN / SUPER_ADMIN; EDITOR has no access to finances
+  const canSeePayments = user?.type === 'admin' && (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN');
+
+  const items = isCeo
+    ? ceoMenu.map((i) => ({ key: i.key, href: i.href, icon: i.icon, label: tc[i.key] }))
+    : menuItems
+      .filter((i) => i.key !== 'payments' || canSeePayments)
+      .map((i) => ({ key: i.key, href: i.href, icon: i.icon, label: i.key === 'payments' ? tc.navAdminEntry : t[i.key] }));
 
   const isActive = (href: string) => {
     if (href === '/admin') return pathname === '/admin';
+    // CEO overview: exact match (its sub-sections have their own items)
+    if (isCeo && href === '/admin/ceo') return pathname === '/admin/ceo';
     return pathname.startsWith(href);
   };
 
@@ -68,13 +93,13 @@ export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     >
       {/* Header */}
       <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 dark:border-gray-800/50">
-        <Link href="/admin" className="flex items-center gap-3">
+        <Link href={isCeo ? '/admin/ceo' : '/admin'} className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500 to-secondary-600 flex items-center justify-center">
             <Sparkles className="w-4 h-4 text-white" />
           </div>
           <div>
             <span className="text-base font-bold text-gray-900 dark:text-white">FutureUp</span>
-            <span className="text-[10px] ml-1 px-1.5 py-0.5 bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded font-medium">ADMIN</span>
+            <span className="text-[10px] ml-1 px-1.5 py-0.5 bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded font-medium">{isCeo ? 'CEO' : 'ADMIN'}</span>
           </div>
         </Link>
         <button
@@ -87,7 +112,7 @@ export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
 
       {/* Navigation */}
       <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100%-4rem-4rem)]">
-        {menuItems.map((item) => {
+        {items.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
           return (
@@ -103,7 +128,7 @@ export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
               )}
             >
               <Icon className={cn('w-[18px] h-[18px]', active && 'text-primary-600 dark:text-primary-400')} />
-              {t[item.key]}
+              {item.label}
               {active && (
                 <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary-500 dark:bg-primary-400" />
               )}
@@ -115,11 +140,11 @@ export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       {/* User section */}
       <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-gray-800/50">
         <Link
-          href="/admin/settings"
+          href={isCeo ? '/lms/change-password' : '/admin/settings'}
           className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
         >
-          <UserCog className="w-[18px] h-[18px]" />
-          {t.adminSettings}
+          {isCeo ? <KeyRound className="w-[18px] h-[18px]" /> : <UserCog className="w-[18px] h-[18px]" />}
+          {isCeo ? tc.changePassword : t.adminSettings}
         </Link>
       </div>
     </aside>

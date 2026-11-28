@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { Sparkles } from 'lucide-react';
 
 export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { isAuthenticated, token, setLoading } = useAuthStore();
+  const pathname = usePathname();
+  const { isAuthenticated, token, setLoading, user } = useAuthStore();
+  // CEO (read-only role): only the simplified dashboard /admin/ceo/* (the API refuses every change anyway)
+  const ceoOutsideDashboard = user?.type === 'admin' && user?.role === 'CEO' && !pathname.startsWith('/admin/ceo');
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
@@ -16,6 +19,8 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
       const state = useAuthStore.getState();
       if (!state.isAuthenticated || !state.token) {
         router.replace('/admin/login');
+      } else if (state.user?.type === 'admin' && state.user?.role === 'CEO' && !window.location.pathname.startsWith('/admin/ceo')) {
+        router.replace('/admin/ceo');
       } else {
         setLoading(false);
         setChecking(false);
@@ -23,9 +28,9 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [isAuthenticated, token, router, setLoading]);
+  }, [isAuthenticated, token, router, setLoading, pathname]);
 
-  if (checking) {
+  if (checking || ceoOutsideDashboard) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#0b0f1a]">
         <div className="flex flex-col items-center gap-4">

@@ -32,6 +32,7 @@ enum Role {
   SUPER_ADMIN
   ADMIN
   EDITOR
+  CEO // read-only, simplified dashboard (students & payments, grades, schedule); no AI chat texts
 }
 
 // ==========================================
@@ -288,14 +289,41 @@ model StudentCourse {
   // Group of this course the student studies in (null = the course default group).
   // Membership is per enrollment, so a student of several courses has a group in each.
   groupId   String?
+  // Monthly tuition fee (AZN) of this enrollment; null = the course price (Course.price)
+  monthlyFee Decimal? @db.Decimal(10, 2)
 
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  group   Group?  @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  student  Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group    Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  payments Payment[]
 
   @@id([studentId, courseId])
   @@index([groupId])
   @@map("student_courses")
+}
+
+// Tuition payment of one month of an enrollment: one row per paid month ("unpaid" = no row).
+// Months due run from the StudentCourse.startDate month to the current month (apps/api/src/utils/payments.ts).
+model Payment {
+  id          String   @id @default(cuid())
+  studentId   String
+  courseId    String
+  month       String   @db.VarChar(7) // "YYYY-MM"
+  amount      Decimal  @db.Decimal(10, 2) // AZN
+  paidAt      DateTime @default(now())
+  method      String?  // cash | card | transfer | other
+  note        String?
+  createdById String?  // admin User.id who recorded it
+
+  enrollment StudentCourse @relation(fields: [studentId, courseId], references: [studentId, courseId], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, courseId, month])
+  @@index([courseId])
+  @@index([month])
+  @@map("payments")
 }
 
 enum EnrollmentStatus {

@@ -8,6 +8,8 @@ import { FastifyRequest, FastifyReply } from 'fastify';
 // The flag is read from the database (never trusted from the JWT) and cached for the request.
 
 export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
+export const READ_ONLY_ROLE = 'READ_ONLY_ROLE';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 const PASSWORD_CHANGE_EXEMPT = new Set([
   '/api/auth/change-password',
@@ -50,6 +52,32 @@ async function blockedByPasswordChange(request: FastifyRequest, reply: FastifyRe
   return true;
 }
 
+// ==========================================
+// CEO — read-only everywhere
+// ==========================================
+// The CEO admin role only reads (simplified dashboard /admin/ceo). Every state-changing request of a CEO
+// that passes adminAuth / anyAuth is refused with 403 READ_ONLY_ROLE, except the account's own session
+// endpoints and the time-on-site / activity journal. The role is re-read from the database for writes.
+// (adminWriteAuth, superAdminAuth and adminOrTeacherAuth already refuse every role but ADMIN / SUPER_ADMIN.)
+
+export const CEO_ROLE = 'CEO';
+/** Admin roles without any write access. */
+export const READ_ONLY_ADMIN_ROLES = new Set(['EDITOR', CEO_ROLE]);
+const CEO_WRITE_EXEMPT = ['/api/auth/', '/api/activity/', '/api/student/activity/', '/api/notifications'];
+
+async function blockedCeoWrite(request: FastifyRequest, reply: FastifyReply): Promise<boolean> {
+  if (request.user?.type !== 'admin' || SAFE_METHODS.has(request.method)) return false;
+  const path = request.url.split('?')[0];
+  if (CEO_WRITE_EXEMPT.some((p) => path.startsWith(p))) return false;
+  const user = await request.server.prisma.user.findUnique({
+    where: { id: request.user.id },
+    select: { role: true },
+  });
+  if (user?.role !== CEO_ROLE) return false;
+  reply.status(403).send({ success: false, code: READ_ONLY_ROLE, message: 'Read-only role (CEO)' });
+  return true;
+}
+
 export async function adminAuth(request: FastifyRequest, reply: FastifyReply) {
   try {
     await request.jwtVerify();
@@ -60,6 +88,7 @@ export async function adminAuth(request: FastifyRequest, reply: FastifyReply) {
     return reply.status(401).send({ success: false, message: 'Unauthorized' });
   }
   if (await blockedByPasswordChange(request, reply)) return reply;
+  if (await blockedCeoWrite(request, reply)) return reply;
 }
 
 export async function teacherAuth(request: FastifyRequest, reply: FastifyReply) {
@@ -105,10 +134,8 @@ export async function anyAuth(request: FastifyRequest, reply: FastifyReply) {
     return reply.status(401).send({ success: false, message: 'Unauthorized' });
   }
   if (await blockedByPasswordChange(request, reply)) return reply;
+  if (await blockedCeoWrite(request, reply)) return reply;
 }
-
-export const READ_ONLY_ROLE = 'READ_ONLY_ROLE';
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Endpoints of the admin panel itself that an EDITOR may still call with adminOrTeacherAuth. */
 const EDITOR_WRITE_EXEMPT = ['/api/upload/'];
 
@@ -131,8 +158,10 @@ export async function adminOrTeacherAuth(request: FastifyRequest, reply: Fastify
       select: { role: true, isActive: true },
     });
     if (!user || !user.isActive || (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN')) {
-      return reply.status(403).send({ success: false, code: READ_ONLY_ROLE, message: 'Read-only role (EDITOR)' });
+      return reply.status(403).send({ success: false, code: READ_ONLY_ROLE, message: `Read-only role (${user?.role || 'EDITOR'})` });
     }
+  } else if (await blockedCeoWrite(request, reply)) {
+    return reply; // the EDITOR upload exemption does not extend to the CEO
   }
 }
 

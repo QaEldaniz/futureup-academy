@@ -23,7 +23,7 @@ export default function TeacherStudentProgress() {
   // Full AI-tutor conversations are visible to SUPER_ADMIN only (API enforces it too)
   const isSuperAdmin = user?.type === 'admin' && user?.role === 'SUPER_ADMIN';
   // "View as student" (read-only): teachers (own students), ADMIN / SUPER_ADMIN; not EDITOR
-  const canViewAs = user?.type === 'teacher' || (user?.type === 'admin' && user?.role !== 'EDITOR');
+  const canViewAs = user?.type === 'teacher' || (user?.type === 'admin' && (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'));
   const [tab, setTab] = useState<'progress' | 'actions' | 'ai'>('progress');
   const { t, tField } = useLmsT();
   const [data, setData] = useState<any>(null);
