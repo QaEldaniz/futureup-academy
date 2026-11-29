@@ -41,11 +41,12 @@ export function HabitCard({ habit, compact }: { habit: Habit; compact?: boolean 
         <Row style={{ justifyContent: 'space-between', marginTop: space.xs }}>
           {days.map((d) => (
             <View key={d.date} style={{ alignItems: 'center', gap: 4 }}>
-              <View style={{
+              <View testID={`day-${d.date}`} accessibilityLabel={d.met ? t('mDayMet') : d.frozen ? t('mDayFrozen') : undefined} style={{
                 width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: d.met ? c.successBg : c.surfaceAlt, borderWidth: d.isToday ? 2 : 0, borderColor: c.primary,
+                backgroundColor: d.met ? c.successBg : d.frozen ? c.infoBg : c.surfaceAlt, borderWidth: d.isToday ? 2 : 0, borderColor: c.primary,
               }}>
-                {d.met ? <Icon name="checkmark" size={14} color={c.success} /> : null}
+                {d.met ? <Icon name="checkmark" size={14} color={c.success} />
+                  : d.frozen ? <Icon name="snow" size={14} color={c.info} testID={`day-frozen-${d.date}`} /> : null}
               </View>
               <T v="faint">{new Date(`${d.date}T12:00:00Z`).toLocaleDateString(locale === 'ru' ? 'ru-RU' : locale === 'en' ? 'en-GB' : 'az-Latn-AZ', { weekday: 'narrow' })}</T>
             </View>

@@ -47,7 +47,7 @@ export default function AssignmentScreen() {
       return endpoints.assignment(courseId, assignmentId);
     },
   });
-  useActivitySection('other', q.data?.courseId);
+  useActivitySection('assignment', q.data?.courseId);
   if (q.isPending) return <LoadingView />;
   if (q.isError && !q.data) return <ErrorView error={q.error} onRetry={() => q.refetch()} />;
   return <AssignmentBody a={q.data!} refreshing={q.isRefetching} onRefresh={() => q.refetch()} />;

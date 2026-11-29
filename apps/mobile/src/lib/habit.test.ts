@@ -1,5 +1,5 @@
 import type { Enrollment, Habit } from './api/types';
-import { goalProgress, lastSevenDays, pluralCategory, streakState } from './habit';
+import { goalProgress, lastSevenDays, pluralCategory, reminderTime, streakState } from './habit';
 import { compareVersions, isUpdateRequired } from './semver';
 import { buildWidgetSnapshot } from './widget';
 
@@ -50,10 +50,16 @@ describe('last 7 days', () => {
   it('ends today, fills missing days as not met, marks today', () => {
     const days = lastSevenDays(base);
     expect(days).toHaveLength(7);
-    expect(days[0]).toEqual({ date: '2026-11-24', met: true, isToday: false });
-    expect(days[5]).toEqual({ date: '2026-11-29', met: true, isToday: false });
-    expect(days[6]).toEqual({ date: '2026-11-30', met: false, isToday: true });
+    expect(days[0]).toEqual({ date: '2026-11-24', met: true, frozen: false, isToday: false });
+    expect(days[5]).toEqual({ date: '2026-11-29', met: true, frozen: false, isToday: false });
+    expect(days[6]).toEqual({ date: '2026-11-30', met: false, frozen: false, isToday: true });
     expect(days.filter((d) => d.met)).toHaveLength(2);
+  });
+
+  it('a missed day covered by a freeze is "frozen", not missed (v1.1 last7[].frozen)', () => {
+    const days = lastSevenDays({ ...base, last7: [{ date: '2026-11-27', goalMet: false, frozen: true }, { date: '2026-11-28', goalMet: false, frozen: false }] });
+    expect(days.find((d) => d.date === '2026-11-27')).toMatchObject({ met: false, frozen: true });
+    expect(days.find((d) => d.date === '2026-11-28')).toMatchObject({ met: false, frozen: false });
   });
 
   it('crosses month boundaries', () => {
@@ -106,5 +112,16 @@ describe('update required (minVersion)', () => {
     expect(isUpdateRequired('1.0.0', '1.1.0')).toBe(true);
     expect(isUpdateRequired('1.1.0', '1.1.0')).toBe(false);
     expect(isUpdateRequired('1.0.0', null)).toBe(false);
+  });
+});
+
+describe('reminder time', () => {
+  it('chosen hour wins', () => expect(reminderTime({ preferredHour: 8, reminderHour: 19 })).toEqual({ hour: 8, auto: false }));
+  it('no chosen hour: the server reminderHour, marked auto', () => {
+    expect(reminderTime({ preferredHour: null, reminderHour: 17 })).toEqual({ hour: 17, auto: true });
+  });
+  it('old server without reminderHour: 19, auto', () => {
+    expect(reminderTime({ preferredHour: null })).toEqual({ hour: 19, auto: true });
+    expect(reminderTime({ preferredHour: null, reminderHour: null })).toEqual({ hour: 19, auto: true });
   });
 });

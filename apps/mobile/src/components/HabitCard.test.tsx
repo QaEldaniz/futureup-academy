@@ -41,6 +41,13 @@ describe('<HabitCard />', () => {
     expect(screen.getByText('Выполните цель сегодня, чтобы сохранить серию')).toBeTruthy();
   });
 
+  it('renders a frozen day with a snowflake instead of as missed', async () => {
+    await renderCard({ ...habit, last7: [{ date: '2026-11-28', goalMet: false, frozen: true }, { date: '2026-11-29', goalMet: false }] });
+    expect(await screen.findByTestId('day-frozen-2026-11-28')).toBeTruthy();
+    expect(screen.queryByTestId('day-frozen-2026-11-29')).toBeNull();
+    expect(screen.getByLabelText('Спасён заморозкой')).toBeTruthy();
+  });
+
   it('shows the done state in English', async () => {
     await renderCard({ ...habit, streak: 1, today: { ...habit.today, minutes: 12, goalMet: true } }, 'en');
     expect(await screen.findByText('day')).toBeTruthy();

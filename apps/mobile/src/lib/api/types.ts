@@ -257,9 +257,19 @@ export interface Habit {
   freezes: number;
   vacationUntil: string | null;
   remindersEnabled: boolean;
+  /** null = not set: the reminder comes at the student's usual study hour (reminderHour) */
   preferredHour: number | null;
-  today: { date: string; minutes: number; lessonsCompleted: number; goalMet: boolean };
-  last7: { date: string; goalMet: boolean }[];
+  /** v1.1: the hour the reminder actually comes at (preferredHour, else the usual study hour, else 19) */
+  reminderHour?: number | null;
+  today: {
+    date: string; minutes: number; lessonsCompleted: number; goalMet: boolean;
+    /** v1.1 */
+    quizzesCompleted?: number;
+    /** v1.1 */
+    assignmentsSubmitted?: number;
+  };
+  /** v1.1 frozen: a missed day covered by a streak freeze */
+  last7: { date: string; goalMet: boolean; frozen?: boolean }[];
 }
 
 export interface GamificationSummary {

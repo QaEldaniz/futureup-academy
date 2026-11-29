@@ -5,7 +5,7 @@ import { Card, EmptyView, ErrorView, Icon, ListRow, LoadingView, Row, Screen, T 
 import { qk, useHabit } from '@/hooks/queries';
 import { endpoints } from '@/lib/api';
 import type { Habit } from '@/lib/api/types';
-import { GOAL_OPTIONS, isSameGoal } from '@/lib/habit';
+import { GOAL_OPTIONS, isSameGoal, reminderTime } from '@/lib/habit';
 import { useI18n } from '@/lib/i18n';
 import { radius, space, useTheme } from '@/lib/theme';
 
@@ -30,6 +30,8 @@ export default function HabitScreen() {
   if (!habit.data) return <Screen><EmptyView icon="flame-outline" title={t('mHabitUnavailable')} /></Screen>;
   const h = habit.data;
   const onVacation = !!h.vacationUntil && h.vacationUntil >= h.today.date;
+  const rt = reminderTime(h);
+  const hh = String(rt.hour).padStart(2, '0');
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return null; } })();
 
   return (
@@ -57,20 +59,31 @@ export default function HabitScreen() {
           })}
         </View>
         <T v="faint">{t('mGoalHint')}</T>
+        {h.today.quizzesCompleted != null || h.today.assignmentsSubmitted != null ? (
+          <T v="small" testID="habit-today-extra">{t('mTodayExtra', { quizzes: h.today.quizzesCompleted ?? 0, assignments: h.today.assignmentsSubmitted ?? 0 })}</T>
+        ) : null}
       </Card>
 
       <Card style={{ paddingVertical: space.xs }}>
         <ListRow icon="snow-outline" title={t('mVacation')}
           subtitle={onVacation ? t('mVacationUntil', { date: new Date(`${h.vacationUntil}T12:00:00Z`).toLocaleDateString(dateLocale) }) : t('mVacationHint')}
           right={<Switch trackColor={{ false: c.border, true: c.success }} value={onVacation} onValueChange={(on) => update.mutate({ vacationUntil: on ? addDays(h.today.date, 7) : null })} />} />
-        <ListRow icon="alarm-outline" title={t('mReminders')} subtitle={h.preferredHour != null ? t('mReminderAt', { h: String(h.preferredHour).padStart(2, '0') }) : t('mRemindersHint')}
+        <ListRow icon="alarm-outline" title={t('mReminders')} subtitle={!h.remindersEnabled ? t('mRemindersHint') : rt.auto ? t('mReminderAuto', { h: hh }) : t('mReminderAt', { h: hh })}
           right={<Switch trackColor={{ false: c.border, true: c.success }} value={h.remindersEnabled} onValueChange={(on) => update.mutate({ remindersEnabled: on })} />} />
         {h.remindersEnabled ? (
           <Row style={{ justifyContent: 'space-between', paddingBottom: space.md }}>
-            <Pressable onPress={() => update.mutate({ preferredHour: ((h.preferredHour ?? 19) + 23) % 24 })} hitSlop={10}><Icon name="remove-circle-outline" size={28} color={c.accent} /></Pressable>
-            <T v="h3">{String(h.preferredHour ?? 19).padStart(2, '0')}:00</T>
-            <Pressable onPress={() => update.mutate({ preferredHour: ((h.preferredHour ?? 19) + 1) % 24 })} hitSlop={10}><Icon name="add-circle-outline" size={28} color={c.accent} /></Pressable>
+            <Pressable onPress={() => update.mutate({ preferredHour: (rt.hour + 23) % 24 })} hitSlop={10}><Icon name="remove-circle-outline" size={28} color={c.accent} /></Pressable>
+            <View style={{ alignItems: 'center' }}>
+              <T v="h3" testID="reminder-hour">{hh}:00</T>
+              {rt.auto ? <T v="faint">{t('mAuto')}</T> : null}
+            </View>
+            <Pressable onPress={() => update.mutate({ preferredHour: (rt.hour + 1) % 24 })} hitSlop={10}><Icon name="add-circle-outline" size={28} color={c.accent} /></Pressable>
           </Row>
+        ) : null}
+        {h.remindersEnabled && !rt.auto ? (
+          <Pressable testID="reminder-auto" onPress={() => update.mutate({ preferredHour: null })} style={{ paddingBottom: space.md }}>
+            <T color={c.accent} style={{ fontWeight: '700', textAlign: 'center' }}>{t('mReminderUseAuto')}</T>
+          </Pressable>
         ) : null}
       </Card>
       {tz && tz !== h.timezone ? (
