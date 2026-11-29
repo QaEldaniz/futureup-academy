@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Azerbaijani is the default, like in the app: used when the phone language is not az / ru / en. -->
+<resources>
+  <string name="futureup_widget_label">FutureUp</string>
+  <string name="futureup_widget_description">Seriya, günlük hədəf və növbəti dərs</string>
+  <string name="futureup_widget_streak">seriya</string>
+  <string name="futureup_widget_daily_goal_caps">GÜNLÜK HƏDƏF</string>
+  <string name="futureup_widget_today_goal">Bugünkü hədəf</string>
+  <string name="futureup_widget_next_lesson">Növbəti dərs</string>
+  <string name="futureup_widget_next_lesson_caps">NÖVBƏTİ DƏRS</string>
+  <string name="futureup_widget_continue_learning">Öyrənməyə davam et</string>
+  <string name="futureup_widget_continue">Davam et</string>
+  <string name="futureup_widget_open">Aç</string>
+  <string name="futureup_widget_open_to_start">Başlamaq üçün FutureUp-ı açın</string>
+  <string name="futureup_widget_sample_goal">10 dəqiqədən 6</string>
+  <string name="futureup_widget_sample_lesson">Dərs 1.5: Dəyişənlər</string>
+</resources>

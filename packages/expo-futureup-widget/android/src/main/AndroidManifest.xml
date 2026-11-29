@@ -1,0 +1,30 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Merged into the app manifest at build time: no config plugin or app.config.ts entry needed. -->
+  <application>
+    <!-- 2x2 by default; shows the wide layout when resized to 4 cells. -->
+    <receiver
+      android:name="expo.modules.futureupwidget.FutureUpWidgetProvider"
+      android:exported="false"
+      android:label="@string/futureup_widget_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/futureup_widget_info" />
+    </receiver>
+
+    <!-- Same widget, 4x2 by default (the iOS systemMedium counterpart). -->
+    <receiver
+      android:name="expo.modules.futureupwidget.FutureUpWideWidgetProvider"
+      android:exported="false"
+      android:label="@string/futureup_widget_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/futureup_widget_wide_info" />
+    </receiver>
+  </application>
+</manifest>

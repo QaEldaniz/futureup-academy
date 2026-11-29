@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="futureup_widget_label">FutureUp</string>
+  <string name="futureup_widget_description">Серия, дневная цель и следующий урок</string>
+  <string name="futureup_widget_streak">серия</string>
+  <string name="futureup_widget_daily_goal_caps">ДНЕВНАЯ ЦЕЛЬ</string>
+  <string name="futureup_widget_today_goal">Цель на сегодня</string>
+  <string name="futureup_widget_next_lesson">Следующий урок</string>
+  <string name="futureup_widget_next_lesson_caps">СЛЕДУЮЩИЙ УРОК</string>
+  <string name="futureup_widget_continue_learning">Продолжить обучение</string>
+  <string name="futureup_widget_continue">Продолжить</string>
+  <string name="futureup_widget_open">Открыть</string>
+  <string name="futureup_widget_open_to_start">Откройте FutureUp, чтобы начать</string>
+  <string name="futureup_widget_sample_goal">6 из 10 мин</string>
+  <string name="futureup_widget_sample_lesson">Урок 1.5: Переменные</string>
+</resources>

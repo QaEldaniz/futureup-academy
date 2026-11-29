@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand palette from apps/web/src/app/globals.css. -->
+<resources>
+  <color name="futureup_widget_navy900">#0B1224</color>
+  <color name="futureup_widget_navy500">#1B2A4A</color>
+  <color name="futureup_widget_red500">#CC2030</color>
+  <color name="futureup_widget_red400">#EE6876</color>
+  <color name="futureup_widget_orange400">#FB923C</color>
+  <color name="futureup_widget_text">#F3F5FA</color>
+  <color name="futureup_widget_muted">#A9B6D3</color>
+  <color name="futureup_widget_faint">#6E7FA6</color>
+  <color name="futureup_widget_track">#21FFFFFF</color>
+</resources>

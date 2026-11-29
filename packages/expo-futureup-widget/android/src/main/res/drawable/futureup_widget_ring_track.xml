@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Empty goal ring (no data yet). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="48dp"
+  android:height="48dp"
+  android:viewportWidth="48"
+  android:viewportHeight="48">
+  <path
+    android:pathData="M24,4 A20,20 0 1,1 23.99,4 Z"
+    android:strokeWidth="5"
+    android:strokeColor="@color/futureup_widget_track" />
+</vector>

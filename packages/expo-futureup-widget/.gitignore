@@ -1,0 +1,6 @@
+# Gradle output when the module is built from the workspace symlink
+android/.gradle/
+android/build/
+android/.cxx/
+android/local.properties
+*.iml

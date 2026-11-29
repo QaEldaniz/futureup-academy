@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="futureup_widget_label">FutureUp</string>
+  <string name="futureup_widget_description">Streak, daily goal and next lesson</string>
+  <string name="futureup_widget_streak">streak</string>
+  <string name="futureup_widget_daily_goal_caps">DAILY GOAL</string>
+  <string name="futureup_widget_today_goal">Today\'s goal</string>
+  <string name="futureup_widget_next_lesson">Next lesson</string>
+  <string name="futureup_widget_next_lesson_caps">NEXT LESSON</string>
+  <string name="futureup_widget_continue_learning">Continue learning</string>
+  <string name="futureup_widget_continue">Continue</string>
+  <string name="futureup_widget_open">Open</string>
+  <string name="futureup_widget_open_to_start">Open FutureUp to start</string>
+  <string name="futureup_widget_sample_goal">6 of 10 min</string>
+  <string name="futureup_widget_sample_lesson">Lesson 1.5: Variables</string>
+</resources>
