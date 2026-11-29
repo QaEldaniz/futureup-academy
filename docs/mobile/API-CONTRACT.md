@@ -28,7 +28,7 @@
 
 ## Конфиг приложения
 `GET /api/app/config` (публичный, `Cache-Control: public, max-age=300`) → `{ data: { minVersion, latestVersion, storeUrls: { ios, android }, features: { [key]: boolean } } }`.
-Значения хранятся в SiteSetting `app.config` (JSON) поверх дефолтов в коде:
+Значения хранятся в SiteSetting `app.config` (JSON, правится в админке на странице «Мобильное приложение» `/admin/mobile`, см. «Админка» ниже) поверх дефолтов в коде:
 `minVersion: "1.0.0"`, `latestVersion: "1.0.0"`, `storeUrls: { ios: "", android: "" }` (пустая строка — ссылки пока нет), `features: { habit: true, reminders: true, widget: true, aiTutor: false, messages: false, pushPreviews: false }`.
 Невалидные поля игнорируются по одному (версии — `X.Y.Z`, ссылки — только `https`, флаги — только boolean); `latestVersion` не бывает ниже `minVersion`.
 Конфиг правится только отдельным эндпоинтом мобильного конфига в админке (ADMIN, с проверкой и аудитом, ветка `mobile/admin`); общий `PUT /api/admin/settings` с ключом `app.config` отвечает 400 `USE_ADMIN_MOBILE_CONFIG`.
@@ -113,6 +113,20 @@ XP за урок, квиз (и бонус за высокий балл), сда�
 ## Удаление аккаунта
 `POST /api/student/account/delete-request` (studentAuth) `{ reason? }` → `202 { success: true, message: "ACCOUNT_DELETE_REQUESTED" }`. Аккаунт деактивируется, сессии и устройства удаляются, админам (ADMIN, SUPER_ADMIN) уходит уведомление, событие пишется в аудит. Повторный запрос тоже `202` (админов повторно не уведомляет). Разрешён при временном пароле.
 400 `INVALID_REASON` — `reason` не строка или длиннее 1000 символов. После запроса вход отвечает 403 `ACCOUNT_PENDING_APPROVAL`, refresh — 401. Access-токен живёт до истечения (≤ 15 мин), приложение после 202 само выполняет выход.
+
+Запрос сохраняется (таблица `account_delete_requests`, не больше одного открытого запроса на студента: повторный запрос сохраняет первый) и виден админам на `/admin/mobile`. Данные удаляются или обезличиваются вручную по регламенту школы; админ отмечает запрос обработанным с комментарием. Автоматически ничего не удаляется.
+
+## Админка (веб, не для приложения)
+Префикс `/api/admin/mobile`, только ADMIN и SUPER_ADMIN (роль перечитывается из БД; EDITOR, CEO, учителя, студенты → 403, без токена → 401). Страница `/admin/mobile`.
+| Метод | Путь | Ответ |
+|---|---|---|
+| GET | `/config` | `{ config, defaults, stored, lastChange: { at, by } \| null }`, `config` = то, что отдаёт `GET /api/app/config` |
+| PUT | `/config` | тело — весь конфиг `{ minVersion, latestVersion, storeUrls: { ios, android }, features }` → как GET. 400 `code`: `INVALID_BODY`, `INVALID_MIN_VERSION`, `INVALID_LATEST_VERSION` (X.Y.Z без ведущих нулей), `LATEST_BELOW_MIN`, `INVALID_STORE_URL` (https или пусто, ≤ 500), `INVALID_FEATURES` (boolean, ≤ 50), `INVALID_FEATURE_KEY`. Аудит `APP_CONFIG_UPDATED` (изменённые поля, до/после) |
+| GET | `/devices/summary` | устройства по платформам и версиям, активные за 7/30 дней, ниже `minVersion` |
+| GET | `/devices?search&platform&appVersion&page&limit` | студенты с устройствами (токены замаскированы). 400 `INVALID_PLATFORM`, `INVALID_APP_VERSION` |
+| POST | `/test-push` `{ studentId, title?, message? }` | через `notify()`: `200 { notificationId, devices, removed }`. 400 `INVALID_STUDENT_ID`/`INVALID_TITLE`/`INVALID_MESSAGE`, 404 `STUDENT_NOT_FOUND`, 409 `STUDENT_INACTIVE`/`NO_DEVICES`, 429 — больше 5 в минуту на админа. Аудит `ADMIN_TEST_PUSH` |
+| GET | `/delete-requests?status=PENDING\|PROCESSED` | `{ data: [...], counts }`, ожидающие первыми. 400 `INVALID_STATUS` |
+| POST | `/delete-requests/:id/process` `{ note }` | отмечает обработанным. 400 `INVALID_NOTE` (1–1000), 404 `NOT_FOUND`, 409 `ALREADY_PROCESSED`. Аудит `ACCOUNT_DELETE_REQUEST_PROCESSED` |
 
 ## Аудит
 Каждое событие аудита с заголовком `X-Client: mobile` (вход, неудачный вход, refresh, выход, смена пароля и т.д.) получает в `metadata` поля `client: "mobile"` и `appVersion` (из `X-App-Version`); User-Agent и реальный IP клиента (за nginx) хранятся всегда.
