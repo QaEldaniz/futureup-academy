@@ -61,6 +61,8 @@ model Course {
   isActive    Boolean  @default(true)
   isFeatured  Boolean  @default(false)
   order       Int      @default(0)
+  // Live-lesson recordings of this course are deleted after N days (null = keep forever)
+  recordingRetentionDays Int?
   syllabus    Json? // [{module: string, topics: string[], hours: number}]
   features    Json? // ["Sertifikat", "Mentor", ...]
 
@@ -402,6 +404,8 @@ model Group {
   enrollments StudentCourse[]
   lessons    GroupLesson[]
   quizAccess GroupQuizAccess[]
+  liveSessions     LiveSession[]
+  lessonRecordings LessonRecording[]
 
   createdAt DateTime @default(now())
 
@@ -782,6 +786,8 @@ model Lesson {
   quizzes         Quiz[]
   groupLessons     GroupLesson[]
   sourcedQuestions QuizQuestion[] // practice questions taken from this lesson's quiz
+  liveSessions     LiveSession[]
+  recordings       LessonRecording[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1701,4 +1707,195 @@ model AiCompareRating {
   @@unique([answerId, raterId, raterType])
   @@index([raterId, raterType])
   @@map("ai_compare_ratings")
+}
+
+// ==========================================
+// LIVE LESSON («Вести урок»): teacher-led slide sync + lesson audio recordings
+// ==========================================
+// A teacher (TeacherCourse) or an admin runs a live session for one lesson + one group. Students of the
+// group who open the lesson follow the teacher's slide over SSE (apps/api/src/routes/live.routes.ts).
+// The deck is the lesson's Google Slides material rendered from its PDF export (see docs/live-lesson.md).
+// At most one active session (endedAt = null) per lesson + group (enforced in code).
+model LiveSession {
+  id           String    @id @default(cuid())
+  lessonId     String
+  groupId      String
+  courseId     String
+  actorId      String // Teacher.id or User.id (admin) who started it
+  actorType    String // "teacher" | "admin"
+  materialId   String? // LessonMaterial whose Google Slides deck is shown
+  deckFileId   String? // Google Slides file id of that material
+  slideCount   Int?
+  currentSlide Int       @default(1)
+  timer        Json? // shared countdown: { kind: "break" | "exercise", minutes, startedAt, endsAt } (null = none)
+  slideLog     Json      @default("[]") // [{ slide, at }] (at = epoch ms): time per slide in the post-lesson report
+  startedAt    DateTime  @default(now())
+  endedAt      DateTime?
+
+  lesson     Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  group      Group             @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  recordings LessonRecording[]
+  confusions LiveConfusion[]
+  polls      LivePoll[]
+  participants LiveParticipant[]
+  questions    LiveQuestion[]
+
+  @@index([lessonId, groupId, endedAt])
+  @@index([courseId])
+  @@map("live_sessions")
+}
+
+enum RecordingStatus {
+  RECORDING
+  READY
+  FAILED
+}
+
+// Lesson audio recorded by the teacher in the live view. Uploaded in ordered chunks (nextSeq) and appended
+// to a file under RECORDINGS_DIR; finalized on stop (or automatically when the tab was closed mid-recording).
+// slideTimeline = [{ slide, t }] with t = offset in ms from the start of the audio (pauses excluded).
+model LessonRecording {
+  id            String          @id @default(cuid())
+  lessonId      String
+  groupId       String
+  courseId      String
+  liveSessionId String?
+  actorId       String // Teacher.id or User.id (admin)
+  actorType     String // "teacher" | "admin"
+  title         String
+  mime          String
+  filePath      String // relative to RECORDINGS_DIR
+  sizeBytes     Int             @default(0)
+  durationSec   Int             @default(0)
+  nextSeq       Int             @default(0) // next expected chunk number
+  status        RecordingStatus @default(RECORDING)
+  slideTimeline Json            @default("[]")
+  materialId    String?
+  deckFileId    String?
+  lastChunkAt   DateTime?
+  finishedAt    DateTime?
+  // AI lesson summary (docs/live-lesson.md): Groq Whisper transcript mapped to slides, Claude conspect per slide.
+  // aiStatus: TRANSCRIBING | SUMMARIZING | AWAITING_LOCAL (AI_OFFLOAD_HEAVY: the owner's runner summarizes) | READY | FAILED
+  aiStatus      String?
+  aiError       String?
+  aiUpdatedAt   DateTime?
+  transcript    Json? // { language, segments: [{ start, end, text, slide }] } (seconds)
+  summary       Json? // { language, overview, keyPoints[], slides: [{ slide, start, title, points[] }] }
+  aiMaterialId  String? // AiTutorMaterial fed with the conspect + transcript
+  // «Догнать урок»: 5-question draft Quiz generated from the conspect (teacher reviews and publishes it)
+  catchUpQuizId     String?
+  catchUpQuizStatus String? // AWAITING_LOCAL | READY | FAILED
+
+  lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  group       Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  liveSession LiveSession? @relation(fields: [liveSessionId], references: [id], onDelete: SetNull)
+  bookmarks   RecordingBookmark[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([lessonId, groupId])
+  @@index([status])
+  @@map("lesson_recordings")
+}
+
+// «Не понял» pressed by a student on a slide during a live session (toggle: one row per student + slide).
+model LiveConfusion {
+  id        String   @id @default(cuid())
+  sessionId String
+  studentId String
+  slide     Int
+  createdAt DateTime @default(now())
+
+  session LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, studentId, slide])
+  @@index([sessionId, slide])
+  @@map("live_confusions")
+}
+
+// Live mini-poll launched by the teacher during a live session. options = [{ id, text }], correct = [optionId] | null.
+// XP (awardXP, reason "live_poll", sourceId = poll id) is given once per student for a correct answer: answers
+// are final (one LivePollAnswer per poll + student), the XP is awarded when that row is created.
+model LivePoll {
+  id        String    @id @default(cuid())
+  sessionId String
+  question  String
+  options   Json
+  multiple  Boolean   @default(false)
+  correct   Json?
+  xp        Int       @default(10)
+  slide     Int?
+  status    String    @default("OPEN") // OPEN | CLOSED
+  createdAt DateTime  @default(now())
+  closedAt  DateTime?
+
+  session LiveSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  answers LivePollAnswer[]
+
+  @@index([sessionId])
+  @@map("live_polls")
+}
+
+model LivePollAnswer {
+  pollId    String
+  studentId String
+  optionIds Json
+  correct   Boolean?
+  xpAwarded Int      @default(0)
+  createdAt DateTime @default(now())
+
+  poll LivePoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  @@id([pollId, studentId])
+  @@map("live_poll_answers")
+}
+
+// Students who joined a live session (SSE stream of the lesson while the session ran). Source of the attendance
+// draft (PRESENT / LATE, never overwriting attendance a teacher already set) and of the post-lesson report.
+model LiveParticipant {
+  sessionId     String
+  studentId     String
+  firstJoinedAt DateTime @default(now())
+  lastSeenAt    DateTime @default(now())
+  followMs      Int      @default(0) // time spent following the teacher's slide (report)
+
+  session LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, studentId])
+  @@map("live_participants")
+}
+
+// Student question tied to a slide during a live session: queue on the teacher's screen, "answered" mark (+ optional
+// short answer). Questions and answers stay visible under the recording of that session.
+model LiveQuestion {
+  id         String    @id @default(cuid())
+  sessionId  String
+  studentId  String
+  slide      Int
+  text       String
+  answer     String?
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  session LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("live_questions")
+}
+
+// Personal timestamp bookmark on a lesson recording (any viewer: student, teacher, admin).
+model RecordingBookmark {
+  id          String   @id @default(cuid())
+  recordingId String
+  userId      String
+  userType    String
+  t           Int // ms from the start of the audio
+  note        String?
+  createdAt   DateTime @default(now())
+
+  recording LessonRecording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+
+  @@index([recordingId, userId])
+  @@map("recording_bookmarks")
 }

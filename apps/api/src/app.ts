@@ -51,6 +51,8 @@ import { studentUploadRoutes } from './routes/student-uploads.routes.js';
 import { appConfigRoutes } from './routes/app-config.routes.js';
 import { studentHabitRoutes } from './routes/student-habit.routes.js';
 import { adminMobileRoutes } from './routes/admin-mobile.routes.js';
+import { liveRoutes } from './routes/live.routes.js';
+import { liveInteractRoutes } from './routes/live-interact.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 import { flushPushes, expoPushConfigured } from './utils/notify.js';
 import { attachSignedFileUrls } from './utils/file-storage.js';
@@ -141,6 +143,9 @@ export async function buildApp() {
   await app.register(rateLimit, {
     max: 100,
     timeWindow: '1 minute',
+    // Live lessons: a whole classroom may share one public IP (SSE streams, slide changes, audio chunks).
+    // /api/live/* is limited per authenticated user instead (routes/live.routes.ts).
+    allowList: (req) => req.url.startsWith('/api/live/'),
   });
 
   // Multipart (file uploads)
@@ -248,6 +253,9 @@ export async function buildApp() {
   await app.register(appConfigRoutes, { prefix: '/api/app' });
   // Daily goal + streak of the student
   await app.register(studentHabitRoutes, { prefix: '/api/student' });
+  // Live lesson («Вести урок»): slide sync over SSE, deck PDF, lesson audio recordings
+  await app.register(liveRoutes, { prefix: '/api/live' });
+  await app.register(liveInteractRoutes, { prefix: '/api/live' }); // «Не понял», polls, questions, timer, pointer…
 
   // Admin routes (same handlers, /api/admin/* prefix for frontend admin panel)
   await app.register(courseRoutes, { prefix: '/api/admin/courses' });

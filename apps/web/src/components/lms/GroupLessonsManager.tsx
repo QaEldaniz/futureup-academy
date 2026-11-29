@@ -349,6 +349,10 @@ export function GroupLessonsManager({
                         </span>
                       )}
                       {l.index !== l.courseOrder && <span className="text-gray-400">{t('glCourseOrder', { n: l.courseOrder })}</span>}
+                      <a href={`/lms/teacher/courses/${courseId}/lessons/${l.lessonId}?group=${encodeURIComponent(groupId)}`}
+                        className="text-primary-600 dark:text-primary-400 hover:underline" data-testid="gl-open-lesson-view">
+                        {t('liveOpenLesson')}
+                      </a>
                     </p>
                   </div>
                   {!readOnly && <div className="flex items-center gap-1.5 shrink-0">

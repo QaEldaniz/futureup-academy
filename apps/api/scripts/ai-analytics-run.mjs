@@ -46,7 +46,7 @@ function parseArgs(argv) {
     else die(`Неизвестная опция: ${a} (см. --help)`);
   }
   if (!['week', 'month', 'lesson'].includes(o.period)) die('--period: week | month | lesson');
-  if (!['analytics', 'topics', 'all'].includes(o.only)) die('--only: analytics | topics | all');
+  if (!['analytics', 'topics', 'lessons', 'all'].includes(o.only)) die('--only: analytics | topics | lessons | all');
   if (o.model && !['opus', 'sonnet', 'haiku'].includes(o.model)) die('--model: opus | sonnet | haiku');
   if (!(o.days >= 1 && o.days <= 365)) die('--days: 1..365');
   return o;
@@ -60,7 +60,8 @@ function printHelp() {
   --course <slug>           один курс (по умолчанию все курсы с включённым ИИ-тьютором)
   --period week|month|lesson  период снимка аналитики (по умолчанию week)
   --period-ref <str>        метка периода (по умолчанию сегодняшняя дата)
-  --only analytics|topics|all  что запускать (по умолчанию all)
+  --only analytics|topics|lessons|all  что запускать (по умолчанию all; lessons = конспекты записей уроков,
+                            ожидающие запуска локально — AWAITING_LOCAL, docs/live-lesson.md)
   --student <email>         только один студент (темы курса тогда не пересчитываются)
   --days <n>                окно вопросов для анализа тем (по умолчанию 30)
   --model opus|sonnet|haiku модель CLI (по умолчанию opus)
@@ -178,6 +179,7 @@ async function main() {
   let services, cli;
   try {
     services = await import('../src/services/ai-heavy.ts');
+    services.lessonAi = await import('../src/services/lesson-ai.ts');
     cli = await import('../src/utils/claude-cli.ts');
   } catch (e) {
     die(`Не удалось загрузить сервисы (${e?.message}). Запускайте через: npm run ai:analytics -w apps/api`);
@@ -229,7 +231,8 @@ async function main() {
     });
     courses = cfgs.map((x) => x.course).sort((a, b) => a.slug.localeCompare(b.slug));
   }
-  if (courses.length === 0) die('Нет курсов с включённым ИИ-тьютором.', 0);
+  if (opts.only === 'lessons') courses = []; // only the lesson-recording conspects
+  else if (courses.length === 0) die('Нет курсов с включённым ИИ-тьютором.', 0);
 
   let studentIds;
   if (opts.student) {
@@ -239,8 +242,9 @@ async function main() {
     studentIds = [s.id];
   }
 
-  const runAnalytics = opts.only !== 'topics';
-  const runTopics = opts.only !== 'analytics' && !opts.student;
+  const runAnalytics = opts.only !== 'topics' && opts.only !== 'lessons';
+  const runTopics = opts.only !== 'analytics' && opts.only !== 'lessons' && !opts.student;
+  const runLessons = (opts.only === 'lessons' || opts.only === 'all') && !opts.student;
   if (opts.only !== 'analytics' && opts.student) console.log('ℹ С --student анализ тем курса пропускается.');
   if (opts.dryRun) console.log('ℹ DRY RUN — в БД ничего не записывается.');
 
@@ -278,6 +282,18 @@ async function main() {
         console.error(`  ✖ Анализ тем: ${redact(e?.message || e)}`);
       }
     }
+  }
+
+  if (runLessons) {
+    console.log('\n=== Записи уроков: конспекты (AWAITING_LOCAL) ===');
+    const n = await services.lessonAi.processAwaitingLessonSummaries(prisma, {
+      model: opts.model, dryRun: opts.dryRun,
+      onItem: (r) => {
+        if (r.ok) console.log(`  ✓ ${r.title}`);
+        else { summary.failed++; summary.failures.push(`запись: ${r.title}`); console.log(`  ✖ ${r.title}: ${redact(r.error)}`); }
+      },
+    });
+    if (!n) console.log('  (нет записей, ожидающих конспекта)');
   }
 
   console.log(`\n===== Итог (${Math.round((Date.now() - t0) / 1000)} с)${opts.dryRun ? ' — DRY RUN' : ''} =====`);
