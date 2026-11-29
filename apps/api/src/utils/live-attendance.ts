@@ -28,6 +28,31 @@ export async function touchParticipant(prisma: PrismaClient, sessionId: string, 
   });
 }
 
+// ---------------------------------------------------------------------------------------------
+// Following time (report): in memory while connected, added to LiveParticipant.followMs on stop.
+// ---------------------------------------------------------------------------------------------
+const followSince = new Map<string, number>();
+const fkey = (sessionId: string, studentId: string) => `${sessionId}:${studentId}`;
+
+export function followStart(sessionId: string, studentId: string) {
+  const k = fkey(sessionId, studentId);
+  if (!followSince.has(k)) followSince.set(k, Date.now());
+}
+
+export async function followStop(prisma: PrismaClient, sessionId: string, studentId: string) {
+  const k = fkey(sessionId, studentId);
+  const since = followSince.get(k);
+  if (since === undefined) return;
+  followSince.delete(k);
+  await touchParticipant(prisma, sessionId, studentId, { followMs: Date.now() - since });
+}
+
+export async function followStopAll(prisma: PrismaClient, sessionId: string) {
+  for (const k of [...followSince.keys()]) {
+    if (k.startsWith(`${sessionId}:`)) await followStop(prisma, sessionId, k.slice(sessionId.length + 1));
+  }
+}
+
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 export async function draftAttendance(prisma: PrismaClient, sessionId: string) {

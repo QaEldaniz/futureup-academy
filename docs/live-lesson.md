@@ -264,3 +264,16 @@ Teacher «Таймер» card: «Перерыв» or «Упражнение», N
 {minutes, kind}` / `{cancel: true}` stores `{kind, minutes, startedAt, endsAt}` in `LiveSession.timer` (survives
 reloads/restarts; part of the snapshot) and broadcasts SSE `timer`. Everyone sees the same countdown — clients
 correct for clock skew with the server time sent along (`serverNow`). Migration `20261130070000_live_timer`.
+
+### I. Post-lesson report
+
+`/lms/teacher/courses/:courseId/lessons/:lessonId/report/:sessionId` (the teacher lands there after «Завершить
+урок»; past sessions are listed on the teacher lesson view). API `GET /api/live/sessions/:id/report` (course staff;
+admins incl. EDITOR / CEO read it — writes stay refused). Contents: joined / group size, students who followed and
+the average share of time spent following (`POST /api/live/sessions/:id/follow` on every toggle, accumulated in
+`LiveParticipant.followMs`), time per slide (`LiveSession.slideLog`, appended with a jsonb `||` on every slide
+change), «Не понял» per slide, every poll with results, questions with answers, participants (join time, late,
+follow %, attendance status) with a link to confirm attendance, recordings of the session.
+`GET /api/live/lessons/:lessonId/sessions` lists sessions. Migration `20261130080000_live_slide_log`.
+Verified: report after a session with B/C/E — 1 of 4 joined, followed 90 %, 4 slides timed, poll and question
+listed; CEO 200 (read) / 403 (start session); student 403.

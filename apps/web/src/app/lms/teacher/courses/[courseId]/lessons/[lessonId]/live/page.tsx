@@ -152,7 +152,7 @@ function TeacherLive() {
     }
     if (!window.confirm(t('liveEndConfirm'))) return;
     await liveFetch(`/sessions/${session.id}/end`, { method: 'POST', body: '{}' });
-    router.push(`/lms/teacher/courses/${courseId}/lessons/${lessonId}?group=${encodeURIComponent(groupId)}`);
+    router.push(`/lms/teacher/courses/${courseId}/lessons/${lessonId}/report/${session.id}`);
   };
 
   const refreshDeck = async () => {

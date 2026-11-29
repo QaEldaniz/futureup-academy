@@ -1617,6 +1617,7 @@ model LiveSession {
   slideCount   Int?
   currentSlide Int       @default(1)
   timer        Json? // shared countdown: { kind: "break" | "exercise", minutes, startedAt, endsAt } (null = none)
+  slideLog     Json      @default("[]") // [{ slide, at }] (at = epoch ms): time per slide in the post-lesson report
   startedAt    DateTime  @default(now())
   endedAt      DateTime?
 

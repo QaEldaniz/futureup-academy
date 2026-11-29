@@ -1292,6 +1292,16 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   liveTimerMin: { en: 'min', az: 'dəq', ru: 'мин' },
   liveTimerStart: { en: 'Start', az: 'Başlat', ru: 'Запустить' },
   liveTimerDone: { en: 'Time is up', az: 'Vaxt bitdi', ru: 'Время вышло' },
+  liveReport: { en: 'Lesson report', az: 'Dərs hesabatı', ru: 'Отчёт по уроку' },
+  liveRepSessions: { en: 'Live lessons (reports)', az: 'Canlı dərslər (hesabatlar)', ru: 'Живые уроки (отчёты)' },
+  liveRepJoined: { en: 'Joined', az: 'Qoşulub', ru: 'Подключились' },
+  liveRepFollowed: { en: 'Followed the teacher', az: 'Müəllimi izləyib', ru: 'Следовали за учителем' },
+  liveRepConfused: { en: '“I don’t understand”', az: '“Başa düşmədim”', ru: '«Не понял»' },
+  liveRepTimePerSlide: { en: 'Time per slide', az: 'Slayda sərf olunan vaxt', ru: 'Время на слайд' },
+  liveRepHeatmap: { en: '“I don’t understand” by slide', az: 'Slaydlar üzrə “başa düşmədim”', ru: '«Не понял» по слайдам' },
+  liveRepStudents: { en: 'Students', az: 'Tələbələr', ru: 'Студенты' },
+  liveRepLate: { en: 'late', az: 'gecikib', ru: 'опоздал(а)' },
+  liveRepConfirmAttendance: { en: 'Confirm attendance (draft filled in)', az: 'Davamiyyəti təsdiqləyin (qaralama doldurulub)', ru: 'Подтвердить посещаемость (черновик заполнен)' },
   liveAiNothingFound: { en: 'Nothing found', az: 'Heç nə tapılmadı', ru: 'Ничего не найдено' },
 };
 

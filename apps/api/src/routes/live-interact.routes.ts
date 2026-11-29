@@ -4,7 +4,9 @@ import { anyAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { channelKey, publish, allowUserRequest } from '../utils/live-hub.js';
 import { staffSession, studentSession, addSnapshotExtender } from '../utils/live-session.js';
 import { awardXP } from '../utils/gamification.js';
-import { lessonViewer, isCourseStaff } from '../utils/live-access.js';
+import { lessonViewer, isCourseStaff, actorName } from '../utils/live-access.js';
+import { followStart, followStop } from '../utils/live-attendance.js';
+import { effectiveGroupId } from '../utils/lesson-access.js';
 
 /**
  * Interactive parts of a live lesson, on the same SSE channel as the slide sync (docs/live-lesson.md → Extras).
@@ -346,5 +348,99 @@ export async function liveInteractRoutes(server: FastifyInstance) {
     await server.prisma.liveSession.update({ where: { id: s.id }, data: { timer: timer ?? Prisma.DbNull } });
     toAll(s, 'timer', { timer: timerOut(timer) });
     return reply.send({ success: true, data: timerOut(timer) });
+  });
+
+  // ------------------------------------------------------------------------------------------
+  // I. Post-lesson report (teacher; read-only for admins incl. EDITOR / CEO)
+  // ------------------------------------------------------------------------------------------
+  server.post('/sessions/:id/follow', any, async (request, reply) => {
+    const s = await studentSession(server, request, reply);
+    if (!s) return;
+    const following = !!(request.body as any)?.following;
+    if (following) followStart(s.id, request.user.id);
+    else await followStop(server.prisma, s.id, request.user.id);
+    return reply.send({ success: true });
+  });
+
+  /** Sessions of a lesson (newest first) for the report links. */
+  server.get('/lessons/:lessonId/sessions', staff, async (request, reply) => {
+    const { lessonId } = request.params as { lessonId: string };
+    const lesson = await server.prisma.lesson.findUnique({ where: { id: lessonId }, select: { courseId: true } });
+    if (!lesson) return reply.status(404).send({ success: false, message: 'Lesson not found' });
+    if (!(await isCourseStaff(server, request.user, lesson.courseId))) return reply.status(403).send({ success: false, message: 'Access denied' });
+    const rows = await server.prisma.liveSession.findMany({
+      where: { lessonId }, orderBy: { startedAt: 'desc' }, take: 50,
+      select: { id: true, groupId: true, startedAt: true, endedAt: true, group: { select: { name: true } }, _count: { select: { participants: true } } },
+    });
+    return reply.send({ success: true, data: rows.map((r) => ({ id: r.id, groupId: r.groupId, groupName: r.group.name, startedAt: r.startedAt, endedAt: r.endedAt, participants: r._count.participants })) });
+  });
+
+  server.get('/sessions/:id/report', staff, async (request, reply) => {
+    const s = await staffSession(server, request, reply);
+    if (!s) return;
+    const end = s.endedAt ? s.endedAt.getTime() : Date.now();
+    const [lesson, group, participants, enrollments, confusions, polls, questions, recordings, attendance] = await Promise.all([
+      server.prisma.lesson.findUnique({ where: { id: s.lessonId }, select: { titleAz: true, titleRu: true, titleEn: true, courseId: true } }),
+      server.prisma.group.findUnique({ where: { id: s.groupId }, select: { name: true } }),
+      server.prisma.liveParticipant.findMany({ where: { sessionId: s.id }, orderBy: { firstJoinedAt: 'asc' } }),
+      server.prisma.studentCourse.findMany({
+        where: { courseId: s.courseId, status: { not: 'DROPPED' }, student: { isTest: false } },
+        select: { studentId: true, groupId: true, group: { select: { courseId: true } } },
+      }),
+      server.prisma.liveConfusion.groupBy({ by: ['slide'], where: { sessionId: s.id }, _count: { _all: true } }),
+      server.prisma.livePoll.findMany({ where: { sessionId: s.id }, orderBy: { createdAt: 'asc' } }),
+      server.prisma.liveQuestion.findMany({ where: { sessionId: s.id }, orderBy: { createdAt: 'asc' } }),
+      server.prisma.lessonRecording.findMany({ where: { liveSessionId: s.id }, select: { id: true, title: true, mime: true, durationSec: true, status: true, sizeBytes: true } }),
+      server.prisma.attendance.findMany({
+        where: { courseId: s.courseId, date: (() => { const d = new Date(s.startedAt); d.setHours(0, 0, 0, 0); return d; })() },
+        select: { studentId: true, status: true, note: true },
+      }),
+    ]);
+    const groupSize = enrollments.filter((e) => effectiveGroupId(s.courseId, e.groupId, e.group?.courseId ?? null) === s.groupId).length;
+    const nameMap = await names([...participants.map((p) => p.studentId), ...questions.map((q) => q.studentId)]);
+    const att = new Map(attendance.map((a) => [a.studentId, a]));
+    const durationMs = end - s.startedAt.getTime();
+    const lateMs = Number(process.env.LIVE_LATE_AFTER_MIN || 10) * 60_000;
+
+    // time per slide from the slide log
+    const log = (Array.isArray(s.slideLog) ? (s.slideLog as Array<{ slide: number; at: number }>) : []).slice().sort((a, b) => a.at - b.at);
+    const perSlide = new Map<number, number>();
+    log.forEach((e, i) => perSlide.set(e.slide, (perSlide.get(e.slide) || 0) + Math.max(0, (log[i + 1]?.at ?? end) - e.at)));
+
+    const pollData = [];
+    for (const p of polls) {
+      const answers = await server.prisma.livePollAnswer.findMany({ where: { pollId: p.id }, select: { optionIds: true, correct: true } });
+      const counts: Record<string, number> = {};
+      for (const a of answers) for (const o of (a.optionIds as string[]) || []) counts[o] = (counts[o] || 0) + 1;
+      pollData.push({ id: p.id, question: p.question, options: p.options, correct: p.correct, slide: p.slide, total: answers.length, correctCount: answers.filter((a) => a.correct).length, counts });
+    }
+
+    return reply.send({
+      success: true,
+      data: {
+        session: { id: s.id, lessonId: s.lessonId, groupId: s.groupId, startedAt: s.startedAt, endedAt: s.endedAt, durationMs, slideCount: s.slideCount, teacher: await actorName(server, s.actorId, s.actorType) },
+        lesson, group,
+        stats: {
+          groupSize,
+          joined: participants.length,
+          followed: participants.filter((p) => p.followMs > 0).length,
+          avgFollowPct: participants.length ? Math.round(participants.reduce((a, p) => a + Math.min(1, p.followMs / Math.max(1, end - p.firstJoinedAt.getTime())), 0) / participants.length * 100) : 0,
+          confusedTotal: confusions.reduce((a, c) => a + c._count._all, 0),
+          questions: questions.length,
+          questionsAnswered: questions.filter((q) => q.answeredAt).length,
+        },
+        participants: participants.map((p) => ({
+          studentId: p.studentId, name: nameMap.get(p.studentId) || '', joinedAt: p.firstJoinedAt, lastSeenAt: p.lastSeenAt,
+          late: p.firstJoinedAt.getTime() - s.startedAt.getTime() > lateMs,
+          followPct: Math.round(Math.min(1, p.followMs / Math.max(1, end - p.firstJoinedAt.getTime())) * 100),
+          attendance: att.get(p.studentId)?.status ?? null,
+        })),
+        timePerSlide: [...perSlide.entries()].map(([slide, ms]) => ({ slide, ms })).sort((a, b) => a.slide - b.slide),
+        confusion: confusions.map((c) => ({ slide: c.slide, count: c._count._all })).sort((a, b) => a.slide - b.slide),
+        polls: pollData,
+        questions: questions.map((q) => ({ id: q.id, slide: q.slide, text: q.text, answer: q.answer, answeredAt: q.answeredAt, name: nameMap.get(q.studentId) || '' })),
+        recordings: recordings.map((r) => ({ ...r, kind: r.mime.startsWith('video/') ? 'SCREEN' : 'AUDIO' })),
+      },
+    });
   });
 }

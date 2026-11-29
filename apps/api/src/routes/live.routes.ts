@@ -7,7 +7,7 @@ import { syncGroupLessons, ensureDefaultGroup, lessonNumbers } from '../utils/le
 import { channelKey, openStream, publish, studentPresence, onPresence, allowUserRequest, closeAll, LiveClient } from '../utils/live-hub.js';
 import { lessonViewer, isCourseStaff, resolveCourseGroup, actorName, Viewer } from '../utils/live-access.js';
 import { extendSnapshot } from '../utils/live-session.js';
-import { markParticipant, touchParticipant, draftAttendance } from '../utils/live-attendance.js';
+import { markParticipant, touchParticipant, draftAttendance, followStart, followStop, followStopAll } from '../utils/live-attendance.js';
 import { getDeck, pickDeck, DeckError } from '../utils/slides-deck.js';
 import { notifyLiveStarted } from '../utils/live-notify.js';
 import { startLessonAi, sweepInterruptedLessonAi, isLessonAiConfigured } from '../services/lesson-ai.js';
@@ -141,7 +141,12 @@ export async function liveRoutes(server: FastifyInstance) {
       // last seen of the participant (attendance / report)
       const [, lessonId, groupId] = channel.split(':');
       server.prisma.liveSession.findFirst({ where: { lessonId, groupId, endedAt: null }, select: { id: true } })
-        .then((s) => s && touchParticipant(server.prisma, s.id, client.userId))
+        .then(async (s) => {
+          if (!s) return;
+          // the same student may still have another tab open
+          if (studentPresence(channel).some((c) => c.userId === client.userId)) return touchParticipant(server.prisma, s.id, client.userId);
+          return followStop(server.prisma, s.id, client.userId);
+        })
         .catch(() => undefined);
     }
     if (presenceTimers.has(channel)) return;
@@ -263,6 +268,7 @@ export async function liveRoutes(server: FastifyInstance) {
     const extra = session ? await extendSnapshot(server, { session, role, userId: request.user.id }) : {};
     if (session && role === 'student' && !request.user.viewAs) {
       await markParticipant(server.prisma, session.id, request.user.id).catch((err) => request.log.warn({ err }, 'participant'));
+      followStart(session.id, request.user.id); // the student panel follows by default
     }
     openStream(request, reply, channel, { userId: request.user.id, userType: request.user.type, role, name }, {
       role,
@@ -310,13 +316,17 @@ export async function liveRoutes(server: FastifyInstance) {
         lessonId, groupId, courseId: r.lesson.courseId,
         actorId: request.user.id, actorType: request.user.type,
         materialId: deck?.materialId ?? null, deckFileId: deck?.fileId ?? null,
+        slideLog: [{ slide: 1, at: Date.now() }],
       },
     });
     const session = { ...created, teacherName: await actorName(server, created.actorId, created.actorType) };
     publish(channelKey(lessonId, groupId), 'started', { session: sessionDto(session) });
     // students already on the lesson page are participants from the start
     for (const c of studentPresence(channelKey(lessonId, groupId))) {
-      if (c.userType === 'student') markParticipant(server.prisma, created.id, c.userId, created.startedAt).catch(() => undefined);
+      if (c.userType === 'student') {
+        markParticipant(server.prisma, created.id, c.userId, created.startedAt).catch(() => undefined);
+        followStart(created.id, c.userId);
+      }
     }
     notifyLiveStarted(server.prisma, {
       courseId: r.lesson.courseId, groupId, lessonId,
@@ -353,6 +363,10 @@ export async function liveRoutes(server: FastifyInstance) {
     // Broadcast first (latency), persist after
     publish(channelKey(s.lessonId, s.groupId), 'slide', { sessionId: s.id, slide, slideCount, at });
     await server.prisma.liveSession.update({ where: { id: s.id }, data: { currentSlide: slide, slideCount } });
+    if (slide !== s.currentSlide) {
+      // append to the slide log (time per slide in the report) without rewriting the whole array
+      await server.prisma.$executeRaw`UPDATE live_sessions SET "slideLog" = "slideLog" || ${JSON.stringify([{ slide, at }])}::jsonb WHERE id = ${s.id}`;
+    }
     return reply.send({ success: true, data: { slide, slideCount } });
   });
 
@@ -361,6 +375,7 @@ export async function liveRoutes(server: FastifyInstance) {
     if (!s) return;
     const ended = await server.prisma.liveSession.update({ where: { id: s.id }, data: { endedAt: new Date() } });
     publish(channelKey(s.lessonId, s.groupId), 'ended', { sessionId: s.id });
+    await followStopAll(server.prisma, s.id).catch(() => undefined);
     // Attendance draft from the participants (never overwrites rows a teacher already set)
     const attendance = await draftAttendance(server.prisma, s.id).catch((err) => {
       request.log.warn({ err }, 'live attendance draft failed');

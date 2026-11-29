@@ -66,7 +66,7 @@ export function TeacherQuestions({ snapshot, on, go }: { snapshot: any; on: Live
   return (
     <div className="space-y-2" data-testid="teacher-questions">
       <div className="flex items-center gap-2">
-        <MessageCircleQuestion className="w-4 h-4 text-primary-500" />
+        <MessageCircleQuestion className="w-4 h-4 text-primary-500 dark:text-primary-400" />
         <span className="text-sm font-semibold text-gray-900 dark:text-white">{t('liveQuestions')}</span>
         {open > 0 && <span className="px-2 py-0.5 rounded-full bg-red-500 text-white text-xs" data-testid="questions-open">{open}</span>}
       </div>
@@ -122,7 +122,7 @@ export function RecordingQuestionsAndBookmarks({ rec, seek, currentMs }: { rec: 
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 space-y-2" data-testid="recording-questions">
-        <p className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-1.5"><MessageCircleQuestion className="w-4 h-4 text-primary-500" /> {t('liveQuestions')}</p>
+        <p className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-1.5"><MessageCircleQuestion className="w-4 h-4 text-primary-500 dark:text-primary-400" /> {t('liveQuestions')}</p>
         {questions.length === 0 && <p className="text-xs text-gray-500">{t('liveNoQuestions')}</p>}
         {questions.map((q) => (
           <div key={q.id} className="text-sm">
@@ -136,7 +136,7 @@ export function RecordingQuestionsAndBookmarks({ rec, seek, currentMs }: { rec: 
         ))}
       </div>
       <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 space-y-2" data-testid="recording-bookmarks">
-        <p className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-1.5"><Bookmark className="w-4 h-4 text-primary-500" /> {t('liveBookmarks')}</p>
+        <p className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-1.5"><Bookmark className="w-4 h-4 text-primary-500 dark:text-primary-400" /> {t('liveBookmarks')}</p>
         <div className="flex gap-1.5">
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('liveBookmarkNote')} maxLength={300}
             className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs" data-testid="bookmark-note" />

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Radio, ChevronLeft, ChevronRight, Maximize2, Minimize2, Eye } from 'lucide-react';
-import { subscribeLive, type LiveSession } from '@/lib/live';
+import { subscribeLive, liveFetch, type LiveSession } from '@/lib/live';
+import { isViewAsTab } from '@/lib/view-as';
 import { useLmsT } from '@/hooks/useLmsT';
 import PdfDeck from './PdfDeck';
 import StudentLiveTools from './StudentLiveTools';
@@ -59,6 +60,15 @@ export default function StudentLivePanel({ lessonId, onSessionChange }: Props) {
   }, [lessonId]);
 
   useEffect(() => { onSessionChangeRef.current?.(session); }, [session]);
+
+  // Following time for the teacher's report (the server assumes «following» on connect)
+  const prevFollowing = useRef(true);
+  useEffect(() => {
+    if (!session || isViewAsTab() || prevFollowing.current === following) return;
+    prevFollowing.current = following;
+    liveFetch(`/sessions/${session.id}/follow`, { method: 'POST', body: JSON.stringify({ following }) }).catch(() => undefined);
+  }, [following, session]);
+  useEffect(() => { prevFollowing.current = true; }, [session?.id]);
 
   const on = useCallback((fn: (ev: string, data: any) => void) => {
     listeners.current.add(fn);

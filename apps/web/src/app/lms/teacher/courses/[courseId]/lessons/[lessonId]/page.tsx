@@ -10,6 +10,7 @@ import { liveFetch } from '@/lib/live';
 import LessonMaterialsView from '@/components/lms/LessonMaterialsView';
 import RecordingsList from '@/components/lms/live/RecordingsList';
 import RetentionSetting from '@/components/lms/live/RetentionSetting';
+import LiveSessionsList from '@/components/lms/live/LiveSessionsList';
 import TeacherGuideMarkdown from '@/components/shared/TeacherGuideMarkdown';
 
 /**
@@ -139,6 +140,7 @@ function TeacherLessonView() {
       )}
 
       <div className="space-y-2">
+        <LiveSessionsList courseId={courseId} lessonId={lessonId} />
         <RetentionSetting courseId={courseId} canEdit={!readOnly} />
         <RecordingsList lessonId={lessonId} staff canEdit={!readOnly} />
       </div>

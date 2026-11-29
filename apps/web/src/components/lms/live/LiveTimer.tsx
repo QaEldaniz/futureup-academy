@@ -56,7 +56,7 @@ export function TeacherTimer({ sessionId, snapshot, on }: { sessionId: string; s
   };
   return (
     <div className="space-y-2" data-testid="teacher-timer">
-      <div className="flex items-center gap-2"><Timer className="w-4 h-4 text-primary-500" /><span className="text-sm font-semibold text-gray-900 dark:text-white">{t('liveTimer')}</span></div>
+      <div className="flex items-center gap-2"><Timer className="w-4 h-4 text-primary-500 dark:text-primary-400" /><span className="text-sm font-semibold text-gray-900 dark:text-white">{t('liveTimer')}</span></div>
       <TimerBadge timer={timer} left={left} />
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <select value={kind} onChange={(e) => setKind(e.target.value as any)} className="px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800" data-testid="timer-kind">
