@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: futureup
+          POSTGRES_PASSWORD: futureup
+          POSTGRES_DB: futureup_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U futureup"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Test-only credentials of the service container above.
+      TEST_DATABASE_URL: postgresql://futureup:futureup@localhost:5432/futureup_test?schema=public
+      DATABASE_URL: postgresql://futureup:futureup@localhost:5432/futureup_test?schema=public
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Prisma generate
+        run: npx prisma generate
+        working-directory: apps/api
+
+      - name: Typecheck API
+        run: npx tsc --noEmit -p apps/api
+
+      - name: Typecheck web
+        # next-env.d.ts is git-ignored (Next.js generates it on dev/build)
+        run: |
+          printf '/// <reference types="next" />\n/// <reference types="next/image-types/global" />\n' > apps/web/next-env.d.ts
+          npx tsc --noEmit -p apps/web
+
+      - name: Lint web
+        run: npm run lint -w apps/web
+
+      - name: API tests
+        run: npm test -w apps/api
+
+      - name: Build web
+        run: npm run build -w apps/web
