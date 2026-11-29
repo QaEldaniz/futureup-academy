@@ -44,7 +44,7 @@ function Switch({ checked, onChange, disabled, label, id }: { checked: boolean; 
  * (PUT /api/student/habit, optimistic with rollback — see useHabit).
  */
 export function HabitSettings({ state, readOnly = false }: { state: HabitState; readOnly?: boolean }) {
-  const { t, locale } = useLmsT();
+  const { t } = useLmsT();
   const studentId = useAuthStore((s) => s.user?.id);
   const { habit, update, saving, error } = state;
   const [saved, setSaved] = useState(false);
