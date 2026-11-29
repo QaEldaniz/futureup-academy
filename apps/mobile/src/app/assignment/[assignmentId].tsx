@@ -67,7 +67,8 @@ function AssignmentBody({ a, refreshing, onRefresh }: { a: StudentAssignment; re
     return {
       linkUrl: d?.linkUrl ?? s?.linkUrl ?? '',
       text: d?.text ?? s?.text ?? '',
-      fileUrl: d?.fileUrl ?? s?.fileUrl ?? '',
+      // a shown submission file is a signed (expiring) URL: never resend it, attach the file again
+      fileUrl: d?.fileUrl ?? '',
       fileName: d?.fileName ?? '',
       formOpen: !!d || !s || st === 'NOT_SUBMITTED' || st === 'RETURNED',
     };
