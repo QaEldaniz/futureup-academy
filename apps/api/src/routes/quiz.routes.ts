@@ -66,6 +66,15 @@ async function finalizeTimedOut(
   });
 }
 
+/**
+ * An answer as the student sees it while the attempt is still open: no `isCorrect` / `pointsEarned`,
+ * otherwise a student could probe the right option by re-answering until "correct" comes back.
+ * Correctness is revealed only after completion (complete / results, respecting `showResults`).
+ */
+function openAnswer(a: { id: string; attemptId: string; questionId: string; answer: unknown; createdAt: Date }) {
+  return { id: a.id, attemptId: a.attemptId, questionId: a.questionId, answer: a.answer, createdAt: a.createdAt };
+}
+
 const QUIZ_KINDS = ['LESSON', 'PRACTICE', 'EXAM'] as const;
 type QuizKindValue = typeof QUIZ_KINDS[number];
 const PRACTICE_CATEGORIES = ['materials', 'logic', 'interview'] as const;
@@ -1062,7 +1071,7 @@ export async function quizRoutes(server: FastifyInstance) {
       return reply.send({
         success: true,
         data: {
-          attempt: existingInProgress,
+          attempt: { ...existingInProgress, answers: existingInProgress.answers.map(openAnswer) },
           questions: questionsForStudent,
           timeLimit: quiz.timeLimit,
         },
@@ -1211,7 +1220,7 @@ export async function quizRoutes(server: FastifyInstance) {
       meta: { attemptId, questionId: body.questionId, correct: isCorrect === null ? 'pending' : isCorrect },
     });
 
-    return reply.send({ success: true, data: answer });
+    return reply.send({ success: true, data: openAnswer(answer) });
   });
 
   // POST /student/attempts/:attemptId/complete — Complete quiz attempt
