@@ -48,6 +48,21 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ],
     ['expo-notifications', { color: '#CC2030' }],
     'expo-updates',
+    [
+      'expo-widgets',
+      {
+        // App Group shared by the app and the WidgetKit extension (group.az.futureup.app)
+        widgets: [
+          {
+            name: 'StudyWidget',
+            displayName: 'FutureUp',
+            description: 'Streak, daily goal and your next lesson',
+            ios: { supportedFamilies: ['systemSmall', 'systemMedium'], initialLayout: 'src/widgets/StudyWidget.tsx' },
+            android: null,
+          },
+        ],
+      },
+    ],
   ];
   if (process.env.SENTRY_ORG && process.env.SENTRY_PROJECT) {
     plugins.push(['@sentry/react-native/expo', { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT }]);

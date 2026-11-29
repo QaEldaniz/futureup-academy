@@ -55,6 +55,18 @@ Simulator build without a signing team: `npx expo prebuild -p ios`, then
 (ad-hoc signing is required for Keychain / SecureStore on the simulator), install the `.app` and run
 `npx expo start --dev-client`.
 
+## Home-screen widget (M4-04)
+
+iOS: `expo-widgets` (WidgetKit extension `ExpoWidgetsTarget`, App Group `group.az.futureup.app`).
+Layout in `src/widgets/StudyWidget.tsx` (`'widget'` directive, @expo/ui SwiftUI components); the app
+pushes streak / goal ring / next lesson with `updateSnapshot()` after the dashboard loads and clears it
+on logout. Tapping opens `futureup://course/:id/lesson/:id`. The App Group must be enabled for both
+bundle ids in the Apple Developer account before a signed build.
+Android: not configured yet (`android: null` in the plugin config) — needs a Jetpack Compose layout
+(`@expo/ui/jetpack-compose`) and `enableAndroid: true`.
+Note: after adding `expo-widgets`, restart Metro with `--clear` (the Babel widget transform is enabled
+only when the package is present at Metro start).
+
 ## Store readiness
 
 - iPhone only for 1.0 (`ios.supportsTablet: false`).

@@ -13,6 +13,7 @@
     "e2e": "maestro test .maestro"
   },
   "dependencies": {
+    "@expo/ui": "~58.0.30",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-community/netinfo": "12.0.1",
     "@sentry/react-native": "~8.28.1",
@@ -40,6 +41,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.1.0",
+    "expo-widgets": "~58.0.30",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
