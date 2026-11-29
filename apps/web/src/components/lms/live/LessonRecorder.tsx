@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Mic, Pause, Play, Square, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Mic, Pause, Play, Square, Loader2, AlertTriangle, CheckCircle2, MonitorPlay } from 'lucide-react';
 import { authFetch } from '@/lib/auth-fetch';
 import { liveFetch, liveUrl, fmtDuration } from '@/lib/live';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -17,6 +17,21 @@ import { useLmsT } from '@/hooks/useLmsT';
 
 const TIMESLICE_MS = 10_000;
 const BITRATE = 32_000;
+// Screen mode («Экран + голос»): 1280×720 max, 15 fps, ~500 kbps video + 48 kbps audio ≈ 250 MB/hour
+const VIDEO_TIMESLICE_MS = 5_000;
+const VIDEO_BITRATE = 500_000;
+const SCREEN_AUDIO_BITRATE = 48_000;
+const MAX_PART = 512 * 1024;
+
+export type RecMode = 'audio' | 'screen';
+
+function pickVideoMime(): string | null {
+  if (typeof MediaRecorder === 'undefined') return null;
+  for (const m of ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4']) {
+    try { if (MediaRecorder.isTypeSupported(m)) return m; } catch { /* ignore */ }
+  }
+  return null;
+}
 
 function pickMime(): string | null {
   if (typeof MediaRecorder === 'undefined') return null;
@@ -50,6 +65,10 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
 
   const rec = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
+  const extraStreams = useRef<MediaStream[]>([]);
+  const stopRef = useRef<(() => void) | null>(null);
+  const [mode, setMode] = useState<RecMode>('audio');
+  const [choosing, setChoosing] = useState(false);
   const audioCtx = useRef<AudioContext | null>(null);
   const recId = useRef<string | null>(null);
   const seq = useRef(0);
@@ -160,8 +179,9 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
   }, [progress]);
 
   const cleanupMedia = () => {
-    stream.current?.getTracks().forEach((tr) => tr.stop());
+    for (const st of [stream.current, ...extraStreams.current]) st?.getTracks().forEach((tr) => tr.stop());
     stream.current = null;
+    extraStreams.current = [];
     audioCtx.current?.close().catch(() => undefined);
     audioCtx.current = null;
   };
@@ -172,28 +192,90 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
     cleanupMedia();
   }, []);
 
-  const start = async () => {
+  /** Level meter on an analyser node. */
+  const meter = (ctx: AudioContext, node: AudioNode) => {
+    const an = ctx.createAnalyser();
+    an.fftSize = 512;
+    node.connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    let last = 0;
+    const tick = (now: number) => {
+      if (!audioCtx.current) return;
+      if (now - last > 100) {
+        last = now;
+        an.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (const v of buf) sum += ((v - 128) / 128) ** 2;
+        setLevel(Math.min(1, Math.sqrt(sum / buf.length) * 4));
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+
+  const start = async (wanted: RecMode) => {
     setError(null);
-    const mime = pickMime();
-    if (!mime || !navigator.mediaDevices?.getUserMedia) {
-      setError(t('liveRecUnsupported'));
+    setChoosing(false);
+    const mime = wanted === 'screen' ? pickVideoMime() : pickMime();
+    const md = navigator.mediaDevices as MediaDevices | undefined;
+    if (!mime || !md?.getUserMedia || (wanted === 'screen' && !md.getDisplayMedia)) {
+      setError(t(wanted === 'screen' ? 'liveRecScreenUnsupported' : 'liveRecUnsupported'));
       setP('error');
       return;
     }
     setP('starting');
+    let mic: MediaStream | null = null;
+    let display: MediaStream | null = null;
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
+      if (wanted === 'screen') {
+        // The browser asks which screen/window/tab to share; hint: this tab (the slides)
+        display = await md.getDisplayMedia({
+          video: { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 15, max: 15 } },
+          audio: true,
+          preferCurrentTab: true,
+          selfBrowserSurface: 'include',
+          surfaceSwitching: 'include',
+          systemAudio: 'include',
+        } as any);
+      }
     } catch {
-      setError(t('liveRecMicError'));
+      setError(t('liveRecScreenDenied'));
       setP('error');
       return;
     }
+    try {
+      mic = await md.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch {
+      if (!display) {
+        setError(t('liveRecMicError'));
+        setP('error');
+        return;
+      }
+      setError(t('liveRecMicError')); // screen without voice still records (tab audio, if any)
+    }
+
+    // Recorded stream: voice (+ tab/system audio mixed with Web Audio) and, in screen mode, the screen video
+    let recStream: MediaStream;
+    try {
+      const ctx = new AudioContext();
+      audioCtx.current = ctx;
+      const dest = ctx.createMediaStreamDestination();
+      const mix = ctx.createGain();
+      mix.connect(dest);
+      if (mic) ctx.createMediaStreamSource(mic).connect(mix);
+      if (display && display.getAudioTracks().length) ctx.createMediaStreamSource(new MediaStream(display.getAudioTracks())).connect(mix);
+      meter(ctx, mix);
+      recStream = new MediaStream([...(display ? display.getVideoTracks() : []), ...dest.stream.getAudioTracks()]);
+    } catch {
+      recStream = new MediaStream([...(display ? display.getVideoTracks() : []), ...(mic ? mic.getAudioTracks() : [])]);
+    }
+    stream.current = recStream;
+    extraStreams.current = [mic, display].filter(Boolean) as MediaStream[];
+
     const created = await liveFetch('/recordings', { method: 'POST', body: JSON.stringify({ lessonId, groupId, sessionId, mime }) });
     if (!created.ok || !created.data) {
       cleanupMedia();
-      setError(created.body?.message || `HTTP ${created.status}`);
+      setError(created.body?.code === 'LOW_DISK' ? t('liveRecLowDisk') : created.body?.message || `HTTP ${created.status}`);
       setP('error');
       return;
     }
@@ -202,35 +284,16 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
     queue.current = [];
     acc.current = 0;
     timeline.current = [{ slide: slideRef.current, t: 0 }];
+    setMode(wanted);
 
-    // Level meter
-    try {
-      const ctx = new AudioContext();
-      const src = ctx.createMediaStreamSource(stream.current);
-      const an = ctx.createAnalyser();
-      an.fftSize = 512;
-      src.connect(an);
-      audioCtx.current = ctx;
-      const buf = new Uint8Array(an.fftSize);
-      let last = 0;
-      const tick = (now: number) => {
-        if (!audioCtx.current) return;
-        if (now - last > 100) {
-          last = now;
-          an.getByteTimeDomainData(buf);
-          let sum = 0;
-          for (const v of buf) sum += ((v - 128) / 128) ** 2;
-          setLevel(Math.min(1, Math.sqrt(sum / buf.length) * 4));
-        }
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    } catch { /* meter is optional */ }
-
-    const mr = new MediaRecorder(stream.current, { mimeType: mime, audioBitsPerSecond: BITRATE });
+    const mr = new MediaRecorder(recStream, wanted === 'screen'
+      ? { mimeType: mime, videoBitsPerSecond: VIDEO_BITRATE, audioBitsPerSecond: SCREEN_AUDIO_BITRATE }
+      : { mimeType: mime, audioBitsPerSecond: BITRATE });
     mr.ondataavailable = (e) => {
       if (!e.data || !e.data.size) return;
-      queue.current.push({ seq: seq.current++, blob: e.data });
+      // Every upload request stays well under 1 MB: big blobs (keyframes, motion) are cut into pieces —
+      // the server concatenates bytes in order, so the cut points don't matter
+      for (let i = 0; i < e.data.size; i += MAX_PART) queue.current.push({ seq: seq.current++, blob: e.data.slice(i, i + MAX_PART) });
       setPending(queue.current.length);
       pump();
     };
@@ -239,11 +302,13 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
       segStart.current = null;
     };
     rec.current = mr;
-    mr.start(TIMESLICE_MS);
+    mr.start(wanted === 'screen' ? VIDEO_TIMESLICE_MS : TIMESLICE_MS);
     segStart.current = performance.now();
     setElapsed(0);
     setP('recording');
     onRecordingInfo?.({ id: created.data.id, elapsedMs });
+    // «Stop sharing» in the browser bar → finalize cleanly
+    display?.getVideoTracks()[0]?.addEventListener('ended', () => { if (rec.current) stopRef.current?.(); });
   };
 
   const pause = () => {
@@ -295,18 +360,33 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
     }
   };
 
+  stopRef.current = stop;
+
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="recorder" data-phase={phase}>
       {(phase === 'idle' || phase === 'error' || phase === 'saved') && (
-        <button onClick={start} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-semibold" data-testid="rec-start">
-          <Mic className="w-4 h-4" /> {t('liveRecord')}
-        </button>
+        choosing ? (
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <button onClick={() => start('screen')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-semibold" data-testid="rec-start-screen">
+              <MonitorPlay className="w-4 h-4" /> {t('liveRecModeScreen')}
+            </button>
+            <button onClick={() => start('audio')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-300 text-red-600 text-sm font-semibold" data-testid="rec-start-audio">
+              <Mic className="w-4 h-4" /> {t('liveRecModeAudio')}
+            </button>
+            <button onClick={() => setChoosing(false)} className="text-xs text-gray-500">{t('cancel')}</button>
+          </span>
+        ) : (
+          <button onClick={() => setChoosing(true)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-semibold" data-testid="rec-start">
+            <Mic className="w-4 h-4" /> {t('liveRecord')}
+          </button>
+        )
       )}
       {phase === 'starting' && <Loader2 className="w-5 h-5 animate-spin text-gray-400" />}
       {(phase === 'recording' || phase === 'paused') && (
         <>
           <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${phase === 'recording' ? 'text-red-500' : 'text-amber-500'}`}>
             <span className={`w-2.5 h-2.5 rounded-full ${phase === 'recording' ? 'bg-red-500 animate-pulse' : 'bg-amber-500'}`} />
+            {mode === 'screen' && <MonitorPlay className="w-4 h-4" />}
             {phase === 'recording' ? t('liveRecOn') : t('liveRecPaused')}
             <span className="font-mono tabular-nums" data-testid="rec-timer">{fmtDuration(elapsed / 1000)}</span>
           </span>
@@ -314,11 +394,11 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
             <span className="block h-full bg-green-500 transition-[width] duration-100" style={{ width: `${Math.round((phase === 'recording' ? level : 0) * 100)}%` }} />
           </span>
           {phase === 'recording' ? (
-            <button onClick={pause} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs" data-testid="rec-pause">
+            <button onClick={pause} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-200" data-testid="rec-pause">
               <Pause className="w-3.5 h-3.5" /> {t('liveRecPause')}
             </button>
           ) : (
-            <button onClick={resume} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs" data-testid="rec-resume">
+            <button onClick={resume} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-200" data-testid="rec-resume">
               <Play className="w-3.5 h-3.5" /> {t('liveRecResume')}
             </button>
           )}

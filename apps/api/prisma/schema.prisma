@@ -61,6 +61,8 @@ model Course {
   isActive    Boolean  @default(true)
   isFeatured  Boolean  @default(false)
   order       Int      @default(0)
+  // Live-lesson recordings of this course are deleted after N days (null = keep forever)
+  recordingRetentionDays Int?
   syllabus    Json? // [{module: string, topics: string[], hours: number}]
   features    Json? // ["Sertifikat", "Mentor", ...]
 

@@ -82,8 +82,31 @@ function run(cmd: string, args: string[], timeoutMs: number): Promise<void> {
   });
 }
 
+/** Audio track of a screen recording (stream copy into an audio-only container); null without ffmpeg. */
+async function extractAudio(file: string, dir: string): Promise<string | null> {
+  if (!(await hasFfmpeg())) return null;
+  const ext = path.extname(file) === '.mp4' ? '.m4a' : '.webm';
+  const out = path.join(dir, `audio${ext}`);
+  await run(process.env.FFMPEG_PATH || 'ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-vn', '-map', '0:a:0', '-c', 'copy', out], 10 * 60_000);
+  return out;
+}
+
 /** Splits the file into ~20-minute parts (stream copy). Returns [{file, offsetSec}] and a cleanup function. */
-async function splitAudio(file: string): Promise<{ parts: Array<{ file: string; offset: number }>; cleanup: () => Promise<void> }> {
+async function splitAudio(srcFile: string, video = false): Promise<{ parts: Array<{ file: string; offset: number }>; cleanup: () => Promise<void> }> {
+  let file = srcFile;
+  let extracted: string | null = null;
+  if (video) {
+    // Screen recording: transcribe its audio track. Without ffmpeg the webm/mp4 itself is sent (Groq accepts
+    // webm/mp4 containers) — fine for short videos, larger ones hit the Groq size limit.
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lesson-ai-a-'));
+    extracted = dir;
+    file = (await extractAudio(srcFile, dir)) || srcFile;
+  }
+  const inner = await splitAudioFile(file);
+  return { parts: inner.parts, cleanup: async () => { await inner.cleanup(); if (extracted) await fs.rm(extracted, { recursive: true, force: true }); } };
+}
+
+async function splitAudioFile(file: string): Promise<{ parts: Array<{ file: string; offset: number }>; cleanup: () => Promise<void> }> {
   const st = await fs.stat(file);
   if (st.size <= GROQ_MAX_BYTES) return { parts: [{ file, offset: 0 }], cleanup: async () => undefined };
   if (!(await hasFfmpeg())) throw new LessonAiError('TOO_LARGE_NO_FFMPEG', 'Recording is larger than the Groq limit and ffmpeg is not installed');
@@ -135,7 +158,7 @@ export async function transcribeRecording(prisma: PrismaClient, rec: LessonRecor
   const timeline = timelineOf(rec);
   const { parts, cleanup } = local
     ? { parts: [{ file: absPath(rec.filePath), offset: 0 }], cleanup: async () => undefined }
-    : await splitAudio(absPath(rec.filePath));
+    : await splitAudio(absPath(rec.filePath), rec.mime.startsWith('video/'));
   const segments: TranscriptSegment[] = [];
   let language: string | null = null;
   try {

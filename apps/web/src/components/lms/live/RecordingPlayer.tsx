@@ -32,7 +32,9 @@ interface Props {
 
 export default function RecordingPlayer({ recording, lessonId, renderExtra, initialSeekMs }: Props) {
   const { t } = useLmsT();
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const audioRef = useRef<HTMLMediaElement | null>(null);
+  const isVideo = recording.mime.startsWith('video/');
+  const [rate, setRate] = useState(1);
   const [ms, setMs] = useState(0);
   const timeline = useMemo(() => [...(recording.slideTimeline || [])].sort((a, b) => a.t - b.t), [recording.slideTimeline]);
   const segs = useMemo(() => segments(timeline), [timeline]);
@@ -75,26 +77,50 @@ export default function RecordingPlayer({ recording, lessonId, renderExtra, init
 
   return (
     <div className="space-y-3" data-testid="recording-player">
-      {recording.materialId !== null && (
+      {!isVideo && recording.materialId !== null && (
         <div className="rounded-xl bg-gray-100 dark:bg-gray-800/60 p-2">
           <PdfDeck lessonId={lessonId} materialId={recording.materialId} page={slide} />
         </div>
       )}
-      <audio
-        ref={audioRef}
-        src={src}
-        controls
-        preload="metadata"
-        className="w-full"
-        onTimeUpdate={(e) => setMs(Math.round(e.currentTarget.currentTime * 1000))}
-        onSeeked={(e) => setMs(Math.round(e.currentTarget.currentTime * 1000))}
-        onError={onError}
-        data-testid="recording-audio"
-      />
+      {isVideo ? (
+        <video
+          ref={(el) => { audioRef.current = el; }}
+          src={src}
+          controls
+          playsInline
+          preload="metadata"
+          className="w-full rounded-xl bg-black max-h-[70vh]"
+          onTimeUpdate={(e) => setMs(Math.round(e.currentTarget.currentTime * 1000))}
+          onSeeked={(e) => setMs(Math.round(e.currentTarget.currentTime * 1000))}
+          onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; }}
+          onError={onError}
+          data-testid="recording-video"
+        />
+      ) : (
+        <audio
+          ref={(el) => { audioRef.current = el; }}
+          src={src}
+          controls
+          preload="metadata"
+          className="w-full"
+          onTimeUpdate={(e) => setMs(Math.round(e.currentTarget.currentTime * 1000))}
+          onSeeked={(e) => setMs(Math.round(e.currentTarget.currentTime * 1000))}
+          onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; }}
+          onError={onError}
+          data-testid="recording-audio"
+        />
+      )}
+      <div className="flex items-center gap-1 text-xs text-gray-500">
+        {t('liveSpeed')}:
+        {[0.75, 1, 1.25, 1.5, 2].map((r) => (
+          <button key={r} onClick={() => { setRate(r); if (audioRef.current) audioRef.current.playbackRate = r; }} data-testid="speed"
+            className={`px-1.5 py-0.5 rounded ${rate === r ? 'bg-primary-500 text-white' : 'bg-gray-100 dark:bg-gray-800'}`}>{r}×</button>
+        ))}
+      </div>
       {segs.length > 0 && (
         <div>
           <p className="text-xs font-medium text-gray-500 mb-1.5">
-            {t('liveSlidesByTime')} · <span data-testid="player-slide">{t('liveSlide')} {slide}</span>
+            {isVideo ? t('liveChapters') : t('liveSlidesByTime')} · <span data-testid="player-slide">{t('liveSlide')} {slide}</span>
           </p>
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             {segs.map((s, i) => (

@@ -1274,6 +1274,17 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   liveAnswerOptional: { en: 'Short answer (optional)', az: 'Qısa cavab (istəyə görə)', ru: 'Короткий ответ (необязательно)' },
   liveBookmarks: { en: 'My bookmarks', az: 'Əlfəcinlərim', ru: 'Мои закладки' },
   liveBookmarkNote: { en: 'Note for this moment', az: 'Bu an üçün qeyd', ru: 'Заметка к моменту' },
+  liveRecModeScreen: { en: 'Screen + voice', az: 'Ekran + səs', ru: 'Экран + голос' },
+  liveRecModeAudio: { en: 'Voice only', az: 'Yalnız səs', ru: 'Только голос' },
+  liveRecScreenUnsupported: { en: 'This browser cannot record the screen — use voice only or Chrome/Edge/Firefox on a computer', az: 'Bu brauzer ekranı yaza bilmir — yalnız səsi seçin və ya kompüterdə Chrome/Edge/Firefox istifadə edin', ru: 'Этот браузер не умеет записывать экран — выберите «Только голос» или Chrome/Edge/Firefox на компьютере' },
+  liveRecScreenDenied: { en: 'Screen sharing was cancelled', az: 'Ekran paylaşımı ləğv edildi', ru: 'Показ экрана отменён' },
+  liveRecLowDisk: { en: 'The server is low on disk space — recording is unavailable. Contact the administrator.', az: 'Serverdə yer azdır — yazı mümkün deyil. Administratorla əlaqə saxlayın.', ru: 'На сервере мало места — запись недоступна. Сообщите администратору.' },
+  liveSpeed: { en: 'Speed', az: 'Sürət', ru: 'Скорость' },
+  liveChapters: { en: 'Chapters', az: 'Fəsillər', ru: 'Главы' },
+  liveRetention: { en: 'Keep recordings', az: 'Yazıları saxla', ru: 'Хранить записи' },
+  liveRetentionForever: { en: 'forever', az: 'həmişəlik', ru: 'всегда' },
+  liveRetentionDays: { en: '{n} days', az: '{n} gün', ru: '{n} дн.' },
+  liveRetentionHint: { en: 'Older recordings of this course are deleted automatically.', az: 'Bu kursun köhnə yazıları avtomatik silinir.', ru: 'Более старые записи курса удаляются автоматически.' },
   liveAiNothingFound: { en: 'Nothing found', az: 'Heç nə tapılmadı', ru: 'Ничего не найдено' },
 };
 

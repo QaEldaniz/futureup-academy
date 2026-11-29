@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Mic, Pencil, Trash2, Loader2, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
+import { Mic, Pencil, Trash2, Loader2, ChevronDown, ChevronRight, AlertTriangle, MonitorPlay } from 'lucide-react';
 import { liveFetch, fmtDuration, fmtBytes, type Recording } from '@/lib/live';
 import { useLmsT } from '@/hooks/useLmsT';
 import RecordingPlayer from './RecordingPlayer';
@@ -77,6 +77,7 @@ export default function RecordingsList({ lessonId, staff, canEdit, groupId, refr
                   data-testid="recording-row"
                 >
                   {open ? <ChevronDown className="w-4 h-4 shrink-0 text-gray-400" /> : <ChevronRight className="w-4 h-4 shrink-0 text-gray-400" />}
+                  {rec.mime.startsWith('video/') ? <MonitorPlay className="w-4 h-4 shrink-0 text-primary-500" aria-label={t('liveRecModeScreen')} /> : <Mic className="w-4 h-4 shrink-0 text-gray-400" aria-label={t('liveRecModeAudio')} />}
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-gray-900 dark:text-white truncate">{rec.title}</span>
                     <span className="block text-xs text-gray-500">

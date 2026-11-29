@@ -14,7 +14,7 @@ import type { PrismaClient, LessonRecording } from '@prisma/client';
 
 export const RECORDINGS_DIR = path.resolve(process.env.RECORDINGS_DIR || './data/recordings');
 export const MAX_CHUNK_BYTES = 950 * 1024; // each upload request stays under nginx's 1 MB body limit
-export const MAX_RECORDING_BYTES = 400 * 1024 * 1024; // ~25 h at 32 kbps
+export const MAX_RECORDING_BYTES = 3 * 1024 * 1024 * 1024; // audio ~25 h at 32 kbps per 360 MB; screen ~10 h at ~650 kbps
 /** RECORDING rows without a chunk for this long are finalized automatically (tab closed, crash). */
 export const STALE_MS = Number(process.env.RECORDING_STALE_MIN || 15) * 60_000;
 const FFMPEG = process.env.FFMPEG_PATH || 'ffmpeg';
@@ -24,7 +24,25 @@ export const ALLOWED_MIMES: Record<string, string> = {
   'audio/ogg': 'ogg',
   'audio/mp4': 'm4a',
   'audio/mpeg': 'mp3',
+  // screen recording («Экран + голос»)
+  'video/webm': 'webm',
+  'video/mp4': 'mp4',
 };
+
+export const isVideoMime = (mime: string) => mime.startsWith('video/');
+
+/** Free space (bytes) on the disk of RECORDINGS_DIR (null when unknown). */
+export async function freeDiskBytes(): Promise<number | null> {
+  try {
+    await fs.mkdir(RECORDINGS_DIR, { recursive: true });
+    const st = await fs.statfs(RECORDINGS_DIR);
+    return st.bavail * st.bsize;
+  } catch {
+    return null;
+  }
+}
+/** New recordings are refused below this much free space (RECORDINGS_MIN_FREE_GB, default 5). */
+export const MIN_FREE_BYTES = () => Number(process.env.RECORDINGS_MIN_FREE_GB || 5) * 1024 ** 3;
 
 /** "audio/webm;codecs=opus" → "audio/webm" (null when not allowed). */
 export function baseMime(mime: unknown): string | null {
@@ -89,7 +107,8 @@ export async function probeDuration(file: string): Promise<number | null> {
   if (!(await hasFfmpeg())) return null;
   try {
     // ffmpeg prints "time=HH:MM:SS.xx" while decoding to null; the last one is the duration
-    const { stderr } = await run(FFMPEG, ['-hide_banner', '-nostats', '-i', file, '-f', 'null', '-progress', 'pipe:2', '-'], 120_000);
+    // audio only (-vn): decoding a long screen video would take minutes
+    const { stderr } = await run(FFMPEG, ['-hide_banner', '-nostats', '-i', file, '-vn', '-f', 'null', '-progress', 'pipe:2', '-'], 300_000);
     const all = [...stderr.matchAll(/out_time_ms=(\d+)/g)];
     if (all.length) return Math.round(Number(all[all.length - 1][1]) / 1_000_000);
   } catch { /* ignore */ }
@@ -101,8 +120,8 @@ export async function remux(file: string): Promise<boolean> {
   if (!(await hasFfmpeg())) return false;
   const ext = path.extname(file);
   const tmp = `${file}.remux${ext}`;
-  const args = ['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-map', '0:a', '-c', 'copy'];
-  if (ext === '.m4a') args.push('-movflags', '+faststart');
+  const args = ['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-map', '0', '-c', 'copy'];
+  if (ext === '.m4a' || ext === '.mp4') args.push('-movflags', '+faststart');
   args.push(tmp);
   try {
     await run(FFMPEG, args, 10 * 60_000);
@@ -164,4 +183,27 @@ export async function sweepStaleRecordings(prisma: PrismaClient, log?: { warn: (
     }
   }
   return stale.length;
+}
+
+/**
+ * Retention: recordings of courses with Course.recordingRetentionDays set are deleted (file, row, AI-tutor material)
+ * that many days after they were made. Default (null) = keep forever.
+ */
+export async function sweepRetention(prisma: PrismaClient, log?: { info: (o: unknown, m: string) => void }) {
+  const courses = await prisma.course.findMany({ where: { recordingRetentionDays: { not: null } }, select: { id: true, recordingRetentionDays: true } });
+  let deleted = 0;
+  for (const c of courses) {
+    const cutoff = new Date(Date.now() - c.recordingRetentionDays! * 86_400_000);
+    const old = await prisma.lessonRecording.findMany({ where: { courseId: c.id, createdAt: { lt: cutoff }, status: { not: 'RECORDING' } } });
+    for (const r of old) {
+      await withLock(r.id, async () => {
+        await prisma.lessonRecording.delete({ where: { id: r.id } }).catch(() => undefined);
+        if (r.aiMaterialId) await prisma.aiTutorMaterial.deleteMany({ where: { id: r.aiMaterialId } });
+        if (r.filePath) await fs.rm(absPath(r.filePath), { force: true });
+      });
+      deleted++;
+    }
+  }
+  if (deleted) log?.info({ deleted }, 'recording retention sweep');
+  return deleted;
 }

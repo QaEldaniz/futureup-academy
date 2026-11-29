@@ -211,3 +211,40 @@ Under the recording of that session (`GET /api/live/recordings/:id/questions`) t
 answers; the slide chip seeks to where the slide was first discussed. Students see questions anonymously, staff see
 names. Personal bookmarks on any recording: `GET/POST /api/live/recordings/:id/bookmarks {t, note}`,
 `DELETE /api/live/bookmarks/:bid` (own only, max 200 per recording). Migration `20261130050000_live_questions_bookmarks`.
+
+### Screen recording («Экран + голос»)
+
+«Записать звук» now asks for the mode: **Экран + голос** (video) or **Только голос** (the lightweight audio +
+synced slides option above).
+
+- Capture: `getDisplayMedia` (whole screen / window / tab; hints `preferCurrentTab`, `selfBrowserSurface`,
+  `surfaceSwitching`, `systemAudio` so Chrome offers the current tab with the slides first) + the microphone.
+  Tab/system audio (when the user shares it) and the microphone are mixed with Web Audio into one track.
+- Encoding: `MediaRecorder` `video/webm;codecs=vp9,opus` → vp8 → `video/webm` → Safari `video/mp4`; capture
+  constraints 1280×720 max, 15 fps; `videoBitsPerSecond 500 000`, `audioBitsPerSecond 48 000`.
+- Upload: the same ordered, idempotent chunk pipeline as audio (`PUT …/chunks/:seq`), timeslice 5 s; any blob
+  larger than 512 KB is cut into ≤ 512 KB pieces before upload (keyframes / motion bursts), so every request is far
+  below nginx's 1 MB. Same `RECORDINGS_DIR` (`<courseId>/<id>.webm|mp4`), same progress / finish / stale-finalize
+  path; the slide timeline is recorded as well and becomes the **chapters** of the video.
+- Edge cases: «Прекратить доступ» in the browser bar (video track `ended`) → the recording is finalized like a stop;
+  the tab hidden — MediaRecorder keeps recording and uploads continue (only the level meter pauses); pause/resume;
+  leave-page warning; unmount stops and hands over the rest.
+- Disk-space guard: `POST /api/live/recordings` answers **507 `LOW_DISK`** when free space on the recordings disk
+  is below `RECORDINGS_MIN_FREE_GB` (default 5); chunk uploads are refused below a fifth of that. The UI shows
+  «На сервере мало места — запись недоступна».
+- Storage: measured **92 MB/hour** for a 60 s headless Chromium capture (fake screen, little motion; 1.54 MB/60 s);
+  the encoder cap (≈ 500 + 48 kbps) bounds a busy screen at **≈ 240 MB/hour**. Audio-only: ≈ 15 MB/hour.
+- Playback: HTML5 `<video>` (Range streaming from `GET /api/live/recordings/:id/audio` — the same authorized
+  endpoint for both kinds), speed 0.75–2×, chapters by slide (click = seek). Verified: 60 s recording, 20 upload
+  requests, READY 60 s 1280×720, 6 chapters, chapter seek, 2×, 206 for a Range request, 403 for another group.
+- AI conspect (A) for screen recordings: the audio track is extracted with ffmpeg (`-vn -c copy`) before
+  transcription; without ffmpeg the webm/mp4 itself is sent to Groq (accepted container, but only short videos
+  fit the size limit). Verified with a 72 s VP9 + Opus lecture video (15 segments, 4 conspect sections).
+- Retention per course: `Course.recordingRetentionDays` (null = forever), set in the teacher lesson view
+  («Хранить записи: всегда / 30 / 90 / 180 / 365 дн.») → `GET/PUT /api/live/courses/:courseId/recording-settings`;
+  an hourly sweep deletes older recordings (file, row, AI-tutor material). Teachers can delete any recording.
+  Migration `20261130060000_course_recording_retention`.
+- ffmpeg on prod is strongly recommended (`apt install ffmpeg`): remux for seekable WebM (duration + cues),
+  audio extraction for transcription, splitting long audio for Groq.
+
+Env: `RECORDINGS_MIN_FREE_GB` (default 5). Back up `RECORDINGS_DIR` or accept that recordings are not backed up.

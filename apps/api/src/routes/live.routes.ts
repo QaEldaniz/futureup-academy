@@ -14,7 +14,7 @@ import { startLessonAi, sweepInterruptedLessonAi, isLessonAiConfigured } from '.
 import { isAiOffloadHeavy } from '../services/ai-heavy.js';
 import {
   RECORDINGS_DIR, MAX_CHUNK_BYTES, MAX_RECORDING_BYTES, ALLOWED_MIMES, baseMime, absPath, cleanTimeline,
-  withLock, finalizeRecording, sweepStaleRecordings,
+  withLock, finalizeRecording, sweepStaleRecordings, isVideoMime, freeDiskBytes, MIN_FREE_BYTES, sweepRetention,
 } from '../utils/live-recordings.js';
 
 /**
@@ -56,6 +56,7 @@ const recordingDto = (r: any) => ({
   liveSessionId: r.liveSessionId,
   title: r.title,
   mime: r.mime,
+  kind: isVideoMime(r.mime) ? 'SCREEN' : 'AUDIO',
   sizeBytes: r.sizeBytes,
   durationSec: r.durationSec,
   status: r.status,
@@ -152,11 +153,14 @@ export async function liveRoutes(server: FastifyInstance) {
 
   // Recordings left in RECORDING state are finalized after RECORDING_STALE_MIN
   const sweep = setInterval(() => { sweepStaleRecordings(server.prisma, server.log).catch(() => undefined); }, 5 * 60_000);
+  // Per-course retention (Course.recordingRetentionDays), hourly
+  const retention = setInterval(() => { sweepRetention(server.prisma, server.log).catch(() => undefined); }, 60 * 60_000);
   server.addHook('onReady', async () => {
     sweepStaleRecordings(server.prisma, server.log).catch(() => undefined);
     sweepInterruptedLessonAi(server.prisma).catch(() => undefined);
+    sweepRetention(server.prisma, server.log).catch(() => undefined);
   });
-  server.addHook('onClose', async () => { clearInterval(sweep); closeAll(); });
+  server.addHook('onClose', async () => { clearInterval(sweep); clearInterval(retention); closeAll(); });
 
   // ---- staff lesson view (any lesson of the course, regardless of lock state) ----------------
   server.get('/lessons/:lessonId/view', staff, async (request, reply) => {
@@ -406,6 +410,11 @@ export async function liveRoutes(server: FastifyInstance) {
     if (!groupId) return reply.status(400).send({ success: false, message: 'groupId of this course is required' });
     const mime = baseMime(body.mime);
     if (!mime) return reply.status(400).send({ success: false, message: `mime must be one of ${Object.keys(ALLOWED_MIMES).join(', ')}` });
+    // Disk-space guard: refuse new recordings when the disk is nearly full
+    const free = await freeDiskBytes();
+    if (free !== null && free < MIN_FREE_BYTES()) {
+      return reply.status(507).send({ success: false, code: 'LOW_DISK', message: `Not enough free disk space for recordings (${Math.round(free / 1024 ** 3)} GB left)` });
+    }
     let sessionId: string | null = null;
     let deck = pickDeck(r.lesson.materials);
     if (typeof body.sessionId === 'string') {
@@ -454,6 +463,10 @@ export async function liveRoutes(server: FastifyInstance) {
       if (rec.status !== 'RECORDING') return reply.status(409).send({ success: false, code: 'NOT_RECORDING', message: 'Recording is finished' });
       if (seq > rec.nextSeq) return reply.status(409).send({ success: false, code: 'SEQ_GAP', expected: rec.nextSeq, message: `Expected chunk ${rec.nextSeq}` });
       if (rec.sizeBytes + body.length > MAX_RECORDING_BYTES) return reply.status(413).send({ success: false, message: 'Recording is too large' });
+      if (seq % 20 === 0) {
+        const free = await freeDiskBytes();
+        if (free !== null && free < MIN_FREE_BYTES() / 5) return reply.status(507).send({ success: false, code: 'LOW_DISK', message: 'The server disk is full' });
+      }
       const file = absPath(rec.filePath);
       // Truncate to the committed size first: a previous append may have died half-way
       const st = await fs.stat(file).catch(() => null);
@@ -537,6 +550,27 @@ export async function liveRoutes(server: FastifyInstance) {
     const got = await recordingFor(request, reply);
     if (!got) return;
     return reply.send({ success: true, data: recordingDto(got.rec) });
+  });
+
+  /** Recording settings of a course: retention in days (null = forever). */
+  server.get('/courses/:courseId/recording-settings', staff, async (request, reply) => {
+    const { courseId } = request.params as { courseId: string };
+    if (!(await isCourseStaff(server, request.user, courseId))) return reply.status(403).send({ success: false, message: 'Access denied' });
+    const c = await server.prisma.course.findUnique({ where: { id: courseId }, select: { recordingRetentionDays: true } });
+    if (!c) return reply.status(404).send({ success: false, message: 'Course not found' });
+    const free = await freeDiskBytes();
+    return reply.send({ success: true, data: { retentionDays: c.recordingRetentionDays, freeDiskBytes: free, minFreeBytes: MIN_FREE_BYTES() } });
+  });
+
+  server.put('/courses/:courseId/recording-settings', staff, async (request, reply) => {
+    const { courseId } = request.params as { courseId: string };
+    if (!(await isCourseStaff(server, request.user, courseId))) return reply.status(403).send({ success: false, message: 'Access denied' });
+    const raw = (request.body as any)?.retentionDays;
+    const days = raw === null || raw === '' || raw === undefined ? null : Number(raw);
+    if (days !== null && (!Number.isInteger(days) || days < 1 || days > 3650)) return reply.status(400).send({ success: false, message: 'retentionDays: 1..3650 or null' });
+    await server.prisma.course.update({ where: { id: courseId }, data: { recordingRetentionDays: days } });
+    auditLog(server.prisma, request, { event: 'RECORDING_RETENTION_SET', userId: request.user.id, userType: request.user.type, metadata: { courseId, days } });
+    return reply.send({ success: true, data: { retentionDays: days } });
   });
 
   /** Transcript (searchable on the page). */

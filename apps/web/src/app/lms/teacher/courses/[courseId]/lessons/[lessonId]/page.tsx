@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth';
 import { liveFetch } from '@/lib/live';
 import LessonMaterialsView from '@/components/lms/LessonMaterialsView';
 import RecordingsList from '@/components/lms/live/RecordingsList';
+import RetentionSetting from '@/components/lms/live/RetentionSetting';
 import TeacherGuideMarkdown from '@/components/shared/TeacherGuideMarkdown';
 
 /**
@@ -137,7 +138,10 @@ function TeacherLessonView() {
         </div>
       )}
 
-      <RecordingsList lessonId={lessonId} staff canEdit={!readOnly} />
+      <div className="space-y-2">
+        <RetentionSetting courseId={courseId} canEdit={!readOnly} />
+        <RecordingsList lessonId={lessonId} staff canEdit={!readOnly} />
+      </div>
 
       <div className="flex items-center justify-between">
         {nav.prev ? (
