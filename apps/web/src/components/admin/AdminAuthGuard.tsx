@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { Sparkles } from 'lucide-react';
+import { authFetch } from '@/lib/auth-fetch';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 /** Admin-panel pages the read-only CEO may open. */
 const ceoAllowed = (p: string) => p.startsWith('/admin/ceo') || p.startsWith('/admin/ai-compare');
@@ -11,7 +14,7 @@ const ceoAllowed = (p: string) => p.startsWith('/admin/ceo') || p.startsWith('/a
 export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isAuthenticated, token, setLoading, user } = useAuthStore();
+  const { isAuthenticated, token, setLoading, user, logout } = useAuthStore();
   // CEO (read-only role): only the simplified dashboard /admin/ceo/* (the API refuses every change anyway)
   // and «Сравнение ИИ» /admin/ai-compare (rating is explicitly allowed for the CEO).
   const ceoOutsideDashboard = user?.type === 'admin' && user?.role === 'CEO' && !ceoAllowed(pathname);
@@ -33,6 +36,15 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
 
     return () => clearTimeout(timer);
   }, [isAuthenticated, token, router, setLoading, pathname]);
+
+  // The access cookie outlives its 15-min JWT (see middleware.ts): a 401 from /api/auth/me after
+  // authFetch's refresh attempt means the session is really over — send the admin to the login page.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    authFetch(`${API_URL}/api/auth/me`, { credentials: 'include' })
+      .then((r) => { if (r.status === 401) { logout(); router.replace('/admin/login'); } })
+      .catch(() => {});
+  }, [isAuthenticated, logout, router]);
 
   if (checking || ceoOutsideDashboard) {
     return (

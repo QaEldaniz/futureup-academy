@@ -5,13 +5,16 @@ import { NextRequest, NextResponse } from 'next/server';
 const intlMiddleware = createMiddleware(routing);
 
 // Decode JWT payload without verifying signature (for routing only — API verifies fully)
-function decodeJwtPayload(token: string): { type?: string } | null {
+// `allowExpired`: the LMS/admin route guard only needs the role. An expired access token is normal
+// after 15 min idle — the page loads and the client refreshes the session via /api/auth/refresh
+// (lib/auth-fetch.ts); if that fails, the LMS layout sends the user to /login.
+function decodeJwtPayload(token: string, allowExpired = false): { type?: string } | null {
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return null;
     const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
     // Check if token is expired
-    if (payload.exp && payload.exp * 1000 < Date.now()) return null;
+    if (!allowExpired && payload.exp && payload.exp * 1000 < Date.now()) return null;
     return payload;
   } catch {
     return null;
@@ -50,9 +53,9 @@ export default function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    const payload = decodeJwtPayload(token);
+    const payload = decodeJwtPayload(token, true);
     if (!payload || !payload.type) {
-      // Invalid/expired token — redirect to login
+      // Malformed token — redirect to login
       const loginUrl = isAdminRoute
         ? new URL('/admin/login', request.url)
         : new URL('/login', request.url);

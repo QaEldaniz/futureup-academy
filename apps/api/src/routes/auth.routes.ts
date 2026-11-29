@@ -20,7 +20,10 @@ const ACCESS_COOKIE_OPTIONS = {
   secure: IS_PROD,
   sameSite: IS_PROD ? 'strict' as const : 'lax' as const,
   path: '/',
-  maxAge: 15 * 60, // 15 minutes
+  // The JWT inside expires after 15 min (the API rejects it and the client refreshes), but the cookie
+  // lives as long as the refresh token: the web middleware routes on it, and dropping it after 15 min
+  // sent idle users to /login on their next page navigation although their session was still valid.
+  maxAge: 7 * 24 * 60 * 60,
 };
 
 // Refresh token cookie — long-lived (7 days), scoped to /api/auth

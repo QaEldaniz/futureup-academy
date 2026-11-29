@@ -114,13 +114,21 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!mounted || !isAuthenticated) return;
     authFetch(`${API_URL}/api/auth/me`, { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        // authFetch already tried /api/auth/refresh: a 401 here means the session is really over
+        if (r.status === 401 && !isViewAsTab()) {
+          logout();
+          router.push('/login');
+          return null;
+        }
+        return r.ok ? r.json() : null;
+      })
       .then((d) => {
         // In view mode the student's temporary password never blocks the viewer
         if (d?.success && d.data) setMustChangePassword(!isViewAsTab() && !!d.data.mustChangePassword);
       })
       .catch(() => {});
-  }, [mounted, isAuthenticated, setMustChangePassword]);
+  }, [mounted, isAuthenticated, setMustChangePassword, logout, router]);
 
   // Temporary password: nothing else in the LMS is reachable until it is changed
   const mustChangePassword = !!user?.mustChangePassword && !viewAs;
