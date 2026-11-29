@@ -6,6 +6,7 @@ import { liveFetch, type LiveSession } from '@/lib/live';
 import { useLmsT } from '@/hooks/useLmsT';
 import { StudentPoll } from './LivePolls';
 import { StudentQuestions } from './LiveQuestions';
+import { StudentTimer } from './LiveTimer';
 
 export type LiveOn = (fn: (ev: string, data: any) => void) => () => void;
 
@@ -27,6 +28,7 @@ export default function StudentLiveTools({ session, snapshot, page, on }: {
 
   return (
     <div className="p-3 space-y-3">
+      <StudentTimer snapshot={snapshot} on={on} />
       <StudentPoll snapshot={snapshot} on={on} />
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={toggleConfused} data-testid="live-confused" aria-pressed={isConfused}

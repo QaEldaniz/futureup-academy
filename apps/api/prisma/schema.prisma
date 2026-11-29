@@ -1616,6 +1616,7 @@ model LiveSession {
   deckFileId   String? // Google Slides file id of that material
   slideCount   Int?
   currentSlide Int       @default(1)
+  timer        Json? // shared countdown: { kind: "break" | "exercise", minutes, startedAt, endsAt } (null = none)
   startedAt    DateTime  @default(now())
   endedAt      DateTime?
 

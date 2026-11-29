@@ -257,3 +257,10 @@ slide (0..1, so it matches every screen size) at most every 100 ms: `POST /api/l
 so 10 requests/s cost no DB queries. Students get SSE `pointer` and see a red dot on the same slide while following
 (hidden after 3 s without movement). Measured: 23 ms to the student, 10.5 requests/s under continuous movement.
 These requests go to `/api/live/` → no nginx `limit_req` there (see the nginx block), per-user bucket 20/s burst 80.
+
+### H. Shared timer
+
+Teacher «Таймер» card: «Перерыв» or «Упражнение», N minutes (1–180), cancel. `POST /api/live/sessions/:id/timer
+{minutes, kind}` / `{cancel: true}` stores `{kind, minutes, startedAt, endsAt}` in `LiveSession.timer` (survives
+reloads/restarts; part of the snapshot) and broadcasts SSE `timer`. Everyone sees the same countdown — clients
+correct for clock skew with the server time sent along (`serverNow`). Migration `20261130070000_live_timer`.

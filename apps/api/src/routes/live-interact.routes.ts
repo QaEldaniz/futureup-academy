@@ -1,4 +1,5 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { Prisma } from '@prisma/client';
 import { anyAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { channelKey, publish, allowUserRequest } from '../utils/live-hub.js';
 import { staffSession, studentSession, addSnapshotExtender } from '../utils/live-session.js';
@@ -322,5 +323,28 @@ export async function liveInteractRoutes(server: FastifyInstance) {
     const slide = Number.isInteger(b.slide) ? b.slide : cached.s.currentSlide;
     publish(channelKey(cached.s.lessonId, cached.s.groupId), 'pointer', { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, slide }, (c) => c.role === 'student');
     return reply.send({ success: true });
+  });
+
+  // ------------------------------------------------------------------------------------------
+  // H. Shared timer («перерыв N мин» / exercise countdown) — stored on the session, everyone sees it
+  // ------------------------------------------------------------------------------------------
+  const timerOut = (t: any) => (t && new Date(t.endsAt).getTime() > Date.now() ? { ...t, serverNow: new Date().toISOString() } : null);
+  addSnapshotExtender(async (_srv, { session }) => ({ timer: timerOut(session.timer) }));
+
+  server.post('/sessions/:id/timer', staff, async (request, reply) => {
+    const s = await staffSession(server, request, reply, { active: true });
+    if (!s) return;
+    const b = (request.body || {}) as { minutes?: number; kind?: string; cancel?: boolean };
+    let timer: any = null;
+    if (!b.cancel) {
+      const minutes = Number(b.minutes);
+      if (!(minutes > 0 && minutes <= 180)) return reply.status(400).send({ success: false, message: 'minutes: 0..180' });
+      const kind = b.kind === 'exercise' ? 'exercise' : 'break';
+      const now = new Date();
+      timer = { kind, minutes, startedAt: now.toISOString(), endsAt: new Date(now.getTime() + minutes * 60_000).toISOString() };
+    }
+    await server.prisma.liveSession.update({ where: { id: s.id }, data: { timer: timer ?? Prisma.DbNull } });
+    toAll(s, 'timer', { timer: timerOut(timer) });
+    return reply.send({ success: true, data: timerOut(timer) });
   });
 }

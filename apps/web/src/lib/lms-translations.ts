@@ -1286,6 +1286,12 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   liveRetentionDays: { en: '{n} days', az: '{n} gün', ru: '{n} дн.' },
   liveRetentionHint: { en: 'Older recordings of this course are deleted automatically.', az: 'Bu kursun köhnə yazıları avtomatik silinir.', ru: 'Более старые записи курса удаляются автоматически.' },
   liveLaser: { en: 'Laser pointer (L)', az: 'Lazer göstərici (L)', ru: 'Лазерная указка (L)' },
+  liveTimer: { en: 'Timer', az: 'Taymer', ru: 'Таймер' },
+  liveTimerBreak: { en: 'Break', az: 'Fasilə', ru: 'Перерыв' },
+  liveTimerExercise: { en: 'Exercise', az: 'Tapşırıq', ru: 'Упражнение' },
+  liveTimerMin: { en: 'min', az: 'dəq', ru: 'мин' },
+  liveTimerStart: { en: 'Start', az: 'Başlat', ru: 'Запустить' },
+  liveTimerDone: { en: 'Time is up', az: 'Vaxt bitdi', ru: 'Время вышло' },
   liveAiNothingFound: { en: 'Nothing found', az: 'Heç nə tapılmadı', ru: 'Ничего не найдено' },
 };
 

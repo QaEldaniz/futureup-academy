@@ -13,6 +13,7 @@ import RecordingsList from '@/components/lms/live/RecordingsList';
 import { TeacherPoll } from '@/components/lms/live/LivePolls';
 import { TeacherQuestions } from '@/components/lms/live/LiveQuestions';
 import { LaserCapture } from '@/components/lms/live/LaserPointer';
+import { TeacherTimer } from '@/components/lms/live/LiveTimer';
 
 /** Teacher's live lesson: own slide controls (synced to the group's students), recording, end. */
 
@@ -268,6 +269,9 @@ function TeacherLive() {
           </div>
           <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4">
             <TeacherQuestions snapshot={snapshot} on={on} go={go} />
+          </div>
+          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4">
+            <TeacherTimer sessionId={session.id} snapshot={snapshot} on={on} />
           </div>
         </div>
       )}
