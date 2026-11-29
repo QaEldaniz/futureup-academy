@@ -79,6 +79,17 @@ input[type="radio"],
 /* Smooth scrolling */
 html {
   scroll-behavior: smooth;
+  /* Don't let mobile browsers inflate text on rotation */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Phones: form controls under 16px make iOS Safari zoom the page on focus.
+   Unlayered, so it wins over the text-xs/text-sm utilities; larger sizes are left alone. */
+@media (max-width: 767px) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea):not(.text-base, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, [class*="text-[2"], [class*="text-[3"], [class*="text-[4"]) {
+    font-size: 16px;
+  }
 }
 
 /* Custom scrollbar */
