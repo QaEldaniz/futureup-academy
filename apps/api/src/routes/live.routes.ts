@@ -6,6 +6,7 @@ import { auditLog } from '../utils/audit.js';
 import { syncGroupLessons, ensureDefaultGroup, lessonNumbers } from '../utils/lesson-access.js';
 import { channelKey, openStream, publish, studentPresence, onPresence, allowUserRequest, closeAll, LiveClient } from '../utils/live-hub.js';
 import { lessonViewer, isCourseStaff, resolveCourseGroup, actorName, Viewer } from '../utils/live-access.js';
+import { extendSnapshot } from '../utils/live-session.js';
 import { getDeck, pickDeck, DeckError } from '../utils/slides-deck.js';
 import { notifyLiveStarted } from '../utils/live-notify.js';
 import { startLessonAi, sweepInterruptedLessonAi, isLessonAiConfigured } from '../services/lesson-ai.js';
@@ -246,11 +247,13 @@ export async function liveRoutes(server: FastifyInstance) {
       name = st?.name || '';
     }
     const role: LiveClient['role'] = r.viewer.kind === 'staff' ? 'staff' : 'student';
+    const extra = session ? await extendSnapshot(server, { session, role, userId: request.user.id }) : {};
     openStream(request, reply, channel, { userId: request.user.id, userType: request.user.type, role, name }, {
       role,
       groupId,
       session: sessionDto(session),
       ...(role === 'staff' ? { presence: presencePayload(channel) } : {}),
+      ...extra,
     });
     return reply;
   });

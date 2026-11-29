@@ -1246,6 +1246,10 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   liveAiSummaryTab: { en: 'Notes', az: 'Konspekt', ru: 'Конспект' },
   liveAiTranscriptTab: { en: 'Transcript', az: 'Mətn', ru: 'Транскрипт' },
   liveAiSearch: { en: 'Search the transcript…', az: 'Mətndə axtar…', ru: 'Поиск по транскрипту…' },
+  liveConfused: { en: 'I don’t understand', az: 'Başa düşmədim', ru: 'Не понял' },
+  liveConfusedOn: { en: 'Marked: not clear', az: 'Qeyd olundu: aydın deyil', ru: 'Отмечено: непонятно' },
+  liveConfusedHint: { en: 'The teacher sees how many students did not understand slide {n}', az: 'Müəllim {n}-ci slaydı neçə nəfərin başa düşmədiyini görür', ru: 'Учитель видит, сколько студентов не поняли слайд {n}' },
+  liveConfusedCount: { en: '{n} students did not understand this slide', az: '{n} tələbə bu slaydı başa düşmədi', ru: 'Не поняли этот слайд: {n}' },
   liveAiNothingFound: { en: 'Nothing found', az: 'Heç nə tapılmadı', ru: 'Ничего не найдено' },
 };
 

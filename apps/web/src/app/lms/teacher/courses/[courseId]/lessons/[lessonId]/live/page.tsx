@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minimize2, Users, Square, RefreshCw, AlertTriangle, Radio, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minimize2, Users, Square, RefreshCw, AlertTriangle, Radio, Loader2, HelpCircle } from 'lucide-react';
 import { useLmsT } from '@/hooks/useLmsT';
 import { useAuthStore } from '@/stores/auth';
 import { liveFetch, subscribeLive, type LiveSession } from '@/lib/live';
@@ -42,6 +42,7 @@ function TeacherLive() {
   const [deckKey, setDeckKey] = useState(0);
   const [recKey, setRecKey] = useState(0);
   const [showPresence, setShowPresence] = useState(false);
+  const [confused, setConfused] = useState<Record<number, number>>({});
   const stageRef = useRef<HTMLDivElement>(null);
   const sending = useRef<Promise<unknown> | null>(null);
   const queued = useRef<number | null>(null);
@@ -67,8 +68,11 @@ function TeacherLive() {
   useEffect(() => {
     if (!groupId || !session) return;
     return subscribeLive(lessonId, groupId, (ev, data) => {
-      if (ev === 'state' && data.presence) setPresence(data.presence);
-      else if (ev === 'presence') setPresence(data);
+      if (ev === 'state') {
+        if (data.presence) setPresence(data.presence);
+        if (data.confused) setConfused(data.confused);
+      } else if (ev === 'presence') setPresence(data);
+      else if (ev === 'confused') setConfused((c) => ({ ...c, [data.slide]: data.count }));
       else if (ev === 'ended' && data.sessionId === session.id) setSession((s) => s && { ...s, endedAt: new Date().toISOString() });
     }, setConn);
   }, [lessonId, groupId, session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -206,10 +210,24 @@ function TeacherLive() {
           </label>
           <button onClick={() => go(slide + 1)} disabled={(numPages ? slide >= numPages : false) || ended} aria-label={t('liveNext')} data-testid="live-next"
             className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30"><ChevronRight className="w-6 h-6" /></button>
+          <span className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-sm ${confused[slide] ? 'bg-amber-500 text-white' : 'bg-white/10 text-white/60'}`}
+            title={t('liveConfusedCount', { n: confused[slide] || 0 })} data-testid="live-confused-count">
+            <HelpCircle className="w-4 h-4" /> {confused[slide] || 0}
+          </span>
           <button onClick={toggleFull} aria-label={full ? t('liveExitFullscreen') : t('liveFullscreen')} title={full ? t('liveExitFullscreen') : t('liveFullscreen')}
             className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20">{full ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}</button>
         </div>
         {!full && <p className="mt-2 text-center text-[11px] text-white/50">{t('liveKeyboardHint')}</p>}
+        {!full && Object.values(confused).some((n) => n > 0) && (
+          <div className="mt-2 flex flex-wrap justify-center gap-1" data-testid="live-confused-heatmap">
+            {Object.entries(confused).filter(([, n]) => n > 0).map(([sl, n]) => (
+              <button key={sl} onClick={() => go(Number(sl))} className="px-2 py-0.5 rounded-md text-[11px] text-white"
+                style={{ background: `rgba(245, 158, 11, ${Math.min(1, 0.25 + n / Math.max(1, presence.count || n))})` }}>
+                {t('liveSlide')} {sl}: {n}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {!ended && (

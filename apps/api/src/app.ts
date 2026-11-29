@@ -46,6 +46,7 @@ import { courseOverviewRoutes } from './routes/course-overview.routes.js';
 import { ceoRoutes } from './routes/ceo.routes.js';
 import { aiCompareRoutes } from './routes/ai-compare.routes.js';
 import { liveRoutes } from './routes/live.routes.js';
+import { liveInteractRoutes } from './routes/live-interact.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 
 // Extend Fastify types
@@ -215,6 +216,7 @@ export async function buildApp() {
   await app.register(viewAsRoutes, { prefix: '/api/view-as' });
   // Live lesson («Вести урок»): slide sync over SSE, deck PDF, lesson audio recordings
   await app.register(liveRoutes, { prefix: '/api/live' });
+  await app.register(liveInteractRoutes, { prefix: '/api/live' }); // «Не понял», polls, questions, timer, pointer…
 
   // Admin routes (same handlers, /api/admin/* prefix for frontend admin panel)
   await app.register(courseRoutes, { prefix: '/api/admin/courses' });

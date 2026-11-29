@@ -165,3 +165,12 @@ Groq path is implemented against the SDK's `audio.transcriptions.create` but was
 
 Env: `GROQ_API_KEY`, `GROQ_WHISPER_MODEL`, `GROQ_MAX_MB`, `LESSON_AI_AUTO`, `AI_OFFLOAD_HEAVY`, `FFMPEG_PATH`.
 Migration: `20261130010000_live_recording_ai` (nullable columns on `lesson_recordings`).
+
+### B. «Не понял»
+
+Student button under the deck toggles a `LiveConfusion` row (session + student + slide) for the slide the student
+is looking at: `POST /api/live/sessions/:id/confused {slide, on}` (students of the group only). Staff get an SSE
+`confused {slide, count}` event; the teacher's controls show the counter of the current slide and a per-slide
+strip (click = go to the slide). Heatmap after the lesson: `GET /api/live/sessions/:id/confusion` (staff) — also
+part of the post-lesson report. Snapshot on (re)connect: staff `confused {slide: count}`, student `myConfused [slides]`.
+Migration `20261130020000_live_confusion`. Measured: student click → teacher counter ≈ 235 ms (Playwright).

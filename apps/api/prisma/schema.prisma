@@ -1620,6 +1620,7 @@ model LiveSession {
   lesson     Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   group      Group             @relation(fields: [groupId], references: [id], onDelete: Cascade)
   recordings LessonRecording[]
+  confusions LiveConfusion[]
 
   @@index([lessonId, groupId, endedAt])
   @@index([courseId])
@@ -1674,4 +1675,19 @@ model LessonRecording {
   @@index([lessonId, groupId])
   @@index([status])
   @@map("lesson_recordings")
+}
+
+// «Не понял» pressed by a student on a slide during a live session (toggle: one row per student + slide).
+model LiveConfusion {
+  id        String   @id @default(cuid())
+  sessionId String
+  studentId String
+  slide     Int
+  createdAt DateTime @default(now())
+
+  session LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, studentId, slide])
+  @@index([sessionId, slide])
+  @@map("live_confusions")
 }

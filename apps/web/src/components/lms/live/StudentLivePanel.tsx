@@ -5,20 +5,19 @@ import { Radio, ChevronLeft, ChevronRight, Maximize2, Minimize2, Eye } from 'luc
 import { subscribeLive, type LiveSession } from '@/lib/live';
 import { useLmsT } from '@/hooks/useLmsT';
 import PdfDeck from './PdfDeck';
+import StudentLiveTools from './StudentLiveTools';
 
 /**
  * Student side of a live lesson: banner «Урок идёт — следовать за учителем», the deck at the teacher's
  * slide while following, own browsing when not. Renders nothing while no session runs for the group.
- * `extra` is rendered inside the panel (live interactions), with the current session and slide.
+ * Interactive tools (StudentLiveTools) and the deck overlay (laser pointer) get the latest snapshot + events.
  */
 interface Props {
   lessonId: string;
   onSessionChange?: (s: LiveSession | null) => void;
-  extra?: (ctx: { session: LiveSession; teacherSlide: number; mySlide: number; following: boolean; on: (fn: (ev: string, data: any) => void) => () => void }) => React.ReactNode;
-  overlay?: (ctx: { session: LiveSession; page: number; following: boolean; teacherSlide: number }) => React.ReactNode;
 }
 
-export default function StudentLivePanel({ lessonId, onSessionChange, extra, overlay }: Props) {
+export default function StudentLivePanel({ lessonId, onSessionChange }: Props) {
   const { t, locale } = useLmsT();
   const [session, setSession] = useState<LiveSession | null>(null);
   const [teacherSlide, setTeacherSlide] = useState(1);
@@ -28,6 +27,7 @@ export default function StudentLivePanel({ lessonId, onSessionChange, extra, ove
   const [status, setStatus] = useState<string>('connecting');
   const [ended, setEnded] = useState(false);
   const [full, setFull] = useState(false);
+  const [snapshot, setSnapshot] = useState<any>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const listeners = useRef(new Set<(ev: string, data: any) => void>());
   const onSessionChangeRef = useRef(onSessionChange);
@@ -37,10 +37,12 @@ export default function StudentLivePanel({ lessonId, onSessionChange, extra, ove
     const stop = subscribeLive(lessonId, null, (ev, data) => {
       if (ev === 'state') {
         const s: LiveSession | null = data.session;
+        setSnapshot(data);
         setSession(s);
         if (s) setTeacherSlide(s.currentSlide);
       } else if (ev === 'started') {
         setSession(data.session);
+        setSnapshot({ session: data.session });
         setTeacherSlide(data.session.currentSlide);
         setFollowing(true);
         setEnded(false);
@@ -118,7 +120,6 @@ export default function StudentLivePanel({ lessonId, onSessionChange, extra, ove
             className={full ? 'flex-1 min-h-0' : ''}
             onLoaded={setNumPages}
           >
-            {overlay?.({ session, page, following, teacherSlide })}
           </PdfDeck>
           <div className="flex items-center justify-between gap-2 mt-2">
             <button onClick={() => go(page - 1)} disabled={page <= 1} aria-label={t('livePrev')}
@@ -144,7 +145,9 @@ export default function StudentLivePanel({ lessonId, onSessionChange, extra, ove
       ) : (
         <p className="p-4 text-sm text-gray-500">{t('liveNoDeck')}</p>
       )}
-      {extra && <div className="border-t border-gray-100 dark:border-gray-800">{extra({ session, teacherSlide, mySlide: page, following, on })}</div>}
+      <div className="border-t border-gray-100 dark:border-gray-800">
+        <StudentLiveTools session={session} snapshot={snapshot} page={page} on={on} />
+      </div>
     </div>
   );
 }
