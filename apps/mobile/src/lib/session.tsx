@@ -11,7 +11,7 @@ import { ApiError, isApiError } from './api/errors';
 import type { StudentUser } from './api/types';
 import { clearUserData, getJSON, kv, setJSON } from './kv';
 import { queryClient } from './queryClient';
-import { pushWidgetSnapshot } from './widgetBridge';
+import { clearWidget, pushWidgetSnapshot } from './widgetBridge';
 
 export type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
 
@@ -59,6 +59,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     clearUserData();
     // the home-screen widget must not keep showing the previous student's lesson
     pushWidgetSnapshot({ streak: 0, goalRatio: 0, goalMet: false, goalLabel: 'FutureUp Academy', nextLessonTitle: null, nextLessonUrl: null, updatedAt: new Date().toISOString() });
+    clearWidget();
     setUser(null);
     setMustChange(false);
     setLocked(false);

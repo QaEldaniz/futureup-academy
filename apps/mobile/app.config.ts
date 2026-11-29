@@ -46,7 +46,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         microphonePermission: false,
       },
     ],
-    ['expo-notifications', { color: '#CC2030' }],
+    ['expo-notifications', { color: '#CC2030', icon: './assets/images/notification-icon.png' }],
     'expo-updates',
     [
       'expo-widgets',
@@ -113,7 +113,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: 'az.futureup.app',
-      adaptiveIcon: { backgroundColor: '#0B1224', foregroundImage: './assets/images/adaptive-icon.png' },
+      adaptiveIcon: {
+        foregroundImage: './assets/images/adaptive-foreground.png',
+        backgroundImage: './assets/images/adaptive-background.png',
+        monochromeImage: './assets/images/adaptive-monochrome.png',
+        backgroundColor: '#0B1224',
+      },
       intentFilters: [
         {
           action: 'VIEW',
