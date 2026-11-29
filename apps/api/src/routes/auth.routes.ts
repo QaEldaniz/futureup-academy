@@ -231,7 +231,7 @@ export async function authRoutes(server: FastifyInstance) {
     const { email, password } = request.body as { email: string; password: string };
 
     if (!email || !password) {
-      return reply.status(400).send({ success: false, message: 'Email and password are required' });
+      return reply.status(400).send({ success: false, code: 'CREDENTIALS_REQUIRED', message: 'Email and password are required' });
     }
 
     const emailLower = email.toLowerCase().trim();
@@ -240,19 +240,19 @@ export async function authRoutes(server: FastifyInstance) {
 
     if (!user || !user.isActive) {
       await auditLog(server.prisma, request, { event: 'LOGIN_FAILED', email: emailLower, metadata: { reason: 'user_not_found' } });
-      return reply.status(401).send({ success: false, message: 'Invalid credentials' });
+      return reply.status(401).send({ success: false, code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' });
     }
 
     // Lockout check
     const lockStatus = isLocked(user);
     if (lockStatus.locked) {
-      return reply.status(423).send({ success: false, message: `Account locked. Try again in ${lockStatus.minutesRemaining} minutes.` });
+      return reply.status(423).send({ success: false, code: 'ACCOUNT_LOCKED', minutes: lockStatus.minutesRemaining, message: `Account locked. Try again in ${lockStatus.minutesRemaining} minutes.` });
     }
 
     const valid = await bcrypt.compare(password, user.password);
     if (!valid) {
       await recordFailedLogin(server, 'user', user, request, emailLower);
-      return reply.status(401).send({ success: false, message: 'Invalid credentials' });
+      return reply.status(401).send({ success: false, code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' });
     }
 
     await resetFailedAttempts(server, 'user', user.id);
@@ -274,7 +274,7 @@ export async function authRoutes(server: FastifyInstance) {
     const { email, password } = request.body as { email: string; password: string };
 
     if (!email || !password) {
-      return reply.status(400).send({ success: false, message: 'Email and password are required' });
+      return reply.status(400).send({ success: false, code: 'CREDENTIALS_REQUIRED', message: 'Email and password are required' });
     }
 
     const emailLower = email.toLowerCase().trim();
@@ -283,18 +283,18 @@ export async function authRoutes(server: FastifyInstance) {
 
     if (!teacher || !teacher.isActive || !teacher.password) {
       await auditLog(server.prisma, request, { event: 'LOGIN_FAILED', email: emailLower, metadata: { reason: 'user_not_found' } });
-      return reply.status(401).send({ success: false, message: 'Invalid credentials' });
+      return reply.status(401).send({ success: false, code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' });
     }
 
     const lockStatus = isLocked(teacher);
     if (lockStatus.locked) {
-      return reply.status(423).send({ success: false, message: `Account locked. Try again in ${lockStatus.minutesRemaining} minutes.` });
+      return reply.status(423).send({ success: false, code: 'ACCOUNT_LOCKED', minutes: lockStatus.minutesRemaining, message: `Account locked. Try again in ${lockStatus.minutesRemaining} minutes.` });
     }
 
     const valid = await bcrypt.compare(password, teacher.password);
     if (!valid) {
       await recordFailedLogin(server, 'teacher', teacher, request, emailLower);
-      return reply.status(401).send({ success: false, message: 'Invalid credentials' });
+      return reply.status(401).send({ success: false, code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' });
     }
 
     await resetFailedAttempts(server, 'teacher', teacher.id);
@@ -323,7 +323,7 @@ export async function authRoutes(server: FastifyInstance) {
     const { email, password } = request.body as { email: string; password: string };
 
     if (!email || !password) {
-      return reply.status(400).send({ success: false, message: 'Email and password are required' });
+      return reply.status(400).send({ success: false, code: 'CREDENTIALS_REQUIRED', message: 'Email and password are required' });
     }
 
     const emailLower = email.toLowerCase().trim();
@@ -348,7 +348,7 @@ export async function authRoutes(server: FastifyInstance) {
     if (admin && admin.isActive) {
       const lockStatus = isLocked(admin);
       if (lockStatus.locked) {
-        return reply.status(423).send({ success: false, message: `ACCOUNT_LOCKED:${lockStatus.minutesRemaining}` });
+        return reply.status(423).send({ success: false, code: 'ACCOUNT_LOCKED', minutes: lockStatus.minutesRemaining, message: `ACCOUNT_LOCKED:${lockStatus.minutesRemaining}` });
       }
       const valid = await bcrypt.compare(password, admin.password);
       if (valid) {
@@ -373,7 +373,7 @@ export async function authRoutes(server: FastifyInstance) {
     if (teacher && teacher.isActive && teacher.password) {
       const lockStatus = isLocked(teacher);
       if (lockStatus.locked) {
-        return reply.status(423).send({ success: false, message: `ACCOUNT_LOCKED:${lockStatus.minutesRemaining}` });
+        return reply.status(423).send({ success: false, code: 'ACCOUNT_LOCKED', minutes: lockStatus.minutesRemaining, message: `ACCOUNT_LOCKED:${lockStatus.minutesRemaining}` });
       }
       const valid = await bcrypt.compare(password, teacher.password);
       if (valid) {
@@ -398,12 +398,12 @@ export async function authRoutes(server: FastifyInstance) {
     if (student && student.password) {
       const lockStatus = isLocked(student);
       if (lockStatus.locked) {
-        return reply.status(423).send({ success: false, message: `ACCOUNT_LOCKED:${lockStatus.minutesRemaining}` });
+        return reply.status(423).send({ success: false, code: 'ACCOUNT_LOCKED', minutes: lockStatus.minutesRemaining, message: `ACCOUNT_LOCKED:${lockStatus.minutesRemaining}` });
       }
       const valid = await bcrypt.compare(password, student.password);
       if (valid) {
         if (!student.isActive) {
-          return reply.status(403).send({ success: false, message: 'ACCOUNT_PENDING_APPROVAL' });
+          return reply.status(403).send({ success: false, code: 'ACCOUNT_INACTIVE', message: 'ACCOUNT_PENDING_APPROVAL' });
         }
         await resetFailedAttempts(server, 'student', student.id);
         await server.prisma.student.update({ where: { id: student.id }, data: { lastLoginAt: new Date() } });
@@ -426,7 +426,7 @@ export async function authRoutes(server: FastifyInstance) {
     if (parent && parent.isActive) {
       const lockStatus = isLocked(parent);
       if (lockStatus.locked) {
-        return reply.status(423).send({ success: false, message: `ACCOUNT_LOCKED:${lockStatus.minutesRemaining}` });
+        return reply.status(423).send({ success: false, code: 'ACCOUNT_LOCKED', minutes: lockStatus.minutesRemaining, message: `ACCOUNT_LOCKED:${lockStatus.minutesRemaining}` });
       }
       const valid = await bcrypt.compare(password, parent.password);
       if (valid) {
@@ -448,7 +448,7 @@ export async function authRoutes(server: FastifyInstance) {
     }
 
     await auditLog(server.prisma, request, { event: 'LOGIN_FAILED', email: emailLower, metadata: { reason: 'no_match' } });
-    return reply.status(401).send({ success: false, message: 'Invalid credentials' });
+    return reply.status(401).send({ success: false, code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' });
   });
 
   // ==========================================
