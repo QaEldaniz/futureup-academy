@@ -3,7 +3,7 @@ import {
   App, buildTestApp, resetDb, createStudent, createTeacher, createCourse, enroll, bearer,
 } from './helpers';
 import { installFakePush, flushPushes, FakePush } from './push-fake';
-import { notify, checkReceipts, pushText } from '../src/utils/notify.js';
+import { notify, checkReceipts, pushText, resetPushPreviewCache } from '../src/utils/notify.js';
 
 // M1-05: utils/notify.ts — Notification rows + Expo push (batched, localized, dead tokens dropped).
 
@@ -11,7 +11,12 @@ let app: App;
 let push: FakePush;
 beforeAll(async () => { app = await buildTestApp(); push = installFakePush(); });
 afterAll(async () => { await app.close(); });
-beforeEach(async () => { await resetDb(app.prisma); push.reset(); });
+beforeEach(async () => { await resetDb(app.prisma); push.reset(); resetPushPreviewCache(); });
+
+async function enablePreviews() {
+  await app.prisma.siteSetting.create({ data: { key: 'app.config', value: JSON.stringify({ features: { pushPreviews: true } }) } });
+  resetPushPreviewCache();
+}
 
 async function device(userId: string, token: string, locale = 'az') {
   return app.prisma.deviceToken.create({ data: { userId, userType: 'student', token, platform: 'ios', locale } });
@@ -39,6 +44,7 @@ describe('notify()', () => {
     await device(a.id, 'ExponentPushToken[a-ru]', 'ru');
     await device(a.id, 'ExponentPushToken[a-en]', 'en');
     await device(b.id, 'ExponentPushToken[b-az]', 'az');
+    await enablePreviews();
     const ids = await notify(app.prisma, {
       recipients: [{ userId: a.id, userType: 'student' }, { userId: b.id, userType: 'student', link: '/custom' }],
       type: 'ASSIGNMENT_GRADED', title: 'Assignment Graded', message: 'graded', link: '/lms/student/x',
@@ -133,7 +139,9 @@ describe('migrated call sites', () => {
     });
     const m = push.to('ExponentPushToken[st]');
     expect(m).toHaveLength(1);
-    expect(m[0]).toMatchObject({ title: 'Assignment graded', body: '“Essay”: 8/10' });
+    // default: no grade in the push text (app.config features.pushPreviews is off)
+    expect(m[0]).toMatchObject({ title: 'Assignment graded', body: 'See the result in the app' });
+    expect(m[0].body).not.toContain('8/10');
     expect(m[0].data).toMatchObject({ notificationId: n!.id, type: 'ASSIGNMENT_GRADED', link: n!.link });
   });
 
@@ -169,7 +177,26 @@ describe('migrated call sites', () => {
     await flushPushes();
     const n = await app.prisma.notification.findFirst({ where: { userId: st.id } });
     expect(n).toMatchObject({ type: 'NEW_MESSAGE', link: '/lms/student/messages' });
+    // default: generic text, the message itself is not shown on the lock screen
+    expect(push.to('ExponentPushToken[st]')[0]).toMatchObject({ title: 'Yeni mesaj', body: 'Oxumaq üçün tətbiqi açın' });
+  });
+
+  it('with features.pushPreviews the message text is shown', async () => {
+    await enablePreviews();
+    const teacher = await createTeacher(app.prisma);
+    const st = await createStudent(app.prisma);
+    await device(st.id, 'ExponentPushToken[st]', 'az');
+    const conv = await app.prisma.conversation.create({
+      data: { participants: { create: [{ userId: teacher.id, userType: 'teacher' }, { userId: st.id, userType: 'student' }] } },
+    });
+    await app.inject({ method: 'POST', url: `/api/messages/${conv.id}/messages`, headers: bearer(app, teacher.id, 'teacher'), payload: { text: 'Salam!' } });
+    await flushPushes();
     expect(push.to('ExponentPushToken[st]')[0]).toMatchObject({ title: 'Müəllim', body: 'Salam!' });
+  });
+
+  it('an empty translation falls back to az', () => {
+    const t = pushText({ title: 'x', message: 'y', push: { key: 'LESSON_OPENED', params: { lesson: { az: 'Dərs 1', ru: '', en: '' } } } }, 'ru');
+    expect(t.body).toBe('Dərs 1');
   });
 });
 

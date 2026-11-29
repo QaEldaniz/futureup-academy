@@ -73,6 +73,22 @@ export const PUSH_TEXTS = {
     ru: { title: 'Цель на сегодня', body: 'Пара минут учёбы — и серия начнётся 🔥' },
     en: { title: 'Today’s goal', body: 'A few minutes of study start your streak 🔥' },
   },
+  // Without content preview (default; app.config features.pushPreviews = true shows the texts above)
+  NEW_MESSAGE_GENERIC: {
+    az: { title: 'Yeni mesaj', body: 'Oxumaq üçün tətbiqi açın' },
+    ru: { title: 'Новое сообщение', body: 'Откройте приложение, чтобы прочитать' },
+    en: { title: 'New message', body: 'Open the app to read it' },
+  },
+  ASSIGNMENT_GRADED_GENERIC: {
+    az: { title: 'Tapşırıq qiymətləndirildi', body: 'Nəticəyə tətbiqdə baxın' },
+    ru: { title: 'Задание проверено', body: 'Результат — в приложении' },
+    en: { title: 'Assignment graded', body: 'See the result in the app' },
+  },
+  QUIZ_GRADED_GENERIC: {
+    az: { title: 'Test yoxlanıldı', body: 'Nəticəyə tətbiqdə baxın' },
+    ru: { title: 'Тест проверен', body: 'Результат — в приложении' },
+    en: { title: 'Quiz graded', body: 'See the result in the app' },
+  },
   ACCOUNT_DELETE_REQUEST: {
     az: { title: 'Hesabın silinməsi sorğusu', body: '{name}' },
     ru: { title: 'Запрос на удаление аккаунта', body: '{name}' },
@@ -163,7 +179,7 @@ function fill(template: string, params: Record<string, PushParam> | undefined, l
   return template.replace(/\{(\w+)\}/g, (_m, k: string) => {
     const v = params?.[k];
     if (v === undefined || v === null) return '';
-    if (typeof v === 'object') return v[locale] ?? v.az ?? '';
+    if (typeof v === 'object') return v[locale] || v.az || '';
     return String(v);
   }).trim();
 }
@@ -172,7 +188,8 @@ const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1
 
 export function pushText(input: Pick<NotifyInput, 'title' | 'message' | 'push'>, locale: PushLocale) {
   if (input.push && PUSH_TEXTS[input.push.key]) {
-    const t = PUSH_TEXTS[input.push.key][locale] ?? PUSH_TEXTS[input.push.key].az;
+    const texts = PUSH_TEXTS[input.push.key];
+    const t = (texts[locale]?.title ? texts[locale] : null) || texts.az;
     return { title: clip(fill(t.title, input.push.params, locale), 120), body: clip(fill(t.body, input.push.params, locale), 240) };
   }
   return { title: clip(input.title, 120), body: clip(input.message, 240) };
@@ -198,8 +215,40 @@ export async function notify(prisma: PrismaClient, input: NotifyInput): Promise<
     })),
     select: { id: true, userId: true, userType: true, link: true },
   });
-  if (input.push !== false) track(sendPush(prisma, input, rows).catch((err) => console.error('[PUSH ERROR]', err)));
+  if (input.push !== false) {
+    track(withPreviewPolicy(prisma, input)
+      .then((effective) => sendPush(prisma, effective, rows))
+      .catch((err) => console.error('[PUSH ERROR]', err)));
+  }
   return rows.map((r) => r.id);
+}
+
+/** Pushes whose text would reveal content (message text, grades) unless app.config enables previews. */
+const PREVIEW_KEYS: Partial<Record<PushKey, PushKey>> = {
+  NEW_MESSAGE: 'NEW_MESSAGE_GENERIC',
+  ASSIGNMENT_GRADED: 'ASSIGNMENT_GRADED_GENERIC',
+  QUIZ_GRADED: 'QUIZ_GRADED_GENERIC',
+};
+let previewsCache: { at: number; value: boolean } | null = null;
+/** Tests: forget the cached app.config flag. */
+export function resetPushPreviewCache() { previewsCache = null; }
+
+async function pushPreviewsEnabled(prisma: PrismaClient): Promise<boolean> {
+  if (previewsCache && Date.now() - previewsCache.at < 60_000) return previewsCache.value;
+  let value = false;
+  try {
+    const row = await prisma.siteSetting.findUnique({ where: { key: 'app.config' } });
+    value = !!row && JSON.parse(row.value)?.features?.pushPreviews === true;
+  } catch { value = false; }
+  previewsCache = { at: Date.now(), value };
+  return value;
+}
+
+async function withPreviewPolicy(prisma: PrismaClient, input: NotifyInput): Promise<NotifyInput> {
+  if (!input.push) return input;
+  const generic = PREVIEW_KEYS[input.push.key];
+  if (!generic || (await pushPreviewsEnabled(prisma))) return input;
+  return { ...input, push: { key: generic, params: input.push.params } };
 }
 
 async function sendPush(

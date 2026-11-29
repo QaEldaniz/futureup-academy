@@ -27,6 +27,8 @@ export const APP_CONFIG_DEFAULTS: AppConfig = {
     widget: true,
     aiTutor: false,
     messages: false,
+    // push texts with content (message text, grades); off = generic texts
+    pushPreviews: false,
   },
 };
 

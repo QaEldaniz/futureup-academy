@@ -26,6 +26,12 @@ export const MAX_VACATION_DAYS = 60;
 export const DEFAULT_REMINDER_HOUR = 19;
 /** activity-ping sections that do not count as study */
 export const NON_STUDY_SECTIONS = new Set(['dashboard']);
+/**
+ * Activity-ping sections (as sent by the client) whose time counts toward the daily goal. Anything else
+ * (dashboard, "other", unknown values) is still logged as time on site but is not study.
+ */
+export const STUDY_SECTIONS = new Set(['lesson', 'quiz', 'quizzes', 'assignment', 'assignments', 'practice', 'courses', 'ai-tutor']);
+export const isStudySection = (section: unknown) => typeof section === 'string' && STUDY_SECTIONS.has(section);
 
 // ---------- dates ----------
 
@@ -240,6 +246,11 @@ async function usualStudyHour(prisma: PrismaClient, habit: StudentHabit): Promis
     take: 14,
     select: { firstActivityAt: true },
   });
+  return usualHourFrom(rows, habit.timezone);
+}
+
+function usualHourFrom(rows: Array<{ firstActivityAt: Date | null }>, timezone: string): number | null {
+  const habit = { timezone };
   if (!rows.length) return null;
   const counts = new Map<number, number>();
   for (const r of rows) {
@@ -305,9 +316,11 @@ async function buildHabitView(prisma: PrismaClient, habit: StudentHabit, now: Da
     where: { studentId, date: { gte: dbDate(addDays(today, -6)), lte: dbDate(addDays(today, 1)) } },
   });
   const byDay = new Map(rows.map((r) => [dayOf(r.date), r]));
+  // Settled days show what was counted (stored goalMet); open days are evaluated with the current goal
   const metOn = (d: string) => {
     const r = byDay.get(d);
-    return !!r && (r.goalMet || goalReached(habit, r));
+    if (!r) return false;
+    return d <= settled ? r.goalMet : r.goalMet || goalReached(habit, r);
   };
 
   // goal days not yet settled (today, or a day "ahead" after a westward timezone change) extend the streak
@@ -360,7 +373,8 @@ export function parseHabitPatch(body: unknown, today: string): { patch: HabitPat
   if (b.dailyGoal !== undefined) {
     const g = b.dailyGoal as { type?: unknown; value?: unknown } | null;
     const type = g?.type as GoalType;
-    if (!g || typeof g !== 'object' || !(type in GOAL_OPTIONS) || !(GOAL_OPTIONS[type] as readonly number[]).includes(g.value as number)) {
+    if (!g || typeof g !== 'object' || typeof type !== 'string' || !Object.hasOwn(GOAL_OPTIONS, type)
+      || !(GOAL_OPTIONS[type] as readonly number[]).includes(g.value as number)) {
       return { error: 'INVALID_DAILY_GOAL' };
     }
     patch.dailyGoal = { type, value: g.value as number };
@@ -424,12 +438,28 @@ export async function runStreakReminderJob(prisma: PrismaClient, now: Date = new
   const habits = await prisma.studentHabit.findMany({
     where: { remindersEnabled: true, studentId: { in: devices.map((d) => d.userId) }, student: { isActive: true } },
   });
+  // usual study hours of everybody without a preferred hour, in one query (last 14 study days each)
+  const needUsual = habits.filter((h) => h.preferredHour === null).map((h) => h.studentId);
+  const recent = needUsual.length
+    ? await prisma.studyDay.findMany({
+        where: { studentId: { in: needUsual }, firstActivityAt: { not: null }, date: { gte: dbDate(addDays(localDate(now, DEFAULT_TIMEZONE), -60)) } },
+        orderBy: { date: 'desc' },
+        select: { studentId: true, firstActivityAt: true },
+      })
+    : [];
+  const byStudent = new Map<string, Array<{ firstActivityAt: Date | null }>>();
+  for (const r of recent) {
+    const list = byStudent.get(r.studentId) ?? [];
+    if (list.length < 14) list.push(r);
+    byStudent.set(r.studentId, list);
+  }
   let sent = 0;
   for (const h of habits) {
     const today = localDate(now, h.timezone);
     if (h.lastReminderDate && dayOf(h.lastReminderDate) === today) continue;
     if (h.vacationUntil && dayOf(h.vacationUntil) >= today) continue;
-    if (localHour(now, h.timezone) !== (await reminderHourOf(prisma, h))) continue;
+    const hour = h.preferredHour ?? usualHourFrom(byStudent.get(h.studentId) ?? [], h.timezone) ?? DEFAULT_REMINDER_HOUR;
+    if (localHour(now, h.timezone) !== hour) continue;
     const view = await habitView(prisma, h.studentId, now);
     if (view.today.goalMet || !view.remindersEnabled) continue;
     const claim = await prisma.studentHabit.updateMany({

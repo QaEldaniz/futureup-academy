@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { notify } from './notify.js';
-import { defaultGroupId, studentAccess, assignmentOpen } from './lesson-access.js';
+import { defaultGroupId, effectiveGroupId, ensureDefaultGroup, syncGroupLessons } from './lesson-access.js';
 
 /**
  * Notification events of the LMS that have no single request behind them:
@@ -55,6 +55,32 @@ export async function notifyLessonsOpened(prisma: PrismaClient, courseId: string
 export const DUE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
+ * Published lessons opened for each student's group in one course — one group sync per group instead of
+ * one studentAccess() per student. For real (non-test) students only (test students see everything).
+ */
+export async function openLessonsByStudent(prisma: PrismaClient, courseId: string, studentIds: string[]) {
+  const out = new Map<string, Set<string>>();
+  if (!studentIds.length) return out;
+  const [enrollments, published] = await Promise.all([
+    prisma.studentCourse.findMany({
+      where: { courseId, studentId: { in: studentIds } },
+      select: { studentId: true, groupId: true, group: { select: { courseId: true } } },
+    }),
+    prisma.lesson.findMany({ where: { courseId, isPublished: true }, select: { id: true } }),
+  ]);
+  const pub = new Set(published.map((l) => l.id));
+  await ensureDefaultGroup(prisma, courseId);
+  const groupOf = new Map(enrollments.map((e) => [e.studentId, effectiveGroupId(courseId, e.groupId, e.group?.courseId ?? null)]));
+  const openByGroup = new Map<string, Set<string>>();
+  for (const gid of new Set(groupOf.values())) {
+    const rows = await syncGroupLessons(prisma, gid, courseId);
+    openByGroup.set(gid, new Set(rows.filter((r) => r.openedAt && pub.has(r.lessonId)).map((r) => r.lessonId)));
+  }
+  for (const sid of studentIds) out.set(sid, openByGroup.get(groupOf.get(sid) ?? defaultGroupId(courseId)) ?? new Set());
+  return out;
+}
+
+/**
  * ASSIGNMENT_DUE for active assignments due within the next 24 h, to the enrolled students who see the
  * assignment and have not handed it in (a RETURNED submission counts as not handed in).
  * Idempotent across restarts and several API processes: an assignment is claimed by setting
@@ -85,12 +111,10 @@ export async function runAssignmentDueJob(prisma: PrismaClient, now: Date = new 
       }),
     ]);
     const done = new Set(handedIn.map((s) => s.studentId));
-    const recipients: string[] = [];
-    for (const e of enrollments) {
-      if (done.has(e.studentId)) continue;
-      if (a.lessonId && !assignmentOpen(a, await studentAccess(prisma, e.studentId, a.courseId))) continue;
-      recipients.push(e.studentId);
-    }
+    const pending = enrollments.map((e) => e.studentId).filter((id) => !done.has(id));
+    // an assignment of a lesson is visible only to students whose group has the lesson open
+    const open = a.lessonId ? await openLessonsByStudent(prisma, a.courseId, pending) : null;
+    const recipients = open ? pending.filter((id) => open.get(id)?.has(a.lessonId!)) : pending;
     if (!recipients.length) continue;
     await notify(prisma, {
       recipients: recipients.map((id) => ({ userId: id, userType: 'student' })),
