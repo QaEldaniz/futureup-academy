@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget picker preview (Android 12+), sample data. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/futureup_widget_bg"
+  android:clipToOutline="true"
+  android:orientation="vertical"
+  android:padding="12dp">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <FrameLayout
+      android:layout_width="54dp"
+      android:layout_height="54dp">
+
+      <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:src="@drawable/futureup_widget_ring_sample" />
+
+      <ImageView
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        android:src="@drawable/futureup_widget_flame" />
+    </FrameLayout>
+
+    <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="10dp"
+      android:orientation="vertical">
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-black"
+        android:includeFontPadding="false"
+        android:text="12"
+        android:textColor="@color/futureup_widget_text"
+        android:textSize="26sp" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:text="@string/futureup_widget_streak"
+        android:textColor="@color/futureup_widget_muted"
+        android:textSize="11sp" />
+    </LinearLayout>
+  </LinearLayout>
+
+  <TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:fontFamily="sans-serif-medium"
+    android:maxLines="1"
+    android:text="@string/futureup_widget_sample_goal"
+    android:textColor="@color/futureup_widget_muted"
+    android:textSize="11sp" />
+
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1" />
+
+  <TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFamily="sans-serif-medium"
+    android:letterSpacing="0.06"
+    android:maxLines="1"
+    android:text="@string/futureup_widget_next_lesson_caps"
+    android:textColor="@color/futureup_widget_red400"
+    android:textSize="10sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="1dp"
+    android:fontFamily="sans-serif-medium"
+    android:maxLines="2"
+    android:text="@string/futureup_widget_sample_lesson"
+    android:textColor="@color/futureup_widget_text"
+    android:textSize="13sp" />
+</LinearLayout>

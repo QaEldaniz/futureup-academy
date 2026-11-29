@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Streak flame (active): brand orange to red. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:aapt="http://schemas.android.com/aapt"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path android:pathData="M12.6,1.6 C14.2,4.6 18.6,8.2 18.6,13.4 C18.6,18.4 15.6,22 12,22 C8.3,22 5.4,18.9 5.4,14.6 C5.4,11.2 6.3,8.9 7.7,7.3 C7.9,9 8.8,10.2 10,10.6 C9.6,7.2 10.6,4.2 12.6,1.6 Z">
+    <aapt:attr name="android:fillColor">
+      <gradient
+        android:endColor="@color/futureup_widget_red500"
+        android:endX="12"
+        android:endY="22"
+        android:startColor="@color/futureup_widget_orange400"
+        android:startX="12"
+        android:startY="2"
+        android:type="linear" />
+    </aapt:attr>
+  </path>
+  <path
+    android:fillAlpha="0.9"
+    android:fillColor="#FDBA74"
+    android:pathData="M12.3,11.2 C13.4,13 15.4,14.6 15.4,17.3 C15.4,19.3 13.9,20.6 12,20.6 C10.1,20.6 8.6,19.3 8.6,17.4 C8.6,15.2 10.6,13.9 12.3,11.2 Z" />
+</vector>
