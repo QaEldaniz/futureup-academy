@@ -17,7 +17,8 @@ function optionText(a: ReviewAnswer, ids: unknown): string {
 
 /** Score in % and points, pass/fail, time, and the answer review with explanations (if the teacher allows it). */
 export default function ResultsScreen() {
-  const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
+  const { attemptId, notAccepted } = useLocalSearchParams<{ attemptId: string; notAccepted?: string }>();
+  const notAcceptedList = (notAccepted ?? '').split(',').filter((x) => /^\d+$/.test(x));
   const { t } = useI18n();
   const { c } = useTheme();
   const q = useQuery<QuizResult>({ queryKey: qk.results(attemptId), queryFn: () => endpoints.quizResults(attemptId), staleTime: Infinity });
@@ -45,6 +46,15 @@ export default function ResultsScreen() {
         {time ? <T v="small">{t('time')} {Math.floor(time / 60)}m {time % 60}s</T> : null}
         {manual ? <T v="small" style={{ textAlign: 'center' }}>{t('manualGradingNote')}</T> : null}
       </Card>
+
+      {notAcceptedList.length ? (
+        <Card testID="results-not-accepted" style={{ backgroundColor: c.warningBg, borderColor: 'transparent' }}>
+          <Row gap={space.sm}>
+            <Icon name="alert-circle-outline" size={20} color={c.warning} />
+            <T style={{ flex: 1, fontWeight: '600' }} color={c.warning}>{t('mAnswersNotAccepted', { list: notAcceptedList.join(', ') })}</T>
+          </Row>
+        </Card>
+      ) : null}
 
       {r.answers?.length ? (
         <>

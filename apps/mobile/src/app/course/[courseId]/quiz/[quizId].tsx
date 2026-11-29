@@ -11,19 +11,29 @@ import { api, endpoints } from '@/lib/api';
 import { isApiError } from '@/lib/api/errors';
 import type { QuizQuestion, StartQuizData } from '@/lib/api/types';
 import { useI18n } from '@/lib/i18n';
-import { AnswerBuffer, formatClock, remainingSeconds, unansweredNumbers, type AnswerValue, type SendResult } from '@/lib/quizBuffer';
+import {
+  AnswerBuffer, classifyAnswerError, endsAttempt, formatClock, isTimeExpiredError, questionNumbers, remainingSeconds,
+  unansweredNumbers, type AnswerValue, type SendResult,
+} from '@/lib/quizBuffer';
 import { font, radius, space, useTheme } from '@/lib/theme';
 
 const buffer = new AnswerBuffer();
 
+/** Translated text for a 400 on start (the server's English message is never shown as is). */
+function quizStartErrorText(e: { code: string; message: string }, t: (k: string) => string): string {
+  if (e.code === 'MAX_ATTEMPTS_REACHED' || /Maximum attempts/i.test(e.message)) return t('noAttemptsLeft');
+  if (e.code === 'QUIZ_NO_QUESTIONS' || /no questions/i.test(e.message)) return t('mQuizNoQuestions');
+  return t('somethingWentWrong');
+}
+
+/** Sends one answer. The response body (old servers include isCorrect) is ignored on purpose. */
 async function sendAnswer(attemptId: string, questionId: string, answer: AnswerValue): Promise<SendResult> {
   try {
     await endpoints.answerQuestion(attemptId, questionId, answer);
     return 'ok';
   } catch (e) {
     if (__DEV__) console.warn('[quiz] answer not sent', isApiError(e) ? `${e.status} ${e.code} ${e.message}` : String(e));
-    if (isApiError(e) && (e.isNetwork || e.status >= 500 || e.status === 429)) return 'retry';
-    return 'drop'; // attempt closed / time over / invalid question: nothing to resend
+    return classifyAnswerError(e);
   }
 }
 
@@ -55,7 +65,12 @@ export default function QuizTakeScreen() {
   const [left, setLeft] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [pending, setPending] = useState(0);
+  /** time limit reached (server clock) or the server refused answers because the attempt is over */
+  const [timeUp, setTimeUp] = useState(false);
+  /** question ids whose answers the server refused */
+  const [rejectedIds, setRejectedIds] = useState<string[]>([]);
   const finished = useRef(false);
+  const submittingRef = useRef(false);
   const [leaving, setLeaving] = useState<{ route?: string; action?: NavigationAction } | null>(null);
   const textTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
@@ -70,6 +85,7 @@ export default function QuizTakeScreen() {
       // answers given offline win over what the server has
       setAnswers({ ...server, ...buffer.answers(d.attempt.id) });
       setData(d);
+      setRejectedIds(buffer.rejected(d.attempt.id).map((r) => r.questionId));
       setLeft(remainingSeconds(d.attempt.startedAt, d.timeLimit, Date.now(), api.clockSkewMs));
       qc.invalidateQueries({ queryKey: qk.quizzes(courseId) });
     } catch (e) {
@@ -80,12 +96,26 @@ export default function QuizTakeScreen() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- starts/resumes the attempt on mount (network call)
   useEffect(() => { start(); }, [start]);
 
+  const questionIds = useMemo(() => (data?.questions ?? []).map((q) => q.id), [data]);
+  const alerted = useRef<Set<string>>(new Set());
+
   const flush = useCallback(async () => {
     if (!attemptId) return 0;
     const n = await buffer.flush((a) => sendAnswer(a.attemptId, a.questionId, a.answer), attemptId);
     setPending(n);
+    const rejected = buffer.rejected(attemptId);
+    setRejectedIds(rejected.map((r) => r.questionId));
+    if (rejected.some((r) => endsAttempt(r.code))) {
+      setTimeUp(true); // the results screen lists the answers that came too late
+    } else {
+      const fresh = rejected.filter((r) => !alerted.current.has(`${r.questionId}:${r.ts}`));
+      fresh.forEach((r) => alerted.current.add(`${r.questionId}:${r.ts}`));
+      if (fresh.length && !finished.current) {
+        Alert.alert(t('mAnswersRejectedTitle'), t('mAnswersRejectedText', { list: questionNumbers(questionIds, fresh.map((r) => r.questionId)).join(', ') }));
+      }
+    }
     return n;
-  }, [attemptId]);
+  }, [attemptId, questionIds, t]);
 
   // resend buffered answers when the connection comes back
   useEffect(() => {
@@ -96,35 +126,48 @@ export default function QuizTakeScreen() {
   }, [attemptId, flush]);
 
   const submit = useCallback(async (auto = false) => {
-    if (!attemptId || finished.current) return;
+    if (!attemptId || finished.current || submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
-    try {
-      const still = await flush();
-      if (still > 0 && !auto) {
-        Alert.alert(t('mOfflineTitle'), t('mQuizSavedOffline'));
-        return;
-      }
-      const result = await endpoints.completeQuiz(attemptId);
+    // results route + the numbers of the answers the server did not accept (listed there)
+    const resultsRoute = () => {
+      const ids = buffer.rejected(attemptId).map((r) => r.questionId).concat(buffer.pending(attemptId).map((p) => p.questionId));
+      const nums = questionNumbers(questionIds, [...new Set(ids)]);
+      return `/results/${attemptId}${nums.length ? `?notAccepted=${nums.join(',')}` : ''}`;
+    };
+    const done = (route: string) => {
       finished.current = true;
       buffer.clear(attemptId);
-      qc.setQueryData(qk.results(attemptId), result);
       qc.invalidateQueries({ queryKey: qk.quizzes(courseId) });
       qc.invalidateQueries({ queryKey: qk.grades });
       qc.invalidateQueries({ queryKey: qk.habit });
-      setLeaving({ route: `/results/${attemptId}` });
+      setLeaving({ route });
+    };
+    try {
+      const still = await flush();
+      if (still > 0) {
+        // offline: the answers stay on the phone; a timed-out attempt is completed once the connection is back
+        if (!auto) Alert.alert(t('mOfflineTitle'), t('mQuizSavedOffline'));
+        return;
+      }
+      const route = resultsRoute();
+      const result = await endpoints.completeQuiz(attemptId);
+      qc.setQueryData(qk.results(attemptId), result);
+      done(route);
     } catch (e) {
-      if (isApiError(e) && e.status === 404) {
-        // already completed (e.g. timed out on the server): show the result
-        finished.current = true;
-        buffer.clear(attemptId);
-        setLeaving({ route: `/results/${attemptId}` });
+      if (isApiError(e) && (e.status === 404 || isTimeExpiredError(e))) {
+        // already closed on the server (e.g. finalized as timed out): show its result
+        done(resultsRoute());
+      } else if (auto && isApiError(e) && e.isNetwork) {
+        /* time is up but offline: retried when the connection comes back */
       } else {
         Alert.alert(isApiError(e) && e.isNetwork ? t('mOfflineTitle') : t('somethingWentWrong'), isApiError(e) && e.isNetwork ? t('mQuizSavedOffline') : t('mTryAgainLater'));
       }
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [attemptId, flush, qc, courseId, t]);
+  }, [attemptId, flush, qc, courseId, t, questionIds]);
 
   // server-driven timer (startedAt from the server, device clock corrected by the Date header)
   useEffect(() => {
@@ -132,10 +175,19 @@ export default function QuizTakeScreen() {
     const id = setInterval(() => {
       const s = remainingSeconds(data.attempt.startedAt, data.timeLimit, Date.now(), api.clockSkewMs);
       setLeft(s);
-      if (s === 0) { clearInterval(id); submit(true); }
+      if (s === 0) { clearInterval(id); setTimeUp(true); }
     }, 1000);
     return () => clearInterval(id);
-  }, [data, submit]);
+  }, [data]);
+
+  // Time is up (timer or the server refused answers): complete the attempt and show the result.
+  // Offline this is retried whenever the connection comes back.
+  useEffect(() => {
+    if (!timeUp || !attemptId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- completes the attempt (network call)
+    submit(true);
+    return NetInfo.addEventListener((s) => { if (s.isConnected) submit(true); });
+  }, [timeUp, attemptId, submit]);
 
   // Leaving an attempt asks for confirmation. Navigation away happens only after the guard is
   // switched off (state), otherwise the router would re-enter the guard in a loop.
@@ -153,7 +205,7 @@ export default function QuizTakeScreen() {
   }, [leaving, navigation]);
 
   const setAnswer = useCallback((q: QuizQuestion, value: AnswerValue, debounce = false) => {
-    if (!attemptId) return;
+    if (!attemptId || timeUp) return;
     setAnswers((prev) => ({ ...prev, [q.id]: value }));
     const save = () => {
       buffer.record(attemptId, q.id, value);
@@ -163,17 +215,17 @@ export default function QuizTakeScreen() {
       clearTimeout(textTimers.current[q.id]);
       textTimers.current[q.id] = setTimeout(save, 700);
     } else save();
-  }, [attemptId, flush]);
+  }, [attemptId, flush, timeUp]);
 
   const questions = useMemo(() => data?.questions ?? [], [data]);
   const missing = useMemo(() => unansweredNumbers(questions.map((q) => q.id), answers), [questions, answers]);
 
   if (error) {
-    const msg = isApiError(error) && error.status === 400 ? error.message : null;
+    const msg = isApiError(error) && error.status === 400 ? quizStartErrorText(error, t) : null;
     return msg ? (
       <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.md }}>
         <Icon name="information-circle-outline" size={44} color={c.textFaint} />
-        <T v="h3" style={{ textAlign: 'center' }}>{/Maximum attempts/i.test(msg) ? t('noAttemptsLeft') : msg}</T>
+        <T v="h3" style={{ textAlign: 'center' }}>{msg}</T>
         <Button title={t('back')} kind="secondary" onPress={() => router.back()} />
       </View>
     ) : <ErrorView error={error} onRetry={start} />;
@@ -208,6 +260,11 @@ export default function QuizTakeScreen() {
           </Row>
         ) : null,
       }} />
+      {timeUp ? (
+        <View testID="quiz-time-up" style={{ backgroundColor: c.dangerBg, padding: space.sm, alignItems: 'center' }}>
+          <T v="small" color={c.danger} style={{ textAlign: 'center' }}>{pending > 0 ? t('mQuizTimeUpOffline') : t('mQuizTimeUp')}</T>
+        </View>
+      ) : null}
       {pending > 0 ? (
         <View testID="quiz-pending" style={{ backgroundColor: c.warningBg, padding: space.sm, alignItems: 'center' }}>
           <T v="small" color={c.warning}>{t('mAnswersPending', { n: pending })}</T>
@@ -216,11 +273,12 @@ export default function QuizTakeScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6, padding: space.md }}>
         {questions.map((qq, i) => {
           const answered = !missing.includes(i + 1);
+          const refused = rejectedIds.includes(qq.id);
           const cur = i === idx;
           return (
             <Pressable key={qq.id} testID={`quiz-nav-${i + 1}`} onPress={() => setIdx(i)}
-              style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: cur ? c.primary : answered ? c.successBg : c.surface, borderWidth: 1, borderColor: cur ? c.primary : c.border }}>
-              <T v="small" color={cur ? c.onPrimary : answered ? c.success : c.textMuted} style={{ fontWeight: '700' }}>{i + 1}</T>
+              style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: cur ? c.primary : refused ? c.dangerBg : answered ? c.successBg : c.surface, borderWidth: 1, borderColor: cur ? c.primary : refused ? c.danger : c.border }}>
+              <T v="small" color={cur ? c.onPrimary : refused ? c.danger : answered ? c.success : c.textMuted} style={{ fontWeight: '700' }}>{i + 1}</T>
             </Pressable>
           );
         })}
@@ -245,6 +303,7 @@ export default function QuizTakeScreen() {
             multiline
             value={value[0] ?? ''}
             onChangeText={(txt) => setAnswer(q, [txt], true)}
+            editable={!timeUp}
             placeholder={q.type === 'CODE' ? t('writeCodeHere') : t('typeAnswerHere')}
             placeholderTextColor={c.textFaint}
             autoCapitalize={q.type === 'CODE' ? 'none' : 'sentences'}
@@ -262,7 +321,7 @@ export default function QuizTakeScreen() {
           {idx < questions.length - 1 ? (
             <Button small testID="quiz-next" icon="chevron-forward" title={t('next')} onPress={() => setIdx((i) => i + 1)} style={{ flex: 1 }} />
           ) : (
-            <Button small testID="quiz-submit" icon="send" title={t('submitQuiz')} loading={submitting} onPress={confirmSubmit} style={{ flex: 1 }} />
+            <Button small testID="quiz-submit" icon="send" title={t('submitQuiz')} loading={submitting} disabled={timeUp} onPress={confirmSubmit} style={{ flex: 1 }} />
           )}
         </Row>
         <T v="faint" style={{ textAlign: 'center' }}>{questions.length - missing.length}/{questions.length} {t('answered')}</T>

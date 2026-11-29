@@ -1,5 +1,9 @@
+import { ApiError, parseApiError } from './api/errors';
 import { memoryKV } from './kv';
-import { AnswerBuffer, formatClock, remainingSeconds, unansweredNumbers, type PendingAnswer, type SendResult } from './quizBuffer';
+import {
+  AnswerBuffer, classifyAnswerError, endsAttempt, formatClock, isTimeExpiredError, questionNumbers, remainingSeconds,
+  unansweredNumbers, type PendingAnswer, type SendResult,
+} from './quizBuffer';
 
 describe('AnswerBuffer (offline quiz answers)', () => {
   it('keeps answers locally and survives a "restart" (new buffer on the same storage)', () => {
@@ -50,11 +54,26 @@ describe('AnswerBuffer (offline quiz answers)', () => {
     expect(await b.flush(async () => { throw new Error('offline'); })).toBe(1);
   });
 
-  it('drops answers the server rejected for good (attempt closed / time over)', async () => {
+  it('moves answers the server refused for good to the rejected list instead of dropping them silently', async () => {
     const b = new AnswerBuffer(memoryKV());
-    b.record('att1', 'q1', ['o1']);
-    b.record('att1', 'q2', ['o2']);
-    expect(await b.flush(async (a) => (a.questionId === 'q1' ? 'drop' : 'ok'))).toBe(0);
+    b.record('att1', 'q1', ['o1'], 1);
+    b.record('att1', 'q2', ['o2'], 2);
+    const send = async (a: PendingAnswer): Promise<SendResult> => (a.questionId === 'q1' ? { rejected: 'TIME_EXPIRED' } : 'ok');
+    expect(await b.flush(send)).toBe(0);
+    expect(b.rejected('att1')).toEqual([{ questionId: 'q1', code: 'TIME_EXPIRED', ts: 1 }]);
+    expect(b.answers('att1').q1).toEqual(['o1']); // the local copy is kept for the UI
+  });
+
+  it('a new answer to a refused question clears the refusal; clear() forgets refusals too', async () => {
+    const b = new AnswerBuffer(memoryKV());
+    b.record('att1', 'q1', ['o1'], 1);
+    await b.flush(async () => ({ rejected: 'BAD_REQUEST' }));
+    expect(b.rejected('att1')).toHaveLength(1);
+    b.record('att1', 'q1', ['o2'], 2);
+    expect(b.rejected('att1')).toEqual([]);
+    await b.flush(async () => ({ rejected: 'BAD_REQUEST' }));
+    b.clear('att1');
+    expect(b.rejected('att1')).toEqual([]);
   });
 
   it('does not lose an answer changed while it was being sent', async () => {
@@ -96,6 +115,47 @@ describe('AnswerBuffer (offline quiz answers)', () => {
     b.clear('att1');
     expect(b.answers('att1')).toEqual({});
     expect(b.pending().map((p) => p.attemptId)).toEqual(['att2']);
+  });
+});
+
+describe('classifyAnswerError (POST .../answer failures)', () => {
+  it('new server: TIME_EXPIRED code ends the attempt', () => {
+    const e = parseApiError(409, { success: false, code: 'TIME_EXPIRED', message: 'Time is up' });
+    expect(classifyAnswerError(e)).toEqual({ rejected: 'TIME_EXPIRED' });
+    expect(isTimeExpiredError(e)).toBe(true);
+    expect(endsAttempt('TIME_EXPIRED')).toBe(true);
+  });
+
+  it('old server: 400 "Time limit exceeded" is TIME_EXPIRED, 404 attempt closed is ATTEMPT_CLOSED', () => {
+    expect(classifyAnswerError(parseApiError(400, { success: false, message: 'Time limit exceeded' }))).toEqual({ rejected: 'TIME_EXPIRED' });
+    const closed = classifyAnswerError(parseApiError(404, { success: false, message: 'Attempt not found or already completed' }));
+    expect(closed).toEqual({ rejected: 'ATTEMPT_CLOSED' });
+    expect(endsAttempt('ATTEMPT_CLOSED')).toBe(true);
+  });
+
+  it('other 4xx are refusals with their code (not ending the attempt)', () => {
+    const r = classifyAnswerError(parseApiError(400, { success: false, message: 'Question is not part of this attempt' }));
+    expect(r).toEqual({ rejected: 'BAD_REQUEST' });
+    expect(endsAttempt('BAD_REQUEST')).toBe(false);
+  });
+
+  it('network, 5xx, 429 and auth problems are retried', () => {
+    expect(classifyAnswerError(new ApiError(0, 'NETWORK'))).toBe('retry');
+    expect(classifyAnswerError(new ApiError(0, 'TIMEOUT'))).toBe('retry');
+    expect(classifyAnswerError(parseApiError(502, null))).toBe('retry');
+    expect(classifyAnswerError(parseApiError(429, null))).toBe('retry');
+    expect(classifyAnswerError(new ApiError(401, 'SESSION_EXPIRED'))).toBe('retry');
+    expect(classifyAnswerError(parseApiError(403, { code: 'PASSWORD_CHANGE_REQUIRED' }))).toBe('retry');
+    expect(classifyAnswerError(new Error('boom'))).toBe('retry');
+  });
+
+  it('a TIME_EXPIRED flush leaves the answer in rejected() for the results screen', async () => {
+    const b = new AnswerBuffer(memoryKV());
+    b.record('att1', 'q2', ['late'], 5);
+    const send = async (): Promise<SendResult> => classifyAnswerError(parseApiError(400, { code: 'TIME_EXPIRED' }));
+    expect(await b.flush(send, 'att1')).toBe(0);
+    expect(b.rejected('att1').map((r) => r.code)).toEqual(['TIME_EXPIRED']);
+    expect(questionNumbers(['q1', 'q2', 'q3'], b.rejected('att1').map((r) => r.questionId))).toEqual([2]);
   });
 });
 

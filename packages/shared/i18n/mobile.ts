@@ -97,6 +97,24 @@ const mobile: Record<string, Record<LmsLocale, string>> = {
   mAnswersPending: { en: 'Not sent yet: {n} — will be sent when online', az: 'Hələ göndərilməyib: {n} — onlayn olanda göndəriləcək', ru: 'Не отправлено: {n} — отправим, когда появится сеть' },
   mLeaveQuizTitle: { en: 'Leave the quiz?', az: 'Quizdən çıxılsın?', ru: 'Выйти из квиза?' },
   mLeaveQuizText: { en: 'Your answers are saved. You can continue later.', az: 'Cavablarınız saxlanılıb. Sonra davam edə bilərsiniz.', ru: 'Ответы сохранены. Можно продолжить позже.' },
+  mQuizTimeUp: { en: 'Time is up — completing the quiz…', az: 'Vaxt bitdi — quiz tamamlanır…', ru: 'Время вышло — завершаем квиз…' },
+  mQuizTimeUpOffline: {
+    en: 'Time is up. The quiz will be completed as soon as the connection is back.',
+    az: 'Vaxt bitdi. Bağlantı bərpa olunan kimi quiz tamamlanacaq.',
+    ru: 'Время вышло. Квиз завершится, как только появится связь.',
+  },
+  mAnswersRejectedTitle: { en: 'Some answers were not accepted', az: 'Bəzi cavablar qəbul edilmədi', ru: 'Некоторые ответы не приняты' },
+  mAnswersRejectedText: {
+    en: 'The server did not accept your answers to questions: {list}. Try answering them again.',
+    az: 'Server bu sualların cavablarını qəbul etmədi: {list}. Onlara yenidən cavab verin.',
+    ru: 'Сервер не принял ответы на вопросы: {list}. Попробуйте ответить на них ещё раз.',
+  },
+  mAnswersNotAccepted: {
+    en: 'Answers to questions {list} were not accepted (for example, they reached the server after the time was up) and are not counted.',
+    az: '{list} suallarının cavabları qəbul edilmədi (məsələn, serverə vaxt bitdikdən sonra çatdı) və nəzərə alınmır.',
+    ru: 'Ответы на вопросы {list} не приняты (например, дошли до сервера после окончания времени) и не засчитаны.',
+  },
+  mQuizNoQuestions: { en: 'This quiz has no questions yet.', az: 'Bu quizdə hələ sual yoxdur.', ru: 'В этом квизе пока нет вопросов.' },
   mLeaveQuizTimed: { en: 'Your answers are saved, but the timer keeps running.', az: 'Cavablarınız saxlanılıb, amma vaxt davam edir.', ru: 'Ответы сохранены, но таймер продолжает идти.' },
 
   // ─── Assignment ───────────────────────────────────────
