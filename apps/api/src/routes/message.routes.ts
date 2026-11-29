@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { anyAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
+import { notify } from '../utils/notify.js';
 
 // Helper: look up sender name from Student/Teacher/User tables based on senderType
 async function getSenderName(
@@ -437,17 +438,17 @@ export async function messageRoutes(server: FastifyInstance) {
 
     // Create notifications for all other participants
     if (otherParticipants.length > 0) {
-      const notificationData = otherParticipants.map((p: any) => ({
-        userId: p.userId,
-        userType: p.userType,
-        type: 'NEW_MESSAGE' as const,
+      await notify(server.prisma, {
+        recipients: otherParticipants.map((p: { userId: string; userType: string }) => ({
+          userId: p.userId,
+          userType: p.userType,
+          // Students and teachers have a messages page in the LMS (the old /messages/:id path has no page)
+          link: p.userType === 'student' || p.userType === 'teacher' ? `/lms/${p.userType}/messages` : `/messages/${conversationId}`,
+        })),
+        type: 'NEW_MESSAGE',
         title: 'New Message',
         message: `${senderName}: ${text.trim().substring(0, 100)}`,
-        link: `/messages/${conversationId}`,
-      }));
-
-      await server.prisma.notification.createMany({
-        data: notificationData,
+        push: { key: 'NEW_MESSAGE', params: { sender: senderName, text: text.trim().substring(0, 100) } },
       });
     }
 

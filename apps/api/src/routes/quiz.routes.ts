@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
+import { notify } from '../utils/notify.js';
 import { studentAccess, studentAccessMap, quizOpen, isTrainer, trainerQuestionAllowed, REAL_STUDENT } from '../utils/lesson-access.js';
 
 
@@ -606,15 +607,13 @@ export async function quizRoutes(server: FastifyInstance) {
       });
 
       if (enrollments.length > 0) {
-        await server.prisma.notification.createMany({
-          data: enrollments.map((e) => ({
-            userId: e.studentId,
-            userType: 'student',
-            type: 'NEW_QUIZ' as const,
-            title: 'New Quiz Available',
-            message: `A new quiz "${existing.title}" is now available${existing.timeLimit ? ` (${existing.timeLimit} min)` : ''}`,
-            link: `/lms/student/courses/${courseId}/quizzes`,
-          })),
+        await notify(server.prisma, {
+          recipients: enrollments.map((e) => ({ userId: e.studentId, userType: 'student' })),
+          type: 'NEW_QUIZ',
+          title: 'New Quiz Available',
+          message: `A new quiz "${existing.title}" is now available${existing.timeLimit ? ` (${existing.timeLimit} min)` : ''}`,
+          link: `/lms/student/courses/${courseId}/quizzes`,
+          push: { key: 'NEW_QUIZ', params: { title: existing.title } },
         });
       }
     }
@@ -878,15 +877,13 @@ export async function quizRoutes(server: FastifyInstance) {
       });
 
       if (attempt) {
-        await server.prisma.notification.create({
-          data: {
-            userId: attempt.studentId,
-            userType: 'student',
-            type: 'QUIZ_GRADED',
-            title: 'Quiz Graded',
-            message: `Your quiz "${attempt.quiz.title}" has been fully graded. Score: ${score}%`,
-            link: `/lms/student/courses/${attempt.quiz.courseId}/quizzes`,
-          },
+        await notify(server.prisma, {
+          recipients: [{ userId: attempt.studentId, userType: 'student' }],
+          type: 'QUIZ_GRADED',
+          title: 'Quiz Graded',
+          message: `Your quiz "${attempt.quiz.title}" has been fully graded. Score: ${score}%`,
+          link: `/lms/student/courses/${attempt.quiz.courseId}/quizzes`,
+          push: { key: 'QUIZ_GRADED', params: { title: attempt.quiz.title, score } },
         });
       }
     }
@@ -1295,15 +1292,12 @@ export async function quizRoutes(server: FastifyInstance) {
         where: { id },
         select: { name: true },
       });
-      await server.prisma.notification.create({
-        data: {
-          userId: attempt.quiz.teacherId,
-          userType: 'teacher',
-          type: 'NEW_QUIZ' as const,
-          title: 'Quiz Needs Grading',
-          message: `${student?.name || 'A student'} completed "${attempt.quiz.title}" — has open-ended answers to grade`,
-          link: `/lms/teacher/courses/${attempt.quiz.courseId}/quizzes`,
-        },
+      await notify(server.prisma, {
+        recipients: [{ userId: attempt.quiz.teacherId, userType: 'teacher' }],
+        type: 'NEW_QUIZ',
+        title: 'Quiz Needs Grading',
+        message: `${student?.name || 'A student'} completed "${attempt.quiz.title}" — has open-ended answers to grade`,
+        link: `/lms/teacher/courses/${attempt.quiz.courseId}/quizzes`,
       });
     }
 

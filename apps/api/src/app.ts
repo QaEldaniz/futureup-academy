@@ -47,6 +47,7 @@ import { ceoRoutes } from './routes/ceo.routes.js';
 import { aiCompareRoutes } from './routes/ai-compare.routes.js';
 import { deviceRoutes } from './routes/devices.routes.js';
 import { viewAsHook } from './utils/view-as.js';
+import { flushPushes } from './utils/notify.js';
 
 // Extend Fastify types
 declare module 'fastify' {
@@ -86,6 +87,7 @@ export async function buildApp() {
   const prisma = new PrismaClient();
   app.decorate('prisma', prisma);
   app.addHook('onClose', async () => {
+    await flushPushes(); // let in-flight pushes finish before the database goes away
     await prisma.$disconnect();
   });
 

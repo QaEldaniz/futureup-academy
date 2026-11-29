@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { sendEmail, emailBadgeEarned } from './email.js';
+import { notify } from './notify.js';
 
 const prisma = new PrismaClient();
 
@@ -82,15 +83,13 @@ export async function checkAndAwardBadges(studentId: string): Promise<void> {
         }
 
         // Notification
-        await prisma.notification.create({
-          data: {
-            userId: studentId,
-            userType: 'student',
-            type: 'BADGE_EARNED',
-            title: `Badge Earned: ${badge.name}`,
-            message: `Congratulations! You earned the "${badge.name}" badge! ${badge.icon}`,
-            link: '/lms/student/achievements',
-          },
+        await notify(prisma, {
+          recipients: [{ userId: studentId, userType: 'student' }],
+          type: 'BADGE_EARNED',
+          title: `Badge Earned: ${badge.name}`,
+          message: `Congratulations! You earned the "${badge.name}" badge! ${badge.icon}`,
+          link: '/lms/student/achievements',
+          push: { key: 'BADGE_EARNED', params: { name: badge.name, icon: badge.icon } },
         });
 
         // Email (async, don't await)
