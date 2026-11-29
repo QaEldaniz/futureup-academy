@@ -428,7 +428,7 @@ export default function TeacherLessonsPage() {
               >
                 {/* Lesson header row */}
                 <div
-                  className="flex items-center gap-3 px-5 py-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors"
+                  className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-4 sm:px-5 py-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors"
                   onClick={() => toggleExpand(lesson.id)}
                 >
                   {/* Lesson number */}
@@ -437,7 +437,7 @@ export default function TeacherLessonsPage() {
                   </div>
 
                   {/* Title + desc */}
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 basis-[calc(100%-2.75rem)] sm:basis-0">
                     <h3 className="text-sm font-semibold text-gray-900 dark:text-white truncate">
                       {lesson.titleEn}
                     </h3>
@@ -449,7 +449,7 @@ export default function TeacherLessonsPage() {
                   </div>
 
                   {/* Material count + publish badge */}
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
                     <span className="text-xs text-gray-500 dark:text-gray-400">
                       {lesson.materials.length} material{lesson.materials.length !== 1 ? 's' : ''}
                     </span>
@@ -470,7 +470,7 @@ export default function TeacherLessonsPage() {
                   </div>
 
                   {/* Action buttons */}
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0 ml-auto sm:ml-0">
                     {!caps.offloadHeavy && <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -478,7 +478,7 @@ export default function TeacherLessonsPage() {
                         setQuizGenModal({ lesson, questionCount: 8 });
                       }}
                       disabled={generatingQuiz === lesson.id}
-                      className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-all disabled:opacity-50"
+                      className="p-2.5 sm:p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-all disabled:opacity-50"
                       title="Generate AI Quiz"
                     >
                       {generatingQuiz === lesson.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Bot className="w-3.5 h-3.5" />}
@@ -488,7 +488,7 @@ export default function TeacherLessonsPage() {
                         e.stopPropagation();
                         setLessonModal({ open: true, lesson });
                       }}
-                      className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
+                      className="p-2.5 sm:p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
                       title="Edit lesson"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
@@ -498,7 +498,7 @@ export default function TeacherLessonsPage() {
                         e.stopPropagation();
                         setDeleteModal({ open: true, type: 'lesson', id: lesson.id, name: lesson.titleEn });
                       }}
-                      className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
+                      className="p-2.5 sm:p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
                       title="Delete lesson"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

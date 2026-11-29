@@ -60,23 +60,23 @@ export default function TeacherStudentsPage() {
       ) : (
         <div className="space-y-2">
           {filtered.map((s: any) => (
-            <div key={s.id} className="flex items-center gap-4 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white font-bold text-sm">
+            <div key={s.id} className="flex items-center gap-3 sm:gap-4 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
+              <div className="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white font-bold text-sm">
                 {(tField(s, 'name') || 'S').charAt(0).toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-gray-900 dark:text-white text-sm truncate">{tField(s, 'name')}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{s.email}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{s.email}</p>
               </div>
               <div className="hidden sm:block text-right text-xs text-gray-500 dark:text-gray-400" title={t('tsCol7')}>
                 <p className="flex items-center gap-1 justify-end"><Clock className="w-3 h-3" /> <ActivityCell activity={s.activity} /></p>
                 <p className="text-[11px] text-gray-400">{t('tsLastVisit')}: <LastSeenCell activity={s.activity} /></p>
               </div>
-              <span className="text-xs text-gray-400">{s.courses?.length || 0} {t('courses')}</span>
+              <span className="shrink-0 whitespace-nowrap text-xs text-gray-400">{s.courses?.length || 0} {t('courses')}</span>
               {s.courses?.[0]?.course?.id && (
                 <button
                   onClick={() => router.push(`/lms/teacher/courses/${s.courses[0].course.id}/students/${s.id}`)}
-                  className="text-xs text-primary-600 dark:text-primary-400 hover:underline"
+                  className="shrink-0 -my-2 py-3 px-1 text-xs text-primary-600 dark:text-primary-400 hover:underline"
                 >
                   {t('view')}
                 </button>

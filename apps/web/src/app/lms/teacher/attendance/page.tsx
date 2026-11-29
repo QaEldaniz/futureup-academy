@@ -268,13 +268,13 @@ export default function TeacherAttendancePage() {
                 className="px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
-            <div className="flex gap-2 items-center">
-              <span className="text-sm text-gray-500 dark:text-gray-400">{t('markAll')}</span>
+            <div className="flex flex-wrap gap-2 items-center">
+              <span className="w-full sm:w-auto text-sm text-gray-500 dark:text-gray-400">{t('markAll')}</span>
               {STATUS_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
                   onClick={() => setAllStatus(opt.value)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${opt.bg} ${opt.color} border-current/20 hover:opacity-80`}
+                  className={`px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors ${opt.bg} ${opt.color} border-current/20 hover:opacity-80`}
                 >
                   {statusLabel[opt.value] || opt.label}
                 </button>
