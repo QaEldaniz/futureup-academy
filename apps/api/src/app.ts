@@ -79,6 +79,11 @@ export async function buildApp() {
           ? { target: 'pino-pretty', options: { colorize: true } }
           : undefined,
     },
+    // Prod: Cloudflare → nginx (same host) → Fastify. nginx already resolves the real client IP
+    // (set_real_ip_from + real_ip) and forwards it in X-Forwarded-For. Trust only that local hop, so
+    // request.ip is the client (per-IP rate limits, audit) and a remote client cannot spoof it.
+    // TRUST_PROXY: comma-separated addresses/CIDRs/keywords of proxy-addr (default: loopback).
+    trustProxy: (process.env.TRUST_PROXY || 'loopback').split(',').map((s) => s.trim()).filter(Boolean),
   });
 
   // Prisma
