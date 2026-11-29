@@ -327,6 +327,12 @@ export async function authRoutes(server: FastifyInstance) {
     if (!loginAttempts.take(emailLower)) return tooManyForAccount(reply);
     const mobile = isMobileClient(request);
     // Web: cookies, body { token }. Mobile: no cookies, body { token, refreshToken, expiresIn }.
+    // The app is for students only: other accounts get no tokens at all (the password was right, so
+    // the failed-attempt counter is reset as for any successful check).
+    const mobileStudentsOnly = async (userType: string, userId: string) => {
+      await auditLog(server.prisma, request, { event: 'LOGIN_REJECTED_MOBILE', userId, userType, email: emailLower });
+      return reply.status(403).send({ success: false, code: 'MOBILE_STUDENTS_ONLY', message: 'The mobile app is for students only' });
+    };
     const login = async (payload: { id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent' }) => {
       const t = await issueTokenPair(server, reply, payload, mobile);
       return mobile
@@ -344,6 +350,7 @@ export async function authRoutes(server: FastifyInstance) {
       const valid = await bcrypt.compare(password, admin.password);
       if (valid) {
         await resetFailedAttempts(server, 'user', admin.id);
+        if (mobile) return mobileStudentsOnly('admin', admin.id);
         const tokens = await login({ id: admin.id, role: admin.role, type: 'admin' });
         await auditLog(server.prisma, request, { event: 'LOGIN_SUCCESS', userId: admin.id, userType: 'admin', email: emailLower });
         return reply.send({
@@ -368,6 +375,7 @@ export async function authRoutes(server: FastifyInstance) {
       const valid = await bcrypt.compare(password, teacher.password);
       if (valid) {
         await resetFailedAttempts(server, 'teacher', teacher.id);
+        if (mobile) return mobileStudentsOnly('teacher', teacher.id);
         const tokens = await login({ id: teacher.id, role: 'teacher', type: 'teacher' });
         await auditLog(server.prisma, request, { event: 'LOGIN_SUCCESS', userId: teacher.id, userType: 'teacher', email: emailLower });
         return reply.send({
@@ -420,6 +428,7 @@ export async function authRoutes(server: FastifyInstance) {
       const valid = await bcrypt.compare(password, parent.password);
       if (valid) {
         await resetFailedAttempts(server, 'parent', parent.id);
+        if (mobile) return mobileStudentsOnly('parent', parent.id);
         await server.prisma.parent.update({ where: { id: parent.id }, data: { lastLoginAt: new Date() } });
         const tokens = await login({ id: parent.id, role: 'parent', type: 'parent' });
         await auditLog(server.prisma, request, { event: 'LOGIN_SUCCESS', userId: parent.id, userType: 'parent', email: emailLower });

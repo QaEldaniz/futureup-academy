@@ -37,12 +37,31 @@ describe('POST /api/auth/unified-login (mobile)', () => {
     expect(me.json().data).toMatchObject({ id: st.id, type: 'student' });
   });
 
-  it('non-student accounts get their type (the app shows «students only» and logs out)', async () => {
+  it.each(['admin', 'teacher', 'parent'] as const)('%s with X-Client: mobile → 403 MOBILE_STUDENTS_ONLY, no tokens issued', async (kind) => {
+    const bcrypt = (await import('bcrypt')).default;
+    const password = await bcrypt.hash(PASSWORD, 4);
+    const email = `${kind}-${Date.now()}@test.local`;
+    const u = kind === 'admin'
+      ? await app.prisma.user.create({ data: { email, password, name: 'A' } })
+      : kind === 'teacher'
+        ? await createTeacher(app.prisma).then((t) => app.prisma.teacher.update({ where: { id: t.id }, data: { email } }))
+        : await app.prisma.parent.create({ data: { email, password, nameAz: 'P', nameRu: 'P', nameEn: 'P' } });
+    const res = await mobileLogin(email);
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe('MOBILE_STUDENTS_ONLY');
+    expect(res.json().data).toBeUndefined();
+    expect(res.cookies).toHaveLength(0);
+    expect(await app.prisma.refreshToken.count({ where: { userId: u.id } })).toBe(0);
+
+    // the same account still logs in on the site
+    const web = await app.inject({ method: 'POST', url: '/api/auth/unified-login', payload: { email, password: PASSWORD }, remoteAddress: SCHOOL_IP });
+    expect(web.statusCode).toBe(200);
+    expect(web.json().data.type).toBe(kind);
+  });
+
+  it('a wrong password of a teacher in the app is still 401 (no account probing)', async () => {
     const t = await createTeacher(app.prisma);
-    const res = await mobileLogin(t.email!);
-    expect(res.statusCode).toBe(200);
-    expect(res.json().data.type).toBe('teacher');
-    expect(res.json().data.refreshToken).toBeTruthy();
+    expect((await mobileLogin(t.email!, 'Wrong12345')).statusCode).toBe(401);
   });
 
   it('401 on wrong credentials, 423 ACCOUNT_LOCKED when locked', async () => {
