@@ -27,6 +27,7 @@ import {
   Banknote,
   KeyRound,
   Scale,
+  Smartphone,
 } from 'lucide-react';
 
 interface AdminSidebarProps {
@@ -34,7 +35,7 @@ interface AdminSidebarProps {
   onClose: () => void;
 }
 
-type SidebarKey = 'dashboard' | 'courses' | 'teachers' | 'students' | 'applications' | 'certificates' | 'news' | 'testimonials' | 'reviews' | 'scholarships' | 'partners' | 'lms' | 'aiAnalytics' | 'aiCompare' | 'payments' | 'settings';
+type SidebarKey = 'dashboard' | 'courses' | 'teachers' | 'students' | 'applications' | 'certificates' | 'news' | 'testimonials' | 'reviews' | 'scholarships' | 'partners' | 'lms' | 'aiAnalytics' | 'aiCompare' | 'payments' | 'mobile' | 'settings';
 
 const menuItems: { key: SidebarKey; href: string; icon: typeof LayoutDashboard }[] = [
   { key: 'dashboard', href: '/admin', icon: LayoutDashboard },
@@ -52,6 +53,7 @@ const menuItems: { key: SidebarKey; href: string; icon: typeof LayoutDashboard }
   { key: 'reviews', href: '/admin/reviews', icon: Star },
   { key: 'scholarships', href: '/admin/scholarships', icon: Wallet },
   { key: 'partners', href: '/admin/partners', icon: Handshake },
+  { key: 'mobile', href: '/admin/mobile', icon: Smartphone },
   { key: 'settings', href: '/admin/settings', icon: Settings },
 ];
 
@@ -69,6 +71,7 @@ export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
   const { adminLocale, user } = useAuthStore();
   const t = getAdminT('sidebar', adminLocale);
   const tc = getAdminT('ceo', adminLocale);
+  const tm = getAdminT('mobile', adminLocale);
   const isCeo = user?.type === 'admin' && user?.role === 'CEO';
   // The CEO view with payment editing is for ADMIN / SUPER_ADMIN; EDITOR has no access to finances
   const canSeePayments = user?.type === 'admin' && (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN');
@@ -77,8 +80,12 @@ export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     ? ceoMenu.map((i) => ({ key: i.key, href: i.href, icon: i.icon, label: tc[i.key] }))
     : menuItems
       // «Сравнение ИИ» is for SUPER_ADMIN / ADMIN (and the CEO, above); the API refuses EDITOR
-      .filter((i) => (i.key !== 'payments' && i.key !== 'aiCompare') || canSeePayments)
-      .map((i) => ({ key: i.key, href: i.href, icon: i.icon, label: i.key === 'payments' ? tc.navAdminEntry : t[i.key] }));
+      // «Мобильное приложение» is for SUPER_ADMIN / ADMIN only
+      .filter((i) => (i.key !== 'payments' && i.key !== 'aiCompare' && i.key !== 'mobile') || canSeePayments)
+      .map((i) => ({
+        key: i.key, href: i.href, icon: i.icon,
+        label: i.key === 'payments' ? tc.navAdminEntry : i.key === 'mobile' ? tm.navTitle : t[i.key],
+      }));
 
   const isActive = (href: string) => {
     if (href === '/admin') return pathname === '/admin';
