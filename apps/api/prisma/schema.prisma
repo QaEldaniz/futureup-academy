@@ -350,6 +350,8 @@ model Group {
   enrollments StudentCourse[]
   lessons    GroupLesson[]
   quizAccess GroupQuizAccess[]
+  liveSessions     LiveSession[]
+  lessonRecordings LessonRecording[]
 
   createdAt DateTime @default(now())
 
@@ -730,6 +732,8 @@ model Lesson {
   quizzes         Quiz[]
   groupLessons     GroupLesson[]
   sourcedQuestions QuizQuestion[] // practice questions taken from this lesson's quiz
+  liveSessions     LiveSession[]
+  recordings       LessonRecording[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1590,4 +1594,76 @@ model AiCompareRating {
   @@unique([answerId, raterId, raterType])
   @@index([raterId, raterType])
   @@map("ai_compare_ratings")
+}
+
+// ==========================================
+// LIVE LESSON («Вести урок»): teacher-led slide sync + lesson audio recordings
+// ==========================================
+// A teacher (TeacherCourse) or an admin runs a live session for one lesson + one group. Students of the
+// group who open the lesson follow the teacher's slide over SSE (apps/api/src/routes/live.routes.ts).
+// The deck is the lesson's Google Slides material rendered from its PDF export (see docs/live-lesson.md).
+// At most one active session (endedAt = null) per lesson + group (enforced in code).
+model LiveSession {
+  id           String    @id @default(cuid())
+  lessonId     String
+  groupId      String
+  courseId     String
+  actorId      String // Teacher.id or User.id (admin) who started it
+  actorType    String // "teacher" | "admin"
+  materialId   String? // LessonMaterial whose Google Slides deck is shown
+  deckFileId   String? // Google Slides file id of that material
+  slideCount   Int?
+  currentSlide Int       @default(1)
+  startedAt    DateTime  @default(now())
+  endedAt      DateTime?
+
+  lesson     Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  group      Group             @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  recordings LessonRecording[]
+
+  @@index([lessonId, groupId, endedAt])
+  @@index([courseId])
+  @@map("live_sessions")
+}
+
+enum RecordingStatus {
+  RECORDING
+  READY
+  FAILED
+}
+
+// Lesson audio recorded by the teacher in the live view. Uploaded in ordered chunks (nextSeq) and appended
+// to a file under RECORDINGS_DIR; finalized on stop (or automatically when the tab was closed mid-recording).
+// slideTimeline = [{ slide, t }] with t = offset in ms from the start of the audio (pauses excluded).
+model LessonRecording {
+  id            String          @id @default(cuid())
+  lessonId      String
+  groupId       String
+  courseId      String
+  liveSessionId String?
+  actorId       String // Teacher.id or User.id (admin)
+  actorType     String // "teacher" | "admin"
+  title         String
+  mime          String
+  filePath      String // relative to RECORDINGS_DIR
+  sizeBytes     Int             @default(0)
+  durationSec   Int             @default(0)
+  nextSeq       Int             @default(0) // next expected chunk number
+  status        RecordingStatus @default(RECORDING)
+  slideTimeline Json            @default("[]")
+  materialId    String?
+  deckFileId    String?
+  lastChunkAt   DateTime?
+  finishedAt    DateTime?
+
+  lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  group       Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  liveSession LiveSession? @relation(fields: [liveSessionId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([lessonId, groupId])
+  @@index([status])
+  @@map("lesson_recordings")
 }

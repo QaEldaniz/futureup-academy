@@ -56,3 +56,8 @@ apps/api/certificates/*.pdf
 
 # Local manual-testing credentials (scripts/create-local-test-accounts.mjs)
 apps/api/LOCAL_TEST_ACCOUNTS.md
+
+# Live lesson: deck PDF cache + lesson audio recordings (RECORDINGS_DIR / DECKS_DIR defaults)
+apps/api/data/
+# Local scratch scripts
+apps/api/.tmp/
