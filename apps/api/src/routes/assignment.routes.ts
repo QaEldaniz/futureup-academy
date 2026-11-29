@@ -565,18 +565,18 @@ export async function assignmentRoutes(server: FastifyInstance) {
   server.post('/student/courses/:courseId/:assignmentId/submit', { preHandler: [studentAuth] }, async (request, reply) => {
     const { id } = request.user;
     const { courseId, assignmentId } = request.params as { courseId: string; assignmentId: string };
-    const body = request.body as {
-      fileUrl?: string;
+    const body = (request.body || {}) as {
+      fileUrl?: string | null;
       linkUrl?: string;
       text?: string;
     };
 
-    const fileUrl = body.fileUrl?.trim() || null;
+    // fileUrl omitted → keep the previously submitted file (a private upload can't be re-sent by the
+    // client); fileUrl: null or "" → remove it.
+    const keepFile = body.fileUrl === undefined;
+    const fileUrl = typeof body.fileUrl === 'string' ? body.fileUrl.trim() || null : null;
     const linkUrl = body.linkUrl?.trim() || null;
     const text = body.text?.trim() ? body.text : null;
-    if (!fileUrl && !linkUrl && !text) {
-      return reply.status(400).send({ success: false, code: 'EMPTY', message: 'At least one of fileUrl, linkUrl, or text is required' });
-    }
     if (!validUrl(fileUrl) || !validUrl(linkUrl)) {
       return reply.status(400).send({ success: false, code: 'INVALID_URL', message: 'Links must start with http:// or https://' });
     }
@@ -607,10 +607,14 @@ export async function assignmentRoutes(server: FastifyInstance) {
     // A graded work is final; the teacher returns it for revision to allow a new version
     const existingSub = await server.prisma.assignmentSubmission.findUnique({
       where: { assignmentId_studentId: { assignmentId, studentId: id } },
-      select: { status: true },
+      select: { status: true, fileUrl: true },
     });
     if (existingSub?.status === 'GRADED') {
       return reply.status(409).send({ success: false, code: 'ALREADY_GRADED', message: 'This assignment has already been graded' });
+    }
+    const effectiveFile = keepFile ? existingSub?.fileUrl ?? null : fileUrl;
+    if (!effectiveFile && !linkUrl && !text) {
+      return reply.status(400).send({ success: false, code: 'EMPTY', message: 'At least one of fileUrl, linkUrl, or text is required' });
     }
 
     // Determine if late
@@ -629,7 +633,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
         submittedAt: new Date(),
       },
       update: {
-        fileUrl,
+        ...(keepFile ? {} : { fileUrl }),
         linkUrl,
         text,
         status: submissionStatus as any,
@@ -664,7 +668,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
 
     logServerEvent(server.prisma, request, {
       type: 'assignment_submit', courseId, assignmentId,
-      meta: { late: !!isLate, hasFile: !!fileUrl, hasLink: !!linkUrl },
+      meta: { late: !!isLate, hasFile: !!effectiveFile, hasLink: !!linkUrl },
     });
 
     return reply.status(201).send({ success: true, data: submission });
