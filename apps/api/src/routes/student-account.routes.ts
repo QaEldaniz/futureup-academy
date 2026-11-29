@@ -50,7 +50,8 @@ export async function studentAccountRoutes(server: FastifyInstance) {
         type: 'SYSTEM',
         title: 'Account deletion request',
         message: `${student.name} (${student.email}) asked to delete the account. The account is deactivated.${reasonText ? ` Reason: ${reasonText.slice(0, 300)}` : ''}`,
-        link: `/admin/students?search=${encodeURIComponent(student.email)}`,
+        // the student's card in the admin panel (no e-mail in the URL)
+        link: `/admin/students/${student.id}/edit`,
         push: false,
       });
     }

@@ -71,12 +71,20 @@ export async function ensureHabit(prisma: PrismaClient, studentId: string, now: 
   if (existing) return existing;
   const student = await prisma.student.findUnique({ where: { id: studentId }, select: { xpTotal: true } });
   const today = localDate(now, DEFAULT_TIMEZONE);
-  return prisma.studentHabit.upsert({
-    where: { studentId },
-    // A new habit starts clean: earlier XP is not converted into freezes, earlier days are not counted
-    create: { studentId, freezeXpBase: student?.xpTotal ?? 0, settledThrough: dbDate(addDays(today, -1)) },
-    update: {},
-  });
+  try {
+    return await prisma.studentHabit.upsert({
+      where: { studentId },
+      // A new habit starts clean: earlier XP is not converted into freezes, earlier days are not counted
+      create: { studentId, freezeXpBase: student?.xpTotal ?? 0, settledThrough: dbDate(addDays(today, -1)) },
+      update: {},
+    });
+  } catch (err) {
+    // two first requests at once: the other one created it
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      return prisma.studentHabit.findUniqueOrThrow({ where: { studentId } });
+    }
+    throw err;
+  }
 }
 
 /**

@@ -45,7 +45,7 @@ describe('POST /api/student/account/delete-request', () => {
     // admin sees the request (ADMIN / SUPER_ADMIN only)
     const bell = await app.inject({ method: 'GET', url: '/api/notifications', headers: bearer(app, admin.id, 'admin', 'ADMIN') });
     expect(bell.json().data).toHaveLength(1);
-    expect(bell.json().data[0]).toMatchObject({ type: 'SYSTEM', title: 'Account deletion request' });
+    expect(bell.json().data[0]).toMatchObject({ type: 'SYSTEM', title: 'Account deletion request', link: `/admin/students/${st.id}/edit` });
     expect(bell.json().data[0].message).toContain(st.email);
     expect(bell.json().data[0].message).toContain('Kursu bitirdim');
     expect(await app.prisma.notification.count({ where: { userId: editor.id } })).toBe(0);
