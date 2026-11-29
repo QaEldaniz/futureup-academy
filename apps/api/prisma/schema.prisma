@@ -1431,10 +1431,14 @@ model XPTransaction {
   amount    Int
   reason    String   // "lesson_completed", "quiz_passed", "assignment_submitted"
   sourceId  String?  // ID of lesson/quiz/assignment
+  // "<reason>:<sourceId>" for XP granted once per source (lesson, quiz, assignment); null otherwise.
+  // Unique per student, so a repeated completion / retake / resubmit never pays again.
+  dedupeKey String?
   createdAt DateTime @default(now())
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
+  @@unique([studentId, dedupeKey])
   @@index([studentId, createdAt])
   @@map("xp_transactions")
 }

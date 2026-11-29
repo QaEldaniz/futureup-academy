@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { sendEmail, emailBadgeEarned } from './email.js';
 import { notify } from './notify.js';
 
@@ -6,17 +6,37 @@ const prisma = new PrismaClient();
 
 // ========== XP System ==========
 
+/**
+ * XP that is paid once per source: completing a lesson, a quiz (and its high-score bonus), submitting an
+ * assignment (and its high-grade bonus). Retakes, resubmits and repeated completions pay nothing.
+ */
+export const XP_ONCE_PER_SOURCE = new Set([
+  'lesson_completed', 'quiz_completed', 'quiz_high_score', 'assignment_submitted', 'assignment_high_grade',
+]);
+
+/** Awards XP; returns true when XP was actually granted (false for a repeated once-per-source award). */
 export async function awardXP(
   studentId: string,
   amount: number,
   reason: string,
   sourceId?: string
-): Promise<void> {
+): Promise<boolean> {
   try {
-    // Create XP transaction
-    await prisma.xPTransaction.create({
-      data: { studentId, amount, reason, sourceId },
-    });
+    const once = !!sourceId && XP_ONCE_PER_SOURCE.has(reason);
+    if (once) {
+      // rows written before dedupeKey existed have no key: honour them too
+      const earlier = await prisma.xPTransaction.findFirst({ where: { studentId, reason, sourceId }, select: { id: true } });
+      if (earlier) return false;
+    }
+    try {
+      await prisma.xPTransaction.create({
+        data: { studentId, amount, reason, sourceId, dedupeKey: once ? `${reason}:${sourceId}` : null },
+      });
+    } catch (err) {
+      // concurrent duplicate of a once-per-source award: the unique (studentId, dedupeKey) wins
+      if (once && err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') return false;
+      throw err;
+    }
 
     // Update total XP
     await prisma.student.update({
@@ -26,8 +46,10 @@ export async function awardXP(
 
     // Check badges after XP change
     await checkAndAwardBadges(studentId);
+    return true;
   } catch (error) {
     console.error(`[XP ERROR] Failed to award ${amount} XP to student ${studentId}:`, error);
+    return false;
   }
 }
 

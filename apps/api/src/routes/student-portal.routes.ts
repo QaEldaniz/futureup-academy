@@ -328,27 +328,33 @@ export async function studentPortalRoutes(server: FastifyInstance) {
 
     // Upsert lesson progress
     const now = new Date();
-    const before = await server.prisma.lessonProgress.findUnique({
-      where: { studentId_lessonId: { studentId: id, lessonId } },
-      select: { status: true },
-    });
-    const justCompleted = status === 'COMPLETED' && before?.status !== 'COMPLETED';
-    const progress = await server.prisma.lessonProgress.upsert({
+    const progressRow = await server.prisma.lessonProgress.upsert({
       where: { studentId_lessonId: { studentId: id, lessonId } },
       create: {
         studentId: id,
         lessonId,
         status: status || 'IN_PROGRESS',
         startedAt: now,
-        completedAt: status === 'COMPLETED' ? now : null,
+        completedAt: null, // set below by the first-completion claim
         timeSpentSec: timeSpentSec || 0,
       },
       update: {
         ...(status ? { status } : {}),
-        ...(status === 'COMPLETED' ? { completedAt: now } : {}),
         ...(timeSpentSec ? { timeSpentSec: { increment: timeSpentSec } } : {}),
       },
     });
+    // First completion ever, decided atomically (concurrent POSTs or COMPLETED → IN_PROGRESS → COMPLETED
+    // toggling cannot complete a lesson twice): completedAt is set once and kept.
+    let justCompleted = false;
+    let progress = progressRow;
+    if (status === 'COMPLETED') {
+      const claim = await server.prisma.lessonProgress.updateMany({
+        where: { studentId: id, lessonId, completedAt: null },
+        data: { completedAt: now },
+      });
+      justCompleted = claim.count === 1;
+      if (justCompleted) progress = { ...progressRow, completedAt: now };
+    }
 
     // Recalculate course progress: completed / lessons opened for the student's group
     const { percentage } = await progressFromAccess(server.prisma, id, progressAccess);
@@ -359,24 +365,20 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       update: { percentage, lastAccessedAt: now },
     });
 
-    // Award XP when lesson is completed (awaited on the first completion: the celebration shows the new total)
-    if (status === 'COMPLETED') {
-      const xp = awardXP(id, LESSON_XP, 'lesson_completed', lessonId).catch(() => {});
-      if (justCompleted) await xp;
-    }
-
-    // First completion: count it for the daily goal / streak and return the data of the celebration screen
+    // First completion only: XP (once per lesson; badges are checked in the background, after the
+    // response), the daily goal / streak, and the data of the celebration screen.
     let celebration: Record<string, unknown> | undefined;
     if (justCompleted) {
+      const xpBefore = (await server.prisma.student.findUnique({ where: { id }, select: { xpTotal: true } }))?.xpTotal ?? 0;
+      awardXP(id, LESSON_XP, 'lesson_completed', lessonId).catch(() => {});
       const study = await recordStudySafe(server.prisma, id, { lessons: 1 }, request.log);
-      const [student, habit, numbers] = await Promise.all([
-        server.prisma.student.findUnique({ where: { id }, select: { xpTotal: true } }),
+      const [habit, numbers] = await Promise.all([
         study ? habitView(server.prisma, id).catch(() => null) : Promise.resolve(null),
         lessonNumbers(server.prisma, courseId),
       ]);
       celebration = {
         xpAwarded: LESSON_XP,
-        totalXp: student?.xpTotal ?? 0,
+        totalXp: xpBefore + LESSON_XP,
         streak: habit?.streak ?? 0,
         goalMet: habit?.today.goalMet ?? false,
         lessonNumber: numbers.get(lessonId) ?? null,
