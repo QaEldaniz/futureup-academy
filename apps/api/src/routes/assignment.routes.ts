@@ -3,6 +3,7 @@ import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from
 import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
 import { notify } from '../utils/notify.js';
+import { isStudentUploadUrl, parsePrivateFileUrl, studentFolderKey } from '../utils/file-storage.js';
 import { recordStudySafe } from '../utils/habit.js';
 import { studentAccess, assignmentOpen, lessonNumbers, LOCKED_MESSAGE, REAL_STUDENT, StudentAccess } from '../utils/lesson-access.js';
 import { sendEmail, emailAssignmentGraded, emailNewAssignment } from '../utils/email.js';
@@ -578,6 +579,10 @@ export async function assignmentRoutes(server: FastifyInstance) {
     }
     if (!validUrl(fileUrl) || !validUrl(linkUrl)) {
       return reply.status(400).send({ success: false, code: 'INVALID_URL', message: 'Links must start with http:// or https://' });
+    }
+    // A file from POST /api/student/uploads must be the submitter's own upload (other links stay allowed)
+    if (fileUrl && isStudentUploadUrl(fileUrl) && parsePrivateFileUrl(fileUrl)?.folderKey !== studentFolderKey(id)) {
+      return reply.status(400).send({ success: false, code: 'FILE_NOT_OWNED', message: 'This file was not uploaded by you' });
     }
 
     // Verify enrollment

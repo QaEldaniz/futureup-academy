@@ -47,6 +47,8 @@ interface Submission {
   assignmentId: string;
   studentId: string;
   fileUrl: string | null;
+  /** Signed, short-lived link of a private student upload (the API adds it). */
+  fileDownloadUrl?: string | null;
   linkUrl: string | null;
   text: string | null;
   grade: number | null;
@@ -464,7 +466,7 @@ export default function TeacherAssignmentsPage() {
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
                             {sub.submittedAt && <span>{t('submitted')} {new Date(sub.submittedAt).toLocaleString()}</span>}
-                            {sub.fileUrl && <a href={sub.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary-600 hover:underline"><FileText className="w-3 h-3" />{t('file')}</a>}
+                            {sub.fileUrl && <a href={sub.fileDownloadUrl || sub.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary-600 hover:underline"><FileText className="w-3 h-3" />{t('file')}</a>}
                             {sub.linkUrl && <a href={sub.linkUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary-600 hover:underline"><Link2 className="w-3 h-3" />{t('link')}</a>}
                             {sub.text && <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" />{t('text')}</span>}
                           </div>
@@ -712,7 +714,7 @@ function GradeModal({ submission, maxScore, saving, error, onSave, onClose }: {
         {/* Submission content */}
         <div className="mb-4 space-y-2">
           {submission.fileUrl && (
-            <a href={submission.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary-600 hover:underline">
+            <a href={submission.fileDownloadUrl || submission.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary-600 hover:underline">
               <FileText className="w-4 h-4" /> {t('viewSubmittedFile')}
             </a>
           )}

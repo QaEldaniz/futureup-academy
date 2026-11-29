@@ -39,6 +39,8 @@ export interface StudentAssignment {
     grade: number | null;
     feedback: string | null;
     fileUrl?: string | null;
+    /** Signed, short-lived link of a private upload (added by the API). */
+    fileDownloadUrl?: string | null;
     linkUrl?: string | null;
     text?: string | null;
     submittedAt: string | null;
@@ -332,7 +334,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
                 </a>
               )}
               {sub.fileUrl && (
-                <a href={sub.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary-600 hover:underline break-all">
+                <a href={sub.fileDownloadUrl || sub.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary-600 hover:underline break-all">
                   <FileText className="w-4 h-4 shrink-0" /> {sub.fileUrl}
                 </a>
               )}

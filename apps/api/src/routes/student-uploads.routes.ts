@@ -3,14 +3,14 @@ import { FastifyInstance } from 'fastify';
 import { studentAuth } from '../middleware/auth.middleware.js';
 import { logServerEvent } from '../utils/events.js';
 import { sniffAllowedType, safeFileName, ALLOWED_EXTENSIONS } from '../utils/file-sniff.js';
-import { fileStorage } from '../utils/file-storage.js';
+import { fileStorage, studentUploadFolder, signedDownloadUrl } from '../utils/file-storage.js';
 import { perUserRateLimit } from '../utils/rate-limit.js';
 
 /**
  * POST /api/student/uploads — a student uploads a file for an assignment (multipart, field "file").
  * → 200 { url, name, size, mimeType }; the url goes into `fileUrl` of the assignment submit.
  * 10 MB max (413 FILE_TOO_LARGE); type by extension confirmed by the content (415 FILE_TYPE_NOT_ALLOWED).
- * Stored in Cloudinary under futureup/student-uploads/<studentId>/ with a random, unguessable name.
+ * Stored privately (Cloudinary type authenticated) under futureup/student-uploads/<HMAC(studentId)>/<random>.
  */
 
 export const MAX_STUDENT_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -62,7 +62,7 @@ export async function studentUploadRoutes(server: FastifyInstance) {
     let stored;
     try {
       stored = await storage.upload(buffer, {
-        folder: `futureup/student-uploads/${studentId}`,
+        folder: studentUploadFolder(studentId),
         // raw files keep the extension in the public id (Cloudinary serves them as-is)
         publicId: type.kind === 'raw' ? `${random}.${type.ext}` : random,
         resourceType: type.kind,
@@ -73,6 +73,10 @@ export async function studentUploadRoutes(server: FastifyInstance) {
     }
 
     logServerEvent(server.prisma, request, { type: 'file_upload', meta: { ext: type.ext, size: buffer.length } });
-    return reply.send({ success: true, data: { url: stored.url, name, size: buffer.length, mimeType: type.mimeType } });
+    // url: the stored (private) reference to send as fileUrl; downloadUrl: signed, valid 15 min, for a preview
+    return reply.send({
+      success: true,
+      data: { url: stored.url, downloadUrl: signedDownloadUrl(stored.url), name, size: buffer.length, mimeType: type.mimeType },
+    });
   });
 }

@@ -52,6 +52,7 @@ import { appConfigRoutes } from './routes/app-config.routes.js';
 import { studentHabitRoutes } from './routes/student-habit.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 import { flushPushes } from './utils/notify.js';
+import { attachSignedFileUrls } from './utils/file-storage.js';
 
 // Extend Fastify types
 declare module 'fastify' {
@@ -181,6 +182,14 @@ export async function buildApp() {
     if (!csrfHeader || !csrfCookie || csrfHeader !== csrfCookie) {
       return reply.status(403).send({ success: false, message: 'CSRF validation failed' });
     }
+  });
+
+  // Private student uploads: responses that show a submission get a short-lived signed fileDownloadUrl
+  // next to the stored fileUrl (the routes themselves decide who may see the submission).
+  const SIGNED_FILE_PREFIXES = ['/api/assignments', '/api/teacher', '/api/student', '/api/parent', '/api/admin'];
+  app.addHook('preSerialization', async (request, _reply, payload) => {
+    if (!SIGNED_FILE_PREFIXES.some((p) => request.url.startsWith(p))) return payload;
+    return attachSignedFileUrls(payload);
   });
 
   // Health check

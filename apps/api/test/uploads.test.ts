@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { App, buildTestApp, resetDb, createStudent, createTeacher, createCourse, enroll, bearer, MOBILE } from './helpers';
-import { setFileStorage, type FileStorage } from '../src/utils/file-storage.js';
+import { setFileStorage, studentFolderKey, type FileStorage } from '../src/utils/file-storage.js';
 import { sniffAllowedType, safeFileName } from '../src/utils/file-sniff.js';
 
 // M1-07: POST /api/student/uploads
@@ -14,8 +14,10 @@ const fakeStorage: FileStorage = {
   async upload(buffer, opts) {
     if (failUpload) throw new Error('cloudinary down');
     calls.push({ ...opts, size: buffer.length });
-    return { url: `https://res.cloudinary.com/demo/${opts.resourceType}/upload/${opts.folder}/${opts.publicId}`, publicId: `${opts.folder}/${opts.publicId}` };
+    const file = opts.resourceType === 'image' ? `${opts.publicId}.heic` : opts.publicId;
+    return { url: `https://res.cloudinary.com/demo/${opts.resourceType}/authenticated/v1/${opts.folder}/${file}`, publicId: `${opts.folder}/${opts.publicId}` };
   },
+  signedUrl: (ref, expiresAt) => `https://api.cloudinary.test/download?public_id=${encodeURIComponent(ref.publicId)}&expires_at=${Math.floor(expiresAt.getTime() / 1000)}`,
 };
 
 beforeAll(async () => { app = await buildTestApp(); setFileStorage(fakeStorage); });
@@ -86,16 +88,46 @@ describe('POST /api/student/uploads', () => {
     const d = res.json().data;
     expect(d).toMatchObject({ name: 'Ödev 1.pdf', size: PDF.length, mimeType: 'application/pdf' });
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ folder: `futureup/student-uploads/${st.id}`, resourceType: 'raw', size: PDF.length });
+    expect(calls[0]).toMatchObject({ folder: `futureup/student-uploads/${studentFolderKey(st.id)}`, resourceType: 'raw', size: PDF.length });
+    expect(calls[0].folder).not.toContain(st.id); // no raw student id in the path
     expect(calls[0].publicId).toMatch(/^[0-9a-f]{32}\.pdf$/);
     expect(d.url).toContain(calls[0].publicId);
+    expect(d.url).toContain('/raw/authenticated/');
+    expect(d.downloadUrl).toMatch(/^https:\/\/api\.cloudinary\.test\/download\?/);
 
     const submit = await app.inject({
       method: 'POST', url: `/api/assignments/student/courses/${course.id}/${a.id}/submit`, headers: h, payload: { fileUrl: d.url },
     });
     expect(submit.statusCode).toBe(201);
     const view = await app.inject({ method: 'GET', url: `/api/assignments/student/courses/${course.id}/${a.id}`, headers: h });
-    expect(JSON.stringify(view.json())).toContain(d.url);
+    const viewText = JSON.stringify(view.json());
+    expect(viewText).toContain(d.url);
+    expect(viewText).toContain('"fileDownloadUrl":"https://api.cloudinary.test/download?');
+
+    // the course teacher sees a signed link too
+    const tv = await app.inject({ method: 'GET', url: `/api/assignments/courses/${course.id}/${a.id}`, headers: bearer(app, teacher.id, 'teacher') });
+    expect(tv.statusCode).toBe(200);
+    expect(JSON.stringify(tv.json())).toContain('"fileDownloadUrl":"https://api.cloudinary.test/download?');
+  });
+
+  it("submit: another student's upload → 400 FILE_NOT_OWNED; external links still accepted", async () => {
+    const teacher = await createTeacher(app.prisma);
+    const owner = await createStudent(app.prisma);
+    const thief = await createStudent(app.prisma);
+    const { course } = await createCourse(app.prisma, { teacherId: teacher.id });
+    await enroll(app.prisma, thief.id, course.id);
+    const a = await app.prisma.assignment.create({ data: { courseId: course.id, teacherId: teacher.id, title: 'Essay' } });
+    const foreign = (await upload(bearer(app, owner.id, 'student'), 'a.pdf', PDF)).json().data.url;
+    const submit = (fileUrl: string) => app.inject({
+      method: 'POST', url: `/api/assignments/student/courses/${course.id}/${a.id}/submit`, headers: bearer(app, thief.id, 'student'), payload: { fileUrl },
+    });
+    const bad = await submit(foreign);
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().code).toBe('FILE_NOT_OWNED');
+    expect(await app.prisma.assignmentSubmission.count()).toBe(0);
+    const forged = await submit('https://res.cloudinary.com/demo/raw/upload/futureup/student-uploads/whatever/x.pdf');
+    expect(forged.json().code).toBe('FILE_NOT_OWNED');
+    expect((await submit('https://drive.google.com/file/d/abc/view')).statusCode).toBe(201);
   });
 
   it('images are stored as images without the extension in the public id', async () => {

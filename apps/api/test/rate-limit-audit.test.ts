@@ -7,7 +7,7 @@ import { setFileStorage } from '../src/utils/file-storage.js';
 let app: App;
 beforeAll(async () => {
   app = await buildTestApp();
-  setFileStorage({ configured: () => true, upload: async (_b, o) => ({ url: `https://res.cloudinary.com/x/${o.publicId}`, publicId: o.publicId }) });
+  setFileStorage({ configured: () => true, upload: async (_b, o) => ({ url: `https://res.cloudinary.com/x/${o.publicId}`, publicId: o.publicId }), signedUrl: () => 'https://signed.test' });
 });
 afterAll(async () => { setFileStorage(null); await app.close(); });
 beforeEach(async () => { await resetDb(app.prisma); });
