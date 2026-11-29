@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { runAssignmentDueJob } from './utils/course-events.js';
+import { runStreakReminderJob } from './utils/habit.js';
 
 /**
  * In-process interval jobs, started by server.ts after listen (never in tests: JOBS_ENABLED=false).
@@ -15,6 +16,7 @@ export interface Job {
 
 export const JOBS: Job[] = [
   { name: 'assignment-due', everyMs: 60 * 60_000, run: (app) => runAssignmentDueJob(app.prisma) },
+  { name: 'streak-reminders', everyMs: 15 * 60_000, run: (app) => runStreakReminderJob(app.prisma) },
 ];
 
 export function startJobs(app: FastifyInstance, jobs: Job[] = JOBS): () => void {

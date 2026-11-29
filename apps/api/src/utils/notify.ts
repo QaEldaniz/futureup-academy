@@ -68,6 +68,11 @@ export const PUSH_TEXTS = {
     ru: { title: 'Цель на сегодня ещё не выполнена', body: 'Пара минут — и серия сохранится 🔥 {streak}' },
     en: { title: 'Today’s goal is not done yet', body: 'A few minutes keep your streak alive 🔥 {streak}' },
   },
+  STREAK_REMINDER_START: {
+    az: { title: 'Bugünkü hədəf', body: 'Bir neçə dəqiqə dərs — və seriya başlayır 🔥' },
+    ru: { title: 'Цель на сегодня', body: 'Пара минут учёбы — и серия начнётся 🔥' },
+    en: { title: 'Today’s goal', body: 'A few minutes of study start your streak 🔥' },
+  },
   ACCOUNT_DELETE_REQUEST: {
     az: { title: 'Hesabın silinməsi sorğusu', body: '{name}' },
     ru: { title: 'Запрос на удаление аккаунта', body: '{name}' },

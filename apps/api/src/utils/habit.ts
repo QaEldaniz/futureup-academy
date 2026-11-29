@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient, type StudentHabit, type StudyDay } from '@prisma/client';
+import { notify } from './notify.js';
 
 /**
  * Daily goal + streak («серия дней»), computed on the server only.
@@ -347,4 +348,45 @@ export async function updateHabit(prisma: PrismaClient, studentId: string, patch
     }
   }
   return habitView(prisma, studentId, now);
+}
+
+// ---------- smart reminders (job every 15 min) ----------
+
+/**
+ * Daily-goal reminder push: at most one per local day, only when today's goal is not met yet, at the
+ * preferred hour (or the usual study hour), never on vacation or with reminders off, only for students
+ * with the app installed (a DeviceToken). Idempotent: the day is claimed via lastReminderDate.
+ */
+export async function runStreakReminderJob(prisma: PrismaClient, now: Date = new Date()) {
+  const devices = await prisma.deviceToken.findMany({ where: { userType: 'student' }, select: { userId: true }, distinct: ['userId'] });
+  if (!devices.length) return 0;
+  const habits = await prisma.studentHabit.findMany({
+    where: { remindersEnabled: true, studentId: { in: devices.map((d) => d.userId) }, student: { isActive: true } },
+  });
+  let sent = 0;
+  for (const h of habits) {
+    const today = localDate(now, h.timezone);
+    if (h.lastReminderDate && dayOf(h.lastReminderDate) === today) continue;
+    if (h.vacationUntil && dayOf(h.vacationUntil) >= today) continue;
+    if (localHour(now, h.timezone) !== (await reminderHourOf(prisma, h))) continue;
+    const view = await habitView(prisma, h.studentId, now);
+    if (view.today.goalMet || !view.remindersEnabled) continue;
+    const claim = await prisma.studentHabit.updateMany({
+      where: { id: h.id, OR: [{ lastReminderDate: null }, { lastReminderDate: { not: dbDate(today) } }] },
+      data: { lastReminderDate: dbDate(today) },
+    });
+    if (claim.count !== 1) continue;
+    await notify(prisma, {
+      recipients: [{ userId: h.studentId, userType: 'student' }],
+      type: 'SYSTEM',
+      title: 'Daily goal reminder',
+      message: view.streak > 0
+        ? `Today's goal is not done yet — keep your ${view.streak}-day streak`
+        : "Today's goal is not done yet — a few minutes start a streak",
+      link: '/lms/student',
+      push: view.streak > 0 ? { key: 'STREAK_REMINDER', params: { streak: view.streak } } : { key: 'STREAK_REMINDER_START' },
+    });
+    sent++;
+  }
+  return sent;
 }
