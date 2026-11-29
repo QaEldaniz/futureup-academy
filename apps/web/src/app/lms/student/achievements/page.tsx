@@ -149,7 +149,7 @@ export default function AchievementsPage() {
       </div>
 
       {/* Badges */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
         <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t('myBadges')}</h2>
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
           {CATEGORY_KEYS.map(cat => (
@@ -182,11 +182,11 @@ export default function AchievementsPage() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Leaderboard */}
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
-          <div className="flex items-center justify-between mb-4">
+        <div className="min-w-0 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t('leaderboard')}</h2>
             <select value={selectedCourse} onChange={e => setSelectedCourse(e.target.value)}
-              className="px-3 py-1.5 text-sm rounded-lg bg-gray-100 dark:bg-gray-800 border-0 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500">
+              className="max-w-full min-w-0 px-3 py-1.5 text-sm rounded-lg bg-gray-100 dark:bg-gray-800 border-0 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500">
               <option value="global">{t('global')}</option>
               {courses.map((c: any) => {
                 const course = c.course || c;
@@ -216,7 +216,7 @@ export default function AchievementsPage() {
         </div>
 
         {/* XP History */}
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
+        <div className="min-w-0 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t('recentXP')}</h2>
           <div className="space-y-3">
             {xpHistory.length === 0 ? <p className="text-sm text-gray-400 text-center py-4">{t('noXPYet')}</p> :
