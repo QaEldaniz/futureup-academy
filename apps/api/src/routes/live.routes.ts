@@ -7,6 +7,7 @@ import { syncGroupLessons, ensureDefaultGroup, lessonNumbers } from '../utils/le
 import { channelKey, openStream, publish, studentPresence, onPresence, allowUserRequest, closeAll, LiveClient } from '../utils/live-hub.js';
 import { lessonViewer, isCourseStaff, resolveCourseGroup, actorName, Viewer } from '../utils/live-access.js';
 import { getDeck, pickDeck, DeckError } from '../utils/slides-deck.js';
+import { notifyLiveStarted } from '../utils/live-notify.js';
 import {
   RECORDINGS_DIR, MAX_CHUNK_BYTES, MAX_RECORDING_BYTES, ALLOWED_MIMES, baseMime, absPath, cleanTimeline,
   withLock, finalizeRecording, sweepStaleRecordings,
@@ -285,6 +286,11 @@ export async function liveRoutes(server: FastifyInstance) {
     });
     const session = { ...created, teacherName: await actorName(server, created.actorId, created.actorType) };
     publish(channelKey(lessonId, groupId), 'started', { session: sessionDto(session) });
+    notifyLiveStarted(server.prisma, {
+      courseId: r.lesson.courseId, groupId, lessonId,
+      lessonTitle: { az: r.lesson.titleAz, ru: r.lesson.titleRu, en: r.lesson.titleEn },
+      teacherName: session.teacherName?.az ?? null,
+    }).catch((err) => request.log.warn({ err }, 'live start notification failed'));
     auditLog(server.prisma, request, {
       event: 'LIVE_SESSION_START', userId: request.user.id, userType: request.user.type,
       metadata: { sessionId: created.id, lessonId, groupId, courseId: r.lesson.courseId },
