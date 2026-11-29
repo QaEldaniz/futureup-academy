@@ -255,6 +255,8 @@ export async function liveRoutes(server: FastifyInstance) {
     const groupId = await resolveCourseGroup(server, r.lesson.courseId, body.groupId);
     if (!groupId) return reply.status(400).send({ success: false, message: 'groupId of this course is required' });
 
+    // Serialized per lesson + group: double clicks / React strict-mode double effects must not create two sessions
+    return withLock(`live:${lessonId}:${groupId}`, async () => {
     const existing = await activeSession(lessonId, groupId);
     if (existing) return reply.send({ success: true, data: { session: sessionDto(existing), resumed: true, warnings: [] } });
 
@@ -288,6 +290,7 @@ export async function liveRoutes(server: FastifyInstance) {
       metadata: { sessionId: created.id, lessonId, groupId, courseId: r.lesson.courseId },
     });
     return reply.status(201).send({ success: true, data: { session: sessionDto(session), resumed: false, warnings } });
+    });
   });
 
   server.get('/sessions/:id', any, async (request, reply) => {

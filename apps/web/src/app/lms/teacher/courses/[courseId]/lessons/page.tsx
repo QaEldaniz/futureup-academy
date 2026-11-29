@@ -471,6 +471,16 @@ export default function TeacherLessonsPage() {
 
                   {/* Action buttons */}
                   <div className="flex items-center gap-1 shrink-0">
+                    <Link
+                      href={`/lms/teacher/courses/${courseId}/lessons/${lesson.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
+                      title={t('liveOpenLesson')}
+                      data-testid="open-lesson-view"
+                    >
+                      <Presentation className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">{t('liveOpenLesson')}</span>
+                    </Link>
                     {!caps.offloadHeavy && <button
                       onClick={(e) => {
                         e.stopPropagation();

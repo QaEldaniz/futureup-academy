@@ -71,7 +71,10 @@ export function openStream(
 ): LiveClient {
   const res = reply.raw;
   const headers: Record<string, string | number | string[]> = {};
-  for (const [k, v] of Object.entries(reply.getHeaders())) if (v !== undefined) headers[k] = v as string;
+  // Copy headers already set on the reply, except CORS ones (set explicitly below, case-insensitive duplicates break CORS)
+  for (const [k, v] of Object.entries(reply.getHeaders())) {
+    if (v !== undefined && !k.toLowerCase().startsWith('access-control-') && k.toLowerCase() !== 'vary') headers[k] = v as string;
+  }
   reply.hijack();
   res.writeHead(200, {
     ...headers,
