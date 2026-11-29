@@ -62,13 +62,20 @@ const BY_STATUS: Record<number, ApiErrorCode> = {
 
 /** Builds an ApiError from an HTTP status and the parsed JSON body (if any). */
 export function parseApiError(status: number, body: unknown): ApiError {
-  const b = (body && typeof body === 'object' ? body : {}) as { code?: unknown; message?: unknown; locked?: unknown };
+  const b = (body && typeof body === 'object' ? body : {}) as {
+    code?: unknown; message?: unknown; locked?: unknown; minutes?: unknown; minutesRemaining?: unknown; data?: unknown;
+  };
   const message = typeof b.message === 'string' ? b.message : undefined;
-  if (typeof b.code === 'string' && b.code) return new ApiError(status, b.code, message, body);
-  if (message?.startsWith('ACCOUNT_LOCKED')) {
-    const minutes = Number(message.split(':')[1]);
-    return new ApiError(status, 'ACCOUNT_LOCKED', message, body, Number.isFinite(minutes) ? { minutes } : {});
+  const code = typeof b.code === 'string' && b.code ? b.code : undefined;
+  // Account lock: old server `message: "ACCOUNT_LOCKED:<min>"`; newer servers `code: "ACCOUNT_LOCKED"`
+  // with the minutes in `minutes` / `minutesRemaining` / `data.minutes` or still in the message.
+  if (code?.startsWith('ACCOUNT_LOCKED') || (!code && message?.startsWith('ACCOUNT_LOCKED'))) {
+    const d = (b.data && typeof b.data === 'object' ? b.data : {}) as { minutes?: unknown; minutesRemaining?: unknown };
+    const candidates = [b.minutes, b.minutesRemaining, d.minutes, d.minutesRemaining, code?.split(':')[1], message?.match(/^ACCOUNT_LOCKED:(\d+)/)?.[1]];
+    const minutes = candidates.map((v) => (typeof v === 'string' && v.trim() ? Number(v) : v)).find((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0) as number | undefined;
+    return new ApiError(status, 'ACCOUNT_LOCKED', message, body, minutes != null ? { minutes: Math.ceil(minutes) } : {});
   }
+  if (code) return new ApiError(status, code, message, body);
   if (message === 'ACCOUNT_PENDING_APPROVAL') return new ApiError(status, 'ACCOUNT_PENDING_APPROVAL', message, body);
   if (b.locked === true) return new ApiError(status, 'LOCKED_CONTENT', message, body);
   return new ApiError(status, BY_STATUS[status] ?? (status >= 500 ? 'SERVER' : `HTTP_${status}`), message, body);

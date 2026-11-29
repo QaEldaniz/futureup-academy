@@ -9,7 +9,7 @@ import { endpoints } from '@/lib/api';
 /** Assignments of one course in the group's lesson order. */
 export default function CourseAssignmentsScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
-  useActivitySection('courses', courseId);
+  useActivitySection('assignments', courseId);
   const q = useQuery({ queryKey: qk.courseAssignments(courseId), queryFn: () => endpoints.courseAssignments(courseId) });
   if (q.isPending) return <LoadingView />;
   if (q.isError && !q.data) return <ErrorView error={q.error} onRetry={() => q.refetch()} />;

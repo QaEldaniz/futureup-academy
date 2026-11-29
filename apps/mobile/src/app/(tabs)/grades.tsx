@@ -7,6 +7,7 @@ import { useActivitySection } from '@/lib/activity';
 import { endpoints } from '@/lib/api';
 import type { GradeItem } from '@/lib/api/types';
 import { formatDate, useI18n } from '@/lib/i18n';
+import { gradeTypeLabel } from '@/lib/labels';
 import { space, useTheme } from '@/lib/theme';
 
 const pct = (g: GradeItem) => (g.maxValue ? Math.round((g.value / g.maxValue) * 100) : 0);
@@ -58,9 +59,9 @@ export default function GradesScreen() {
               return (
                 <View key={`${g.source ?? 'G'}-${g.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.border }}>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <T numberOfLines={2} style={{ fontWeight: '600' }}>{g.title || (g.lesson ? tField(g.lesson, 'title') : t(`gradeType_${g.type}`))}</T>
+                    <T numberOfLines={2} style={{ fontWeight: '600' }}>{g.title || (g.lesson ? tField(g.lesson, 'title') : gradeTypeLabel(g.type, t))}</T>
                     <Row gap={6}>
-                      <Pill label={t(`gradeType_${g.type}`)} />
+                      <Pill label={gradeTypeLabel(g.type, t)} />
                       <T v="faint">{formatDate(g.createdAt, dateLocale)}</T>
                     </Row>
                     {g.comment ? <T v="small" numberOfLines={3}>{g.comment}</T> : null}

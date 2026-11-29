@@ -7,6 +7,7 @@ import { Card, Divider, ListRow, Row, Screen, Segmented, T } from '@/components/
 import { qk, useHabit } from '@/hooks/queries';
 import { APP_VERSION } from '@/config';
 import { endpoints } from '@/lib/api';
+import { useFeatures } from '@/lib/appConfig';
 import { useI18n, type Locale } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useTheme, type ThemeMode } from '@/lib/theme';
@@ -17,6 +18,7 @@ export default function ProfileScreen() {
   const { c, mode, setMode } = useTheme();
   const { user, signOut, biometricEnabled, setBiometricEnabled } = useSession();
   const habit = useHabit();
+  const features = useFeatures();
   const xp = useQuery({ queryKey: qk.gamification, queryFn: endpoints.gamification });
   const [busy, setBusy] = useState(false);
 
@@ -97,13 +99,17 @@ export default function ProfileScreen() {
       </Card>
 
       <Card style={{ paddingVertical: space.xs }}>
-        {habit.data ? (
+        {habit.data && features.habit ? (
           <>
-            <ListRow icon="flame-outline" title={t('mHabitTitle')} subtitle={t('mHabitSubtitle')} onPress={() => router.push('/habit')} />
+            <ListRow icon="flame-outline" title={t('mHabitTitle')} subtitle={t('mHabitSubtitle')} onPress={() => router.push('/habit')} testID="profile-habit" />
             <Divider />
-            <ListRow icon="alarm-outline" title={t('mReminders')} subtitle={t('mRemindersHint')}
-              right={<Switch trackColor={{ false: c.border, true: c.success }} value={habit.data.remindersEnabled} onValueChange={toggleReminders} />} />
-            <Divider />
+            {features.reminders ? (
+              <>
+                <ListRow icon="alarm-outline" title={t('mReminders')} subtitle={t('mRemindersHint')}
+                  right={<Switch testID="profile-reminders" trackColor={{ false: c.border, true: c.success }} value={habit.data.remindersEnabled} onValueChange={toggleReminders} />} />
+                <Divider />
+              </>
+            ) : null}
           </>
         ) : null}
         <ListRow icon="finger-print" title={t('mBiometric')} subtitle={t('mBiometricHint')}

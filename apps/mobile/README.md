@@ -1,6 +1,7 @@
 # FutureUp Academy — student app (iOS + Android)
 
 Expo SDK 58 · React Native 0.88 · TypeScript strict · Expo Router · TanStack Query.
+Minimum OS (set by Expo SDK 58): **iOS 16.4** (iPhone only in 1.0), **Android 7.0** (API 24).
 Plan and API contract: `docs/mobile/PLAN.md`, `docs/mobile/API-CONTRACT.md`.
 
 ## Run

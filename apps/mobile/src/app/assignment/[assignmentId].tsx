@@ -16,18 +16,12 @@ import { isApiError } from '@/lib/api/errors';
 import type { StudentAssignment } from '@/lib/api/types';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/drafts';
 import { formatDate, useI18n } from '@/lib/i18n';
+import { errorText } from '@/lib/labels';
 import { radius, space, useTheme } from '@/lib/theme';
+import { pickedImageFile } from '@/lib/uploadName';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const isHttpUrl = (v: string) => /^https?:\/\/\S+$/i.test(v.trim());
-
-const ERROR_KEYS: Record<string, string> = {
-  EMPTY: 'provideAtLeastOne',
-  INVALID_URL: 'asgInvalidUrl',
-  ALREADY_GRADED: 'asgAlreadyGraded',
-  FILE_TOO_LARGE: 'mFileTooLarge',
-  FILE_TYPE_NOT_ALLOWED: 'mFileTypeNotAllowed',
-};
 
 /** Finds the course of an assignment opened by a futureup://assignment/:id link without courseId. */
 async function resolveCourseId(assignmentId: string): Promise<string> {
@@ -47,7 +41,7 @@ export default function AssignmentScreen() {
       return endpoints.assignment(courseId, assignmentId);
     },
   });
-  useActivitySection('other', q.data?.courseId);
+  useActivitySection('assignment', q.data?.courseId);
   if (q.isPending) return <LoadingView />;
   if (q.isError && !q.data) return <ErrorView error={q.error} onRetry={() => q.refetch()} />;
   return <AssignmentBody a={q.data!} refreshing={q.isRefetching} onRefresh={() => q.refetch()} />;
@@ -104,9 +98,8 @@ function AssignmentBody({ a, refreshing, onRefresh }: { a: StudentAssignment; re
       if (a?.lessonId) qc.invalidateQueries({ queryKey: qk.lesson(a.courseId, a.lessonId) });
     },
     onError: (e) => {
-      if (isApiError(e) && ERROR_KEYS[e.code]) setError(t(ERROR_KEYS[e.code]));
-      else if (isApiError(e) && e.isNetwork) setError(t('mSubmitOffline'));
-      else setError(t('asgSubmitFailed'));
+      if (isApiError(e) && e.isNetwork) setError(t('mSubmitOffline'));
+      else setError(errorText(e, t, 'asgSubmitFailed'));
     },
   });
 
@@ -120,9 +113,7 @@ function AssignmentBody({ a, refreshing, onRefresh }: { a: StudentAssignment; re
       setFileName(res.name || file.name);
     } catch (e) {
       if (isApiError(e) && e.status === 404) setError(t('mUploadUnavailable'));
-      else if (isApiError(e) && ERROR_KEYS[e.code]) setError(t(ERROR_KEYS[e.code]));
-      else if (isApiError(e) && e.isNetwork) setError(t('mOfflineText'));
-      else setError(t('mUploadFailed'));
+      else setError(errorText(e, t, 'mUploadFailed'));
     } finally {
       setUpload(null);
     }
@@ -135,8 +126,9 @@ function AssignmentBody({ a, refreshing, onRefresh }: { a: StudentAssignment; re
     const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (r.canceled || !r.assets?.[0]) return;
     const x = r.assets[0];
-    const name = x.fileName || `photo-${Date.now()}.jpg`;
-    await doUpload({ uri: x.uri, name, type: x.mimeType || 'image/jpeg', size: x.fileSize });
+    // quality 0.8 re-encodes (HEIC -> JPEG): name and type follow the encoded file, not the original
+    const { name, type } = pickedImageFile(x);
+    await doUpload({ uri: x.uri, name, type, size: x.fileSize });
   };
 
   const pickDocument = async () => {

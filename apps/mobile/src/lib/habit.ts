@@ -39,17 +39,36 @@ export function streakState(h: Pick<Habit, 'streak' | 'today' | 'vacationUntil'>
   return 'none';
 }
 
+export interface DayDot {
+  date: string;
+  met: boolean;
+  /** missed, but a streak freeze covered it (shown with a snowflake, not as a missed day) */
+  frozen: boolean;
+  isToday: boolean;
+}
+
 /** Seven dots Mon..today style: the last 7 days ending today (missing days count as not met). */
-export function lastSevenDays(h: Pick<Habit, 'last7' | 'today'>): { date: string; met: boolean; isToday: boolean }[] {
-  const byDate = new Map(h.last7.map((d) => [d.date, d.goalMet]));
-  byDate.set(h.today.date, h.today.goalMet);
+export function lastSevenDays(h: Pick<Habit, 'last7' | 'today'>): DayDot[] {
+  const byDate = new Map(h.last7.map((d) => [d.date, d]));
   const end = Date.parse(`${h.today.date}T00:00:00Z`);
-  const out: { date: string; met: boolean; isToday: boolean }[] = [];
+  const out: DayDot[] = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(end - i * 86_400_000).toISOString().slice(0, 10);
-    out.push({ date: d, met: !!byDate.get(d), isToday: i === 0 });
+    const day = byDate.get(d);
+    const met = i === 0 ? !!h.today.goalMet : !!day?.goalMet;
+    out.push({ date: d, met, frozen: !met && !!day?.frozen, isToday: i === 0 });
   }
   return out;
+}
+
+/**
+ * Hour shown for the study reminder: the chosen hour, otherwise the server's actual reminder
+ * hour (v1.1 reminderHour = the usual study hour or 19). `auto` = the student did not choose one.
+ */
+export function reminderTime(h: Pick<Habit, 'preferredHour' | 'reminderHour'>): { hour: number; auto: boolean } {
+  if (h.preferredHour != null) return { hour: h.preferredHour, auto: false };
+  const r = h.reminderHour;
+  return { hour: typeof r === 'number' && r >= 0 && r <= 23 ? r : 19, auto: true };
 }
 
 export function isSameGoal(a: GoalOption, b: GoalOption) {

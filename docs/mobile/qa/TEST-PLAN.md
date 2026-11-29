@@ -120,7 +120,7 @@ JS-исправления приходят через EAS Update без смен
 
 ## 4. Матрица устройств
 
-**Минимальная iOS — 16.4**, а не 15: Expo SDK 58 требует iOS 16.4 (`node_modules/expo-modules-core/ExpoModulesCore.podspec:54`, в сгенерированном проекте `IPHONEOS_DEPLOYMENT_TARGET = 16.4`). Требование PLAN.md:215 «iOS 15+» выполнить нельзя (F-01). iPhone SE 3 с iOS 15 нужно обновить хотя бы до 16.4. Android: minSdk 24 (Android 7.0), матрица покрывает 9–14.
+**Минимальная iOS — 16.4**, а не 15: Expo SDK 58 требует iOS 16.4 (`node_modules/expo-modules-core/ExpoModulesCore.podspec:54`, в сгенерированном проекте `IPHONEOS_DEPLOYMENT_TARGET = 16.4`). Прежнее требование PLAN.md:215 «iOS 15+» выполнить нельзя (F-01, план исправлен). iPhone SE 3 с iOS 15 нужно обновить хотя бы до 16.4. Android: minSdk 24 (Android 7.0), матрица покрывает 9–14.
 
 | ID | Устройство | ОС | Особенности | Наборы |
 |---|---|---|---|---|
@@ -372,7 +372,7 @@ UPDATE site_settings SET value='{"minVersion":"1.0.0","latestVersion":"1.0.0"}' 
 
 | ID | Что | Где |
 |---|---|---|
-| F-01 | План требует iOS 15+, Expo SDK 58 требует iOS 16.4 | PLAN.md:215 ↔ `expo-modules-core/ExpoModulesCore.podspec:54` |
+| F-01 | План требовал iOS 15+, Expo SDK 58 требует iOS 16.4 (исправлено: PLAN.md теперь iOS 16.4+ / Android 7.0+) | PLAN.md:215 ↔ `expo-modules-core/ExpoModulesCore.podspec:54` |
 | F-02 | Приложение обрабатывает `401 {code:"REFRESH_RACE"}`, которого нет ни в контракте, ни на сервере. Сервер на повторно использованный refresh отзывает всю family (401 без `code`), поэтому потерянный ответ refresh разлогинивает студента | `apps/mobile/src/lib/api/client.ts:156-181` ↔ API-CONTRACT.md:20, `auth.routes.ts:446-463` |
 | F-03 | XP начисляется при каждом `COMPLETED`, хотя «праздник» приходит только при первом завершении. Также +15 XP за каждую повторную сдачу задания и +20/+30 за каждую попытку квиза без лимита. XP превращается в заморозки, то есть их можно накрутить | API-CONTRACT.md:97,109, PLAN.md:209 ↔ `student-portal.routes.ts:363-366`, `utils/gamification.ts:9-32`, `assignment.routes.ts:642`, `quiz.routes.ts:1287-1291` |
 | F-04 | По плану правильные ответы во время попытки не отправляются, но `POST …/answer` возвращает `isCorrect` и `pointsEarned`, а ответ можно менять до завершения. На экзамене можно перебором узнать правильный вариант | PLAN.md:22 ↔ `quiz.routes.ts:1193-1214` (и 1030, 1062-1069 при возобновлении попытки) |

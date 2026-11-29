@@ -3,8 +3,9 @@
  *
  * - Permission is asked at a meaningful moment: after the student's first completed lesson
  *   (maybeAskPushPermission), never at launch.
- * - Once granted, the Expo push token is registered with POST /api/devices on every launch
- *   (upsert). Without the endpoint (404) or without an EAS project id this silently does nothing.
+ * - Once granted, the Expo push token is registered with POST /api/devices (upsert) at launch,
+ *   after every login and when the app language changes (deviceRegistration.ts). Without the
+ *   endpoint (404) or without an EAS project id this silently does nothing.
  * - Tapping a notification opens the screen for its `link` (web path, see deeplinks.ts).
  */
 import { Platform } from 'react-native';
@@ -13,6 +14,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { APP_VERSION, EAS_PROJECT_ID } from '@/config';
 import { endpoints } from './api';
+import { createDeviceRegistrar } from './deviceRegistration';
 import { getCurrentLocale } from './i18n';
 import { kv } from './kv';
 
@@ -37,8 +39,8 @@ async function ensureAndroidChannel() {
   }
 }
 
-/** Registers the device token with the API when permission is already granted. */
-export async function registerPushToken(): Promise<string | null> {
+/** The Expo push token when notifications are allowed (null otherwise / on a simulator). */
+async function pushTokenIfAllowed(): Promise<string | null> {
   try {
     if (!Device.isDevice || !EAS_PROJECT_ID) return null;
     const perm = await Notifications.getPermissionsAsync();
@@ -46,16 +48,23 @@ export async function registerPushToken(): Promise<string | null> {
     await ensureAndroidChannel();
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: EAS_PROJECT_ID });
     kv().set(TOKEN_KEY, token);
-    await endpoints.registerDevice({
-      token,
-      platform: Platform.OS === 'ios' ? 'ios' : 'android',
-      appVersion: APP_VERSION,
-      locale: getCurrentLocale(),
-    });
     return token;
   } catch {
     return null;
   }
+}
+
+/** POST /api/devices bookkeeping: after each login, on a language change, when the token changes. */
+export const deviceRegistrar = createDeviceRegistrar({
+  getPushToken: pushTokenIfAllowed,
+  register: (body) => endpoints.registerDevice(body),
+  platform: Platform.OS === 'ios' ? 'ios' : 'android',
+  appVersion: APP_VERSION,
+});
+
+/** Registers the device with the current app language (no-op if nothing changed). */
+export function registerPushToken(locale: string = getCurrentLocale()): Promise<boolean> {
+  return deviceRegistrar.sync(locale);
 }
 
 export function shouldAskPush(): boolean {

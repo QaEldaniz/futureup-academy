@@ -10,6 +10,7 @@ import { api, endpoints, onPasswordChangeRequired, onSessionExpired } from './ap
 import { ApiError, isApiError } from './api/errors';
 import type { StudentUser } from './api/types';
 import { clearUserData, getJSON, kv, setJSON } from './kv';
+import { deviceRegistrar } from './push';
 import { queryClient } from './queryClient';
 import { clearWidget, pushWidgetSnapshot } from './widgetBridge';
 
@@ -57,6 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await api.setTokens(null);
     queryClient.clear();
     clearUserData();
+    deviceRegistrar.reset();
     // the home-screen widget must not keep showing the previous student's lesson
     pushWidgetSnapshot({ streak: 0, goalRatio: 0, goalMet: false, goalLabel: 'FutureUp Academy', nextLessonTitle: null, nextLessonUrl: null, updatedAt: new Date().toISOString() });
     clearWidget();
@@ -121,6 +123,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       throw new NotStudentError();
     }
     queryClient.clear();
+    // v1.2: devices belong to the session, so the new session registers the device again
+    // (RootNavigator syncs it as soon as the student endpoints are allowed)
+    deviceRegistrar.startSession();
     applyUser({ ...data.user, mustChangePassword: !!(data.mustChangePassword ?? data.user.mustChangePassword) });
     setLocked(false);
     setStatus('signedIn');

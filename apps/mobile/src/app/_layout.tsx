@@ -41,7 +41,7 @@ function useNotificationNavigation(enabled: boolean) {
 
 function RootNavigator() {
   const { c } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { status, mustChangePassword, locked } = useSession();
   const { updateRequired, config } = useAppConfig();
   const signedIn = status === 'signedIn';
@@ -52,9 +52,24 @@ function RootNavigator() {
 
   useEffect(() => {
     if (!signedIn || mustChangePassword) return;
-    registerPushToken();
     return startActivityTracking();
   }, [signedIn, mustChangePassword]);
+
+  // POST /api/devices at launch, after every login and when the language changes (push texts
+  // are sent in the device locale). Repeats with nothing changed are skipped.
+  useEffect(() => {
+    if (!signedIn || mustChangePassword) return;
+    registerPushToken(locale);
+  }, [signedIn, mustChangePassword, locale]);
+
+  // Notification texts come from the server in the Accept-Language of the request: refetch them
+  // in the new language (shown as returned, never translated on the phone).
+  const firstLocale = useRef(locale);
+  useEffect(() => {
+    if (locale === firstLocale.current) return;
+    firstLocale.current = locale;
+    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+  }, [locale]);
 
   useNotificationNavigation(signedIn && !mustChangePassword && !locked);
 

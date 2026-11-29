@@ -6,6 +6,7 @@ import { Card, EmptyView, ErrorView, LoadingView, Pill, ProgressBar, Row, Screen
 import { useCourses } from '@/hooks/queries';
 import { useActivitySection } from '@/lib/activity';
 import { useI18n } from '@/lib/i18n';
+import { courseLevelLabel, enrollmentStatusLabel } from '@/lib/labels';
 import { radius, space } from '@/lib/theme';
 
 type Filter = 'all' | 'active' | 'completed';
@@ -43,8 +44,8 @@ export default function CoursesScreen() {
           {e.course.image ? <Image source={{ uri: e.course.image }} style={{ width: '100%', height: 120 }} contentFit="cover" /> : null}
           <View style={{ padding: space.lg, gap: space.sm }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Pill label={e.status === 'ACTIVE' ? t('statusActive') : e.status === 'COMPLETED' ? t('statusCompleted') : e.status} tone={e.status === 'ACTIVE' ? 'info' : e.status === 'COMPLETED' ? 'success' : 'neutral'} />
-              {e.course.level ? <T v="faint">{e.course.level}</T> : null}
+              <Pill label={enrollmentStatusLabel(e.status, t)} tone={e.status === 'ACTIVE' ? 'info' : e.status === 'COMPLETED' ? 'success' : 'neutral'} />
+              {courseLevelLabel(e.course.level, t) ? <T v="faint">{courseLevelLabel(e.course.level, t)}</T> : null}
             </Row>
             <T v="h3">{tField(e.course, 'title')}</T>
             {e.nextLesson ? <T v="small" numberOfLines={1}>{t('nextLessonLabel')}: {tField(e.nextLesson, 'title')}</T>
