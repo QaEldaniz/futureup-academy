@@ -3,6 +3,7 @@ import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from
 import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
 import { notify } from '../utils/notify.js';
+import { recordStudySafe } from '../utils/habit.js';
 import { studentAccess, studentAccessMap, quizOpen, isTrainer, trainerQuestionAllowed, REAL_STUDENT } from '../utils/lesson-access.js';
 
 
@@ -1278,6 +1279,9 @@ export async function quizRoutes(server: FastifyInstance) {
       type: 'quiz_complete', courseId: attempt.quiz.courseId, quizId: attempt.quizId,
       meta: { attemptId, score: hasManualGrading ? 'pending' : score, timeSpentSec },
     });
+
+    // Daily goal / streak
+    await recordStudySafe(server.prisma, id, { quizzes: 1 }, request.log);
 
     // Award XP for completing quiz
     awardXP(id, 20, 'quiz_completed', attempt.quizId).catch(() => {});

@@ -6,6 +6,7 @@ import {
   bakuDay, asApMap, addAp, activityReport, teacherHasStudent, bakuDateString,
 } from '../utils/activity.js';
 import { clip, cleanMeta, MAX_TARGET } from '../utils/events.js';
+import { recordStudySafe, NON_STUDY_SECTIONS } from '../utils/habit.js';
 
 /** Event types a browser may send. Server-only types (login, quiz_start, ...) cannot be spoofed. */
 const CLIENT_EVENT_TYPES = new Set([
@@ -149,6 +150,12 @@ export async function activityRoutes(server: FastifyInstance) {
       });
       return { credited: { active, passive }, throttled: false, row: saved };
     });
+
+    // Daily goal / streak: credited time counts as study (not the dashboard)
+    const studied = result.credited.active + result.credited.passive;
+    if (studied > 0 && !NON_STUDY_SECTIONS.has(section)) {
+      await recordStudySafe(server.prisma, studentId, { seconds: studied }, request.log);
+    }
 
     return reply.send({
       success: true,

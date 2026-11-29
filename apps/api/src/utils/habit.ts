@@ -1,0 +1,350 @@
+import { Prisma, type PrismaClient, type StudentHabit, type StudyDay } from '@prisma/client';
+
+/**
+ * Daily goal + streak («серия дней»), computed on the server only.
+ *
+ * Days are local calendar days of the student's timezone at the moment of the activity (StudyDay.date).
+ * Study = credited activity-ping time (minutes), completed lessons, completed quizzes, submitted
+ * assignments. The daily goal is either N minutes (5 | 10 | 20) or 1 completed lesson.
+ *
+ * Streak bookkeeping:
+ * - `streak` counts consecutive goal days up to `settledThrough` (the last local day already processed);
+ * - settling a past day: goal met → +1; inside vacation → unchanged; else a freeze is used (day marked
+ *   frozen); else the streak resets to 0;
+ * - on read, the goal days after `settledThrough` (today; after a westward timezone change also the
+ *   "future" day) are added, so today's progress shows immediately and a calendar day counts once.
+ * Freezes: +1 per 200 XP (Student.xpTotal) earned after the habit was created, at most 2 held.
+ */
+
+export const GOAL_OPTIONS = { minutes: [5, 10, 20], lessons: [1] } as const;
+export type GoalType = keyof typeof GOAL_OPTIONS;
+export const DEFAULT_TIMEZONE = 'Asia/Baku';
+export const XP_PER_FREEZE = 200;
+export const MAX_FREEZES = 2;
+export const MAX_VACATION_DAYS = 60;
+export const DEFAULT_REMINDER_HOUR = 19;
+/** activity-ping sections that do not count as study */
+export const NON_STUDY_SECTIONS = new Set(['dashboard']);
+
+// ---------- dates ----------
+
+export function isValidTimeZone(tz: unknown): tz is string {
+  if (typeof tz !== 'string' || !tz || tz.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** YYYY-MM-DD of `d` in `tz`. */
+export function localDate(d: Date, tz: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+
+/** Local hour (0..23) of `d` in `tz`. */
+export function localHour(d: Date, tz: string): number {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(d));
+  return Number.isFinite(h) ? h % 24 : 0;
+}
+
+export const dbDate = (day: string) => new Date(`${day}T00:00:00.000Z`);
+export const dayOf = (d: Date) => d.toISOString().slice(0, 10);
+export const addDays = (day: string, n: number) => dayOf(new Date(dbDate(day).getTime() + n * 86400_000));
+export const isDay = (v: unknown): v is string =>
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(dbDate(v).getTime()) && dayOf(dbDate(v)) === v;
+
+// ---------- goal ----------
+
+export function goalReached(habit: Pick<StudentHabit, 'goalType' | 'goalValue'>, day: Pick<StudyDay, 'seconds' | 'lessonsCompleted'> | null | undefined) {
+  if (!day) return false;
+  if (habit.goalType === 'lessons') return day.lessonsCompleted >= habit.goalValue;
+  return Math.floor(day.seconds / 60) >= habit.goalValue;
+}
+
+// ---------- habit row ----------
+
+export async function ensureHabit(prisma: PrismaClient, studentId: string, now: Date = new Date()): Promise<StudentHabit> {
+  const existing = await prisma.studentHabit.findUnique({ where: { studentId } });
+  if (existing) return existing;
+  const student = await prisma.student.findUnique({ where: { id: studentId }, select: { xpTotal: true } });
+  const today = localDate(now, DEFAULT_TIMEZONE);
+  return prisma.studentHabit.upsert({
+    where: { studentId },
+    // A new habit starts clean: earlier XP is not converted into freezes, earlier days are not counted
+    create: { studentId, freezeXpBase: student?.xpTotal ?? 0, settledThrough: dbDate(addDays(today, -1)) },
+    update: {},
+  });
+}
+
+/**
+ * Processes the local days between `settledThrough` and yesterday (see the header), then converts new
+ * XP into freezes. Safe to run concurrently (optimistic update on settledThrough / freezeXpBase).
+ */
+export async function settleHabit(prisma: PrismaClient, habit: StudentHabit, now: Date = new Date()): Promise<StudentHabit> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const today = localDate(now, habit.timezone);
+    const yesterday = addDays(today, -1);
+    const from = habit.settledThrough ? dayOf(habit.settledThrough) : null;
+    if (from === null || from < yesterday) {
+      let { streak, bestStreak, freezes } = habit;
+      const frozenDays: string[] = [];
+      if (from !== null) {
+        const rows = await prisma.studyDay.findMany({
+          where: { studentId: habit.studentId, date: { gt: dbDate(from), lte: dbDate(yesterday) } },
+          select: { date: true, goalMet: true },
+        });
+        const met = new Set(rows.filter((r) => r.goalMet).map((r) => dayOf(r.date)));
+        const vacation = habit.vacationUntil ? dayOf(habit.vacationUntil) : null;
+        for (let d = addDays(from, 1), guard = 0; d <= yesterday && guard < 800; d = addDays(d, 1), guard++) {
+          if (met.has(d)) streak++;
+          else if (vacation && d <= vacation) { /* vacation: the streak waits */ }
+          else if (freezes > 0) { freezes--; frozenDays.push(d); }
+          else streak = 0;
+          bestStreak = Math.max(bestStreak, streak);
+        }
+      }
+      const { count } = await prisma.studentHabit.updateMany({
+        where: { id: habit.id, settledThrough: habit.settledThrough },
+        data: { streak, bestStreak, freezes, settledThrough: dbDate(yesterday) },
+      });
+      if (count === 1) {
+        for (const d of frozenDays) {
+          await prisma.studyDay.upsert({
+            where: { studentId_date: { studentId: habit.studentId, date: dbDate(d) } },
+            create: { studentId: habit.studentId, date: dbDate(d), frozen: true },
+            update: { frozen: true },
+          });
+        }
+      }
+      habit = (await prisma.studentHabit.findUnique({ where: { id: habit.id } }))!;
+      if (count !== 1) continue; // another request settled meanwhile: re-check with the fresh row
+    }
+    break;
+  }
+  return accrueFreezes(prisma, habit);
+}
+
+async function accrueFreezes(prisma: PrismaClient, habit: StudentHabit): Promise<StudentHabit> {
+  const student = await prisma.student.findUnique({ where: { id: habit.studentId }, select: { xpTotal: true } });
+  const xp = student?.xpTotal ?? 0;
+  const earned = Math.floor((xp - habit.freezeXpBase) / XP_PER_FREEZE);
+  if (earned <= 0) return habit;
+  // XP above the cap is not banked: the base moves on even when the freezes are full
+  const { count } = await prisma.studentHabit.updateMany({
+    where: { id: habit.id, freezeXpBase: habit.freezeXpBase },
+    data: { freezes: Math.min(MAX_FREEZES, habit.freezes + earned), freezeXpBase: habit.freezeXpBase + earned * XP_PER_FREEZE },
+  });
+  return count === 1 ? (await prisma.studentHabit.findUnique({ where: { id: habit.id } }))! : habit;
+}
+
+// ---------- recording study ----------
+
+export interface StudyInput {
+  seconds?: number;
+  lessons?: number;
+  quizzes?: number;
+  assignments?: number;
+}
+
+/** Adds study to the student's current local day. Returns the day and whether the goal is (now) met. */
+export async function recordStudy(prisma: PrismaClient, studentId: string, input: StudyInput, now: Date = new Date()) {
+  const habit = await settleHabit(prisma, await ensureHabit(prisma, studentId, now), now);
+  const day = localDate(now, habit.timezone);
+  const inc = {
+    seconds: Math.max(0, Math.floor(input.seconds || 0)),
+    lessonsCompleted: Math.max(0, Math.floor(input.lessons || 0)),
+    quizzesCompleted: Math.max(0, Math.floor(input.quizzes || 0)),
+    assignmentsSubmitted: Math.max(0, Math.floor(input.assignments || 0)),
+  };
+  const where = { studentId_date: { studentId, date: dbDate(day) } };
+  const upsert = () => prisma.studyDay.upsert({
+    where,
+    create: { studentId, date: dbDate(day), ...inc, firstActivityAt: now, lastActivityAt: now },
+    update: {
+      seconds: { increment: inc.seconds },
+      lessonsCompleted: { increment: inc.lessonsCompleted },
+      quizzesCompleted: { increment: inc.quizzesCompleted },
+      assignmentsSubmitted: { increment: inc.assignmentsSubmitted },
+      lastActivityAt: now,
+    },
+  });
+  let row: StudyDay;
+  try {
+    row = await upsert();
+  } catch (err) {
+    // two first events of the day at once: the second create hits the unique key — retry as update
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') row = await upsert();
+    else throw err;
+  }
+  if (!row.firstActivityAt) row = await prisma.studyDay.update({ where, data: { firstActivityAt: now } });
+  let justMet = false;
+  if (!row.goalMet && goalReached(habit, row)) {
+    const { count } = await prisma.studyDay.updateMany({ where: { id: row.id, goalMet: false }, data: { goalMet: true } });
+    justMet = count === 1;
+    row = { ...row, goalMet: true };
+  }
+  return { date: day, day: row, goalMet: row.goalMet, justMet, habit };
+}
+
+/** Same as recordStudy, but never throws (used from request handlers: study tracking must not break them). */
+export async function recordStudySafe(prisma: PrismaClient, studentId: string, input: StudyInput, log?: { warn: (o: object, m: string) => void }) {
+  try {
+    return await recordStudy(prisma, studentId, input);
+  } catch (err) {
+    log?.warn({ err }, 'habit: recording study failed');
+    return null;
+  }
+}
+
+// ---------- view ----------
+
+/** The most frequent local hour of the first activity over the last 14 study days (null if none). */
+async function usualStudyHour(prisma: PrismaClient, habit: StudentHabit): Promise<number | null> {
+  const rows = await prisma.studyDay.findMany({
+    where: { studentId: habit.studentId, firstActivityAt: { not: null } },
+    orderBy: { date: 'desc' },
+    take: 14,
+    select: { firstActivityAt: true },
+  });
+  if (!rows.length) return null;
+  const counts = new Map<number, number>();
+  for (const r of rows) {
+    const h = localHour(r.firstActivityAt!, habit.timezone);
+    counts.set(h, (counts.get(h) || 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+}
+
+export async function reminderHourOf(prisma: PrismaClient, habit: StudentHabit): Promise<number> {
+  return habit.preferredHour ?? (await usualStudyHour(prisma, habit)) ?? DEFAULT_REMINDER_HOUR;
+}
+
+export interface HabitView {
+  dailyGoal: { type: GoalType; value: number };
+  timezone: string;
+  streak: number;
+  bestStreak: number;
+  freezes: number;
+  vacationUntil: string | null;
+  remindersEnabled: boolean;
+  preferredHour: number | null;
+  reminderHour: number;
+  today: { date: string; minutes: number; lessonsCompleted: number; quizzesCompleted: number; assignmentsSubmitted: number; goalMet: boolean };
+  last7: Array<{ date: string; goalMet: boolean; frozen: boolean }>;
+}
+
+export async function habitView(prisma: PrismaClient, studentId: string, now: Date = new Date()): Promise<HabitView> {
+  const habit = await settleHabit(prisma, await ensureHabit(prisma, studentId, now), now);
+  const today = localDate(now, habit.timezone);
+  const settled = habit.settledThrough ? dayOf(habit.settledThrough) : addDays(today, -1);
+  const rows = await prisma.studyDay.findMany({
+    where: { studentId, date: { gte: dbDate(addDays(today, -6)), lte: dbDate(addDays(today, 1)) } },
+  });
+  const byDay = new Map(rows.map((r) => [dayOf(r.date), r]));
+  const metOn = (d: string) => {
+    const r = byDay.get(d);
+    return !!r && (r.goalMet || goalReached(habit, r));
+  };
+
+  // goal days not yet settled (today, or a day "ahead" after a westward timezone change) extend the streak
+  let streak = habit.streak;
+  for (let d = addDays(settled, 1); d <= addDays(today, 1) && metOn(d); d = addDays(d, 1)) streak++;
+
+  const t = byDay.get(today);
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(today, -i);
+    last7.push({ date: d, goalMet: metOn(d), frozen: !!byDay.get(d)?.frozen });
+  }
+  return {
+    dailyGoal: { type: habit.goalType as GoalType, value: habit.goalValue },
+    timezone: habit.timezone,
+    streak,
+    bestStreak: Math.max(habit.bestStreak, streak),
+    freezes: habit.freezes,
+    vacationUntil: habit.vacationUntil ? dayOf(habit.vacationUntil) : null,
+    remindersEnabled: habit.remindersEnabled,
+    preferredHour: habit.preferredHour,
+    reminderHour: await reminderHourOf(prisma, habit),
+    today: {
+      date: today,
+      minutes: Math.floor((t?.seconds || 0) / 60),
+      lessonsCompleted: t?.lessonsCompleted || 0,
+      quizzesCompleted: t?.quizzesCompleted || 0,
+      assignmentsSubmitted: t?.assignmentsSubmitted || 0,
+      goalMet: metOn(today),
+    },
+    last7,
+  };
+}
+
+// ---------- settings ----------
+
+export type HabitPatch = Partial<{
+  dailyGoal: { type: GoalType; value: number };
+  timezone: string;
+  remindersEnabled: boolean;
+  preferredHour: number | null;
+  vacationUntil: string | null;
+}>;
+
+/** Validates a PUT body. Returns the patch or an error code. */
+export function parseHabitPatch(body: unknown, today: string): { patch: HabitPatch } | { error: string } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'INVALID_BODY' };
+  const b = body as Record<string, unknown>;
+  const patch: HabitPatch = {};
+  if (b.dailyGoal !== undefined) {
+    const g = b.dailyGoal as { type?: unknown; value?: unknown } | null;
+    const type = g?.type as GoalType;
+    if (!g || typeof g !== 'object' || !(type in GOAL_OPTIONS) || !(GOAL_OPTIONS[type] as readonly number[]).includes(g.value as number)) {
+      return { error: 'INVALID_DAILY_GOAL' };
+    }
+    patch.dailyGoal = { type, value: g.value as number };
+  }
+  if (b.timezone !== undefined) {
+    if (!isValidTimeZone(b.timezone)) return { error: 'INVALID_TIMEZONE' };
+    patch.timezone = b.timezone;
+  }
+  if (b.remindersEnabled !== undefined) {
+    if (typeof b.remindersEnabled !== 'boolean') return { error: 'INVALID_REMINDERS_ENABLED' };
+    patch.remindersEnabled = b.remindersEnabled;
+  }
+  if (b.preferredHour !== undefined) {
+    if (b.preferredHour !== null && !(Number.isInteger(b.preferredHour) && (b.preferredHour as number) >= 0 && (b.preferredHour as number) <= 23)) {
+      return { error: 'INVALID_PREFERRED_HOUR' };
+    }
+    patch.preferredHour = b.preferredHour as number | null;
+  }
+  if (b.vacationUntil !== undefined) {
+    if (b.vacationUntil !== null && !(isDay(b.vacationUntil) && b.vacationUntil >= today && b.vacationUntil <= addDays(today, MAX_VACATION_DAYS))) {
+      return { error: 'INVALID_VACATION_UNTIL' };
+    }
+    patch.vacationUntil = b.vacationUntil as string | null;
+  }
+  return { patch };
+}
+
+export async function updateHabit(prisma: PrismaClient, studentId: string, patch: HabitPatch, now: Date = new Date()) {
+  // Settle with the old timezone first, so the past days keep the dates they were studied on
+  const habit = await settleHabit(prisma, await ensureHabit(prisma, studentId, now), now);
+  const data: Prisma.StudentHabitUpdateInput = {};
+  if (patch.dailyGoal) { data.goalType = patch.dailyGoal.type; data.goalValue = patch.dailyGoal.value; }
+  if (patch.timezone !== undefined) data.timezone = patch.timezone;
+  if (patch.remindersEnabled !== undefined) data.remindersEnabled = patch.remindersEnabled;
+  if (patch.preferredHour !== undefined) data.preferredHour = patch.preferredHour;
+  if (patch.vacationUntil !== undefined) data.vacationUntil = patch.vacationUntil ? dbDate(patch.vacationUntil) : null;
+  if (!Object.keys(data).length) return habitView(prisma, studentId, now);
+  const updated = await prisma.studentHabit.update({ where: { id: habit.id }, data });
+  // a goal that is already reached today with the new setting counts at once (sticky goalMet)
+  if (patch.dailyGoal) {
+    const row = await prisma.studyDay.findUnique({
+      where: { studentId_date: { studentId, date: dbDate(localDate(now, updated.timezone)) } },
+    });
+    if (row && !row.goalMet && goalReached(updated, row)) {
+      await prisma.studyDay.update({ where: { id: row.id }, data: { goalMet: true } });
+    }
+  }
+  return habitView(prisma, studentId, now);
+}

@@ -49,6 +49,7 @@ import { deviceRoutes } from './routes/devices.routes.js';
 import { studentAccountRoutes } from './routes/student-account.routes.js';
 import { studentUploadRoutes } from './routes/student-uploads.routes.js';
 import { appConfigRoutes } from './routes/app-config.routes.js';
+import { studentHabitRoutes } from './routes/student-habit.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 import { flushPushes } from './utils/notify.js';
 
@@ -223,6 +224,8 @@ export async function buildApp() {
   await app.register(studentUploadRoutes, { prefix: '/api/student' });
   // Mobile app remote config (public): minVersion / latestVersion / store URLs / feature flags
   await app.register(appConfigRoutes, { prefix: '/api/app' });
+  // Daily goal + streak of the student
+  await app.register(studentHabitRoutes, { prefix: '/api/student' });
 
   // Admin routes (same handlers, /api/admin/* prefix for frontend admin panel)
   await app.register(courseRoutes, { prefix: '/api/admin/courses' });

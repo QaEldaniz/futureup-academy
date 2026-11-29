@@ -3,6 +3,7 @@ import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from
 import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
 import { notify } from '../utils/notify.js';
+import { recordStudySafe } from '../utils/habit.js';
 import { studentAccess, assignmentOpen, lessonNumbers, LOCKED_MESSAGE, REAL_STUDENT, StudentAccess } from '../utils/lesson-access.js';
 import { sendEmail, emailAssignmentGraded, emailNewAssignment } from '../utils/email.js';
 
@@ -633,6 +634,9 @@ export async function assignmentRoutes(server: FastifyInstance) {
         gradedAt: null,
       },
     });
+
+    // Daily goal / streak
+    await recordStudySafe(server.prisma, id, { assignments: 1 }, request.log);
 
     // Award XP for submitting assignment
     awardXP(id, 15, 'assignment_submitted', assignmentId).catch(() => {});

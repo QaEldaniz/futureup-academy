@@ -4,6 +4,10 @@ import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
 import { studentAccess, lessonNumbers, LOCKED_MESSAGE, progressFromAccess, GroupProgress } from '../utils/lesson-access.js';
 import { gradeFeed, gradeAverage } from '../utils/grade-feed.js';
+import { recordStudySafe, habitView } from '../utils/habit.js';
+
+/** XP for completing a lesson. */
+const LESSON_XP = 10;
 
 export async function studentPortalRoutes(server: FastifyInstance) {
   // All routes require student authentication
@@ -324,6 +328,11 @@ export async function studentPortalRoutes(server: FastifyInstance) {
 
     // Upsert lesson progress
     const now = new Date();
+    const before = await server.prisma.lessonProgress.findUnique({
+      where: { studentId_lessonId: { studentId: id, lessonId } },
+      select: { status: true },
+    });
+    const justCompleted = status === 'COMPLETED' && before?.status !== 'COMPLETED';
     const progress = await server.prisma.lessonProgress.upsert({
       where: { studentId_lessonId: { studentId: id, lessonId } },
       create: {
@@ -350,12 +359,31 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       update: { percentage, lastAccessedAt: now },
     });
 
-    // Award XP when lesson is completed
+    // Award XP when lesson is completed (awaited on the first completion: the celebration shows the new total)
     if (status === 'COMPLETED') {
-      awardXP(id, 10, 'lesson_completed', lessonId).catch(() => {});
+      const xp = awardXP(id, LESSON_XP, 'lesson_completed', lessonId).catch(() => {});
+      if (justCompleted) await xp;
     }
 
-    return reply.send({ success: true, data: { progress, coursePercentage: percentage } });
+    // First completion: count it for the daily goal / streak and return the data of the celebration screen
+    let celebration: Record<string, unknown> | undefined;
+    if (justCompleted) {
+      const study = await recordStudySafe(server.prisma, id, { lessons: 1 }, request.log);
+      const [student, habit, numbers] = await Promise.all([
+        server.prisma.student.findUnique({ where: { id }, select: { xpTotal: true } }),
+        study ? habitView(server.prisma, id).catch(() => null) : Promise.resolve(null),
+        lessonNumbers(server.prisma, courseId),
+      ]);
+      celebration = {
+        xpAwarded: LESSON_XP,
+        totalXp: student?.xpTotal ?? 0,
+        streak: habit?.streak ?? 0,
+        goalMet: habit?.today.goalMet ?? false,
+        lessonNumber: numbers.get(lessonId) ?? null,
+      };
+    }
+
+    return reply.send({ success: true, data: { progress, coursePercentage: percentage, ...(celebration ? { celebration } : {}) } });
   });
 
   // GET /certificates — my certificates
