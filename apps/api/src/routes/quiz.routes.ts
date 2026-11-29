@@ -620,12 +620,21 @@ export async function quizRoutes(server: FastifyInstance) {
     if (body.isActive !== undefined) updateData.isActive = body.isActive;
     if (body.isPublished !== undefined) updateData.isPublished = body.isPublished;
 
-    // If publishing for the first time, notify students
+    // If publishing for the first time, notify students. A quiz of a lesson that is not opened for the
+    // student's group stays hidden until then, so its title must not leak through a notification
+    // (same rule as assignments). Quizzes/exams without a lesson: everyone enrolled, as before.
     if (body.isPublished && !existing.isPublished) {
-      const enrollments = await server.prisma.studentCourse.findMany({
+      const lessonId = updateData.lessonId !== undefined ? (updateData.lessonId as string | null) : existing.lessonId;
+      const activeEnrollments = await server.prisma.studentCourse.findMany({
         where: { courseId, status: 'ACTIVE' },
         select: { studentId: true },
       });
+      const enrollments: typeof activeEnrollments = [];
+      for (const e of activeEnrollments) {
+        if (!lessonId || (await studentAccess(server.prisma, e.studentId, courseId)).openIds.has(lessonId)) {
+          enrollments.push(e);
+        }
+      }
 
       if (enrollments.length > 0) {
         await notify(server.prisma, {

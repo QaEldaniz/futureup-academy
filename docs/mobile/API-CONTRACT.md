@@ -51,7 +51,7 @@
 | `NEW_ASSIGNMENT` | новое задание, видимое студенту | `/lms/student/courses/:courseId/assignments?assignment=:id` |
 | `ASSIGNMENT_GRADED` | задание проверено или вернули на доработку | то же |
 | `ASSIGNMENT_DUE` | до дедлайна меньше 24 ч, работа не сдана (один раз на дедлайн) | то же |
-| `NEW_QUIZ` | опубликован тест | `/lms/student/courses/:courseId/quizzes` |
+| `NEW_QUIZ` | опубликован тест, видимый студенту (тест урока — только если урок открыт группе студента; тест без урока — всем записанным) | `/lms/student/courses/:courseId/quizzes` |
 | `QUIZ_GRADED` | тест с открытыми вопросами проверен | `/lms/student/courses/:courseId/quizzes` |
 | `NEW_MESSAGE` | новое сообщение | `/lms/student/messages` |
 | `BADGE_EARNED` | новый значок | `/lms/student/achievements` |
@@ -166,3 +166,4 @@ XP за урок, квиз (и бонус за высокий балл), сда�
 - Квизы: `answer` и продолжение попытки (`start`) больше не возвращают `isCorrect` / `pointsEarned` — правильность видна только после завершения.
 - Квизы: лимит времени проверяется на сервере с запасом 30 с; коды `TIME_EXPIRED` (400) и `ATTEMPT_NOT_IN_PROGRESS` (404); в ответе `complete` — `timedOut`.
 - Сброс пароля работает для аккаунтов, созданных школой (раньше код молча не отправлялся); `reset-password` проверяет пароль той же политикой, что `change-password` (400 `PASSWORD_*`, раньше — минимум 6 символов).
+- `NEW_QUIZ` больше не приходит студентам, чьей группе урок теста ещё не открыт (как у заданий); об открытии урока по-прежнему сообщает `COURSE_UPDATE`.
