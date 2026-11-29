@@ -212,6 +212,8 @@ export const LOGIN_PER_IP_PER_MINUTE = 100;
 /** Login requests per account e-mail per minute (any IP). */
 export const LOGIN_ATTEMPTS_PER_EMAIL = 10;
 export const loginAttempts = createAttemptLimiter(LOGIN_ATTEMPTS_PER_EMAIL, 60_000);
+/** A just-rotated refresh token presented again within this window is a race, not a replay. */
+export const REFRESH_GRACE_MS = 30_000;
 
 export async function authRoutes(server: FastifyInstance) {
   const authRateLimit = { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } };
@@ -458,9 +460,27 @@ export async function authRoutes(server: FastifyInstance) {
       return reply.status(401).send({ success: false, message: 'Invalid refresh token' });
     }
 
-    // If token was already revoked — possible replay attack! Revoke entire family
-    if (storedToken.revokedAt) {
-      await revokeFamily(server.prisma, storedToken.family);
+    /**
+     * A token that is already revoked:
+     * - the immediately previous token of a live session, revoked by rotation less than
+     *   REFRESH_GRACE_MS ago → a race (two tabs / requests refreshing at once, or a retry after a lost
+     *   response): 401 REFRESH_RACE, the session stays valid (the client uses the newest token it has);
+     * - anything else → replay of a stolen token: the whole family (session) is revoked.
+     */
+    const rejectRevoked = async (t: typeof storedToken) => {
+      if (t.revokedAt && Date.now() - t.revokedAt.getTime() <= REFRESH_GRACE_MS) {
+        const [latestRevoked, live] = await Promise.all([
+          server.prisma.refreshToken.findFirst({ where: { family: t.family, revokedAt: { not: null } }, orderBy: { revokedAt: 'desc' }, select: { id: true } }),
+          server.prisma.refreshToken.count({ where: { family: t.family, revokedAt: null, expiresAt: { gt: new Date() } } }),
+        ]);
+        if (latestRevoked?.id === t.id && live > 0) {
+          await auditLog(server.prisma, request, {
+            event: 'TOKEN_REFRESH_RACE', userId: t.userId, userType: t.userType, metadata: { family: t.family },
+          });
+          return reply.status(401).send({ success: false, code: 'REFRESH_RACE', message: 'This refresh token was just rotated; use the newest one' });
+        }
+      }
+      await revokeFamily(server.prisma, t.family);
       if (!mobile) {
         reply.clearCookie('futureup_token', { path: '/' });
         reply.clearCookie('futureup_refresh', { path: '/api/auth' });
@@ -468,23 +488,29 @@ export async function authRoutes(server: FastifyInstance) {
       }
       await auditLog(server.prisma, request, {
         event: 'TOKEN_REUSE_DETECTED',
-        userId: storedToken.userId,
-        userType: storedToken.userType,
-        metadata: { family: storedToken.family },
+        userId: t.userId,
+        userType: t.userType,
+        metadata: { family: t.family },
       });
-      return reply.status(401).send({ success: false, message: 'Token reuse detected. Please log in again.' });
-    }
+      return reply.status(401).send({ success: false, code: 'TOKEN_REUSE', message: 'Token reuse detected. Please log in again.' });
+    };
+
+    if (storedToken.revokedAt) return rejectRevoked(storedToken);
 
     // Check expiry
     if (storedToken.expiresAt < new Date()) {
       return reply.status(401).send({ success: false, message: 'Refresh token expired' });
     }
 
-    // Revoke current token
-    await server.prisma.refreshToken.update({
-      where: { id: storedToken.id },
+    // Revoke current token atomically: of two concurrent refreshes with the same token only one wins
+    const claim = await server.prisma.refreshToken.updateMany({
+      where: { id: storedToken.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    if (claim.count !== 1) {
+      const current = await server.prisma.refreshToken.findUnique({ where: { id: storedToken.id } });
+      return rejectRevoked(current ?? storedToken);
+    }
 
     // Issue new tokens in the same family
     const userType = storedToken.userType as 'admin' | 'teacher' | 'student' | 'parent';

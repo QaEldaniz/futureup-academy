@@ -111,6 +111,8 @@ describe('POST /api/auth/refresh (web, cookie)', () => {
     const first = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { futureup_refresh: cookies.futureup_refresh } });
     const rotated = cookiesOf(first).futureup_refresh;
 
+    // a replay later than the 30 s race window (Review-3)
+    await app.prisma.refreshToken.updateMany({ where: { token: sha256(cookies.futureup_refresh) }, data: { revokedAt: new Date(Date.now() - 60_000) } });
     const replay = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { futureup_refresh: cookies.futureup_refresh } });
     expect(replay.statusCode).toBe(401);
     expect(replay.json().message).toMatch(/reuse/i);

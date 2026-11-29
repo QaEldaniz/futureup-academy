@@ -89,6 +89,8 @@ describe('POST /api/auth/refresh (mobile)', () => {
     const st = await createStudent(app.prisma);
     const first = (await mobileLogin(st.email)).json().data;
     const second = (await refresh(first.refreshToken)).json().data;
+    // a replay later than the 30 s race window (Review-3)
+    await app.prisma.refreshToken.updateMany({ where: { token: sha256(first.refreshToken) }, data: { revokedAt: new Date(Date.now() - 60_000) } });
     const replay = await refresh(first.refreshToken);
     expect(replay.statusCode).toBe(401);
     expect((await refresh(second.refreshToken)).statusCode).toBe(401);

@@ -77,6 +77,8 @@ describe('device ↔ session', () => {
     await phone(st.email, 'ExponentPushToken[B]');
     await app.inject({ method: 'POST', url: '/api/auth/refresh', headers: MOBILE, payload: { refreshToken: a.refreshToken } });
     // the stolen, already rotated token is replayed
+    // a replay later than the 30 s race window (Review-3)
+    await app.prisma.refreshToken.updateMany({ where: { token: sha256(a.refreshToken) }, data: { revokedAt: new Date(Date.now() - 60_000) } });
     const replay = await app.inject({ method: 'POST', url: '/api/auth/refresh', headers: MOBILE, payload: { refreshToken: a.refreshToken } });
     expect(replay.statusCode).toBe(401);
     expect((await devices(st.id)).map((d) => d.token)).toEqual(['ExponentPushToken[B]']);
