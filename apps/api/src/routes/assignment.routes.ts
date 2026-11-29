@@ -2,6 +2,9 @@ import { FastifyInstance } from 'fastify';
 import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
+import { notify } from '../utils/notify.js';
+import { isStudentUploadUrl, parsePrivateFileUrl, studentFolderKey } from '../utils/file-storage.js';
+import { recordStudySafe } from '../utils/habit.js';
 import { studentAccess, assignmentOpen, lessonNumbers, LOCKED_MESSAGE, REAL_STUDENT, StudentAccess } from '../utils/lesson-access.js';
 import { sendEmail, emailAssignmentGraded, emailNewAssignment } from '../utils/email.js';
 
@@ -180,15 +183,13 @@ export async function assignmentRoutes(server: FastifyInstance) {
     }
 
     if (enrollments.length > 0) {
-      await server.prisma.notification.createMany({
-        data: enrollments.map((e) => ({
-          userId: e.studentId,
-          userType: 'student',
-          type: 'NEW_ASSIGNMENT' as const,
-          title: 'New Assignment',
-          message: `New assignment "${body.title}" has been posted${body.dueDate ? ` (due: ${new Date(body.dueDate).toLocaleDateString()})` : ''}`,
-          link: `/lms/student/courses/${courseId}/assignments?assignment=${assignment.id}`,
-        })),
+      await notify(server.prisma, {
+        recipients: enrollments.map((e) => ({ userId: e.studentId, userType: 'student' })),
+        type: 'NEW_ASSIGNMENT',
+        title: 'New Assignment',
+        message: `New assignment "${body.title}" has been posted${body.dueDate ? ` (due: ${new Date(body.dueDate).toLocaleDateString()})` : ''}`,
+        link: `/lms/student/courses/${courseId}/assignments?assignment=${assignment.id}`,
+        push: { key: 'NEW_ASSIGNMENT', params: { title: body.title } },
       });
 
       // Send email to enrolled students (async, don't block)
@@ -407,29 +408,25 @@ export async function assignmentRoutes(server: FastifyInstance) {
     const studentLink = `/lms/student/courses/${updated.assignment.courseId}/assignments?assignment=${updated.assignment.id}`;
     if (returned) {
       // Sent back for revision: tell the student, no XP / grade email / parent notification
-      await server.prisma.notification.create({
-        data: {
-          userId: updated.studentId,
-          userType: 'student',
-          type: 'ASSIGNMENT_GRADED',
-          title: 'Assignment Returned',
-          message: `Your submission for "${updated.assignment.title}" was returned for revision`,
-          link: studentLink,
-        },
+      await notify(server.prisma, {
+        recipients: [{ userId: updated.studentId, userType: 'student' }],
+        type: 'ASSIGNMENT_GRADED',
+        title: 'Assignment Returned',
+        message: `Your submission for "${updated.assignment.title}" was returned for revision`,
+        link: studentLink,
+        push: { key: 'ASSIGNMENT_RETURNED', params: { title: updated.assignment.title } },
       });
       return reply.send({ success: true, data: updated });
     }
 
     // Create notification for the student
-    await server.prisma.notification.create({
-      data: {
-        userId: updated.studentId,
-        userType: 'student',
-        type: 'ASSIGNMENT_GRADED',
-        title: 'Assignment Graded',
-        message: `Your submission for "${updated.assignment.title}" has been graded: ${body.grade}/${submission.assignment.maxScore}`,
-        link: studentLink,
-      },
+    await notify(server.prisma, {
+      recipients: [{ userId: updated.studentId, userType: 'student' }],
+      type: 'ASSIGNMENT_GRADED',
+      title: 'Assignment Graded',
+      message: `Your submission for "${updated.assignment.title}" has been graded: ${body.grade}/${submission.assignment.maxScore}`,
+      link: studentLink,
+      push: { key: 'ASSIGNMENT_GRADED', params: { title: updated.assignment.title, grade: body.grade, maxScore: submission.assignment.maxScore } },
     });
 
     // Award XP for high grade (≥80%)
@@ -461,15 +458,12 @@ export async function assignmentRoutes(server: FastifyInstance) {
     });
 
     if (parentLinks.length > 0) {
-      await server.prisma.notification.createMany({
-        data: parentLinks.map((pl: { parentId: string }) => ({
-          userId: pl.parentId,
-          userType: 'parent',
-          type: 'ASSIGNMENT_GRADED' as const,
-          title: 'Assignment Graded',
-          message: `${updated.student.name}'s submission for "${updated.assignment.title}" has been graded: ${body.grade}/${submission.assignment.maxScore}`,
-          link: `/lms/parent`,
-        })),
+      await notify(server.prisma, {
+        recipients: parentLinks.map((pl: { parentId: string }) => ({ userId: pl.parentId, userType: 'parent' })),
+        type: 'ASSIGNMENT_GRADED',
+        title: 'Assignment Graded',
+        message: `${updated.student.name}'s submission for "${updated.assignment.title}" has been graded: ${body.grade}/${submission.assignment.maxScore}`,
+        link: `/lms/parent`,
       });
     }
 
@@ -571,20 +565,24 @@ export async function assignmentRoutes(server: FastifyInstance) {
   server.post('/student/courses/:courseId/:assignmentId/submit', { preHandler: [studentAuth] }, async (request, reply) => {
     const { id } = request.user;
     const { courseId, assignmentId } = request.params as { courseId: string; assignmentId: string };
-    const body = request.body as {
-      fileUrl?: string;
+    const body = (request.body || {}) as {
+      fileUrl?: string | null;
       linkUrl?: string;
       text?: string;
     };
 
-    const fileUrl = body.fileUrl?.trim() || null;
+    // fileUrl omitted → keep the previously submitted file (a private upload can't be re-sent by the
+    // client); fileUrl: null or "" → remove it.
+    const keepFile = body.fileUrl === undefined;
+    const fileUrl = typeof body.fileUrl === 'string' ? body.fileUrl.trim() || null : null;
     const linkUrl = body.linkUrl?.trim() || null;
     const text = body.text?.trim() ? body.text : null;
-    if (!fileUrl && !linkUrl && !text) {
-      return reply.status(400).send({ success: false, code: 'EMPTY', message: 'At least one of fileUrl, linkUrl, or text is required' });
-    }
     if (!validUrl(fileUrl) || !validUrl(linkUrl)) {
       return reply.status(400).send({ success: false, code: 'INVALID_URL', message: 'Links must start with http:// or https://' });
+    }
+    // A file from POST /api/student/uploads must be the submitter's own upload (other links stay allowed)
+    if (fileUrl && isStudentUploadUrl(fileUrl) && parsePrivateFileUrl(fileUrl)?.folderKey !== studentFolderKey(id)) {
+      return reply.status(400).send({ success: false, code: 'FILE_NOT_OWNED', message: 'This file was not uploaded by you' });
     }
 
     // Verify enrollment
@@ -609,10 +607,14 @@ export async function assignmentRoutes(server: FastifyInstance) {
     // A graded work is final; the teacher returns it for revision to allow a new version
     const existingSub = await server.prisma.assignmentSubmission.findUnique({
       where: { assignmentId_studentId: { assignmentId, studentId: id } },
-      select: { status: true },
+      select: { status: true, fileUrl: true },
     });
     if (existingSub?.status === 'GRADED') {
       return reply.status(409).send({ success: false, code: 'ALREADY_GRADED', message: 'This assignment has already been graded' });
+    }
+    const effectiveFile = keepFile ? existingSub?.fileUrl ?? null : fileUrl;
+    if (!effectiveFile && !linkUrl && !text) {
+      return reply.status(400).send({ success: false, code: 'EMPTY', message: 'At least one of fileUrl, linkUrl, or text is required' });
     }
 
     // Determine if late
@@ -631,7 +633,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
         submittedAt: new Date(),
       },
       update: {
-        fileUrl,
+        ...(keepFile ? {} : { fileUrl }),
         linkUrl,
         text,
         status: submissionStatus as any,
@@ -641,6 +643,9 @@ export async function assignmentRoutes(server: FastifyInstance) {
         gradedAt: null,
       },
     });
+
+    // Daily goal / streak
+    await recordStudySafe(server.prisma, id, { assignments: 1 }, request.log);
 
     // Award XP for submitting assignment
     awardXP(id, 15, 'assignment_submitted', assignmentId).catch(() => {});
@@ -652,21 +657,18 @@ export async function assignmentRoutes(server: FastifyInstance) {
         select: { name: true },
       });
 
-      await server.prisma.notification.create({
-        data: {
-          userId: assignment.teacherId,
-          userType: 'teacher',
-          type: 'NEW_ASSIGNMENT' as const,
-          title: 'New Submission',
-          message: `${student?.name || 'A student'} submitted "${assignment.title}"${isLate ? ' (late)' : ''}`,
-          link: `/lms/teacher/courses/${courseId}/assignments?assignment=${assignmentId}`,
-        },
+      await notify(server.prisma, {
+        recipients: [{ userId: assignment.teacherId, userType: 'teacher' }],
+        type: 'NEW_ASSIGNMENT',
+        title: 'New Submission',
+        message: `${student?.name || 'A student'} submitted "${assignment.title}"${isLate ? ' (late)' : ''}`,
+        link: `/lms/teacher/courses/${courseId}/assignments?assignment=${assignmentId}`,
       });
     }
 
     logServerEvent(server.prisma, request, {
       type: 'assignment_submit', courseId, assignmentId,
-      meta: { late: !!isLate, hasFile: !!fileUrl, hasLink: !!linkUrl },
+      meta: { late: !!isLate, hasFile: !!effectiveFile, hasLink: !!linkUrl },
     });
 
     return reply.status(201).send({ success: true, data: submission });

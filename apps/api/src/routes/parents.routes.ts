@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import bcrypt from 'bcrypt';
 import { adminAuth } from '../middleware/auth.middleware.js';
 import { stripSecretsFromResponses } from '../utils/sanitize.js';
+import { revokeUserSessions } from '../utils/sessions.js';
 
 export async function parentRoutes(server: FastifyInstance) {
   // Never return password hashes / lockout state to the admin UI
@@ -204,6 +205,11 @@ export async function parentRoutes(server: FastifyInstance) {
         },
       },
     });
+
+    // A password set by the admin or a deactivation ends every session of the parent
+    if (body.password || (body.isActive === false && existing.isActive)) {
+      await revokeUserSessions(server.prisma, id, 'parent');
+    }
 
     return reply.send({ success: true, data: parent });
   });

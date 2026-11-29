@@ -45,7 +45,14 @@ import { viewAsRoutes } from './routes/view-as.routes.js';
 import { courseOverviewRoutes } from './routes/course-overview.routes.js';
 import { ceoRoutes } from './routes/ceo.routes.js';
 import { aiCompareRoutes } from './routes/ai-compare.routes.js';
+import { deviceRoutes } from './routes/devices.routes.js';
+import { studentAccountRoutes } from './routes/student-account.routes.js';
+import { studentUploadRoutes } from './routes/student-uploads.routes.js';
+import { appConfigRoutes } from './routes/app-config.routes.js';
+import { studentHabitRoutes } from './routes/student-habit.routes.js';
 import { viewAsHook } from './utils/view-as.js';
+import { flushPushes, expoPushConfigured } from './utils/notify.js';
+import { attachSignedFileUrls } from './utils/file-storage.js';
 
 // Extend Fastify types
 declare module 'fastify' {
@@ -61,11 +68,14 @@ declare module '@fastify/jwt' {
       /** Present only on read-only "view as student" tokens (cookie futureup_viewas). */
       viewAs?: { byId: string; byType: 'admin' | 'teacher'; byRole: string };
       readOnly?: boolean;
+      /** Session = refresh-token family the access token was issued for (absent on view-as tokens). */
+      sid?: string;
     };
     user: {
       id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent';
       viewAs?: { byId: string; byType: 'admin' | 'teacher'; byRole: string };
       readOnly?: boolean;
+      sid?: string;
     };
   }
 }
@@ -86,10 +96,15 @@ export async function buildApp() {
     trustProxy: (process.env.TRUST_PROXY || 'loopback').split(',').map((s) => s.trim()).filter(Boolean),
   });
 
+  if (!expoPushConfigured()) {
+    app.log.warn('EXPO_ACCESS_TOKEN is not set: mobile push notifications are disabled (set it in the API env to enable them)');
+  }
+
   // Prisma
   const prisma = new PrismaClient();
   app.decorate('prisma', prisma);
   app.addHook('onClose', async () => {
+    await flushPushes(); // let in-flight pushes finish before the database goes away
     await prisma.$disconnect();
   });
 
@@ -173,6 +188,14 @@ export async function buildApp() {
     }
   });
 
+  // Private student uploads: responses that show a submission get a short-lived signed fileDownloadUrl
+  // next to the stored fileUrl (the routes themselves decide who may see the submission).
+  const SIGNED_FILE_PREFIXES = ['/api/assignments', '/api/teacher', '/api/student', '/api/parent', '/api/admin'];
+  app.addHook('preSerialization', async (request, _reply, payload) => {
+    if (!SIGNED_FILE_PREFIXES.some((p) => request.url.startsWith(p))) return payload;
+    return attachSignedFileUrls(payload);
+  });
+
   // Health check
   app.get('/api/health', async () => {
     return { status: 'ok', timestamp: new Date().toISOString() };
@@ -214,6 +237,16 @@ export async function buildApp() {
   // Time on site + activity journal: /api/student/activity/ping, /api/activity/*, /api/parent/children/:id/activity
   await app.register(activityRoutes, { prefix: '/api' });
   await app.register(viewAsRoutes, { prefix: '/api/view-as' });
+  // Mobile app: push-token devices (students)
+  await app.register(deviceRoutes, { prefix: '/api/devices' });
+  // Student self-service: account deletion request
+  await app.register(studentAccountRoutes, { prefix: '/api/student' });
+  // Student file upload for assignments (mobile app and site)
+  await app.register(studentUploadRoutes, { prefix: '/api/student' });
+  // Mobile app remote config (public): minVersion / latestVersion / store URLs / feature flags
+  await app.register(appConfigRoutes, { prefix: '/api/app' });
+  // Daily goal + streak of the student
+  await app.register(studentHabitRoutes, { prefix: '/api/student' });
 
   // Admin routes (same handlers, /api/admin/* prefix for frontend admin panel)
   await app.register(courseRoutes, { prefix: '/api/admin/courses' });

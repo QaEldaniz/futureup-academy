@@ -223,6 +223,8 @@ model Student {
   aiAnalytics     AiAnalyticsSnapshot[]
   activity           StudentActivity[]
   aiChatMessages     AiChatMessage[]
+  habit              StudentHabit?
+  studyDays          StudyDay[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -251,6 +253,56 @@ model StudentActivity {
   @@unique([studentId, date])
   @@index([date])
   @@map("student_activity")
+}
+
+// Daily goal + streak of a student (mobile app, later the site). Computed only from server-side study
+// events (activity pings, completed lessons / quizzes, submitted assignments), by the student's local day.
+// `streak` counts the days up to `settledThrough`; today's day is added on read (utils/habit.ts).
+model StudentHabit {
+  id               String    @id @default(cuid())
+  studentId        String    @unique
+  goalType         String    @default("minutes") // minutes | lessons
+  goalValue        Int       @default(10) // minutes: 5 | 10 | 20, lessons: 1
+  timezone         String    @default("Asia/Baku") // IANA
+  streak           Int       @default(0)
+  bestStreak       Int       @default(0)
+  freezes          Int       @default(0) // 0..2, +1 per 200 XP; a missed day uses one instead of resetting
+  freezeXpBase     Int       @default(0) // Student.xpTotal already converted into freezes
+  vacationUntil    DateTime? @db.Date // local date (inclusive): missed days do not break the streak
+  remindersEnabled Boolean   @default(true)
+  preferredHour    Int? // 0..23 local; null = the usual study hour
+  settledThrough   DateTime? @db.Date // last local day already counted into `streak`
+  lastReminderDate DateTime? @db.Date // local day of the last streak reminder (max one per day)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("student_habits")
+}
+
+// Study of one student on one local calendar day (timezone of the student at the time of the activity).
+model StudyDay {
+  id                   String    @id @default(cuid())
+  studentId            String
+  date                 DateTime  @db.Date
+  seconds              Int       @default(0) // credited activity-ping time
+  lessonsCompleted     Int       @default(0)
+  quizzesCompleted     Int       @default(0)
+  assignmentsSubmitted Int       @default(0)
+  goalMet              Boolean   @default(false) // sticky once reached
+  frozen               Boolean   @default(false) // missed day covered by a freeze
+  firstActivityAt      DateTime?
+  lastActivityAt       DateTime?
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, date])
+  @@map("study_days")
 }
 
 // Append-only journal of what authenticated LMS/admin users do (page views, clicks, submits,
@@ -830,6 +882,28 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+// Push token of an installation of the mobile app (Expo Push Service). One row per device: the token is
+// re-assigned when another user logs in on the same phone. Deleted on logout, account deletion and
+// when Expo answers DeviceNotRegistered.
+model DeviceToken {
+  id         String   @id @default(cuid())
+  userId     String
+  userType   String // "student" (the app is for students only)
+  token      String   @unique // ExponentPushToken[...]
+  platform   String // "ios" | "android"
+  appVersion String?
+  locale     String   @default("az") // az | ru | en — language of push texts
+  family     String? // refresh-token family (session) the device was registered in; removed with it
+  lastSeenAt DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, userType])
+  @@index([family])
+  @@map("device_tokens")
+}
+
 model AuditLog {
   id        String   @id @default(cuid())
   event     String   // LOGIN_SUCCESS, LOGIN_FAILED, LOGOUT, PASSWORD_CHANGE, PASSWORD_RESET, TOKEN_REFRESH, ACCOUNT_LOCKED
@@ -1049,6 +1123,8 @@ model Assignment {
   maxScore    Float    @default(100)
   isActive    Boolean  @default(true)
   lessonId    String?  // optional: lesson this assignment belongs to (shown inside the lesson)
+  // dueDate for which the "due within 24 h" reminder (ASSIGNMENT_DUE) was sent; a moved deadline is reminded again
+  dueNotifiedFor DateTime?
 
   course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   lesson      Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
@@ -1355,10 +1431,14 @@ model XPTransaction {
   amount    Int
   reason    String   // "lesson_completed", "quiz_passed", "assignment_submitted"
   sourceId  String?  // ID of lesson/quiz/assignment
+  // "<reason>:<sourceId>" for XP granted once per source (lesson, quiz, assignment); null otherwise.
+  // Unique per student, so a repeated completion / retake / resubmit never pays again.
+  dedupeKey String?
   createdAt DateTime @default(now())
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
+  @@unique([studentId, dedupeKey])
   @@index([studentId, createdAt])
   @@map("xp_transactions")
 }

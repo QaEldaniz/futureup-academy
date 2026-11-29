@@ -5,6 +5,9 @@ import { adminAuth, teacherAuth, anyAuth } from '../middleware/auth.middleware.j
 import { logServerEvent } from '../utils/events.js';
 import { sendEmail, emailVerificationCode, emailPasswordReset } from '../utils/resend.js';
 import { auditLog } from '../utils/audit.js';
+import { revokeUserSessions, familyOfRefreshToken, revokeFamily } from '../utils/sessions.js';
+import { removeDevice } from '../utils/devices.js';
+import { createAttemptLimiter } from '../utils/rate-limit.js';
 
 // ==========================================
 // CONSTANTS & HELPERS
@@ -76,19 +79,42 @@ function setCsrfCookie(reply: FastifyReply) {
   });
 }
 
-// Issue access + refresh tokens + CSRF cookie
-async function issueTokens(
+// ==========================================
+// MOBILE CLIENT (X-Client: mobile)
+// ==========================================
+// The mobile app keeps its tokens in the device keychain: login/refresh return the refresh token in the
+// response body instead of cookies, refresh/logout read it from the request body. No cookies → no CSRF.
+
+/** Lifetime of an access token (seconds) — matches `sign.expiresIn` in app.ts. */
+export const ACCESS_TOKEN_TTL_SEC = 15 * 60;
+
+export function isMobileClient(request: FastifyRequest): boolean {
+  return String(request.headers['x-client'] || '').trim().toLowerCase() === 'mobile';
+}
+
+/** Refresh token sent in the JSON body by the mobile app (string of sane length) or undefined. */
+function bodyRefreshToken(request: FastifyRequest): string | undefined {
+  const v = (request.body as { refreshToken?: unknown } | undefined)?.refreshToken;
+  return typeof v === 'string' && v.length > 0 && v.length <= 256 ? v : undefined;
+}
+
+// Issue access + refresh tokens. Web: as cookies (+ CSRF cookie). Mobile: returned to the caller, no cookies.
+async function issueTokenPair(
   server: FastifyInstance,
   reply: FastifyReply,
   payload: { id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent' },
-) {
+  mobile = false,
+): Promise<{ accessToken: string; refreshToken: string }> {
+  // Refresh-token family = the session; its id travels in the access token (sid) so that push
+  // devices can be bound to the session and removed with it.
+  const family = crypto.randomUUID();
+
   // Access token (15 min JWT)
-  const accessToken = server.jwt.sign(payload);
-  reply.setCookie('futureup_token', accessToken, ACCESS_COOKIE_OPTIONS);
+  const accessToken = server.jwt.sign({ ...payload, sid: family });
+  if (!mobile) reply.setCookie('futureup_token', accessToken, ACCESS_COOKIE_OPTIONS);
 
   // Refresh token (7 days, stored hashed in DB)
   const rawRefresh = generateRefreshToken();
-  const family = crypto.randomUUID();
   await server.prisma.refreshToken.create({
     data: {
       token: hashToken(rawRefresh),
@@ -98,12 +124,22 @@ async function issueTokens(
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     },
   });
-  reply.setCookie('futureup_refresh', rawRefresh, REFRESH_COOKIE_OPTIONS);
+  if (!mobile) {
+    reply.setCookie('futureup_refresh', rawRefresh, REFRESH_COOKIE_OPTIONS);
+    // CSRF token
+    setCsrfCookie(reply);
+  }
 
-  // CSRF token
-  setCsrfCookie(reply);
+  return { accessToken, refreshToken: rawRefresh };
+}
 
-  return accessToken;
+// Web flavour: cookies only, returns the access token (kept for every legacy login endpoint).
+async function issueTokens(
+  server: FastifyInstance,
+  reply: FastifyReply,
+  payload: { id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent' },
+) {
+  return (await issueTokenPair(server, reply, payload)).accessToken;
 }
 
 // ==========================================
@@ -174,11 +210,21 @@ async function resetFailedAttempts(
 // AUTH ROUTES
 // ==========================================
 
+/** Per-IP login requests per minute (generous: one school NAT = one IP for a whole class). */
+export const LOGIN_PER_IP_PER_MINUTE = 100;
+/** Login requests per account e-mail per minute (any IP). */
+export const LOGIN_ATTEMPTS_PER_EMAIL = 10;
+export const loginAttempts = createAttemptLimiter(LOGIN_ATTEMPTS_PER_EMAIL, 60_000);
+/** A just-rotated refresh token presented again within this window is a race, not a replay. */
+export const REFRESH_GRACE_MS = 30_000;
+
 export async function authRoutes(server: FastifyInstance) {
   const authRateLimit = { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } };
-  // Login is per-IP limited more loosely: a whole class logs in from one school NAT. Brute force is
-  // still stopped per account (MAX_FAILED_ATTEMPTS lockout).
-  const loginRateLimit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
+  // Login is per-IP limited loosely: a whole class (~40) logs in from one school NAT. Brute force is
+  // stopped per account: LOGIN_ATTEMPTS_PER_EMAIL per minute (429) and the MAX_FAILED_ATTEMPTS lockout.
+  const loginRateLimit = { config: { rateLimit: { max: LOGIN_PER_IP_PER_MINUTE, timeWindow: '1 minute' } } };
+  const tooManyForAccount = (reply: FastifyReply) =>
+    reply.status(429).send({ success: false, code: 'TOO_MANY_LOGIN_ATTEMPTS', message: 'Too many login attempts for this account, try again in a minute' });
 
   // POST /login - Admin login (legacy, still works)
   server.post('/login', loginRateLimit, async (request, reply) => {
@@ -189,6 +235,7 @@ export async function authRoutes(server: FastifyInstance) {
     }
 
     const emailLower = email.toLowerCase().trim();
+    if (!loginAttempts.take(emailLower)) return tooManyForAccount(reply);
     const user = await server.prisma.user.findUnique({ where: { email: emailLower } });
 
     if (!user || !user.isActive) {
@@ -231,6 +278,7 @@ export async function authRoutes(server: FastifyInstance) {
     }
 
     const emailLower = email.toLowerCase().trim();
+    if (!loginAttempts.take(emailLower)) return tooManyForAccount(reply);
     const teacher = await server.prisma.teacher.findUnique({ where: { email: emailLower } });
 
     if (!teacher || !teacher.isActive || !teacher.password) {
@@ -279,6 +327,21 @@ export async function authRoutes(server: FastifyInstance) {
     }
 
     const emailLower = email.toLowerCase().trim();
+    if (!loginAttempts.take(emailLower)) return tooManyForAccount(reply);
+    const mobile = isMobileClient(request);
+    // Web: cookies, body { token }. Mobile: no cookies, body { token, refreshToken, expiresIn }.
+    // The app is for students only: other accounts get no tokens at all (the password was right, so
+    // the failed-attempt counter is reset as for any successful check).
+    const mobileStudentsOnly = async (userType: string, userId: string) => {
+      await auditLog(server.prisma, request, { event: 'LOGIN_REJECTED_MOBILE', userId, userType, email: emailLower });
+      return reply.status(403).send({ success: false, code: 'MOBILE_STUDENTS_ONLY', message: 'The mobile app is for students only' });
+    };
+    const login = async (payload: { id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent' }) => {
+      const t = await issueTokenPair(server, reply, payload, mobile);
+      return mobile
+        ? { token: t.accessToken, refreshToken: t.refreshToken, expiresIn: ACCESS_TOKEN_TTL_SEC }
+        : { token: t.accessToken };
+    };
 
     // 1. Check Admin (User table)
     const admin = await server.prisma.user.findUnique({ where: { email: emailLower } });
@@ -290,12 +353,13 @@ export async function authRoutes(server: FastifyInstance) {
       const valid = await bcrypt.compare(password, admin.password);
       if (valid) {
         await resetFailedAttempts(server, 'user', admin.id);
-        const token = await issueTokens(server, reply, { id: admin.id, role: admin.role, type: 'admin' });
+        if (mobile) return mobileStudentsOnly('admin', admin.id);
+        const tokens = await login({ id: admin.id, role: admin.role, type: 'admin' });
         await auditLog(server.prisma, request, { event: 'LOGIN_SUCCESS', userId: admin.id, userType: 'admin', email: emailLower });
         return reply.send({
           success: true,
           data: {
-            token, type: 'admin', redirect: admin.mustChangePassword ? CHANGE_PASSWORD_PATH : adminHome(admin.role),
+            ...tokens, type: 'admin', redirect: admin.mustChangePassword ? CHANGE_PASSWORD_PATH : adminHome(admin.role),
             mustChangePassword: admin.mustChangePassword,
             user: { id: admin.id, email: admin.email, name: admin.name, role: admin.role, avatar: admin.avatar, mustChangePassword: admin.mustChangePassword },
           },
@@ -314,12 +378,13 @@ export async function authRoutes(server: FastifyInstance) {
       const valid = await bcrypt.compare(password, teacher.password);
       if (valid) {
         await resetFailedAttempts(server, 'teacher', teacher.id);
-        const token = await issueTokens(server, reply, { id: teacher.id, role: 'teacher', type: 'teacher' });
+        if (mobile) return mobileStudentsOnly('teacher', teacher.id);
+        const tokens = await login({ id: teacher.id, role: 'teacher', type: 'teacher' });
         await auditLog(server.prisma, request, { event: 'LOGIN_SUCCESS', userId: teacher.id, userType: 'teacher', email: emailLower });
         return reply.send({
           success: true,
           data: {
-            token, type: 'teacher', redirect: teacher.mustChangePassword ? CHANGE_PASSWORD_PATH : '/lms/teacher',
+            ...tokens, type: 'teacher', redirect: teacher.mustChangePassword ? CHANGE_PASSWORD_PATH : '/lms/teacher',
             mustChangePassword: teacher.mustChangePassword,
             user: { id: teacher.id, email: teacher.email, nameAz: teacher.nameAz, nameRu: teacher.nameRu, nameEn: teacher.nameEn, photo: teacher.photo, mustChangePassword: teacher.mustChangePassword },
           },
@@ -342,12 +407,12 @@ export async function authRoutes(server: FastifyInstance) {
         }
         await resetFailedAttempts(server, 'student', student.id);
         await server.prisma.student.update({ where: { id: student.id }, data: { lastLoginAt: new Date() } });
-        const token = await issueTokens(server, reply, { id: student.id, role: 'student', type: 'student' });
+        const tokens = await login({ id: student.id, role: 'student', type: 'student' });
         await auditLog(server.prisma, request, { event: 'LOGIN_SUCCESS', userId: student.id, userType: 'student', email: emailLower });
         return reply.send({
           success: true,
           data: {
-            token, type: 'student', redirect: student.mustChangePassword ? CHANGE_PASSWORD_PATH : '/lms/student',
+            ...tokens, type: 'student', redirect: student.mustChangePassword ? CHANGE_PASSWORD_PATH : '/lms/student',
             mustChangePassword: student.mustChangePassword,
             user: { id: student.id, email: student.email, name: student.name, photo: student.photo, mustChangePassword: student.mustChangePassword },
           },
@@ -366,13 +431,14 @@ export async function authRoutes(server: FastifyInstance) {
       const valid = await bcrypt.compare(password, parent.password);
       if (valid) {
         await resetFailedAttempts(server, 'parent', parent.id);
+        if (mobile) return mobileStudentsOnly('parent', parent.id);
         await server.prisma.parent.update({ where: { id: parent.id }, data: { lastLoginAt: new Date() } });
-        const token = await issueTokens(server, reply, { id: parent.id, role: 'parent', type: 'parent' });
+        const tokens = await login({ id: parent.id, role: 'parent', type: 'parent' });
         await auditLog(server.prisma, request, { event: 'LOGIN_SUCCESS', userId: parent.id, userType: 'parent', email: emailLower });
         return reply.send({
           success: true,
           data: {
-            token, type: 'parent', redirect: parent.mustChangePassword ? CHANGE_PASSWORD_PATH : '/lms/parent',
+            ...tokens, type: 'parent', redirect: parent.mustChangePassword ? CHANGE_PASSWORD_PATH : '/lms/parent',
             mustChangePassword: parent.mustChangePassword,
             user: { id: parent.id, email: parent.email, nameAz: parent.nameAz, nameRu: parent.nameRu, nameEn: parent.nameEn, avatar: parent.avatar, mustChangePassword: parent.mustChangePassword },
           },
@@ -388,8 +454,10 @@ export async function authRoutes(server: FastifyInstance) {
   // ==========================================
   // TOKEN REFRESH — exchange refresh token for new access + refresh tokens
   // ==========================================
+  // Mobile (X-Client: mobile): body { refreshToken } → body { token, refreshToken, expiresIn }, no cookies.
   server.post('/refresh', async (request, reply) => {
-    const rawRefresh = request.cookies.futureup_refresh;
+    const mobile = isMobileClient(request);
+    const rawRefresh = mobile ? bodyRefreshToken(request) : request.cookies.futureup_refresh;
 
     if (!rawRefresh) {
       return reply.status(401).send({ success: false, message: 'No refresh token' });
@@ -404,34 +472,57 @@ export async function authRoutes(server: FastifyInstance) {
       return reply.status(401).send({ success: false, message: 'Invalid refresh token' });
     }
 
-    // If token was already revoked — possible replay attack! Revoke entire family
-    if (storedToken.revokedAt) {
-      await server.prisma.refreshToken.updateMany({
-        where: { family: storedToken.family, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-      reply.clearCookie('futureup_token', { path: '/' });
-      reply.clearCookie('futureup_refresh', { path: '/api/auth' });
-      reply.clearCookie('futureup_csrf', { path: '/' });
+    /**
+     * A token that is already revoked:
+     * - the immediately previous token of a live session, revoked by rotation less than
+     *   REFRESH_GRACE_MS ago → a race (two tabs / requests refreshing at once, or a retry after a lost
+     *   response): 401 REFRESH_RACE, the session stays valid (the client uses the newest token it has);
+     * - anything else → replay of a stolen token: the whole family (session) is revoked.
+     */
+    const rejectRevoked = async (t: typeof storedToken) => {
+      if (t.revokedAt && Date.now() - t.revokedAt.getTime() <= REFRESH_GRACE_MS) {
+        const [latestRevoked, live] = await Promise.all([
+          server.prisma.refreshToken.findFirst({ where: { family: t.family, revokedAt: { not: null } }, orderBy: { revokedAt: 'desc' }, select: { id: true } }),
+          server.prisma.refreshToken.count({ where: { family: t.family, revokedAt: null, expiresAt: { gt: new Date() } } }),
+        ]);
+        if (latestRevoked?.id === t.id && live > 0) {
+          await auditLog(server.prisma, request, {
+            event: 'TOKEN_REFRESH_RACE', userId: t.userId, userType: t.userType, metadata: { family: t.family },
+          });
+          return reply.status(401).send({ success: false, code: 'REFRESH_RACE', message: 'This refresh token was just rotated; use the newest one' });
+        }
+      }
+      await revokeFamily(server.prisma, t.family);
+      if (!mobile) {
+        reply.clearCookie('futureup_token', { path: '/' });
+        reply.clearCookie('futureup_refresh', { path: '/api/auth' });
+        reply.clearCookie('futureup_csrf', { path: '/' });
+      }
       await auditLog(server.prisma, request, {
         event: 'TOKEN_REUSE_DETECTED',
-        userId: storedToken.userId,
-        userType: storedToken.userType,
-        metadata: { family: storedToken.family },
+        userId: t.userId,
+        userType: t.userType,
+        metadata: { family: t.family },
       });
-      return reply.status(401).send({ success: false, message: 'Token reuse detected. Please log in again.' });
-    }
+      return reply.status(401).send({ success: false, code: 'TOKEN_REUSE', message: 'Token reuse detected. Please log in again.' });
+    };
+
+    if (storedToken.revokedAt) return rejectRevoked(storedToken);
 
     // Check expiry
     if (storedToken.expiresAt < new Date()) {
       return reply.status(401).send({ success: false, message: 'Refresh token expired' });
     }
 
-    // Revoke current token
-    await server.prisma.refreshToken.update({
-      where: { id: storedToken.id },
+    // Revoke current token atomically: of two concurrent refreshes with the same token only one wins
+    const claim = await server.prisma.refreshToken.updateMany({
+      where: { id: storedToken.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    if (claim.count !== 1) {
+      const current = await server.prisma.refreshToken.findUnique({ where: { id: storedToken.id } });
+      return rejectRevoked(current ?? storedToken);
+    }
 
     // Issue new tokens in the same family
     const userType = storedToken.userType as 'admin' | 'teacher' | 'student' | 'parent';
@@ -442,11 +533,23 @@ export async function authRoutes(server: FastifyInstance) {
       const user = await server.prisma.user.findUnique({ where: { id: storedToken.userId } });
       if (!user || !user.isActive) return reply.status(401).send({ success: false, message: 'User deactivated' });
       role = user.role;
+    } else {
+      // A deactivated (or deleted) student / teacher / parent can no longer extend the session
+      const select = { isActive: true } as const;
+      const account = userType === 'student'
+        ? await server.prisma.student.findUnique({ where: { id: storedToken.userId }, select })
+        : userType === 'teacher'
+          ? await server.prisma.teacher.findUnique({ where: { id: storedToken.userId }, select })
+          : await server.prisma.parent.findUnique({ where: { id: storedToken.userId }, select });
+      if (!account || !account.isActive) {
+        await revokeUserSessions(server.prisma, storedToken.userId, storedToken.userType);
+        return reply.status(401).send({ success: false, message: 'User deactivated' });
+      }
     }
 
     // New access token
-    const accessToken = server.jwt.sign({ id: storedToken.userId, role, type: userType });
-    reply.setCookie('futureup_token', accessToken, ACCESS_COOKIE_OPTIONS);
+    const accessToken = server.jwt.sign({ id: storedToken.userId, role, type: userType, sid: storedToken.family });
+    if (!mobile) reply.setCookie('futureup_token', accessToken, ACCESS_COOKIE_OPTIONS);
 
     // New refresh token (same family)
     const newRawRefresh = generateRefreshToken();
@@ -459,10 +562,11 @@ export async function authRoutes(server: FastifyInstance) {
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       },
     });
-    reply.setCookie('futureup_refresh', newRawRefresh, REFRESH_COOKIE_OPTIONS);
-
-    // New CSRF
-    setCsrfCookie(reply);
+    if (!mobile) {
+      reply.setCookie('futureup_refresh', newRawRefresh, REFRESH_COOKIE_OPTIONS);
+      // New CSRF
+      setCsrfCookie(reply);
+    }
 
     await auditLog(server.prisma, request, {
       event: 'TOKEN_REFRESH',
@@ -470,6 +574,9 @@ export async function authRoutes(server: FastifyInstance) {
       userType: storedToken.userType,
     });
 
+    if (mobile) {
+      return reply.send({ success: true, data: { token: accessToken, refreshToken: newRawRefresh, expiresIn: ACCESS_TOKEN_TTL_SEC } });
+    }
     return reply.send({ success: true });
   });
 
@@ -758,10 +865,14 @@ export async function authRoutes(server: FastifyInstance) {
 
     const hashed = await bcrypt.hash(newPassword, 10);
 
-    if (token.userType === 'student') await server.prisma.student.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
-    else if (token.userType === 'parent') await server.prisma.parent.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
-    else if (token.userType === 'teacher') await server.prisma.teacher.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
-    else if (token.userType === 'admin') await server.prisma.user.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
+    let resetUserId: string | null = null;
+    if (token.userType === 'student') resetUserId = (await server.prisma.student.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
+    else if (token.userType === 'parent') resetUserId = (await server.prisma.parent.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
+    else if (token.userType === 'teacher') resetUserId = (await server.prisma.teacher.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
+    else if (token.userType === 'admin') resetUserId = (await server.prisma.user.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
+
+    // A reset means the old password may be known to someone else: end every session of the account
+    if (resetUserId) await revokeUserSessions(server.prisma, resetUserId, token.userType);
 
     await auditLog(server.prisma, request, { event: 'PASSWORD_RESET', userType: token.userType, email: emailLower });
 
@@ -831,6 +942,12 @@ export async function authRoutes(server: FastifyInstance) {
       data: { password: hashed, mustChangePassword: false, failedLoginAttempts: 0, lockedUntil: null },
     });
 
+    // End every other session of the account; the session that changed the password stays logged in
+    // (web: refresh cookie, mobile: body.refreshToken).
+    const currentRefresh = isMobileClient(request) ? bodyRefreshToken(request) : request.cookies.futureup_refresh;
+    const keepFamily = await familyOfRefreshToken(server.prisma, currentRefresh, id, type);
+    await revokeUserSessions(server.prisma, id, type, keepFamily);
+
     await auditLog(server.prisma, request, { event: 'PASSWORD_CHANGED', userId: id, userType: type, email: account.email || undefined });
     logServerEvent(server.prisma, request, { type: 'password_change' });
 
@@ -844,20 +961,26 @@ export async function authRoutes(server: FastifyInstance) {
   // ==========================================
   // LOGOUT — revoke refresh token + clear cookies
   // ==========================================
+  // Mobile (X-Client: mobile): body { refreshToken } — that refresh token is revoked.
   server.post('/logout', async (request, reply) => {
+    const mobile = isMobileClient(request);
     // Revoke refresh token in DB
-    const rawRefresh = request.cookies.futureup_refresh;
+    const rawRefresh = mobile ? bodyRefreshToken(request) : request.cookies.futureup_refresh;
+    let owner: { userId: string; userType: string } | null = null;
     if (rawRefresh) {
       const hashedToken = hashToken(rawRefresh);
-      await server.prisma.refreshToken.updateMany({
-        where: { token: hashedToken, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
+      const row = await server.prisma.refreshToken.findUnique({ where: { token: hashedToken }, select: { userId: true, userType: true, family: true } });
+      // End the whole session (every token of the family, also one rotated meanwhile) and its push devices
+      if (row) {
+        owner = { userId: row.userId, userType: row.userType };
+        await revokeFamily(server.prisma, row.family);
+      }
     }
 
     // Try to get user info for audit
     try {
       await request.jwtVerify();
+      owner = { userId: (request.user as any).id, userType: (request.user as any).type };
       await auditLog(server.prisma, request, {
         event: 'LOGOUT',
         userId: (request.user as any).id,
@@ -865,6 +988,13 @@ export async function authRoutes(server: FastifyInstance) {
       });
     } catch {
       // Token expired or invalid — still clear cookies
+    }
+
+    // Mobile: stop pushes to this phone. The owner comes from the access token or the refresh token,
+    // so a logout with an expired access token still removes the device.
+    const deviceToken = (request.body as { deviceToken?: unknown } | undefined)?.deviceToken;
+    if (owner && typeof deviceToken === 'string' && deviceToken.length <= 200) {
+      await removeDevice(server.prisma, deviceToken, owner.userId, owner.userType);
     }
 
     reply.clearCookie('futureup_token', { path: '/' });

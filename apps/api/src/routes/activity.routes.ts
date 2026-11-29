@@ -6,6 +6,8 @@ import {
   bakuDay, asApMap, addAp, activityReport, teacherHasStudent, bakuDateString,
 } from '../utils/activity.js';
 import { clip, cleanMeta, MAX_TARGET } from '../utils/events.js';
+import { recordStudySafe, isStudySection } from '../utils/habit.js';
+import { perUserRateLimit } from '../utils/rate-limit.js';
 
 /** Event types a browser may send. Server-only types (login, quiz_start, ...) cannot be spoofed. */
 const CLIENT_EVENT_TYPES = new Set([
@@ -88,7 +90,8 @@ export async function activityRoutes(server: FastifyInstance) {
   // since the previous ping when pings come faster than every 45 s (spam / several open tabs).
   server.post('/student/activity/ping', {
     preHandler: [studentAuth],
-    config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+    // per student, not per IP: a whole class pings from one school NAT
+    config: { rateLimit: perUserRateLimit(server, 'activity-ping', 20) },
   }, async (request, reply) => {
     const studentId = request.user.id;
     const body = (request.body || {}) as {
@@ -150,6 +153,12 @@ export async function activityRoutes(server: FastifyInstance) {
       return { credited: { active, passive }, throttled: false, row: saved };
     });
 
+    // Daily goal / streak: credited time counts as study (not the dashboard)
+    const studied = result.credited.active + result.credited.passive;
+    if (studied > 0 && isStudySection(body.section)) {
+      await recordStudySafe(server.prisma, studentId, { seconds: studied }, request.log);
+    }
+
     return reply.send({
       success: true,
       data: {
@@ -196,7 +205,7 @@ export async function activityRoutes(server: FastifyInstance) {
   // POST /activity/events — batch of client events { sessionId, events: [{type, path, target, ...}] }
   server.post('/activity/events', {
     preHandler: [anyAuth],
-    config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+    config: { rateLimit: perUserRateLimit(server, 'activity-events', 30) },
     bodyLimit: 256 * 1024,
   }, async (request, reply) => {
     const { id: userId, type: userType } = request.user;

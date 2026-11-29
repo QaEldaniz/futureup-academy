@@ -2,6 +2,8 @@ import { FastifyInstance, FastifyRequest } from 'fastify';
 import { adminAuth } from '../middleware/auth.middleware.js';
 
 const PRIVATE_PREFIX = '_private.';
+/** SiteSetting key of the mobile app config (routes/app-config.routes.ts). */
+const APP_CONFIG_KEY = 'app.config';
 
 export async function settingsRoutes(server: FastifyInstance) {
   // GET / - Get all site settings (public)
@@ -26,6 +28,14 @@ export async function settingsRoutes(server: FastifyInstance) {
       return reply.status(400).send({
         success: false,
         message: 'Request body must be an object of key-value pairs',
+      });
+    }
+
+    // The mobile app config is managed by its own validated, audited ADMIN-only endpoint
+    if (Object.prototype.hasOwnProperty.call(body, APP_CONFIG_KEY)) {
+      return reply.status(400).send({
+        success: false, code: 'USE_ADMIN_MOBILE_CONFIG',
+        message: `"${APP_CONFIG_KEY}" is managed by the mobile config endpoint of the admin panel`,
       });
     }
 
