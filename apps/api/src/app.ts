@@ -51,7 +51,7 @@ import { studentUploadRoutes } from './routes/student-uploads.routes.js';
 import { appConfigRoutes } from './routes/app-config.routes.js';
 import { studentHabitRoutes } from './routes/student-habit.routes.js';
 import { viewAsHook } from './utils/view-as.js';
-import { flushPushes } from './utils/notify.js';
+import { flushPushes, expoPushConfigured } from './utils/notify.js';
 import { attachSignedFileUrls } from './utils/file-storage.js';
 
 // Extend Fastify types
@@ -95,6 +95,10 @@ export async function buildApp() {
     // TRUST_PROXY: comma-separated addresses/CIDRs/keywords of proxy-addr (default: loopback).
     trustProxy: (process.env.TRUST_PROXY || 'loopback').split(',').map((s) => s.trim()).filter(Boolean),
   });
+
+  if (!expoPushConfigured()) {
+    app.log.warn('EXPO_ACCESS_TOKEN is not set: mobile push notifications are disabled (set it in the API env to enable them)');
+  }
 
   // Prisma
   const prisma = new PrismaClient();

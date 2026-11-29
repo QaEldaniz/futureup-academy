@@ -172,3 +172,27 @@ describe('migrated call sites', () => {
     expect(push.to('ExponentPushToken[st]')[0]).toMatchObject({ title: 'Müəllim', body: 'Salam!' });
   });
 });
+
+describe('Review-10: Expo access token in production', () => {
+  it('production without EXPO_ACCESS_TOKEN: pushes are skipped (no crash, rows still created); with it → configured', async () => {
+    const { expoPushConfigured, setPushTransport } = await import('../src/utils/notify.js');
+    const env = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      delete process.env.EXPO_ACCESS_TOKEN;
+      expect(expoPushConfigured()).toBe(false);
+      setPushTransport(null); // the real Expo transport: must not reach the network
+      const a = await createStudent(app.prisma);
+      await device(a.id, 'ExponentPushToken[prod]');
+      await expect(notify(app.prisma, { recipients: [{ userId: a.id, userType: 'student' }], type: 'SYSTEM', title: 't', message: 'm' })).resolves.toHaveLength(1);
+      await flushPushes();
+      expect(await app.prisma.deviceToken.count()).toBe(1);
+      process.env.EXPO_ACCESS_TOKEN = 'x';
+      expect(expoPushConfigured()).toBe(true);
+    } finally {
+      process.env.NODE_ENV = env;
+      delete process.env.EXPO_ACCESS_TOKEN;
+      push = installFakePush();
+    }
+  });
+});

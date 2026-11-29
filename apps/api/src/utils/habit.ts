@@ -87,6 +87,45 @@ export async function ensureHabit(prisma: PrismaClient, studentId: string, now: 
   }
 }
 
+interface SettleResult { streak: number; bestStreak: number; freezes: number; frozenDays: string[] }
+
+/** Pure settlement of the local days (from, yesterday] — see the header. */
+export function settleDays(
+  habit: Pick<StudentHabit, 'streak' | 'bestStreak' | 'freezes' | 'vacationUntil'>,
+  from: string,
+  yesterday: string,
+  met: Set<string>,
+): SettleResult {
+  let { streak, bestStreak, freezes } = habit;
+  const frozenDays: string[] = [];
+  const vacation = habit.vacationUntil ? dayOf(habit.vacationUntil) : null;
+  for (let d = addDays(from, 1), guard = 0; d <= yesterday && guard < 800; d = addDays(d, 1), guard++) {
+    if (met.has(d)) streak++;
+    else if (vacation && d <= vacation) { /* vacation: the streak waits */ }
+    // a freeze protects an existing streak only: with nothing to keep it is not spent
+    else if (streak > 0 && freezes > 0) { freezes--; frozenDays.push(d); }
+    else streak = 0;
+    bestStreak = Math.max(bestStreak, streak);
+  }
+  return { streak, bestStreak, freezes, frozenDays };
+}
+
+async function metDaysBetween(prisma: PrismaClient, studentId: string, from: string, to: string) {
+  const rows = await prisma.studyDay.findMany({
+    where: { studentId, date: { gt: dbDate(from), lte: dbDate(to) }, goalMet: true },
+    select: { date: true },
+  });
+  return new Set(rows.map((r) => dayOf(r.date)));
+}
+
+/** Pure: XP since freezeXpBase converted into freezes (null when nothing changes). */
+function freezeAccrual(habit: Pick<StudentHabit, 'freezes' | 'freezeXpBase'>, xpTotal: number) {
+  const earned = Math.floor((xpTotal - habit.freezeXpBase) / XP_PER_FREEZE);
+  if (earned <= 0) return null;
+  // XP above the cap is not banked: the base moves on even when the freezes are full
+  return { freezes: Math.min(MAX_FREEZES, habit.freezes + earned), freezeXpBase: habit.freezeXpBase + earned * XP_PER_FREEZE };
+}
+
 /**
  * Processes the local days between `settledThrough` and yesterday (see the header), then converts new
  * XP into freezes. Safe to run concurrently (optimistic update on settledThrough / freezeXpBase).
@@ -97,30 +136,15 @@ export async function settleHabit(prisma: PrismaClient, habit: StudentHabit, now
     const yesterday = addDays(today, -1);
     const from = habit.settledThrough ? dayOf(habit.settledThrough) : null;
     if (from === null || from < yesterday) {
-      let { streak, bestStreak, freezes } = habit;
-      const frozenDays: string[] = [];
-      if (from !== null) {
-        const rows = await prisma.studyDay.findMany({
-          where: { studentId: habit.studentId, date: { gt: dbDate(from), lte: dbDate(yesterday) } },
-          select: { date: true, goalMet: true },
-        });
-        const met = new Set(rows.filter((r) => r.goalMet).map((r) => dayOf(r.date)));
-        const vacation = habit.vacationUntil ? dayOf(habit.vacationUntil) : null;
-        for (let d = addDays(from, 1), guard = 0; d <= yesterday && guard < 800; d = addDays(d, 1), guard++) {
-          if (met.has(d)) streak++;
-          else if (vacation && d <= vacation) { /* vacation: the streak waits */ }
-          // a freeze protects an existing streak only: with nothing to keep it is not spent
-          else if (streak > 0 && freezes > 0) { freezes--; frozenDays.push(d); }
-          else streak = 0;
-          bestStreak = Math.max(bestStreak, streak);
-        }
-      }
+      const r = from === null
+        ? { streak: habit.streak, bestStreak: habit.bestStreak, freezes: habit.freezes, frozenDays: [] }
+        : settleDays(habit, from, yesterday, await metDaysBetween(prisma, habit.studentId, from, yesterday));
       const { count } = await prisma.studentHabit.updateMany({
         where: { id: habit.id, settledThrough: habit.settledThrough },
-        data: { streak, bestStreak, freezes, settledThrough: dbDate(yesterday) },
+        data: { streak: r.streak, bestStreak: r.bestStreak, freezes: r.freezes, settledThrough: dbDate(yesterday) },
       });
       if (count === 1) {
-        for (const d of frozenDays) {
+        for (const d of r.frozenDays) {
           await prisma.studyDay.upsert({
             where: { studentId_date: { studentId: habit.studentId, date: dbDate(d) } },
             create: { studentId: habit.studentId, date: dbDate(d), frozen: true },
@@ -138,13 +162,11 @@ export async function settleHabit(prisma: PrismaClient, habit: StudentHabit, now
 
 async function accrueFreezes(prisma: PrismaClient, habit: StudentHabit): Promise<StudentHabit> {
   const student = await prisma.student.findUnique({ where: { id: habit.studentId }, select: { xpTotal: true } });
-  const xp = student?.xpTotal ?? 0;
-  const earned = Math.floor((xp - habit.freezeXpBase) / XP_PER_FREEZE);
-  if (earned <= 0) return habit;
-  // XP above the cap is not banked: the base moves on even when the freezes are full
+  const next = freezeAccrual(habit, student?.xpTotal ?? 0);
+  if (!next) return habit;
   const { count } = await prisma.studentHabit.updateMany({
     where: { id: habit.id, freezeXpBase: habit.freezeXpBase },
-    data: { freezes: Math.min(MAX_FREEZES, habit.freezes + earned), freezeXpBase: habit.freezeXpBase + earned * XP_PER_FREEZE },
+    data: next,
   });
   return count === 1 ? (await prisma.studentHabit.findUnique({ where: { id: habit.id } }))! : habit;
 }
@@ -247,6 +269,36 @@ export interface HabitView {
 
 export async function habitView(prisma: PrismaClient, studentId: string, now: Date = new Date()): Promise<HabitView> {
   const habit = await settleHabit(prisma, await ensureHabit(prisma, studentId, now), now);
+  return buildHabitView(prisma, habit, now);
+}
+
+/**
+ * Read-only habit view ("view as student"): the same numbers as habitView, computed in memory —
+ * no habit row is created, nothing is settled, no freeze is spent or accrued in the database.
+ */
+export async function habitViewReadOnly(prisma: PrismaClient, studentId: string, now: Date = new Date()): Promise<HabitView> {
+  const student = await prisma.student.findUnique({ where: { id: studentId }, select: { xpTotal: true } });
+  const stored = await prisma.studentHabit.findUnique({ where: { studentId } });
+  let habit: StudentHabit = stored ?? {
+    id: '', studentId, goalType: 'minutes', goalValue: 10, timezone: DEFAULT_TIMEZONE, streak: 0, bestStreak: 0, freezes: 0,
+    freezeXpBase: student?.xpTotal ?? 0, vacationUntil: null, remindersEnabled: true, preferredHour: null,
+    settledThrough: dbDate(addDays(localDate(now, DEFAULT_TIMEZONE), -1)), lastReminderDate: null, createdAt: now, updatedAt: now,
+  };
+  const virtualFrozen = new Set<string>();
+  const yesterday = addDays(localDate(now, habit.timezone), -1);
+  const from = habit.settledThrough ? dayOf(habit.settledThrough) : null;
+  if (from !== null && from < yesterday) {
+    const r = settleDays(habit, from, yesterday, await metDaysBetween(prisma, studentId, from, yesterday));
+    r.frozenDays.forEach((d) => virtualFrozen.add(d));
+    habit = { ...habit, streak: r.streak, bestStreak: r.bestStreak, freezes: r.freezes, settledThrough: dbDate(yesterday) };
+  }
+  const acc = freezeAccrual(habit, student?.xpTotal ?? 0);
+  if (acc) habit = { ...habit, ...acc };
+  return buildHabitView(prisma, habit, now, virtualFrozen);
+}
+
+async function buildHabitView(prisma: PrismaClient, habit: StudentHabit, now: Date, extraFrozen: Set<string> = new Set()): Promise<HabitView> {
+  const studentId = habit.studentId;
   const today = localDate(now, habit.timezone);
   const settled = habit.settledThrough ? dayOf(habit.settledThrough) : addDays(today, -1);
   const rows = await prisma.studyDay.findMany({
@@ -266,7 +318,7 @@ export async function habitView(prisma: PrismaClient, studentId: string, now: Da
   const last7 = [];
   for (let i = 6; i >= 0; i--) {
     const d = addDays(today, -i);
-    last7.push({ date: d, goalMet: metOn(d), frozen: !!byDay.get(d)?.frozen });
+    last7.push({ date: d, goalMet: metOn(d), frozen: !!byDay.get(d)?.frozen || extraFrozen.has(d) });
   }
   return {
     dailyGoal: { type: habit.goalType as GoalType, value: habit.goalValue },

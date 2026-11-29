@@ -113,8 +113,21 @@ function expo() {
   return expoClient;
 }
 
+/** Production pushes need the Expo access token (push security on); without it pushes are skipped. */
+export function expoPushConfigured(): boolean {
+  return process.env.NODE_ENV !== 'production' || !!process.env.EXPO_ACCESS_TOKEN;
+}
+let warnedNoToken = false;
+
 const expoTransport: PushTransport = {
   async send(messages) {
+    if (!expoPushConfigured()) {
+      if (!warnedNoToken) {
+        warnedNoToken = true;
+        console.warn('[PUSH] EXPO_ACCESS_TOKEN is not set: push notifications are skipped (in-app notifications still work)');
+      }
+      return [];
+    }
     const tickets: ExpoPushTicket[] = [];
     for (const chunk of expo().chunkPushNotifications(messages)) tickets.push(...(await expo().sendPushNotificationsAsync(chunk)));
     return tickets;

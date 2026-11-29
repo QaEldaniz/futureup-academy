@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { studentAuth } from '../middleware/auth.middleware.js';
 import { perUserRateLimit } from '../utils/rate-limit.js';
+import { isViewAs, READ_ONLY_VIEW } from '../utils/view-as.js';
 import {
   DEVICE_PLATFORMS, MAX_DEVICES_PER_USER, isExpoPushToken, normalizeLocale, removeDevice,
 } from '../utils/devices.js';
@@ -15,12 +16,27 @@ export const DEVICES_PER_MINUTE = 20;
  *   DELETE /:token      → 204 (idempotent; only the caller's own token is removed)
  */
 
+/** ExponentPushToken[abcd…wxyz]: enough to recognise a device, useless for sending pushes. */
+export function maskPushToken(token: string): string {
+  const m = /^(Expo(?:nent)?PushToken)\[(.*)\]$/.exec(token);
+  if (!m) return '***';
+  const inner = m[2];
+  return `${m[1]}[${inner.length <= 8 ? '…' : `${inner.slice(0, 4)}…${inner.slice(-4)}`}]`;
+}
+
 const publicDevice = (d: { token: string; platform: string; appVersion: string | null; locale: string; lastSeenAt: Date; createdAt: Date }) => ({
-  token: d.token, platform: d.platform, appVersion: d.appVersion, locale: d.locale, lastSeenAt: d.lastSeenAt, createdAt: d.createdAt,
+  token: maskPushToken(d.token), platform: d.platform, appVersion: d.appVersion, locale: d.locale, lastSeenAt: d.lastSeenAt, createdAt: d.createdAt,
 });
 
 export async function deviceRoutes(server: FastifyInstance) {
   server.addHook('preHandler', studentAuth);
+  // Push devices are personal: never visible or changeable in "view as student" mode (GET included)
+  server.addHook('preHandler', async (request, reply) => {
+    if (reply.sent) return;
+    if (isViewAs(request) || request.user?.viewAs) {
+      return reply.status(403).send({ success: false, code: READ_ONLY_VIEW, message: 'Not available in view-as mode' });
+    }
+  });
 
   const devicesRateLimit = { config: { rateLimit: perUserRateLimit(server, 'devices', DEVICES_PER_MINUTE) } };
 

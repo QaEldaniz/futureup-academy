@@ -9,6 +9,7 @@ afterAll(async () => { await app.close(); });
 beforeEach(async () => { await resetDb(app.prisma); });
 
 const TOKEN = 'ExponentPushToken[abcDEF123]';
+const MASKED = 'ExponentPushToken[abcD…F123]';
 const valid = { token: TOKEN, platform: 'ios', appVersion: '1.0.0', locale: 'ru' };
 
 const post = (h: Record<string, string>, payload: unknown) =>
@@ -22,10 +23,11 @@ describe('POST /api/devices', () => {
     const h = bearer(app, st.id, 'student');
     const res = await post(h, valid);
     expect(res.statusCode).toBe(200);
-    expect(res.json().data).toMatchObject({ token: TOKEN, platform: 'ios', appVersion: '1.0.0', locale: 'ru' });
+    expect(res.json().data).toMatchObject({ token: MASKED, platform: 'ios', appVersion: '1.0.0', locale: 'ru' });
     const devices = await list(h);
     expect(devices).toHaveLength(1);
-    expect(devices[0]).toMatchObject({ token: TOKEN, platform: 'ios', locale: 'ru' });
+    expect(devices[0]).toMatchObject({ token: MASKED, platform: 'ios', locale: 'ru' });
+    expect(JSON.stringify(devices)).not.toContain(TOKEN); // never the raw token
     const row = await app.prisma.deviceToken.findUnique({ where: { token: TOKEN } });
     expect(row).toMatchObject({ userId: st.id, userType: 'student' });
   });
@@ -65,7 +67,7 @@ describe('POST /api/devices', () => {
     for (let i = 0; i < 11; i++) await post(h, { token: `ExponentPushToken[d${i}]`, platform: 'android' });
     const devices = await list(h);
     expect(devices).toHaveLength(10);
-    expect(devices.map((d) => d.token)).not.toContain('ExponentPushToken[d0]');
+    expect(await app.prisma.deviceToken.count({ where: { token: 'ExponentPushToken[d0]' } })).toBe(0);
   });
 
   it.each([
@@ -163,5 +165,51 @@ describe('logout removes the device token', () => {
     await post(bearer(app, st.id, 'student'), valid);
     await app.inject({ method: 'PUT', url: `/api/admin/students/${st.id}`, headers: bearer(app, admin.id, 'admin', 'ADMIN'), payload: { isActive: false } });
     expect(await app.prisma.deviceToken.count()).toBe(0);
+  });
+});
+
+describe('Review-10: view-as mode', () => {
+  // the real view-as transport: the view-as cookie + the X-View-As header
+  const asView = (studentId: string) => ({
+    headers: { 'x-view-as': studentId },
+    cookies: { futureup_viewas: app.jwt.sign({ id: studentId, role: 'student', type: 'student', viewAs: { byId: 'admin-1', byType: 'admin', byRole: 'ADMIN' }, readOnly: true }) },
+  });
+
+  it('every /api/devices call is 403 VIEW_AS_FORBIDDEN (GET too); the normal session still works', async () => {
+    const st = await createStudent(app.prisma);
+    await post(bearer(app, st.id, 'student'), valid);
+    for (const [method, url] of [['GET', '/api/devices'], ['POST', '/api/devices'], ['DELETE', `/api/devices/${encodeURIComponent(TOKEN)}`]] as const) {
+      const res = await app.inject({ method, url, ...asView(st.id), ...(method === 'POST' ? { payload: valid } : {}) });
+      expect(res.statusCode).toBe(403);
+      expect(res.json().code).toBe('VIEW_AS_FORBIDDEN');
+    }
+    expect(await app.prisma.deviceToken.count()).toBe(1);
+    expect(await list(bearer(app, st.id, 'student'))).toHaveLength(1);
+  });
+
+  it('GET /api/student/habit in view-as creates and settles nothing', async () => {
+    const st = await createStudent(app.prisma);
+    const res = await app.inject({ method: 'GET', url: '/api/student/habit', ...asView(st.id) });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data).toMatchObject({ streak: 0, dailyGoal: { type: 'minutes', value: 10 } });
+    expect(await app.prisma.studentHabit.count()).toBe(0);
+    expect(await app.prisma.studyDay.count()).toBe(0);
+  });
+
+  it('view-as shows the same streak as the student, without writing (freeze not spent)', async () => {
+    const { habitView, recordStudy } = await import('../src/utils/habit.js');
+    const st = await createStudent(app.prisma);
+    const day0 = new Date(Date.now() - 3 * 86400_000);
+    await habitView(app.prisma, st.id, new Date(day0.getTime() - 86400_000));
+    await recordStudy(app.prisma, st.id, { seconds: 600 }, day0);
+    await app.prisma.studentHabit.update({ where: { studentId: st.id }, data: { freezes: 2 } });
+    const before = await app.prisma.studentHabit.findUniqueOrThrow({ where: { studentId: st.id } });
+    const res = (await app.inject({ method: 'GET', url: '/api/student/habit', ...asView(st.id) })).json().data;
+    const after = await app.prisma.studentHabit.findUniqueOrThrow({ where: { studentId: st.id } });
+    expect(after).toEqual(before);
+    expect(await app.prisma.studyDay.count({ where: { frozen: true } })).toBe(0);
+    const real = await habitView(app.prisma, st.id);
+    expect(res.streak).toBe(real.streak);
+    expect(res.freezes).toBe(real.freezes);
   });
 });

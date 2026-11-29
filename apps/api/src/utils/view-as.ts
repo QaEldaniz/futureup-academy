@@ -56,7 +56,8 @@ export function isViewAs(request: FastifyRequest): boolean {
 const PASS_THROUGH = ['/api/view-as/', '/api/health'];
 const PASS_THROUGH_EXACT = new Set(['/api/auth/logout']);
 /** Prefixes a view-as token may never reach (staff / auth APIs). */
-const FORBIDDEN_PREFIXES = ['/api/admin', '/api/teacher', '/api/upload', '/api/auth/'];
+// /api/devices: push tokens are personal — neither listed nor changed while viewing as a student
+const FORBIDDEN_PREFIXES = ['/api/admin', '/api/teacher', '/api/upload', '/api/auth/', '/api/devices'];
 const ALLOWED_AUTH = new Set(['/api/auth/me']);
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
