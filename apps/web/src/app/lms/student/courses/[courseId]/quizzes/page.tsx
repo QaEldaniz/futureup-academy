@@ -195,6 +195,11 @@ export default function StudentQuizzesPage() {
         setViewMode('results');
         if (timerRef.current) clearTimeout(timerRef.current);
         fetchQuizzes(); // Refresh quiz list
+      } else if (data.code === 'TIME_EXPIRED') {
+        // The server already closed the attempt by the time limit — show its result
+        if (timerRef.current) clearTimeout(timerRef.current);
+        await handleViewResults(attemptId);
+        fetchQuizzes();
       }
     } catch (err) {
       console.error('Failed to submit quiz:', err);

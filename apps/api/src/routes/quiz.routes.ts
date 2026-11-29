@@ -1,4 +1,4 @@
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, FastifyReply } from 'fastify';
 import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
@@ -36,6 +36,17 @@ async function hasCourseAccess(server: FastifyInstance, user: { id: string; type
 }
 
 const FINISHED = ['COMPLETED', 'GRADED', 'TIMED_OUT'] as const;
+
+/**
+ * Grace after the time limit: answers and completion that arrive this late are still accepted
+ * (network latency, an offline buffer of the app flushed right after reconnect). Later → TIME_EXPIRED.
+ */
+export const QUIZ_TIME_GRACE_SEC = 30;
+/** True when an attempt with a time limit is past its deadline plus the grace period. */
+function pastDeadline(startedAt: Date, timeLimitMin: number | null | undefined, now = Date.now()) {
+  return !!timeLimitMin && now > startedAt.getTime() + timeLimitMin * 60_000 + QUIZ_TIME_GRACE_SEC * 1000;
+}
+const TIME_EXPIRED = { success: false, code: 'TIME_EXPIRED', message: 'Time limit exceeded' } as const;
 const isFinished = (status: string) => (FINISHED as readonly string[]).includes(status);
 
 /**
@@ -1041,9 +1052,8 @@ export async function quizRoutes(server: FastifyInstance) {
     });
 
     // An abandoned attempt whose time ran out is closed with the result it has (not resumed)
-    if (existingInProgress && quiz.timeLimit
-      && Date.now() - existingInProgress.startedAt.getTime() > quiz.timeLimit * 60_000) {
-      await finalizeTimedOut(server, existingInProgress, quiz.timeLimit);
+    if (existingInProgress && pastDeadline(existingInProgress.startedAt, quiz.timeLimit)) {
+      await finalizeTimedOut(server, existingInProgress, quiz.timeLimit!);
       existingInProgress = null;
     }
 
@@ -1134,6 +1144,13 @@ export async function quizRoutes(server: FastifyInstance) {
     });
   });
 
+  /** 400 TIME_EXPIRED when the attempt was closed by the time limit, otherwise 404. */
+  async function attemptNotInProgress(attemptId: string, studentId: string, reply: FastifyReply) {
+    const closed = await server.prisma.quizAttempt.findFirst({ where: { id: attemptId, studentId }, select: { status: true } });
+    if (closed?.status === 'TIMED_OUT') return reply.status(400).send(TIME_EXPIRED);
+    return reply.status(404).send({ success: false, code: 'ATTEMPT_NOT_IN_PROGRESS', message: 'Attempt not found or already completed' });
+  }
+
   // POST /student/attempts/:attemptId/answer — Submit answer for a question
   server.post('/student/attempts/:attemptId/answer', { preHandler: [studentAuth] }, async (request, reply) => {
     const { id } = request.user;
@@ -1154,7 +1171,7 @@ export async function quizRoutes(server: FastifyInstance) {
     });
 
     if (!attempt) {
-      return reply.status(404).send({ success: false, message: 'Attempt not found or already completed' });
+      return attemptNotInProgress(attemptId, id, reply);
     }
 
     // Only questions of this quiz — and, for a random-subset attempt, only the drawn ones
@@ -1163,14 +1180,11 @@ export async function quizRoutes(server: FastifyInstance) {
       return reply.status(400).send({ success: false, message: 'Question is not part of this attempt' });
     }
 
-    // Check time limit
-    if (attempt.quiz.timeLimit) {
-      const elapsed = (Date.now() - attempt.startedAt.getTime()) / 1000 / 60; // minutes
-      if (elapsed > attempt.quiz.timeLimit) {
-        // Auto-complete with timeout — the answers given so far are scored and kept
-        await finalizeTimedOut(server, attempt, attempt.quiz.timeLimit);
-        return reply.status(400).send({ success: false, message: 'Time limit exceeded' });
-      }
+    // Check time limit (answers within the grace period are still accepted)
+    if (pastDeadline(attempt.startedAt, attempt.quiz.timeLimit)) {
+      // Auto-complete with timeout — the answers given so far are scored and kept
+      await finalizeTimedOut(server, attempt, attempt.quiz.timeLimit!);
+      return reply.status(400).send(TIME_EXPIRED);
     }
 
     // Get question to check answer
@@ -1232,14 +1246,18 @@ export async function quizRoutes(server: FastifyInstance) {
       where: { id: attemptId, studentId: id, status: 'IN_PROGRESS' },
       include: {
         quiz: {
-          select: { id: true, title: true, courseId: true, showResults: true, passingScore: true, teacherId: true, kind: true },
+          select: { id: true, title: true, courseId: true, showResults: true, passingScore: true, teacherId: true, kind: true, timeLimit: true },
         },
       },
     });
 
     if (!attempt) {
-      return reply.status(404).send({ success: false, message: 'Attempt not found or already completed' });
+      return attemptNotInProgress(attemptId, id, reply);
     }
+
+    // Completed after the deadline + grace: the attempt is closed as TIMED_OUT with the answers it has
+    // (the result is still returned). Within the grace it completes normally.
+    const late = pastDeadline(attempt.startedAt, attempt.quiz.timeLimit);
 
     // Get all answers for this attempt
     const answers = await server.prisma.quizAnswer.findMany({
@@ -1253,16 +1271,19 @@ export async function quizRoutes(server: FastifyInstance) {
     const hasManualGrading = answers.some((a) => a.isCorrect === null);
     const score = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100 * 10) / 10 : 0;
 
-    const timeSpentSec = Math.round((Date.now() - attempt.startedAt.getTime()) / 1000);
+    const completedAt = late
+      ? new Date(attempt.startedAt.getTime() + attempt.quiz.timeLimit! * 60_000)
+      : new Date();
+    const timeSpentSec = Math.round((completedAt.getTime() - attempt.startedAt.getTime()) / 1000);
 
     const updatedAttempt = await server.prisma.quizAttempt.update({
       where: { id: attemptId },
       data: {
-        status: hasManualGrading ? 'COMPLETED' : 'GRADED',
+        status: late ? 'TIMED_OUT' : hasManualGrading ? 'COMPLETED' : 'GRADED',
         score: hasManualGrading ? null : score,
         totalPoints,
         maxPoints,
-        completedAt: new Date(),
+        completedAt,
         timeSpentSec,
       },
       include: {
@@ -1286,16 +1307,16 @@ export async function quizRoutes(server: FastifyInstance) {
 
     logServerEvent(server.prisma, request, {
       type: 'quiz_complete', courseId: attempt.quiz.courseId, quizId: attempt.quizId,
-      meta: { attemptId, score: hasManualGrading ? 'pending' : score, timeSpentSec },
+      meta: { attemptId, score: hasManualGrading ? 'pending' : score, timeSpentSec, ...(late ? { timedOut: true } : {}) },
     });
 
     // Daily goal / streak
     await recordStudySafe(server.prisma, id, { quizzes: 1 }, request.log);
 
-    // Award XP for completing quiz
-    awardXP(id, 20, 'quiz_completed', attempt.quizId).catch(() => {});
+    // Award XP for completing quiz (not for an attempt that ran out of time, like an auto-closed one)
+    if (!late) awardXP(id, 20, 'quiz_completed', attempt.quizId).catch(() => {});
     // Bonus XP for high score (≥90%)
-    if (!hasManualGrading && score >= 90) {
+    if (!late && !hasManualGrading && score >= 90) {
       awardXP(id, 30, 'quiz_high_score', attempt.quizId).catch(() => {});
     }
 
@@ -1322,6 +1343,7 @@ export async function quizRoutes(server: FastifyInstance) {
       maxPoints,
       timeSpentSec,
       hasManualGrading,
+      timedOut: late,
       passed: passMark(attempt.quiz) ? score >= passMark(attempt.quiz)! : null,
     };
 

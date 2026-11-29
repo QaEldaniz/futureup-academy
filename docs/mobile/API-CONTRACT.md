@@ -80,6 +80,11 @@
 - `POST /api/quizzes/student/courses/:courseId/:quizId/start` → `201` (новая попытка) или `200` (продолжение открытой): `{ data: { attempt, questions, timeLimit } }`. В `attempt.answers` открытой попытки — только `{ id, attemptId, questionId, answer, createdAt }`.
 - `POST /api/quizzes/student/attempts/:attemptId/answer` `{ questionId, answer }` → `200 { data: { id, attemptId, questionId, answer, createdAt } }`. Ответ можно менять до завершения. **Правильность (`isCorrect`) и баллы (`pointsEarned`) до завершения попытки не отдаются** ни для каких квизов.
 - `POST /api/quizzes/student/attempts/:attemptId/complete` и `GET /api/quizzes/student/attempts/:attemptId/results` — результат и разбор, как раньше (правильные ответы и пояснения — только при `showResults: true`).
+- Лимит времени (`timeLimit`, минуты) проверяет сервер. Дедлайн = `attempt.startedAt + timeLimit`, плюс **30 с запаса**: ответы и `complete`, пришедшие в пределах запаса (например, буфер ответов, отправленный сразу после восстановления сети), принимаются как обычно.
+  - `answer` позже дедлайна + 30 с → `400 { code: "TIME_EXPIRED" }`, ответ не сохраняется; попытка закрывается со статусом `TIMED_OUT` и баллом по уже сохранённым ответам.
+  - `complete` позже дедлайна + 30 с → `200`, как обычно, но `data.timedOut: true`, `attempt.status: "TIMED_OUT"`, `completedAt` = дедлайн, `timeSpentSec` = `timeLimit × 60`, XP за прохождение не начисляется. В пределах запаса — `data.timedOut: false`.
+  - `answer` / `complete` уже закрытой по времени попытки → `400 TIME_EXPIRED` (результат — `GET …/results`); попытка не найдена или завершена иначе → `404 { code: "ATTEMPT_NOT_IN_PROGRESS" }`.
+  - `start` при открытой попытке, у которой истекли дедлайн + 30 с, закрывает её как `TIMED_OUT` и начинает новую (если остались попытки).
 
 ## Привычка: серия и дневная цель
 `GET /api/student/habit` →
@@ -158,3 +163,4 @@ XP за урок, квиз (и бонус за высокий балл), сда�
 
 ## Изменения v1.2 → v1.3
 - Квизы: `answer` и продолжение попытки (`start`) больше не возвращают `isCorrect` / `pointsEarned` — правильность видна только после завершения.
+- Квизы: лимит времени проверяется на сервере с запасом 30 с; коды `TIME_EXPIRED` (400) и `ATTEMPT_NOT_IN_PROGRESS` (404); в ответе `complete` — `timedOut`.

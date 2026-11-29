@@ -95,3 +95,75 @@ describe('no correctness while the attempt is in progress', () => {
     expect((await answer(attemptId, st.id, q1.id, ['a'])).statusCode).toBe(404);
   });
 });
+
+describe('time limit (deadline + 30 s grace)', () => {
+  /** Starts an attempt of a 10-minute quiz and moves its start `agoSec` seconds into the past. */
+  async function startedAgo(agoSec: number) {
+    const ctx = await setup({ timeLimit: 10 });
+    const attemptId = (await start(ctx.course.id, ctx.quiz.id, ctx.st.id)).json().data.attempt.id as string;
+    await app.prisma.quizAttempt.update({ where: { id: attemptId }, data: { startedAt: new Date(Date.now() - agoSec * 1000) } });
+    return { ...ctx, attemptId };
+  }
+
+  it('answer and complete within the grace (deadline + 20 s) are accepted, attempt GRADED', async () => {
+    const { st, q1, attemptId } = await startedAgo(600 + 20);
+    expect((await answer(attemptId, st.id, q1.id, ['a'])).statusCode).toBe(200);
+    const done = await complete(attemptId, st.id);
+    expect(done.statusCode).toBe(200);
+    expect(done.json().data.timedOut).toBe(false);
+    const row = await app.prisma.quizAttempt.findUniqueOrThrow({ where: { id: attemptId } });
+    expect(row.status).toBe('GRADED');
+    expect(row.score).toBe(50);
+  });
+
+  it('answer after deadline + grace → 400 TIME_EXPIRED, attempt closed TIMED_OUT, answer not stored', async () => {
+    const { st, q1, q2, attemptId } = await startedAgo(30);
+    await answer(attemptId, st.id, q1.id, ['a']);
+    await app.prisma.quizAttempt.update({ where: { id: attemptId }, data: { startedAt: new Date(Date.now() - 631_000) } });
+    const late = await answer(attemptId, st.id, q2.id, ['b']);
+    expect(late.statusCode).toBe(400);
+    expect(late.json().code).toBe('TIME_EXPIRED');
+    const row = await app.prisma.quizAttempt.findUniqueOrThrow({ where: { id: attemptId }, include: { answers: true } });
+    expect(row.status).toBe('TIMED_OUT');
+    expect(row.answers.map((a) => a.questionId)).toEqual([q1.id]);
+    expect(row.score).toBe(50);
+    expect(row.timeSpentSec).toBe(600);
+    // later answers and complete of the closed attempt also say TIME_EXPIRED
+    expect((await answer(attemptId, st.id, q2.id, ['b'])).json().code).toBe('TIME_EXPIRED');
+    const c = await complete(attemptId, st.id);
+    expect(c.statusCode).toBe(400);
+    expect(c.json().code).toBe('TIME_EXPIRED');
+  });
+
+  it('complete after deadline + grace → 200 with timedOut, status TIMED_OUT, completedAt = deadline, no XP', async () => {
+    const { st, q1, attemptId } = await startedAgo(30);
+    await answer(attemptId, st.id, q1.id, ['a']);
+    const startedAt = new Date(Date.now() - 700_000);
+    await app.prisma.quizAttempt.update({ where: { id: attemptId }, data: { startedAt } });
+    const done = await complete(attemptId, st.id);
+    expect(done.statusCode).toBe(200);
+    expect(done.json().data.timedOut).toBe(true);
+    expect(done.json().data.score).toBe(50);
+    const row = await app.prisma.quizAttempt.findUniqueOrThrow({ where: { id: attemptId } });
+    expect(row.status).toBe('TIMED_OUT');
+    expect(row.completedAt!.getTime()).toBe(startedAt.getTime() + 600_000);
+    expect(row.timeSpentSec).toBe(600);
+    await new Promise((r) => setTimeout(r, 100));
+    expect((await app.prisma.student.findUniqueOrThrow({ where: { id: st.id } })).xpTotal).toBe(0);
+  });
+
+  it('no time limit → late answers are fine', async () => {
+    const ctx = await setup();
+    const attemptId = (await start(ctx.course.id, ctx.quiz.id, ctx.st.id)).json().data.attempt.id;
+    await app.prisma.quizAttempt.update({ where: { id: attemptId }, data: { startedAt: new Date(Date.now() - 86_400_000) } });
+    expect((await answer(attemptId, ctx.st.id, ctx.q1.id, ['a'])).statusCode).toBe(200);
+    expect((await complete(attemptId, ctx.st.id)).json().data.attempt.status).toBe('GRADED');
+  });
+
+  it('unknown attempt → 404 ATTEMPT_NOT_IN_PROGRESS', async () => {
+    const { st, q1 } = await setup();
+    const res = await answer('nope', st.id, q1.id, ['a']);
+    expect(res.statusCode).toBe(404);
+    expect(res.json().code).toBe('ATTEMPT_NOT_IN_PROGRESS');
+  });
+});
