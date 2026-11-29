@@ -216,15 +216,15 @@ export default function LessonViewPage() {
       </div>
 
       {/* Lesson header */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-white">{tField(lesson, 'title')}</h1>
             {(lesson.descEn || lesson.descAz || lesson.descRu) && <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">{tField(lesson, 'desc')}</p>}
             <p className="text-xs text-gray-400 mt-2">{tField(lesson.course, 'title')}</p>
           </div>
           {isCompleted ? (
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 text-xs font-semibold">
+            <span className="self-start shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 text-xs font-semibold">
               <CheckCircle2 className="w-4 h-4" /> {t('statusCompleted')}
             </span>
           ) : (
@@ -232,7 +232,7 @@ export default function LessonViewPage() {
               onClick={markComplete}
               disabled={readOnly}
               title={readOnly ? t('vaDisabledHint') : undefined}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-green-500"
+              className="shrink-0 flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-green-500"
             >
               <CheckCircle2 className="w-4 h-4" /> {t('markComplete')}
             </button>
@@ -272,7 +272,7 @@ export default function LessonViewPage() {
               {embedUrl ? (
                 <iframe
                   src={embedUrl}
-                  className="w-full h-[500px] lg:h-[600px]"
+                  className={currentMaterial.type === 'SLIDES' ? 'w-full h-[calc((100vw-2rem)*0.5625+40px)] sm:h-[500px] lg:h-[600px]' : 'w-full h-[70dvh] sm:h-[500px] lg:h-[600px]'}
                   allowFullScreen
                   frameBorder="0"
                 />
