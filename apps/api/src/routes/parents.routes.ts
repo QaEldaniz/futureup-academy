@@ -124,6 +124,8 @@ export async function parentRoutes(server: FastifyInstance) {
         nameEn: body.nameEn || body.nameAz,
         email: emailLower,
         password: hashed,
+        // The school entered this address itself — no e-mail verification step
+        emailVerified: true,
         // A password set by the admin is temporary: changed on first login unless the admin unticks it
         mustChangePassword: body.mustChangePassword !== false,
         phone: body.phone,

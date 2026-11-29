@@ -526,7 +526,7 @@
     "codeSent": "Sıfırlama kodu e-poçtunuza göndərildi!",
     "enterCode": "Sıfırlama kodu",
     "newPassword": "Yeni şifrə",
-    "newPasswordPlaceholder": "Minimum 6 simvol",
+    "newPasswordPlaceholder": "Minimum 8 simvol, hərf və rəqəm",
     "resetPassword": "Şifrəni yenilə",
     "resetting": "Yenilənir...",
     "invalidCode": "Kod yanlış və ya müddəti bitib",
@@ -535,6 +535,6 @@
     "networkError": "Şəbəkə xətası. Yenidən cəhd edin.",
     "resendCode": "Kodu yenidən göndər",
     "resendIn": "Yenidən göndərmə",
-    "passwordTooShort": "Şifrə minimum 6 simvol olmalıdır"
+    "passwordTooShort": "Şifrə minimum 8 simvol olmalı, hərf və rəqəm daxil etməlidir"
   }
 }

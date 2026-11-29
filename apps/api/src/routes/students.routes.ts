@@ -177,6 +177,8 @@ export async function studentRoutes(server: FastifyInstance) {
       data: {
         ...studentData,
         ...testFlag,
+        // The school entered this address itself — no e-mail verification step
+        emailVerified: true,
         // A password set by the admin is temporary: changed on first login unless the admin unticks it
         ...(password
           ? { password: await bcrypt.hash(password, 10), mustChangePassword: mustChangePassword !== false }

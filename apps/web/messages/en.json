@@ -530,7 +530,7 @@
     "codeSent": "Reset code sent to your email!",
     "enterCode": "Reset code",
     "newPassword": "New password",
-    "newPasswordPlaceholder": "Minimum 6 characters",
+    "newPasswordPlaceholder": "Minimum 8 characters, a letter and a digit",
     "resetPassword": "Reset password",
     "resetting": "Resetting...",
     "invalidCode": "Invalid or expired code",
@@ -539,6 +539,6 @@
     "networkError": "Network error. Please try again.",
     "resendCode": "Resend code",
     "resendIn": "Resend in",
-    "passwordTooShort": "Password must be at least 6 characters"
+    "passwordTooShort": "Password must be at least 8 characters and contain a letter and a digit"
   }
 }

@@ -39,7 +39,7 @@ let seq = 0;
 const uniq = () => `${Date.now().toString(36)}${(seq++).toString(36)}${crypto.randomBytes(2).toString('hex')}`;
 
 export async function createStudent(prisma: PrismaClient, data: Partial<{
-  email: string; name: string; password: string | null; isActive: boolean; mustChangePassword: boolean; isTest: boolean; xpTotal: number;
+  email: string; name: string; password: string | null; isActive: boolean; mustChangePassword: boolean; isTest: boolean; xpTotal: number; emailVerified: boolean;
 }> = {}) {
   const { password = PASSWORD, ...rest } = data;
   return prisma.student.create({

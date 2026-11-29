@@ -59,7 +59,8 @@ export default function ForgotPasswordPage() {
     setError('');
     setSuccess('');
 
-    if (newPassword.length < 6) {
+    // Same policy as the server (8+ characters, a letter and a digit)
+    if (newPassword.length < 8 || newPassword.length > 128 || !/\p{L}/u.test(newPassword) || !/\d/.test(newPassword)) {
       setError(t('passwordTooShort'));
       return;
     }
@@ -77,7 +78,7 @@ export default function ForgotPasswordPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(t('invalidCode'));
+        setError(typeof data.code === 'string' && data.code.startsWith('PASSWORD_') ? t('passwordTooShort') : t('invalidCode'));
         return;
       }
 

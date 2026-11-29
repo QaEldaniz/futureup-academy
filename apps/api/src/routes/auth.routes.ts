@@ -824,9 +824,13 @@ export async function authRoutes(server: FastifyInstance) {
     const emailLower = email.toLowerCase().trim();
     let userName = '', userType = '';
 
+    // emailVerified is not required: accounts created by the school (admin panel) never went through
+    // e-mail verification, and the code goes only to this mailbox — using it proves the mailbox is
+    // the owner's (reset-password then marks the address verified). Inactive accounts (incl. pending
+    // self-registrations) still get nothing.
     const student = await server.prisma.student.findUnique({ where: { email: emailLower } });
-    if (student && student.password && student.isActive && student.emailVerified) { userName = student.name; userType = 'student'; }
-    if (!userType) { const parent = await server.prisma.parent.findUnique({ where: { email: emailLower } }); if (parent && parent.isActive && parent.emailVerified) { userName = parent.nameAz; userType = 'parent'; } }
+    if (student && student.password && student.isActive) { userName = student.name; userType = 'student'; }
+    if (!userType) { const parent = await server.prisma.parent.findUnique({ where: { email: emailLower } }); if (parent && parent.isActive) { userName = parent.nameAz; userType = 'parent'; } }
     if (!userType) { const teacher = await server.prisma.teacher.findUnique({ where: { email: emailLower } }); if (teacher && teacher.password && teacher.isActive) { userName = teacher.nameAz; userType = 'teacher'; } }
     if (!userType) { const admin = await server.prisma.user.findUnique({ where: { email: emailLower } }); if (admin && admin.isActive) { userName = admin.name; userType = 'admin'; } }
 
@@ -839,8 +843,10 @@ export async function authRoutes(server: FastifyInstance) {
       data: { email: emailLower, code, type: 'PASSWORD_RESET', userType, expiresAt: new Date(Date.now() + 15 * 60 * 1000) },
     });
 
+    // Not awaited: the response time must not reveal whether the account exists
     const emailContent = emailPasswordReset(code, userName);
-    await sendEmail(emailLower, emailContent.subject, emailContent.html);
+    Promise.resolve(sendEmail(emailLower, emailContent.subject, emailContent.html))
+      .catch((err) => request.log.error({ err }, 'password reset e-mail failed'));
 
     return reply.send({ success: true, message: 'If the email exists, a reset code has been sent' });
   });
@@ -851,7 +857,11 @@ export async function authRoutes(server: FastifyInstance) {
   server.post('/reset-password', authRateLimit, async (request, reply) => {
     const { email, code, newPassword } = request.body as { email: string; code: string; newPassword: string };
     if (!email || !code || !newPassword) return reply.status(400).send({ success: false, message: 'Email, code and new password are required' });
-    if (newPassword.length < 6) return reply.status(400).send({ success: false, message: 'Password must be at least 6 characters' });
+    // Same policy as change-password
+    const policyError = passwordPolicyError(newPassword);
+    if (policyError) {
+      return reply.status(400).send({ success: false, code: policyError, message: 'Password must be at least 8 characters and contain a letter and a digit' });
+    }
 
     const emailLower = email.toLowerCase().trim();
     const token = await server.prisma.verificationToken.findFirst({
@@ -866,8 +876,9 @@ export async function authRoutes(server: FastifyInstance) {
     const hashed = await bcrypt.hash(newPassword, 10);
 
     let resetUserId: string | null = null;
-    if (token.userType === 'student') resetUserId = (await server.prisma.student.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
-    else if (token.userType === 'parent') resetUserId = (await server.prisma.parent.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
+    // The code came from this mailbox, so the address is verified now
+    if (token.userType === 'student') resetUserId = (await server.prisma.student.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false, emailVerified: true } })).id;
+    else if (token.userType === 'parent') resetUserId = (await server.prisma.parent.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false, emailVerified: true } })).id;
     else if (token.userType === 'teacher') resetUserId = (await server.prisma.teacher.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
     else if (token.userType === 'admin') resetUserId = (await server.prisma.user.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
 
