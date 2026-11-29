@@ -204,9 +204,13 @@ export default function AdminSettingsPage() {
       setSaving(true);
       setError('');
       setSaved(false);
+      // The settings loaded here include every stored key. The mobile app config is edited (validated,
+      // audited) on /admin/mobile — never write back the value loaded with this page over a newer one.
+      const payload: Record<string, string> = { ...settings };
+      delete payload['app.config'];
       const res = await api.put<{ success: boolean }>(
         '/admin/settings',
-        settings,
+        payload,
         { token: token || undefined }
       );
       if (res.success) {
