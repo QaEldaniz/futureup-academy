@@ -278,6 +278,9 @@ export async function studentRoutes(server: FastifyInstance) {
     }
 
     await server.prisma.student.delete({ where: { id } });
+    // No FK from device_tokens / refresh_tokens to students: remove the push devices and sessions explicitly
+    await removeUserDevices(server.prisma, id, 'student');
+    await revokeUserSessions(server.prisma, id, 'student');
 
     return reply.send({ success: true, message: 'Student deleted successfully' });
   });

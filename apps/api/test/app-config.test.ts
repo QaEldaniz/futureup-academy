@@ -19,15 +19,14 @@ describe('GET /api/app/config', () => {
     expect(res.headers['cache-control']).toBe('public, max-age=300');
   });
 
-  it('admin changes it through the settings (no app release) → the next GET reflects it', async () => {
-    const admin = await createAdmin(app.prisma);
+  it('a stored app.config (no app release) → the next GET reflects it', async () => {
     const value = JSON.stringify({
       minVersion: '1.2.0', latestVersion: '1.3.1',
       storeUrls: { ios: 'https://apps.apple.com/app/id123', android: 'https://play.google.com/store/apps/details?id=az.futureup.app' },
       features: { aiTutor: true, leagues: false },
     });
-    const put = await app.inject({ method: 'PUT', url: '/api/admin/settings', headers: bearer(app, admin.id, 'admin', 'ADMIN'), payload: { 'app.config': value } });
-    expect(put.statusCode).toBe(200);
+    // stored by the dedicated admin mobile-config endpoint; here seeded directly
+    await app.prisma.siteSetting.create({ data: { key: 'app.config', value } });
     const d = (await getConfig()).json().data;
     expect(d).toEqual({
       minVersion: '1.2.0', latestVersion: '1.3.1',
@@ -63,6 +62,23 @@ describe('public GET /api/settings', () => {
     const res = await app.inject({ method: 'GET', url: '/api/settings' });
     expect(res.statusCode).toBe(200);
     expect(res.json().data).toEqual({ 'site.phone': '+994', 'app.config': JSON.stringify({ minVersion: '1.0.0' }) });
+  });
+
+  it('Review-15: the generic settings PUT refuses app.config (400 USE_ADMIN_MOBILE_CONFIG), other keys still work', async () => {
+    const admin = await createAdmin(app.prisma);
+    const editor = await createAdmin(app.prisma, { role: 'EDITOR' });
+    for (const u of [admin, editor]) {
+      const res = await app.inject({
+        method: 'PUT', url: '/api/admin/settings', headers: bearer(app, u.id, 'admin', u.role),
+        payload: { 'app.config': JSON.stringify({ minVersion: '9.9.9' }), 'site.phone': '+1' },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().code).toBe('USE_ADMIN_MOBILE_CONFIG');
+    }
+    expect(await app.prisma.siteSetting.count()).toBe(0);
+    expect((await getConfig()).json().data.minVersion).toBe('1.0.0');
+    const ok = await app.inject({ method: 'PUT', url: '/api/admin/settings', headers: bearer(app, admin.id, 'admin', 'ADMIN'), payload: { 'site.phone': '+1' } });
+    expect(ok.statusCode).toBe(200);
   });
 
   it('PUT cannot write _private.* keys; 401 without auth', async () => {

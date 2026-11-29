@@ -168,6 +168,31 @@ describe('logout removes the device token', () => {
   });
 });
 
+describe('Review-15: student deletion', () => {
+  it('DELETE /api/admin/students/:id removes the push devices and sessions; other students keep theirs', async () => {
+    const admin = await createAdmin(app.prisma);
+    const st = await createStudent(app.prisma);
+    const other = await createStudent(app.prisma);
+    await post(bearer(app, st.id, 'student'), valid);
+    await post(bearer(app, other.id, 'student'), { ...valid, token: 'ExponentPushToken[other1]' });
+    await app.prisma.refreshToken.create({ data: { token: 'h1', userId: st.id, userType: 'student', family: 'f1', expiresAt: new Date(Date.now() + 3600_000) } });
+    const res = await app.inject({ method: 'DELETE', url: `/api/admin/students/${st.id}`, headers: bearer(app, admin.id, 'admin', 'ADMIN') });
+    expect(res.statusCode).toBe(200);
+    expect(await app.prisma.deviceToken.count({ where: { userId: st.id } })).toBe(0);
+    expect(await app.prisma.refreshToken.count({ where: { userId: st.id, revokedAt: null } })).toBe(0);
+    expect(await app.prisma.deviceToken.count({ where: { userId: other.id } })).toBe(1);
+  });
+
+  it('404 for an unknown student (nothing removed)', async () => {
+    const admin = await createAdmin(app.prisma);
+    const st = await createStudent(app.prisma);
+    await post(bearer(app, st.id, 'student'), valid);
+    const res = await app.inject({ method: 'DELETE', url: '/api/admin/students/nope', headers: bearer(app, admin.id, 'admin', 'ADMIN') });
+    expect(res.statusCode).toBe(404);
+    expect(await app.prisma.deviceToken.count()).toBe(1);
+  });
+});
+
 describe('Review-10: view-as mode', () => {
   // the real view-as transport: the view-as cookie + the X-View-As header
   const asView = (studentId: string) => ({
