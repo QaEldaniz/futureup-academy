@@ -4,6 +4,7 @@ import { HabitCard } from '@/components/HabitCard';
 import { Card, EmptyView, ErrorView, Icon, ListRow, LoadingView, Row, Screen, T } from '@/components/ui';
 import { qk, useHabit } from '@/hooks/queries';
 import { endpoints } from '@/lib/api';
+import { useFeatures } from '@/lib/appConfig';
 import type { Habit } from '@/lib/api/types';
 import { GOAL_OPTIONS, isSameGoal, reminderTime } from '@/lib/habit';
 import { useI18n } from '@/lib/i18n';
@@ -19,6 +20,7 @@ export default function HabitScreen() {
   const { c } = useTheme();
   const qc = useQueryClient();
   const habit = useHabit();
+  const features = useFeatures();
   const update = useMutation({
     mutationFn: endpoints.updateHabit,
     onSuccess: (h) => qc.setQueryData<Habit | null>(qk.habit, h),
@@ -27,7 +29,7 @@ export default function HabitScreen() {
 
   if (habit.isPending) return <LoadingView />;
   if (habit.isError && !habit.data) return <ErrorView error={habit.error} onRetry={() => habit.refetch()} />;
-  if (!habit.data) return <Screen><EmptyView icon="flame-outline" title={t('mHabitUnavailable')} /></Screen>;
+  if (!habit.data || !features.habit) return <Screen><EmptyView icon="flame-outline" title={t('mHabitUnavailable')} /></Screen>;
   const h = habit.data;
   const onVacation = !!h.vacationUntil && h.vacationUntil >= h.today.date;
   const rt = reminderTime(h);
@@ -68,22 +70,26 @@ export default function HabitScreen() {
         <ListRow icon="snow-outline" title={t('mVacation')}
           subtitle={onVacation ? t('mVacationUntil', { date: new Date(`${h.vacationUntil}T12:00:00Z`).toLocaleDateString(dateLocale) }) : t('mVacationHint')}
           right={<Switch trackColor={{ false: c.border, true: c.success }} value={onVacation} onValueChange={(on) => update.mutate({ vacationUntil: on ? addDays(h.today.date, 7) : null })} />} />
-        <ListRow icon="alarm-outline" title={t('mReminders')} subtitle={!h.remindersEnabled ? t('mRemindersHint') : rt.auto ? t('mReminderAuto', { h: hh }) : t('mReminderAt', { h: hh })}
-          right={<Switch trackColor={{ false: c.border, true: c.success }} value={h.remindersEnabled} onValueChange={(on) => update.mutate({ remindersEnabled: on })} />} />
-        {h.remindersEnabled ? (
-          <Row style={{ justifyContent: 'space-between', paddingBottom: space.md }}>
-            <Pressable onPress={() => update.mutate({ preferredHour: (rt.hour + 23) % 24 })} hitSlop={10}><Icon name="remove-circle-outline" size={28} color={c.accent} /></Pressable>
-            <View style={{ alignItems: 'center' }}>
-              <T v="h3" testID="reminder-hour">{hh}:00</T>
-              {rt.auto ? <T v="faint">{t('mAuto')}</T> : null}
-            </View>
-            <Pressable onPress={() => update.mutate({ preferredHour: (rt.hour + 1) % 24 })} hitSlop={10}><Icon name="add-circle-outline" size={28} color={c.accent} /></Pressable>
-          </Row>
-        ) : null}
-        {h.remindersEnabled && !rt.auto ? (
-          <Pressable testID="reminder-auto" onPress={() => update.mutate({ preferredHour: null })} style={{ paddingBottom: space.md }}>
-            <T color={c.accent} style={{ fontWeight: '700', textAlign: 'center' }}>{t('mReminderUseAuto')}</T>
-          </Pressable>
+        {features.reminders ? (
+          <>
+            <ListRow icon="alarm-outline" title={t('mReminders')} subtitle={!h.remindersEnabled ? t('mRemindersHint') : rt.auto ? t('mReminderAuto', { h: hh }) : t('mReminderAt', { h: hh })}
+              right={<Switch trackColor={{ false: c.border, true: c.success }} value={h.remindersEnabled} onValueChange={(on) => update.mutate({ remindersEnabled: on })} />} />
+            {h.remindersEnabled ? (
+              <Row style={{ justifyContent: 'space-between', paddingBottom: space.md }}>
+                <Pressable onPress={() => update.mutate({ preferredHour: (rt.hour + 23) % 24 })} hitSlop={10}><Icon name="remove-circle-outline" size={28} color={c.accent} /></Pressable>
+                <View style={{ alignItems: 'center' }}>
+                  <T v="h3" testID="reminder-hour">{hh}:00</T>
+                  {rt.auto ? <T v="faint">{t('mAuto')}</T> : null}
+                </View>
+                <Pressable onPress={() => update.mutate({ preferredHour: (rt.hour + 1) % 24 })} hitSlop={10}><Icon name="add-circle-outline" size={28} color={c.accent} /></Pressable>
+              </Row>
+            ) : null}
+            {h.remindersEnabled && !rt.auto ? (
+              <Pressable testID="reminder-auto" onPress={() => update.mutate({ preferredHour: null })} style={{ paddingBottom: space.md }}>
+                <T color={c.accent} style={{ fontWeight: '700', textAlign: 'center' }}>{t('mReminderUseAuto')}</T>
+              </Pressable>
+            ) : null}
+          </>
         ) : null}
       </Card>
       {tz && tz !== h.timezone ? (

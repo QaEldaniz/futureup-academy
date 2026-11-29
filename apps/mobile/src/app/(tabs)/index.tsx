@@ -6,11 +6,13 @@ import { HabitCard } from '@/components/HabitCard';
 import { Button, Card, EmptyView, ErrorView, Icon, LoadingView, Pill, ProgressBar, Row, Screen, SectionTitle, T } from '@/components/ui';
 import { useCourses, useHabit, useMyAssignments } from '@/hooks/queries';
 import { useActivitySection } from '@/lib/activity';
+import { useFeatures } from '@/lib/appConfig';
 import type { Enrollment, StudentAssignment } from '@/lib/api/types';
 import { formatDate, useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { radius, space, useTheme } from '@/lib/theme';
 import { updateWidget } from '@/lib/widget';
+import { clearWidget } from '@/lib/widgetBridge';
 
 function nextAssignment(items: StudentAssignment[] | undefined): StudentAssignment | null {
   const pending = (items ?? []).filter((a) => ['NOT_SUBMITTED', 'RETURNED'].includes(a.submission?.status ?? 'NOT_SUBMITTED'));
@@ -26,6 +28,8 @@ export default function Dashboard() {
   const courses = useCourses();
   const habit = useHabit();
   const assignments = useMyAssignments();
+  const features = useFeatures();
+  const habitData = features.habit ? habit.data ?? null : null;
 
   const active = useMemo(() => (courses.data ?? []).filter((e) => e.status === 'ACTIVE'), [courses.data]);
   const overall = active.length ? Math.round(active.reduce((s, e) => s + (e.progress?.percentage ?? 0), 0) / active.length) : 0;
@@ -33,9 +37,10 @@ export default function Dashboard() {
   const next = nextAssignment(assignments.data);
 
   useEffect(() => {
+    if (!features.widget) { clearWidget(); return; }
     if (!courses.data) return;
-    updateWidget({ habit: habit.data ?? null, resume: resume ?? null, tField, t });
-  }, [courses.data, habit.data, resume, tField, t]);
+    updateWidget({ habit: habitData, resume: resume ?? null, tField, t });
+  }, [features.widget, courses.data, habitData, resume, tField, t]);
 
   if (courses.isPending) return <LoadingView />;
   if (courses.isError && !courses.data) return <ErrorView error={courses.error} onRetry={() => courses.refetch()} />;
@@ -49,7 +54,7 @@ export default function Dashboard() {
         <T v="title" testID="dashboard-greeting">{user?.name || t('student')}</T>
       </View>
 
-      {habit.data ? <HabitCard habit={habit.data} compact /> : null}
+      {habitData ? <HabitCard habit={habitData} compact /> : null}
 
       {resume ? (
         <Card testID="continue-card" style={{ backgroundColor: c.surfaceAlt }}>

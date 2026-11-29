@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { APP_VERSION } from '@/config';
 import { endpoints } from './api';
 import type { AppConfig } from './api/types';
+import { resolveFeatures, type Features } from './features';
 import { getJSON, setJSON } from './kv';
 import { isUpdateRequired } from './semver';
 
@@ -28,6 +29,11 @@ export function useAppConfig() {
   return {
     config: cfg,
     updateRequired: isUpdateRequired(APP_VERSION, cfg?.minVersion),
-    feature: (key: string, fallback = true) => (cfg?.features && key in cfg.features ? !!cfg.features[key] : fallback),
+    features: resolveFeatures(cfg),
   };
+}
+
+/** Feature flags (habit, reminders, widget, aiTutor, messages); defaults when the config is unavailable. */
+export function useFeatures(): Features {
+  return useAppConfig().features;
 }
