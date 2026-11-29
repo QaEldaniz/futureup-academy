@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  App, buildTestApp, resetDb, createStudent, createAdmin, webLogin, cookiesOf, randomIp, bearer, MOBILE, PASSWORD,
+  App, buildTestApp, resetDb, createStudent, createAdmin, webLogin, cookiesOf, SCHOOL_IP, bearer, MOBILE, PASSWORD,
 } from './helpers';
 
 // M1-02: change / reset password and deactivation end the other sessions (refresh-token families).
@@ -15,7 +15,7 @@ const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex'
 const NEW = 'NewSecret456';
 
 async function mobileLogin(email: string, password = PASSWORD) {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email, password }, remoteAddress: randomIp() });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email, password }, remoteAddress: SCHOOL_IP });
   return res.json().data as { token: string; refreshToken: string };
 }
 const mobileRefresh = (refreshToken: string) =>
@@ -103,13 +103,13 @@ describe('reset-password ends every session', () => {
     const st = await createStudent(app.prisma);
     const phone = await mobileLogin(st.email);
     await webLogin(app, st.email);
-    const forgot = await app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: { email: st.email }, remoteAddress: randomIp() });
+    const forgot = await app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: { email: st.email }, remoteAddress: SCHOOL_IP });
     expect(forgot.statusCode).toBe(200);
     const vt = await app.prisma.verificationToken.findFirst({ where: { email: st.email, type: 'PASSWORD_RESET', used: false } });
     expect(vt).not.toBeNull();
 
     const reset = await app.inject({
-      method: 'POST', url: '/api/auth/reset-password', payload: { email: st.email, code: vt!.code, newPassword: NEW }, remoteAddress: randomIp(),
+      method: 'POST', url: '/api/auth/reset-password', payload: { email: st.email, code: vt!.code, newPassword: NEW }, remoteAddress: SCHOOL_IP,
     });
     expect(reset.statusCode).toBe(200);
     expect(await activeTokens(st.id)).toBe(0);
@@ -121,7 +121,7 @@ describe('reset-password ends every session', () => {
     const st = await createStudent(app.prisma);
     await mobileLogin(st.email);
     const res = await app.inject({
-      method: 'POST', url: '/api/auth/reset-password', payload: { email: st.email, code: '000000', newPassword: NEW }, remoteAddress: randomIp(),
+      method: 'POST', url: '/api/auth/reset-password', payload: { email: st.email, code: '000000', newPassword: NEW }, remoteAddress: SCHOOL_IP,
     });
     expect(res.statusCode).toBe(400);
     expect(await activeTokens(st.id)).toBe(1);

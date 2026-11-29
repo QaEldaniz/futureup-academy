@@ -7,6 +7,7 @@ import { sendEmail, emailVerificationCode, emailPasswordReset } from '../utils/r
 import { auditLog } from '../utils/audit.js';
 import { revokeUserSessions, familyOfRefreshToken } from '../utils/sessions.js';
 import { removeDevice } from '../utils/devices.js';
+import { createAttemptLimiter } from '../utils/rate-limit.js';
 
 // ==========================================
 // CONSTANTS & HELPERS
@@ -203,11 +204,19 @@ async function resetFailedAttempts(
 // AUTH ROUTES
 // ==========================================
 
+/** Per-IP login requests per minute (generous: one school NAT = one IP for a whole class). */
+export const LOGIN_PER_IP_PER_MINUTE = 100;
+/** Login requests per account e-mail per minute (any IP). */
+export const LOGIN_ATTEMPTS_PER_EMAIL = 10;
+export const loginAttempts = createAttemptLimiter(LOGIN_ATTEMPTS_PER_EMAIL, 60_000);
+
 export async function authRoutes(server: FastifyInstance) {
   const authRateLimit = { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } };
-  // Login is per-IP limited more loosely: a whole class logs in from one school NAT. Brute force is
-  // still stopped per account (MAX_FAILED_ATTEMPTS lockout).
-  const loginRateLimit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
+  // Login is per-IP limited loosely: a whole class (~40) logs in from one school NAT. Brute force is
+  // stopped per account: LOGIN_ATTEMPTS_PER_EMAIL per minute (429) and the MAX_FAILED_ATTEMPTS lockout.
+  const loginRateLimit = { config: { rateLimit: { max: LOGIN_PER_IP_PER_MINUTE, timeWindow: '1 minute' } } };
+  const tooManyForAccount = (reply: FastifyReply) =>
+    reply.status(429).send({ success: false, code: 'TOO_MANY_LOGIN_ATTEMPTS', message: 'Too many login attempts for this account, try again in a minute' });
 
   // POST /login - Admin login (legacy, still works)
   server.post('/login', loginRateLimit, async (request, reply) => {
@@ -218,6 +227,7 @@ export async function authRoutes(server: FastifyInstance) {
     }
 
     const emailLower = email.toLowerCase().trim();
+    if (!loginAttempts.take(emailLower)) return tooManyForAccount(reply);
     const user = await server.prisma.user.findUnique({ where: { email: emailLower } });
 
     if (!user || !user.isActive) {
@@ -260,6 +270,7 @@ export async function authRoutes(server: FastifyInstance) {
     }
 
     const emailLower = email.toLowerCase().trim();
+    if (!loginAttempts.take(emailLower)) return tooManyForAccount(reply);
     const teacher = await server.prisma.teacher.findUnique({ where: { email: emailLower } });
 
     if (!teacher || !teacher.isActive || !teacher.password) {
@@ -308,6 +319,7 @@ export async function authRoutes(server: FastifyInstance) {
     }
 
     const emailLower = email.toLowerCase().trim();
+    if (!loginAttempts.take(emailLower)) return tooManyForAccount(reply);
     const mobile = isMobileClient(request);
     // Web: cookies, body { token }. Mobile: no cookies, body { token, refreshToken, expiresIn }.
     const login = async (payload: { id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent' }) => {

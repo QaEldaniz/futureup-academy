@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { App, buildTestApp, resetDb, createStudent, bearer, randomIp, webLogin, MOBILE, PASSWORD } from './helpers';
+import { App, buildTestApp, resetDb, createStudent, bearer, SCHOOL_IP, webLogin, MOBILE, PASSWORD } from './helpers';
 import { setFileStorage } from '../src/utils/file-storage.js';
 
 // M1-11: per-student rate limits on uploads and devices; audit of mobile logins.
@@ -50,7 +50,7 @@ describe('audit of mobile logins', () => {
     const st = await createStudent(app.prisma);
     const login = await app.inject({
       method: 'POST', url: '/api/auth/unified-login', headers: { ...MOBILE, 'x-app-version': '1.2.3' },
-      payload: { email: st.email, password: PASSWORD }, remoteAddress: randomIp(),
+      payload: { email: st.email, password: PASSWORD }, remoteAddress: SCHOOL_IP,
     });
     const { token, refreshToken } = login.json().data;
     await app.inject({ method: 'POST', url: '/api/auth/refresh', headers: { ...MOBILE, 'x-app-version': '1.2.3' }, payload: { refreshToken } });
@@ -67,7 +67,7 @@ describe('audit of mobile logins', () => {
     const st = await createStudent(app.prisma);
     await app.inject({
       method: 'POST', url: '/api/auth/unified-login', headers: { ...MOBILE, 'x-app-version': '<script>' },
-      payload: { email: st.email, password: PASSWORD }, remoteAddress: randomIp(),
+      payload: { email: st.email, password: PASSWORD }, remoteAddress: SCHOOL_IP,
     });
     const web = await createStudent(app.prisma);
     await webLogin(app, web.email);
@@ -79,7 +79,7 @@ describe('audit of mobile logins', () => {
 
   it('failed mobile logins are audited with the client too', async () => {
     const st = await createStudent(app.prisma);
-    await app.inject({ method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email: st.email, password: 'Wrong12345' }, remoteAddress: randomIp() });
+    await app.inject({ method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email: st.email, password: 'Wrong12345' }, remoteAddress: SCHOOL_IP });
     const f = await app.prisma.auditLog.findFirst({ where: { userId: st.id, event: 'LOGIN_FAILED' } });
     expect(f?.metadata).toMatchObject({ reason: 'invalid_password', client: 'mobile', appVersion: '1.0.0' });
   });

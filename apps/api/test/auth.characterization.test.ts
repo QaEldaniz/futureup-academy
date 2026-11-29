@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  App, buildTestApp, resetDb, createStudent, webLogin, cookiesOf, randomIp, bearer, PASSWORD,
+  App, buildTestApp, resetDb, createStudent, webLogin, cookiesOf, SCHOOL_IP, bearer, PASSWORD,
 } from './helpers';
 
 // Characterization tests: pin the current web (cookie) behaviour of login, refresh and change-password
@@ -46,7 +46,7 @@ describe('POST /api/auth/unified-login (student, web)', () => {
   });
 
   it('400 when e-mail or password is missing', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/auth/unified-login', payload: { email: 'a@b.c' }, remoteAddress: randomIp() });
+    const res = await app.inject({ method: 'POST', url: '/api/auth/unified-login', payload: { email: 'a@b.c' }, remoteAddress: SCHOOL_IP });
     expect(res.statusCode).toBe(400);
   });
 

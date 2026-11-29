@@ -23,7 +23,9 @@ export async function resetDb(prisma: PrismaClient) {
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(', ')} RESTART IDENTITY CASCADE`);
 }
 
-/** A random IPv4 address, so per-IP rate limits of one test file never collide. */
+/** One school NAT: every client of the tests comes from the same public IP, like a classroom in prod. */
+export const SCHOOL_IP = '10.20.30.40';
+/** A random IPv4 address (only for tests that need distinct clients). */
 export const randomIp = () => `10.${crypto.randomInt(255)}.${crypto.randomInt(255)}.${1 + crypto.randomInt(250)}`;
 
 export const PASSWORD = 'Secret123';
@@ -111,6 +113,6 @@ export function cookiesOf(res: { cookies: Array<{ name: string; value: string }>
 }
 
 export async function webLogin(app: App, email: string, password = PASSWORD) {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/unified-login', payload: { email, password }, remoteAddress: randomIp() });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/unified-login', payload: { email, password }, remoteAddress: SCHOOL_IP });
   return { res, cookies: cookiesOf(res) };
 }

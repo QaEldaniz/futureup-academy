@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { App, buildTestApp, resetDb, createStudent, createAdmin, bearer, randomIp, webLogin, MOBILE, PASSWORD } from './helpers';
+import { App, buildTestApp, resetDb, createStudent, createAdmin, bearer, SCHOOL_IP, webLogin, MOBILE, PASSWORD } from './helpers';
 import { installFakePush, flushPushes } from './push-fake';
 
 // M1-03: POST /api/student/account/delete-request
@@ -12,7 +12,7 @@ beforeEach(async () => { await resetDb(app.prisma); });
 const URL = '/api/student/account/delete-request';
 
 async function mobileLogin(email: string) {
-  const res = await app.inject({ method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email, password: PASSWORD }, remoteAddress: randomIp() });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email, password: PASSWORD }, remoteAddress: SCHOOL_IP });
   return res.json().data as { token: string; refreshToken: string };
 }
 
@@ -38,7 +38,7 @@ describe('POST /api/student/account/delete-request', () => {
     expect(await app.prisma.deviceToken.count({ where: { userId: st.id } })).toBe(0);
     const refresh = await app.inject({ method: 'POST', url: '/api/auth/refresh', headers: MOBILE, payload: { refreshToken: s.refreshToken } });
     expect(refresh.statusCode).toBe(401);
-    const relogin = await app.inject({ method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email: st.email, password: PASSWORD }, remoteAddress: randomIp() });
+    const relogin = await app.inject({ method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email: st.email, password: PASSWORD }, remoteAddress: SCHOOL_IP });
     expect(relogin.statusCode).toBe(403);
     expect(relogin.json().message).toBe('ACCOUNT_PENDING_APPROVAL');
 

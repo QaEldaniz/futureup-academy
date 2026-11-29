@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { App, buildTestApp, resetDb, createStudent, createAdmin, bearer, randomIp, MOBILE, PASSWORD } from './helpers';
+import { App, buildTestApp, resetDb, createStudent, createAdmin, bearer, SCHOOL_IP, MOBILE, PASSWORD } from './helpers';
 
 // M1-04: DeviceToken + /api/devices, logout removes the device.
 
@@ -125,7 +125,7 @@ describe('logout removes the device token', () => {
   it('POST /api/auth/logout { refreshToken, deviceToken } (mobile)', async () => {
     const st = await createStudent(app.prisma);
     const login = (await app.inject({
-      method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email: st.email, password: PASSWORD }, remoteAddress: randomIp(),
+      method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email: st.email, password: PASSWORD }, remoteAddress: SCHOOL_IP,
     })).json().data;
     const h = { authorization: `Bearer ${login.token}` };
     await post(h, valid);
@@ -139,7 +139,7 @@ describe('logout removes the device token', () => {
   it('works with an expired access token (owner taken from the refresh token)', async () => {
     const st = await createStudent(app.prisma);
     const login = (await app.inject({
-      method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email: st.email, password: PASSWORD }, remoteAddress: randomIp(),
+      method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email: st.email, password: PASSWORD }, remoteAddress: SCHOOL_IP,
     })).json().data;
     await post({ authorization: `Bearer ${login.token}` }, valid);
     const res = await app.inject({

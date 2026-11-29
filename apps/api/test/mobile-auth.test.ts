@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { App, buildTestApp, resetDb, createStudent, createTeacher, randomIp, MOBILE, PASSWORD } from './helpers';
+import { App, buildTestApp, resetDb, createStudent, createTeacher, SCHOOL_IP, MOBILE, PASSWORD } from './helpers';
 
 // M1-01: token mode of the mobile client (X-Client: mobile) — tokens in the body, never cookies.
 
@@ -12,7 +12,7 @@ beforeEach(async () => { await resetDb(app.prisma); });
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 
 async function mobileLogin(email: string, password = PASSWORD) {
-  return app.inject({ method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email, password }, remoteAddress: randomIp() });
+  return app.inject({ method: 'POST', url: '/api/auth/unified-login', headers: MOBILE, payload: { email, password }, remoteAddress: SCHOOL_IP });
 }
 const refresh = (refreshToken?: unknown) =>
   app.inject({ method: 'POST', url: '/api/auth/refresh', headers: MOBILE, payload: refreshToken === undefined ? {} : { refreshToken } });
