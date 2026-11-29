@@ -227,25 +227,25 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
       {/* Sidebar */}
       <aside
         style={viewAs ? { top: VIEW_AS_BANNER_H, height: `calc(100% - ${VIEW_AS_BANNER_H}px)` } : undefined}
-        className={`fixed top-0 left-0 z-50 h-full w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transform transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed top-0 left-0 z-50 h-full w-64 flex flex-col bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transform transition-transform duration-300 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Logo */}
-        <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200 dark:border-gray-800">
+        <div className="flex-shrink-0 flex items-center justify-between h-16 px-4 border-b border-gray-200 dark:border-gray-800">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500 to-secondary-600 flex items-center justify-center">
               <GraduationCap className="w-5 h-5 text-white" />
             </div>
             <span className="font-bold text-gray-900 dark:text-white">FutureUp LMS</span>
           </div>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+          <button onClick={() => setSidebarOpen(false)} aria-label={t('close')} className="lg:hidden p-2 -mr-2 rounded-lg text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Role badge */}
-        <div className="px-4 py-3">
+        <div className="flex-shrink-0 px-4 py-3">
           <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
             user.type === 'student'
               ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
@@ -264,7 +264,7 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Navigation */}
-        <nav className="px-3 py-2 space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-2 space-y-1">
           {navItems.map((item) => {
             const basePath = user.type === 'admin' ? '/lms/teacher' : `/lms/${user.type}`;
             const isActive = pathname === item.href || (item.href !== basePath && item.href !== '/admin' && pathname.startsWith(item.href));
@@ -289,7 +289,7 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Bottom user section */}
-        <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 dark:border-gray-800 p-4">
+        <div className="flex-shrink-0 border-t border-gray-200 dark:border-gray-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-secondary-500 flex items-center justify-center text-white font-bold text-sm">
               {displayName.charAt(0).toUpperCase()}
@@ -315,7 +315,8 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
         <header style={viewAs ? { top: VIEW_AS_BANNER_H } : undefined} className="sticky top-0 z-30 bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800 h-16 flex items-center px-4 lg:px-8">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="lg:hidden mr-4 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+            aria-label="Menu"
+            className="lg:hidden p-2 -ml-2 mr-2 rounded-lg text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
           >
             <Menu className="w-6 h-6" />
           </button>
@@ -331,7 +332,8 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page content */}
-        <main className="p-4 lg:p-8">
+        {/* Students: reserve room at the bottom so the floating Ask-AI button never hides the last element */}
+        <main className={`p-4 lg:p-8 ${user.type === 'student' && !isFullHeightChat(pathname) ? 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-24' : ''}`}>
           {children}
         </main>
       </div>
@@ -346,62 +348,140 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
 // ================================================================
 // Global Draggable Ask AI Button (visible on all student pages)
 // ================================================================
+/** Pages that size themselves to the viewport (chat layouts) — no extra bottom padding for the FAB */
+function isFullHeightChat(pathname: string) {
+  return pathname.includes('/ai-tutor') || pathname.endsWith('/messages');
+}
+
+const FAB_POS_KEY = 'futureup-ai-fab-pos';
+const FAB_DRAG_THRESHOLD = 6; // px of movement before a press becomes a drag
+const FAB_MARGIN = 8; // min distance from the viewport edges while dragging
+
+type FabPos = { x: number; y: number };
+
+function readFabPos(mode: string): FabPos | null {
+  try {
+    const raw = window.localStorage.getItem(`${FAB_POS_KEY}:${mode}`);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    return typeof p?.x === 'number' && typeof p?.y === 'number' && isFinite(p.x) && isFinite(p.y) ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeFabPos(mode: string, pos: FabPos | null) {
+  try {
+    if (pos) window.localStorage.setItem(`${FAB_POS_KEY}:${mode}`, JSON.stringify(pos));
+    else window.localStorage.removeItem(`${FAB_POS_KEY}:${mode}`);
+  } catch { /* storage unavailable (private mode) — position just isn't remembered */ }
+}
+
 function GlobalAskAIButton({ pathname, token }: { pathname: string; token: string | null }) {
   const router = useRouter();
   const { t, tField } = useLmsT();
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ x: -999, y: -999 });
+  const btnRef = useRef<HTMLButtonElement>(null);
+  // null = default anchor (bottom-right, above the safe area); set once the user drags it
+  const [pos, setPos] = useState<FabPos | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
   const [initialized, setInitialized] = useState(false);
   const [showCourseMenu, setShowCourseMenu] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
   const [courses, setCourses] = useState<{ id: string; titleEn: string }[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
-  const dragState = useRef({ active: false, startX: 0, startY: 0, moved: false });
+  const dragState = useRef({ pointerId: -1, startX: 0, startY: 0, offX: 0, offY: 0, moved: false });
+  const suppressClick = useRef(false);
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
 
-  const isHidden = pathname.includes('/ai-tutor');
+  // Full-height chat screens: the tutor chat is the button's target; on phones the messenger's
+  // composer sits exactly where the FAB would be
+  const isHidden = pathname.includes('/ai-tutor') || (isMobile && isFullHeightChat(pathname));
+  const mode = isMobile ? 'mobile' : 'desktop';
 
-  // Init position
-  useEffect(() => {
-    setPos({ x: window.innerWidth - 160, y: window.innerHeight - 80 });
-    setInitialized(true);
+  const clampPos = useCallback((p: FabPos): FabPos => {
+    const el = btnRef.current;
+    const w = el?.offsetWidth || 56;
+    const h = el?.offsetHeight || 56;
+    return {
+      x: Math.max(FAB_MARGIN, Math.min(window.innerWidth - w - FAB_MARGIN, p.x)),
+      y: Math.max(FAB_MARGIN, Math.min(window.innerHeight - h - FAB_MARGIN, p.y)),
+    };
   }, []);
 
-  // Close course menu on outside click
+  // Compact round FAB below md; follow the breakpoint
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const apply = () => setIsMobile(mq.matches);
+    apply();
+    setInitialized(true);
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, []);
+
+  // Restore the saved position for the current size mode
+  useEffect(() => {
+    if (!initialized) return;
+    setPos(readFabPos(mode));
+  }, [initialized, mode]);
+
+  // Keep the button on-screen after resize / orientation change / mobile browser bars
+  useEffect(() => {
+    const onResize = () => setPos((p) => (p ? clampPos(p) : p));
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, [clampPos]);
+
+  // Clamp once the real button size is known (restored position may be off-screen)
+  useEffect(() => {
+    if (pos) {
+      const c = clampPos(pos);
+      if (c.x !== pos.x || c.y !== pos.y) setPos(c);
+    }
+  }, [pos, clampPos, isMobile, loadingCourses]);
+
+  // Close course menu on outside tap/click or Escape
   useEffect(() => {
     if (!showCourseMenu) return;
-    const handler = (e: MouseEvent) => {
+    const handler = (e: PointerEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
         setShowCourseMenu(false);
       }
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowCourseMenu(false); };
+    document.addEventListener('pointerdown', handler);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', handler);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [showCourseMenu]);
 
-  // Drag via document-level mousemove/mouseup
+  // Place the course menu next to the button, fully inside the viewport
   useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
-      if (!dragState.current.active) return;
-      dragState.current.moved = true;
-      const newX = Math.max(0, Math.min(window.innerWidth - 150, e.clientX - dragState.current.startX));
-      const newY = Math.max(0, Math.min(window.innerHeight - 60, e.clientY - dragState.current.startY));
-      setPos({ x: newX, y: newY });
+    if (!showCourseMenu) return;
+    const place = () => {
+      const r = btnRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const width = Math.min(320, vw - 2 * FAB_MARGIN);
+      const left = Math.max(FAB_MARGIN, Math.min(vw - width - FAB_MARGIN, r.right - width));
+      const spaceAbove = r.top - 2 * FAB_MARGIN;
+      const spaceBelow = vh - r.bottom - 2 * FAB_MARGIN;
+      setMenuStyle(spaceAbove >= 240 || spaceAbove >= spaceBelow
+        ? { left, width, bottom: vh - r.top + FAB_MARGIN, maxHeight: spaceAbove }
+        : { left, width, top: r.bottom + FAB_MARGIN, maxHeight: spaceBelow });
     };
-    const onMouseUp = () => {
-      if (!dragState.current.active) return;
-      dragState.current.active = false;
-      if (!dragState.current.moved) {
-        handleButtonClick();
-      }
-    };
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', onMouseUp);
-    return () => {
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
-    };
-  }, []);
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [showCourseMenu, pos, isMobile]);
 
   const fetchCourses = useCallback(async () => {
     if (!token) return [];
@@ -447,44 +527,100 @@ function GlobalAskAIButton({ pathname, token }: { pathname: string; token: strin
     }
   }, [router, courses, fetchCourses]);
 
-  const onMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    dragState.current = { active: true, startX: e.clientX - pos.x, startY: e.clientY - pos.y, moved: false };
+  // Pointer Events: one code path for mouse, touch and pen. A press that moves less than the
+  // threshold stays a tap (handled by onClick, which also covers keyboard activation).
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    dragState.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top, moved: false };
+    suppressClick.current = false;
+    // Keep receiving moves when a fast mouse leaves the button (touch is captured implicitly)
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = dragState.current;
+    if (d.pointerId !== e.pointerId) return;
+    if (!d.moved) {
+      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < FAB_DRAG_THRESHOLD) return;
+      d.moved = true;
+      setShowCourseMenu(false);
+    }
+    setPos(clampPos({ x: e.clientX - d.offX, y: e.clientY - d.offY }));
+  };
+
+  const endDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = dragState.current;
+    if (d.pointerId !== e.pointerId) return;
+    d.pointerId = -1;
+    if (d.moved) {
+      suppressClick.current = true; // the click that follows a drag must not open the tutor
+      setPos((p) => { if (p) writeFabPos(mode, p); return p; });
+    }
+  };
+
+  const onClick = () => {
+    if (suppressClick.current) { suppressClick.current = false; return; }
+    if (showCourseMenu) { setShowCourseMenu(false); return; }
+    handleButtonClick();
   };
 
   if (!initialized || isHidden) return null;
+
+  const label = loadingCourses ? t('loading') : t('askAI');
+  // Default anchor: bottom-right, above the home indicator / gesture bar
+  const anchorStyle: React.CSSProperties = pos
+    ? { left: pos.x, top: pos.y }
+    : { right: isMobile ? 16 : 24, bottom: 'calc(env(safe-area-inset-bottom, 0px) + ' + (isMobile ? 16 : 24) + 'px)' };
 
   return (
     <div ref={wrapperRef}>
       {/* Course selection popup */}
       {showCourseMenu && (
         <div
-          style={{ left: Math.min(pos.x, window.innerWidth - 280), top: pos.y - 10 }}
-          className="fixed z-[60] transform -translate-y-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl p-2 min-w-[240px]"
+          role="menu"
+          style={menuStyle}
+          className="fixed z-[60] overflow-y-auto overscroll-contain bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl p-2"
         >
           <p className="text-xs font-medium text-gray-500 dark:text-gray-400 px-3 py-2">{t('selectACourse')}</p>
           {courses.map(c => (
             <button
               key={c.id}
+              role="menuitem"
               onClick={() => { setShowCourseMenu(false); router.push(`/lms/student/courses/${c.id}/ai-tutor`); }}
-              className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-gray-900 dark:text-white hover:bg-violet-50 dark:hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400 transition-all flex items-center gap-2"
+              className="w-full min-h-[44px] text-left px-3 py-2.5 rounded-xl text-sm font-medium text-gray-900 dark:text-white hover:bg-violet-50 dark:hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400 transition-all flex items-center gap-2"
             >
-              <BookOpen className="w-4 h-4 text-violet-500" />
-              {tField(c, 'title') !== '—' ? tField(c, 'title') : c.titleEn}
+              <BookOpen className="w-4 h-4 text-violet-500 flex-shrink-0" />
+              <span className="min-w-0 break-words">{tField(c, 'title') !== '—' ? tField(c, 'title') : c.titleEn}</span>
             </button>
           ))}
         </div>
       )}
 
-      {/* Draggable button */}
-      <div
-        onMouseDown={onMouseDown}
-        style={{ left: pos.x, top: pos.y }}
-        className="fixed z-50 flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold shadow-lg shadow-violet-500/25 hover:shadow-xl hover:shadow-violet-500/30 cursor-grab active:cursor-grabbing select-none"
+      {/* Draggable button: round icon-only FAB on phones, labelled pill from md up */}
+      <button
+        ref={btnRef}
+        type="button"
+        aria-label={t('askAI')}
+        aria-haspopup="menu"
+        aria-expanded={showCourseMenu}
+        title={isMobile ? t('askAI') : undefined}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClick={onClick}
+        onContextMenu={(e) => e.preventDefault()}
+        style={{ ...anchorStyle, touchAction: 'none', WebkitTouchCallout: 'none' }}
+        className={`fixed z-[35] flex items-center justify-center bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold shadow-lg shadow-violet-500/25 hover:shadow-xl hover:shadow-violet-500/30 cursor-grab active:cursor-grabbing select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 ${
+          isMobile ? 'w-14 h-14 rounded-full' : 'gap-2 px-5 py-3 rounded-2xl'
+        }`}
       >
-        <Bot className="w-5 h-5" />
-        {loadingCourses ? t('loading') : t('askAI')}
-      </div>
+        {isMobile && loadingCourses
+          ? <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden />
+          : <Bot className={isMobile ? 'w-6 h-6' : 'w-5 h-5'} aria-hidden />}
+        {!isMobile && label}
+      </button>
     </div>
   );
 }

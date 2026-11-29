@@ -227,23 +227,23 @@ export default function TeacherAiTutorPage() {
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
               activeTab === tab.key
                 ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm'
                 : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
             }`}
           >
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
+            <tab.icon className="w-4 h-4 flex-shrink-0" />
+            <span className="truncate">{tab.label}</span>
           </button>
         ))}
       </div>
 
       {/* Settings Tab */}
       {activeTab === 'settings' && (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 space-y-6">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6 space-y-6">
           {/* Enable toggle */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <h3 className="font-semibold text-gray-900 dark:text-white">{t('enableAiTutor')}</h3>
               <p className="text-sm text-gray-500 dark:text-gray-400">{t('enableAiTutorDesc')}</p>
@@ -251,7 +251,7 @@ export default function TeacherAiTutorPage() {
             <button
               type="button"
               onClick={() => setConfig(c => ({ ...c, isEnabled: !c.isEnabled }))}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              className={`relative inline-flex flex-shrink-0 h-6 w-11 items-center rounded-full transition-colors ${
                 config.isEnabled ? 'bg-violet-600' : 'bg-gray-300 dark:bg-gray-600'
               }`}
             >
@@ -262,7 +262,7 @@ export default function TeacherAiTutorPage() {
           </div>
 
           {/* Socratic mode */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 {t('socraticMode')}
@@ -275,7 +275,7 @@ export default function TeacherAiTutorPage() {
             <button
               type="button"
               onClick={() => setConfig(c => ({ ...c, socraticMode: !c.socraticMode }))}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              className={`relative inline-flex flex-shrink-0 h-6 w-11 items-center rounded-full transition-colors ${
                 config.socraticMode ? 'bg-violet-600' : 'bg-gray-300 dark:bg-gray-600'
               }`}
             >
@@ -299,7 +299,7 @@ export default function TeacherAiTutorPage() {
                 <button
                   key={opt.value}
                   onClick={() => setConfig(c => ({ ...c, locale: opt.value }))}
-                  className={`px-4 py-2.5 rounded-xl text-sm font-medium border transition-all ${
+                  className={`min-w-0 px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border break-words transition-all ${
                     config.locale === opt.value
                       ? 'bg-violet-50 dark:bg-violet-500/10 border-violet-200 dark:border-violet-500/20 text-violet-600 dark:text-violet-400'
                       : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-300'
@@ -569,7 +569,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[90dvh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
             {material ? t('editMaterial') : t('addMaterial')}

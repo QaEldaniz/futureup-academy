@@ -256,7 +256,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
         aria-modal="true"
         data-testid="assignment-modal"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-gray-900 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-2xl sm:mx-4 max-h-[92vh] flex flex-col"
+        className="bg-white dark:bg-gray-900 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-2xl sm:mx-4 max-h-[92dvh] flex flex-col"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 p-4 sm:p-6 border-b border-gray-200 dark:border-gray-800">

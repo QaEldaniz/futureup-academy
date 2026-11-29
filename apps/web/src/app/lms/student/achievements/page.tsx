@@ -108,33 +108,33 @@ export default function AchievementsPage() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
+        <div className="min-w-0 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center"><Zap className="w-5 h-5 text-yellow-600" /></div>
             <span className="text-sm text-gray-500 dark:text-gray-400">{t('totalXP')}</span>
           </div>
           <p className="text-3xl font-bold text-gray-900 dark:text-white">{xpTotal}</p>
         </div>
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
+        <div className="min-w-0 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center"><TrendingUp className="w-5 h-5 text-blue-600" /></div>
             <span className="text-sm text-gray-500 dark:text-gray-400">{t('rank')}</span>
           </div>
           <p className="text-3xl font-bold text-gray-900 dark:text-white">#{rank}</p>
         </div>
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
+        <div className="min-w-0 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center"><Trophy className="w-5 h-5 text-primary-600" /></div>
             <span className="text-sm text-gray-500 dark:text-gray-400">{t('badges')}</span>
           </div>
           <p className="text-3xl font-bold text-gray-900 dark:text-white">{earnedBadges.length}<span className="text-lg text-gray-400">/{allBadges.length}</span></p>
         </div>
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
+        <div className="min-w-0 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5">
           <div className="flex items-center gap-3 mb-2">
             <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${currentLevel.color} flex items-center justify-center`}><Star className="w-5 h-5 text-white" /></div>
             <span className="text-sm text-gray-500 dark:text-gray-400">{t('level')}</span>
           </div>
-          <p className="text-xl font-bold text-gray-900 dark:text-white">{currentLevel.name}</p>
+          <p className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white [overflow-wrap:anywhere]">{currentLevel.name}</p>
           {nextLevel && (
             <div className="mt-2">
               <div className="flex justify-between text-xs text-gray-400 mb-1">
@@ -149,7 +149,7 @@ export default function AchievementsPage() {
       </div>
 
       {/* Badges */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
         <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t('myBadges')}</h2>
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
           {CATEGORY_KEYS.map(cat => (
@@ -182,11 +182,11 @@ export default function AchievementsPage() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Leaderboard */}
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
-          <div className="flex items-center justify-between mb-4">
+        <div className="min-w-0 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t('leaderboard')}</h2>
             <select value={selectedCourse} onChange={e => setSelectedCourse(e.target.value)}
-              className="px-3 py-1.5 text-sm rounded-lg bg-gray-100 dark:bg-gray-800 border-0 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500">
+              className="max-w-full min-w-0 px-3 py-1.5 text-sm rounded-lg bg-gray-100 dark:bg-gray-800 border-0 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500">
               <option value="global">{t('global')}</option>
               {courses.map((c: any) => {
                 const course = c.course || c;
@@ -216,7 +216,7 @@ export default function AchievementsPage() {
         </div>
 
         {/* XP History */}
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
+        <div className="min-w-0 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t('recentXP')}</h2>
           <div className="space-y-3">
             {xpHistory.length === 0 ? <p className="text-sm text-gray-400 text-center py-4">{t('noXPYet')}</p> :

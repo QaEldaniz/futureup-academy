@@ -457,8 +457,8 @@ export default function TeacherQuizzesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button onClick={() => router.push(`/lms/teacher/courses/${courseId}`)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -467,7 +467,7 @@ export default function TeacherQuizzesPage() {
             <p className="text-sm text-gray-500 dark:text-gray-400">Create and manage course quizzes</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setShowLeaderboard((v) => !v)}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-colors ${
@@ -482,7 +482,7 @@ export default function TeacherQuizzesPage() {
             onClick={() => { resetQuizForm(); setShowCreateModal(true); }}
             className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors"
           >
-            <Plus className="w-4 h-4" /> New Quiz
+            <Plus className="w-4 h-4" /> <span className="whitespace-nowrap">New Quiz</span>
           </button>
         </div>
       </div>
@@ -885,7 +885,7 @@ export default function TeacherQuizzesPage() {
       {/* Create/Edit Quiz Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto">
             <div className="p-6 border-b border-gray-200 dark:border-gray-700">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">
                 {editingQuizId ? 'Edit Quiz' : 'Create New Quiz'}
@@ -1047,7 +1047,7 @@ export default function TeacherQuizzesPage() {
       {/* Add/Edit Question Modal */}
       {showQuestionModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full max-h-[90dvh] overflow-y-auto">
             <div className="p-6 border-b border-gray-200 dark:border-gray-700">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">
                 {editingQuestion ? 'Edit Question' : 'Add Question'}
@@ -1254,7 +1254,7 @@ export default function TeacherQuizzesPage() {
       {/* Grade Answer Modal */}
       {showGradeModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-6">
             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Grade Answer</h3>
             <div className="space-y-4">
               <div>

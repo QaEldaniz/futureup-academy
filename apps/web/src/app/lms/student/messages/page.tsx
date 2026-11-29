@@ -116,7 +116,7 @@ export default function StudentMessagesPage() {
   const activeConv = conversations.find(c => c.id === activeConvId);
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex flex-col">
+    <div className="h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)] flex flex-col">
       <div className="mb-4">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('navMessages')}</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">{t('chatWithTeachers')}</p>
@@ -173,7 +173,7 @@ export default function StudentMessagesPage() {
           ) : (
             <>
               <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-                <button onClick={() => setMobileShowChat(false)} className="md:hidden p-1 text-gray-500"><ArrowLeft className="w-5 h-5" /></button>
+                <button onClick={() => setMobileShowChat(false)} className="md:hidden p-2 -ml-2 text-gray-500" aria-label={t('back')}><ArrowLeft className="w-5 h-5" /></button>
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm ${activeConv.isGroup ? 'bg-gradient-to-br from-primary-500 to-secondary-500' : 'bg-gradient-to-br from-secondary-500 to-secondary-600'}`}>
                   {activeConv.isGroup ? <Users className="w-5 h-5" /> : getConvName(activeConv).charAt(0).toUpperCase()}
                 </div>
@@ -217,7 +217,7 @@ export default function StudentMessagesPage() {
       {/* New Chat Modal */}
       {showNewChat && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-lg max-h-[80vh] flex flex-col">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-lg max-h-[80dvh] flex flex-col">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t('newChat')}</h2>
               <button onClick={() => setShowNewChat(false)} className="p-1 text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>

@@ -169,15 +169,17 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
             return <h3 className="text-lg font-semibold text-gray-900 dark:text-white mt-4 mb-2">{children}</h3>;
           },
 
-          // Lists
+          // Lists — markers outside: with `list-inside`, a "loose" item (blank line between items,
+          // which AI answers produce all the time) wraps its text in <p>, and the block <p> pushed
+          // the "1." marker onto a line of its own.
           ul({ children }) {
-            return <ul className="my-2 space-y-1 list-disc list-inside text-gray-700 dark:text-gray-300">{children}</ul>;
+            return <ul className="my-2 space-y-1 list-disc list-outside pl-5 text-gray-700 dark:text-gray-300">{children}</ul>;
           },
-          ol({ children }) {
-            return <ol className="my-2 space-y-1 list-decimal list-inside text-gray-700 dark:text-gray-300">{children}</ol>;
+          ol({ children, start }) {
+            return <ol start={start} className="my-2 space-y-1 list-decimal list-outside pl-6 text-gray-700 dark:text-gray-300">{children}</ol>;
           },
           li({ children }) {
-            return <li className="text-sm leading-relaxed">{children}</li>;
+            return <li className="text-sm leading-relaxed pl-1 marker:text-gray-500 dark:marker:text-gray-400 [&>p]:my-1">{children}</li>;
           },
 
           // Horizontal rule
