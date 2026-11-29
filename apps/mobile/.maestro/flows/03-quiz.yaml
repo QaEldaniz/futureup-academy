@@ -1,0 +1,71 @@
+appId: az.futureup.app
+name: Course → quizzes → answer all questions → submit → result
+---
+- tapOn:
+    id: tab-courses
+- tapOn:
+    id: course-.*
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: course-quizzes
+    timeout: 20000
+- tapOn:
+    id: course-quizzes
+- extendedWaitUntil:
+    visible:
+      id: quizzes-screen
+    timeout: 20000
+- tapOn:
+    id: quiz-(start|continue)-.*
+    index: 0
+# confirmation dialog of a new attempt
+- runFlow:
+    when:
+      visible: Start Quiz|Testə başla|Начать тест
+    commands:
+      - tapOn: Start Quiz|Testə başla|Начать тест
+- extendedWaitUntil:
+    visible:
+      id: quiz-nav-1
+    timeout: 20000
+# answer every question with its first option (or a text answer), then submit
+- repeat:
+    while:
+      notVisible:
+        id: quiz-submit
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: quiz-option-0
+          commands:
+            - tapOn:
+                id: quiz-option-0
+      - runFlow:
+          when:
+            visible:
+              id: quiz-text-answer
+          commands:
+            - tapOn:
+                id: quiz-text-answer
+            - inputText: Maestro answer
+            - hideKeyboard
+      - tapOn:
+          id: quiz-next
+- runFlow:
+    when:
+      visible:
+        id: quiz-option-0
+    commands:
+      - tapOn:
+          id: quiz-option-0
+- tapOn:
+    id: quiz-submit
+- tapOn: Submit Quiz|Testi göndər|Отправить тест
+- extendedWaitUntil:
+    visible:
+      id: results-screen
+    timeout: 20000
+- back
+- back

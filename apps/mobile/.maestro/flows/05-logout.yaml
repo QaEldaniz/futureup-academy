@@ -1,0 +1,23 @@
+appId: az.futureup.app
+name: Profile → sign out → back on the login screen
+---
+- tapOn:
+    id: tab-profile
+- scrollUntilVisible:
+    element:
+      id: logout
+    direction: DOWN
+- tapOn:
+    id: logout
+- tapOn: Sign Out|Çıxış|Выйти
+- extendedWaitUntil:
+    visible:
+      id: login-email
+    timeout: 15000
+# after a restart the student must stay signed out
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: login-email
+    timeout: 30000

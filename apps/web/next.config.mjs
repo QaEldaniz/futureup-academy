@@ -4,6 +4,8 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // packages/shared is raw TypeScript (LMS translations are shared with the mobile app)
+  transpilePackages: ['@shared/types'],
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
