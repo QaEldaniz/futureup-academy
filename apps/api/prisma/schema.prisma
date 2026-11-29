@@ -1622,6 +1622,7 @@ model LiveSession {
   recordings LessonRecording[]
   confusions LiveConfusion[]
   polls      LivePoll[]
+  participants LiveParticipant[]
 
   @@index([lessonId, groupId, endedAt])
   @@index([courseId])
@@ -1728,4 +1729,19 @@ model LivePollAnswer {
 
   @@id([pollId, studentId])
   @@map("live_poll_answers")
+}
+
+// Students who joined a live session (SSE stream of the lesson while the session ran). Source of the attendance
+// draft (PRESENT / LATE, never overwriting attendance a teacher already set) and of the post-lesson report.
+model LiveParticipant {
+  sessionId     String
+  studentId     String
+  firstJoinedAt DateTime @default(now())
+  lastSeenAt    DateTime @default(now())
+  followMs      Int      @default(0) // time spent following the teacher's slide (report)
+
+  session LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, studentId])
+  @@map("live_participants")
 }

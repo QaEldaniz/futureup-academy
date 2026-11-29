@@ -7,6 +7,7 @@ import { syncGroupLessons, ensureDefaultGroup, lessonNumbers } from '../utils/le
 import { channelKey, openStream, publish, studentPresence, onPresence, allowUserRequest, closeAll, LiveClient } from '../utils/live-hub.js';
 import { lessonViewer, isCourseStaff, resolveCourseGroup, actorName, Viewer } from '../utils/live-access.js';
 import { extendSnapshot } from '../utils/live-session.js';
+import { markParticipant, touchParticipant, draftAttendance } from '../utils/live-attendance.js';
 import { getDeck, pickDeck, DeckError } from '../utils/slides-deck.js';
 import { notifyLiveStarted } from '../utils/live-notify.js';
 import { startLessonAi, sweepInterruptedLessonAi, isLessonAiConfigured } from '../services/lesson-ai.js';
@@ -133,8 +134,16 @@ export async function liveRoutes(server: FastifyInstance) {
 
   // Staff in a channel get the list of connected students (throttled per channel)
   const presenceTimers = new Map<string, NodeJS.Timeout>();
-  onPresence((channel, client) => {
-    if (client.role !== 'student' || presenceTimers.has(channel)) return;
+  onPresence((channel, client, joined) => {
+    if (client.role !== 'student') return;
+    if (!joined) {
+      // last seen of the participant (attendance / report)
+      const [, lessonId, groupId] = channel.split(':');
+      server.prisma.liveSession.findFirst({ where: { lessonId, groupId, endedAt: null }, select: { id: true } })
+        .then((s) => s && touchParticipant(server.prisma, s.id, client.userId))
+        .catch(() => undefined);
+    }
+    if (presenceTimers.has(channel)) return;
     presenceTimers.set(channel, setTimeout(() => {
       presenceTimers.delete(channel);
       publish(channel, 'presence', presencePayload(channel), (c) => c.role === 'staff');
@@ -248,6 +257,9 @@ export async function liveRoutes(server: FastifyInstance) {
     }
     const role: LiveClient['role'] = r.viewer.kind === 'staff' ? 'staff' : 'student';
     const extra = session ? await extendSnapshot(server, { session, role, userId: request.user.id }) : {};
+    if (session && role === 'student' && !request.user.viewAs) {
+      await markParticipant(server.prisma, session.id, request.user.id).catch((err) => request.log.warn({ err }, 'participant'));
+    }
     openStream(request, reply, channel, { userId: request.user.id, userType: request.user.type, role, name }, {
       role,
       groupId,
@@ -298,6 +310,10 @@ export async function liveRoutes(server: FastifyInstance) {
     });
     const session = { ...created, teacherName: await actorName(server, created.actorId, created.actorType) };
     publish(channelKey(lessonId, groupId), 'started', { session: sessionDto(session) });
+    // students already on the lesson page are participants from the start
+    for (const c of studentPresence(channelKey(lessonId, groupId))) {
+      if (c.userType === 'student') markParticipant(server.prisma, created.id, c.userId, created.startedAt).catch(() => undefined);
+    }
     notifyLiveStarted(server.prisma, {
       courseId: r.lesson.courseId, groupId, lessonId,
       lessonTitle: { az: r.lesson.titleAz, ru: r.lesson.titleRu, en: r.lesson.titleEn },
@@ -341,11 +357,25 @@ export async function liveRoutes(server: FastifyInstance) {
     if (!s) return;
     const ended = await server.prisma.liveSession.update({ where: { id: s.id }, data: { endedAt: new Date() } });
     publish(channelKey(s.lessonId, s.groupId), 'ended', { sessionId: s.id });
+    // Attendance draft from the participants (never overwrites rows a teacher already set)
+    const attendance = await draftAttendance(server.prisma, s.id).catch((err) => {
+      request.log.warn({ err }, 'live attendance draft failed');
+      return null;
+    });
     auditLog(server.prisma, request, {
       event: 'LIVE_SESSION_END', userId: request.user.id, userType: request.user.type,
       metadata: { sessionId: s.id, lessonId: s.lessonId, groupId: s.groupId },
     });
-    return reply.send({ success: true, data: sessionDto(ended) });
+    return reply.send({ success: true, data: { ...sessionDto(ended), attendance } });
+  });
+
+  /** Attendance draft on demand (e.g. before the end). */
+  server.post('/sessions/:id/attendance-draft', staff, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const s = await server.prisma.liveSession.findUnique({ where: { id } });
+    if (!s) return reply.status(404).send({ success: false, message: 'Session not found' });
+    if (!(await isCourseStaff(server, request.user, s.courseId))) return reply.status(403).send({ success: false, message: 'Access denied' });
+    return reply.send({ success: true, data: await draftAttendance(server.prisma, s.id) });
   });
 
   // ---- recordings ------------------------------------------------------------------------------------

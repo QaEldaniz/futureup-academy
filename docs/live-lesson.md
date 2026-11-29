@@ -186,3 +186,17 @@ answers are final — a second answer is 409). Staff get `poll_results {counts, 
 answer, awarded when the (unique) answer row is created → idempotent (verified: exactly one XPTransaction per
 poll + student). `GET /api/live/sessions/:id/polls` (staff) lists all polls with results (report).
 Migration `20261130030000_live_polls`. Measured: launch → student sees the poll ≈ 170 ms.
+
+### D. Auto attendance draft
+
+`apps/api/src/utils/live-attendance.ts`. A student becomes a `LiveParticipant` when their SSE stream of the lesson
+is open while the session runs (joined later, or already on the page at the start; read-only "view as" streams
+don't count); `lastSeenAt` is updated on disconnect. When the teacher ends the session (or
+`POST /api/live/sessions/:id/attendance-draft`), participants are written to the existing `Attendance` model for the
+session's date (server-local midnight, same convention as `POST /api/teacher/courses/:courseId/attendance`):
+`PRESENT`, or `LATE` when the first join was more than `LIVE_LATE_AFTER_MIN` (default 10) minutes after the start,
+note «Живой урок: вход в HH:MM (авто)». `createMany … skipDuplicates` on the (student, course, date) key → a row
+the teacher already set is never overwritten. The teacher confirms/edits in the usual «Посещаемость» page (the
+draft rows are pre-filled there; XP for presence and absence e-mails stay tied to the teacher's save).
+Verified: teacher-set ABSENT kept; no row → PRESENT; joined 20 min late → LATE; listed by the teacher attendance API.
+Migration `20261130040000_live_participants`. Env: `LIVE_LATE_AFTER_MIN`.
