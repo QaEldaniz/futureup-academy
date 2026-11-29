@@ -1671,6 +1671,9 @@ model LessonRecording {
   transcript    Json? // { language, segments: [{ start, end, text, slide }] } (seconds)
   summary       Json? // { language, overview, keyPoints[], slides: [{ slide, start, title, points[] }] }
   aiMaterialId  String? // AiTutorMaterial fed with the conspect + transcript
+  // «Догнать урок»: 5-question draft Quiz generated from the conspect (teacher reviews and publishes it)
+  catchUpQuizId     String?
+  catchUpQuizStatus String? // AWAITING_LOCAL | READY | FAILED
 
   lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   group       Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)

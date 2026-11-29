@@ -49,6 +49,10 @@ export interface Recording {
   aiStatus: 'TRANSCRIBING' | 'SUMMARIZING' | 'AWAITING_LOCAL' | 'READY' | 'FAILED' | null;
   aiError: string | null;
   hasTranscript: boolean;
+  courseId: string;
+  catchUpQuizId: string | null;
+  catchUpQuizStatus: 'GENERATING' | 'AWAITING_LOCAL' | 'READY' | 'FAILED' | null;
+  catchUpQuizPublished: boolean | null;
   summary: {
     language: string;
     overview: string;

@@ -277,3 +277,19 @@ follow %, attendance status) with a link to confirm attendance, recordings of th
 `GET /api/live/lessons/:lessonId/sessions` lists sessions. Migration `20261130080000_live_slide_log`.
 Verified: report after a session with B/C/E — 1 of 4 joined, followed 90 %, 4 slides timed, poll and question
 listed; CEO 200 (read) / 403 (start session); student 403.
+
+### F. «Догнать урок»: auto quiz from the transcript
+
+When the AI notes (A) are ready, `generateCatchUpQuiz` (services/lesson-ai.ts) asks Claude — with the existing
+`buildQuizGenerationPrompt` — for 5 auto-gradable questions from the notes + transcript and stores them as a **draft
+Quiz** of the lesson (existing Quiz/QuizQuestion models, `isPublished = false`, title «… — Догнать урок (date)»).
+The teacher sees the status under the recording («черновик — студенты пока не видят»), reviews/edits and publishes
+it on the usual quizzes page; «Пересоздать» (`POST /api/live/recordings/:id/quiz`) replaces an unpublished draft and
+never touches a published quiz (a new draft is created instead). With `AI_OFFLOAD_HEAVY=true` the request is queued
+(`AWAITING_LOCAL`) and the owner's runner (`--only lessons`) generates it.
+Students: `GET /api/live/lessons/:lessonId/catch-up` returns the newest READY recording of a live session of the
+student's group **that the student did not join** (no `LiveParticipant` row) → «Догнать урок» card on the lesson
+page: «Запись + конспект» (opens the recording with notes/transcript) and the quiz once published.
+Note: the published quiz is a normal lesson quiz, so every student who can open the lesson can take it; the card
+targets only those who missed. Migration `20261130090000_recording_catch_up_quiz`. Verified end to end (draft with
+5 scenario questions, hidden until published, card only for the student who missed).

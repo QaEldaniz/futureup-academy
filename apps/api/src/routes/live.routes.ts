@@ -10,7 +10,7 @@ import { extendSnapshot } from '../utils/live-session.js';
 import { markParticipant, touchParticipant, draftAttendance, followStart, followStop, followStopAll } from '../utils/live-attendance.js';
 import { getDeck, pickDeck, DeckError } from '../utils/slides-deck.js';
 import { notifyLiveStarted } from '../utils/live-notify.js';
-import { startLessonAi, sweepInterruptedLessonAi, isLessonAiConfigured } from '../services/lesson-ai.js';
+import { startLessonAi, sweepInterruptedLessonAi, isLessonAiConfigured, generateCatchUpQuiz } from '../services/lesson-ai.js';
 import { isAiOffloadHeavy } from '../services/ai-heavy.js';
 import {
   RECORDINGS_DIR, MAX_CHUNK_BYTES, MAX_RECORDING_BYTES, ALLOWED_MIMES, baseMime, absPath, cleanTimeline,
@@ -52,6 +52,7 @@ const sessionDto = (s: any) => s && ({
 const recordingDto = (r: any) => ({
   id: r.id,
   lessonId: r.lessonId,
+  courseId: r.courseId,
   groupId: r.groupId,
   liveSessionId: r.liveSessionId,
   title: r.title,
@@ -68,6 +69,9 @@ const recordingDto = (r: any) => ({
   aiError: r.aiError ?? null,
   summary: r.summary ?? null,
   hasTranscript: !!(r.transcript && Array.isArray(r.transcript.segments) && r.transcript.segments.length),
+  catchUpQuizId: r.catchUpQuizId ?? null,
+  catchUpQuizStatus: r.catchUpQuizStatus ?? null,
+  catchUpQuizPublished: r.catchUpQuizPublished ?? null,
   group: r.group ? { id: r.group.id, name: r.group.name, isDefault: r.group.isDefault } : undefined,
 });
 
@@ -558,7 +562,9 @@ export async function liveRoutes(server: FastifyInstance) {
       orderBy: { createdAt: 'desc' },
       include: { group: { select: { id: true, name: true, isDefault: true } } },
     });
-    return reply.send({ success: true, data: rows.map(recordingDto) });
+    const quizIds = rows.map((r) => r.catchUpQuizId).filter(Boolean) as string[];
+    const published = new Map((quizIds.length ? await server.prisma.quiz.findMany({ where: { id: { in: quizIds } }, select: { id: true, isPublished: true } }) : []).map((q) => [q.id, q.isPublished]));
+    return reply.send({ success: true, data: rows.map((r) => recordingDto({ ...r, catchUpQuizPublished: r.catchUpQuizId ? published.get(r.catchUpQuizId) ?? null : null })) });
   });
 
   server.get('/recordings/:id', any, async (request, reply) => {
@@ -593,6 +599,45 @@ export async function liveRoutes(server: FastifyInstance) {
     const got = await recordingFor(request, reply);
     if (!got) return;
     return reply.send({ success: true, data: got.rec.transcript ?? null });
+  });
+
+  /** (Re)generate the «Догнать урок» draft quiz (5 questions) from the AI notes. */
+  server.post('/recordings/:id/quiz', staff, async (request, reply) => {
+    const got = await recordingFor(request, reply, { write: true });
+    if (!got) return;
+    if (got.rec.aiStatus !== 'READY') return reply.status(409).send({ success: false, code: 'NOT_READY', message: 'The AI notes are not ready yet' });
+    if (isAiOffloadHeavy()) {
+      await server.prisma.lessonRecording.update({ where: { id: got.rec.id }, data: { catchUpQuizStatus: 'AWAITING_LOCAL' } });
+      return reply.status(202).send({ success: true, data: { status: 'AWAITING_LOCAL' } });
+    }
+    await server.prisma.lessonRecording.update({ where: { id: got.rec.id }, data: { catchUpQuizStatus: 'GENERATING' } });
+    generateCatchUpQuiz(server.prisma, got.rec.id).catch(async (err) => {
+      server.log.warn({ err }, 'catch-up quiz failed');
+      await server.prisma.lessonRecording.update({ where: { id: got.rec.id }, data: { catchUpQuizStatus: 'FAILED' } }).catch(() => undefined);
+    });
+    return reply.status(202).send({ success: true, data: { status: 'GENERATING' } });
+  });
+
+  /**
+   * «Догнать урок» for a student: the newest READY recording of the student's group made in a live session the
+   * student did not join → recording + its notes + the catch-up quiz (only once the teacher published it).
+   */
+  server.get('/lessons/:lessonId/catch-up', any, async (request, reply) => {
+    const { lessonId } = request.params as { lessonId: string };
+    const r = await lessonAndViewer(request, reply, lessonId);
+    if (!r) return;
+    if (r.viewer.kind !== 'student') return reply.send({ success: true, data: null });
+    const rec = await server.prisma.lessonRecording.findFirst({
+      where: { lessonId, groupId: r.viewer.groupId, status: 'READY', liveSessionId: { not: null } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!rec) return reply.send({ success: true, data: null });
+    const joined = await server.prisma.liveParticipant.findUnique({ where: { sessionId_studentId: { sessionId: rec.liveSessionId!, studentId: request.user.id } } });
+    if (joined) return reply.send({ success: true, data: null });
+    const quiz = rec.catchUpQuizId
+      ? await server.prisma.quiz.findFirst({ where: { id: rec.catchUpQuizId, isPublished: true, isActive: true }, select: { id: true, title: true } })
+      : null;
+    return reply.send({ success: true, data: { recordingId: rec.id, title: rec.title, hasNotes: rec.aiStatus === 'READY', quiz } });
   });
 
   /** (Re)generate the AI conspect. Body { force?: boolean } — force re-transcribes too. */

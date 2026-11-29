@@ -1302,6 +1302,14 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   liveRepStudents: { en: 'Students', az: 'Tələbələr', ru: 'Студенты' },
   liveRepLate: { en: 'late', az: 'gecikib', ru: 'опоздал(а)' },
   liveRepConfirmAttendance: { en: 'Confirm attendance (draft filled in)', az: 'Davamiyyəti təsdiqləyin (qaralama doldurulub)', ru: 'Подтвердить посещаемость (черновик заполнен)' },
+  liveCatchUp: { en: 'Catch up on the lesson', az: 'Dərsə çat', ru: 'Догнать урок' },
+  liveCatchUpText: { en: 'You missed the live lesson. Watch the recording with notes, then check yourself with a short quiz.', az: 'Canlı dərsi buraxdınız. Qeydlərlə yazıya baxın, sonra qısa testlə özünüzü yoxlayın.', ru: 'Вы пропустили живой урок. Посмотрите запись с конспектом и проверьте себя коротким квизом.' },
+  liveCatchUpWatch: { en: 'Watch the recording', az: 'Yazıya bax', ru: 'Смотреть запись' },
+  liveCatchUpWatchNotes: { en: 'Recording + notes', az: 'Yazı + konspekt', ru: 'Запись + конспект' },
+  liveCatchUpQuiz: { en: '“Catch up” quiz (5 questions)', az: '“Dərsə çat” testi (5 sual)', ru: 'Квиз «Догнать урок» (5 вопросов)' },
+  liveQuizDraft: { en: 'draft — students don’t see it yet', az: 'qaralama — tələbələr hələ görmür', ru: 'черновик — студенты пока не видят' },
+  liveQuizPublished: { en: 'published', az: 'dərc olunub', ru: 'опубликован' },
+  liveQuizReview: { en: 'Review & publish', az: 'Yoxla və dərc et', ru: 'Проверить и опубликовать' },
   liveAiNothingFound: { en: 'Nothing found', az: 'Heç nə tapılmadı', ru: 'Ничего не найдено' },
 };
 

@@ -15,6 +15,7 @@ import { isViewAsTab } from '@/lib/view-as';
 import StudentLivePanel from '@/components/lms/live/StudentLivePanel';
 import RecordingsList from '@/components/lms/live/RecordingsList';
 import LessonMaterialsView from '@/components/lms/LessonMaterialsView';
+import CatchUpCard from '@/components/lms/live/CatchUpCard';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -90,6 +91,7 @@ export default function LessonViewPage() {
   const [loading, setLoading] = useState(true);
   const [locked, setLocked] = useState(false);
   const readOnly = useViewAsReadOnly();
+  const [openRecording, setOpenRecording] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token || !courseId || !lessonId) return;
@@ -234,8 +236,14 @@ export default function LessonViewPage() {
       {/* Materials */}
       <LessonMaterialsView materials={materials} />
 
+      {/* «Догнать урок»: missed the recorded live lesson */}
+      <CatchUpCard courseId={courseId} lessonId={lessonId} onOpenRecording={(id) => {
+        setOpenRecording(id);
+        setTimeout(() => document.querySelector('[data-testid=recordings]')?.scrollIntoView({ behavior: 'smooth' }), 100);
+      }} />
+
       {/* Lesson recordings of the student's group */}
-      <RecordingsList lessonId={lessonId} hideWhenEmpty />
+      <RecordingsList key={openRecording || 'list'} lessonId={lessonId} hideWhenEmpty initialOpenId={openRecording} />
 
       {/* Lesson assignment & quiz */}
       {(lessonAssignments.length > 0 || lessonQuizzes.length > 0) && (

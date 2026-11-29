@@ -17,7 +17,7 @@ import path from 'path';
 import os from 'os';
 import { execFile } from 'child_process';
 import type { PrismaClient, LessonRecording } from '@prisma/client';
-import { getClaudeClient } from '../utils/claude.js';
+import { getClaudeClient, buildQuizGenerationPrompt } from '../utils/claude.js';
 import { absPath, hasFfmpeg } from '../utils/live-recordings.js';
 import { isAiOffloadHeavy } from './ai-heavy.js';
 
@@ -321,7 +321,101 @@ export async function summarizeRecording(prisma: PrismaClient, recordingId: stri
   const fresh = await prisma.lessonRecording.findUnique({ where: { id: rec.id } });
   const materialId = await upsertTutorMaterial(prisma, fresh || rec, summary, t);
   await setStatus(prisma, rec.id, 'READY', { summary: summary as any, aiMaterialId: materialId });
+  // «Догнать урок»: a draft quiz from the same notes (once; the teacher can regenerate)
+  if (!rec.catchUpQuizId) {
+    await generateCatchUpQuiz(prisma, rec.id, { model: opts.model }).catch(async (err) => {
+      await prisma.lessonRecording.update({ where: { id: rec.id }, data: { catchUpQuizStatus: 'FAILED', aiError: `quiz: ${String(err?.message || err).slice(0, 300)}` } });
+    });
+  }
   return summary;
+}
+
+/* ------------------------------------------------------------------ */
+/* «Догнать урок»: 5 questions from the conspect + transcript          */
+/* ------------------------------------------------------------------ */
+
+const CATCH_UP_QUESTIONS = 5;
+
+/**
+ * Creates (or replaces, while still unpublished) a draft Quiz of the lesson from the recording's AI notes.
+ * Quiz.isPublished = false: students see it only after the teacher reviews and publishes it
+ * (the usual quizzes page). Returns the quiz id.
+ */
+export async function generateCatchUpQuiz(prisma: PrismaClient, recordingId: string, opts: { model?: string } = {}) {
+  const rec = await prisma.lessonRecording.findUnique({ where: { id: recordingId } });
+  if (!rec) throw new LessonAiError('NOT_READY', 'Recording not found');
+  const summary = rec.summary as unknown as LessonSummary | null;
+  const t = rec.transcript as unknown as Transcript | null;
+  if (!summary || !t?.segments?.length) throw new LessonAiError('NOT_READY', 'The AI notes are not ready yet');
+  const lesson = await prisma.lesson.findUnique({ where: { id: rec.lessonId }, select: { titleAz: true, titleRu: true, titleEn: true } });
+  const locale = ['az', 'ru', 'en'].includes(summary.language) ? summary.language : 'ru';
+  const lessonTitle = (locale === 'az' ? lesson?.titleAz : locale === 'en' ? lesson?.titleEn : lesson?.titleRu) || lesson?.titleRu || '';
+  const notes = [
+    summary.overview,
+    ...summary.keyPoints.map((k) => `- ${k}`),
+    ...summary.slides.flatMap((s) => [`[slide ${s.slide}] ${s.title}`, ...s.points.map((p) => `  - ${p}`)]),
+  ].join('\n');
+  const transcriptText = transcriptBySlide(t).map((b) => `[slide ${b.slide} · ${mmss(b.start)}] ${b.text}`).join('\n');
+  const prompt = buildQuizGenerationPrompt({
+    lessonTitle,
+    materials: [
+      { title: 'Lesson notes (from the recording)', content: notes, tags: ['important'] },
+      { title: 'Transcript of the recorded lesson', content: transcriptText },
+    ],
+    questionCount: CATCH_UP_QUESTIONS,
+    locale,
+  });
+  const response = await getClaudeClient().messages.create({
+    model: opts.model || DEFAULT_MODEL,
+    max_tokens: 16000,
+    messages: [{ role: 'user', content: prompt }],
+  });
+  if (response.stop_reason === 'refusal') throw new LessonAiError('AI_REFUSED', 'AI declined to generate the quiz');
+  const text = response.content.map((b: any) => (b.type === 'text' ? b.text : '')).join('');
+  const m = text.match(/\[[\s\S]*\]/);
+  if (!m) throw new LessonAiError('BAD_AI_OUTPUT', 'AI answer has no JSON array');
+  let questions: any[];
+  try { questions = JSON.parse(m[0]); } catch { throw new LessonAiError('BAD_AI_OUTPUT', 'AI answer is not valid JSON'); }
+  questions = questions.filter((q) => q && typeof q.question === 'string' && Array.isArray(q.options) && q.options.length >= 2).slice(0, CATCH_UP_QUESTIONS);
+  if (!questions.length) throw new LessonAiError('BAD_AI_OUTPUT', 'No usable questions');
+
+  const word = locale === 'az' ? 'Dərsə çat' : locale === 'en' ? 'Catch up' : 'Догнать урок';
+  const date = (rec.finishedAt || rec.createdAt).toISOString().slice(0, 10);
+  const data = {
+    courseId: rec.courseId,
+    lessonId: rec.lessonId,
+    teacherId: rec.actorType === 'teacher' ? rec.actorId : null,
+    title: `${lessonTitle} — ${word} (${date})`,
+    description: locale === 'ru'
+      ? 'Вопросы по записи урока для тех, кто его пропустил. Сгенерированы ИИ по конспекту записи; проверены преподавателем.'
+      : locale === 'az' ? 'Dərsi buraxanlar üçün dərsin yazısı üzrə suallar (Sİ, müəllim tərəfindən yoxlanılıb).' : 'Questions on the lesson recording for students who missed it (AI-generated, reviewed by the teacher).',
+    maxAttempts: 3,
+    passingScore: 60,
+    showResults: true,
+    shuffleQuestions: true,
+    isPublished: false, // the teacher reviews first
+  };
+  const qs = questions.map((q: any, idx: number) => {
+    const opts = q.options.map((opt: string, i: number) => ({ id: String.fromCharCode(97 + i), text: String(opt) }));
+    const raw = Array.isArray(q.correctAnswer) ? q.correctAnswer : [q.correctAnswer];
+    const correct = raw.map((ans: string) => (/^[a-z]$/.test(ans) ? ans : opts.find((o: any) => o.text.toLowerCase().trim() === String(ans).toLowerCase().trim())?.id ?? ans));
+    return {
+      type: (['MULTIPLE_CHOICE', 'TRUE_FALSE', 'MULTIPLE_SELECT'].includes(q.type) ? q.type : 'MULTIPLE_CHOICE') as any,
+      question: q.question, options: opts, correctAnswer: correct, points: q.points || 10, explanation: q.explanation || null, order: idx,
+    };
+  });
+  // Replace an unpublished previous draft; never touch a quiz the teacher already published
+  let quizId = rec.catchUpQuizId;
+  const prev = quizId ? await prisma.quiz.findUnique({ where: { id: quizId }, select: { isPublished: true } }) : null;
+  if (prev && !prev.isPublished) {
+    await prisma.quizQuestion.deleteMany({ where: { quizId: quizId! } });
+    await prisma.quiz.update({ where: { id: quizId! }, data: { ...data, questions: { create: qs } } });
+  } else {
+    const quiz = await prisma.quiz.create({ data: { ...data, questions: { create: qs } } });
+    quizId = quiz.id;
+  }
+  await prisma.lessonRecording.update({ where: { id: rec.id }, data: { catchUpQuizId: quizId, catchUpQuizStatus: 'READY' } });
+  return quizId!;
 }
 
 /* ------------------------------------------------------------------ */
@@ -379,6 +473,17 @@ export async function processAwaitingLessonSummaries(
   prisma: PrismaClient,
   opts: { model?: string; dryRun?: boolean; onItem?: (r: { id: string; title: string; ok: boolean; error?: string }) => void } = {},
 ) {
+  // catch-up quizzes requested while AI_OFFLOAD_HEAVY was on
+  const quizzes = await prisma.lessonRecording.findMany({ where: { catchUpQuizStatus: 'AWAITING_LOCAL', aiStatus: 'READY' }, select: { id: true, title: true } });
+  for (const r of quizzes) {
+    if (opts.dryRun) { opts.onItem?.({ ...r, title: `${r.title} (quiz)`, ok: true }); continue; }
+    try {
+      await generateCatchUpQuiz(prisma, r.id, { model: opts.model });
+      opts.onItem?.({ ...r, title: `${r.title} (quiz)`, ok: true });
+    } catch (err: any) {
+      opts.onItem?.({ ...r, title: `${r.title} (quiz)`, ok: false, error: String(err?.message || err).slice(0, 300) });
+    }
+  }
   const rows = await prisma.lessonRecording.findMany({ where: { aiStatus: 'AWAITING_LOCAL' }, orderBy: { createdAt: 'asc' }, select: { id: true, title: true } });
   for (const r of rows) {
     if (opts.dryRun) { opts.onItem?.({ ...r, ok: true }); continue; }
@@ -391,5 +496,5 @@ export async function processAwaitingLessonSummaries(
       opts.onItem?.({ ...r, ok: false, error: msg });
     }
   }
-  return rows.length;
+  return rows.length + quizzes.length;
 }

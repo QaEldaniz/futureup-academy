@@ -48,6 +48,20 @@ export default function RecordingAiPanel({ rec, staff, canEdit, seek, currentMs,
     else setAiError(r.body?.message || `HTTP ${r.status}`);
   };
 
+  const [quizStatus, setQuizStatus] = useState(rec.catchUpQuizStatus);
+  const makeQuiz = async () => {
+    const r = await liveFetch(`/recordings/${rec.id}/quiz`, { method: 'POST', body: '{}' });
+    if (r.ok) setQuizStatus(r.data?.status || 'GENERATING');
+  };
+  useEffect(() => {
+    if (quizStatus !== 'GENERATING') return;
+    const id = setInterval(async () => {
+      const r = await liveFetch<Recording>(`/recordings/${rec.id}`);
+      if (r.ok && r.data && r.data.catchUpQuizStatus !== 'GENERATING') setQuizStatus(r.data.catchUpQuizStatus);
+    }, 4000);
+    return () => clearInterval(id);
+  }, [quizStatus, rec.id]);
+
   const filtered = useMemo(() => {
     if (!segments) return [];
     const needle = q.trim().toLowerCase();
@@ -75,6 +89,24 @@ export default function RecordingAiPanel({ rec, staff, canEdit, seek, currentMs,
         )}
       </div>
       {staff && aiError && <p className="text-[11px] text-red-500 break-words">{aiError}</p>}
+      {staff && status === 'READY' && (
+        <div className="flex flex-wrap items-center gap-2 text-xs rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-2" data-testid="catchup-quiz-staff">
+          <span className="font-medium text-gray-700 dark:text-gray-200">{t('liveCatchUpQuiz')}:</span>
+          {quizStatus === 'READY' ? (
+            <>
+              <span className={rec.catchUpQuizPublished ? 'text-green-600' : 'text-amber-600'}>{rec.catchUpQuizPublished ? t('liveQuizPublished') : t('liveQuizDraft')}</span>
+              <a href={`/lms/teacher/courses/${rec.courseId}/quizzes`} className="text-primary-600 dark:text-primary-400 hover:underline">{t('liveQuizReview')}</a>
+            </>
+          ) : quizStatus === 'GENERATING' ? <span className="text-gray-500">{t('liveAiSummarizing')}</span>
+            : quizStatus === 'AWAITING_LOCAL' ? <span className="text-amber-600">{t('liveAiAwaitingLocal')}</span>
+            : quizStatus === 'FAILED' ? <span className="text-red-600">{t('liveAiFailed')}</span> : null}
+          {canEdit && quizStatus !== 'GENERATING' && !rec.catchUpQuizPublished && (
+            <button onClick={makeQuiz} data-testid="catchup-quiz-generate" className="ml-auto px-2 py-0.5 rounded border border-gray-200 dark:border-gray-700">
+              {quizStatus ? t('liveAiRegenerate') : t('liveAiGenerate')}
+            </button>
+          )}
+        </div>
+      )}
 
       {(summary || rec.hasTranscript || status === 'READY' || status === 'AWAITING_LOCAL') && (
         <div className="flex gap-1 text-xs">
