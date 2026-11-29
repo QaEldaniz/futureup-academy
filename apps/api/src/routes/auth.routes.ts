@@ -5,6 +5,7 @@ import { adminAuth, teacherAuth, anyAuth } from '../middleware/auth.middleware.j
 import { logServerEvent } from '../utils/events.js';
 import { sendEmail, emailVerificationCode, emailPasswordReset } from '../utils/resend.js';
 import { auditLog } from '../utils/audit.js';
+import { revokeUserSessions, familyOfRefreshToken } from '../utils/sessions.js';
 
 // ==========================================
 // CONSTANTS & HELPERS
@@ -481,6 +482,18 @@ export async function authRoutes(server: FastifyInstance) {
       const user = await server.prisma.user.findUnique({ where: { id: storedToken.userId } });
       if (!user || !user.isActive) return reply.status(401).send({ success: false, message: 'User deactivated' });
       role = user.role;
+    } else {
+      // A deactivated (or deleted) student / teacher / parent can no longer extend the session
+      const select = { isActive: true } as const;
+      const account = userType === 'student'
+        ? await server.prisma.student.findUnique({ where: { id: storedToken.userId }, select })
+        : userType === 'teacher'
+          ? await server.prisma.teacher.findUnique({ where: { id: storedToken.userId }, select })
+          : await server.prisma.parent.findUnique({ where: { id: storedToken.userId }, select });
+      if (!account || !account.isActive) {
+        await revokeUserSessions(server.prisma, storedToken.userId, storedToken.userType);
+        return reply.status(401).send({ success: false, message: 'User deactivated' });
+      }
     }
 
     // New access token
@@ -801,10 +814,14 @@ export async function authRoutes(server: FastifyInstance) {
 
     const hashed = await bcrypt.hash(newPassword, 10);
 
-    if (token.userType === 'student') await server.prisma.student.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
-    else if (token.userType === 'parent') await server.prisma.parent.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
-    else if (token.userType === 'teacher') await server.prisma.teacher.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
-    else if (token.userType === 'admin') await server.prisma.user.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } });
+    let resetUserId: string | null = null;
+    if (token.userType === 'student') resetUserId = (await server.prisma.student.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
+    else if (token.userType === 'parent') resetUserId = (await server.prisma.parent.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
+    else if (token.userType === 'teacher') resetUserId = (await server.prisma.teacher.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
+    else if (token.userType === 'admin') resetUserId = (await server.prisma.user.update({ where: { email: emailLower }, data: { password: hashed, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false } })).id;
+
+    // A reset means the old password may be known to someone else: end every session of the account
+    if (resetUserId) await revokeUserSessions(server.prisma, resetUserId, token.userType);
 
     await auditLog(server.prisma, request, { event: 'PASSWORD_RESET', userType: token.userType, email: emailLower });
 
@@ -873,6 +890,12 @@ export async function authRoutes(server: FastifyInstance) {
       where: { id },
       data: { password: hashed, mustChangePassword: false, failedLoginAttempts: 0, lockedUntil: null },
     });
+
+    // End every other session of the account; the session that changed the password stays logged in
+    // (web: refresh cookie, mobile: body.refreshToken).
+    const currentRefresh = isMobileClient(request) ? bodyRefreshToken(request) : request.cookies.futureup_refresh;
+    const keepFamily = await familyOfRefreshToken(server.prisma, currentRefresh, id, type);
+    await revokeUserSessions(server.prisma, id, type, keepFamily);
 
     await auditLog(server.prisma, request, { event: 'PASSWORD_CHANGED', userId: id, userType: type, email: account.email || undefined });
     logServerEvent(server.prisma, request, { type: 'password_change' });

@@ -3,6 +3,7 @@ import { activitySummaryFor } from '../utils/activity.js';
 import { adminAuth } from '../middleware/auth.middleware.js';
 import bcrypt from 'bcrypt';
 import { stripSecretsFromResponses } from '../utils/sanitize.js';
+import { revokeUserSessions } from '../utils/sessions.js';
 
 /** Student.isTest may only be changed by a SUPER_ADMIN (role re-read from the database). */
 async function isSuperAdmin(server: FastifyInstance, request: FastifyRequest) {
@@ -255,6 +256,11 @@ export async function studentRoutes(server: FastifyInstance) {
         group: true,
       },
     });
+
+    // Deactivation or a password set by the admin ends every session of the student (web and app)
+    if ((body.isActive === false && existing.isActive) || password) {
+      await revokeUserSessions(server.prisma, id, 'student');
+    }
 
     return reply.send({ success: true, data: student });
   });
