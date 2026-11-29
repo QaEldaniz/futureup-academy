@@ -1324,6 +1324,34 @@ export async function quizRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data: result });
   });
 
+  // GET /student/:quizId/attempts — my attempts of a quiz (history screen of the app; no answers)
+  server.get('/student/:quizId/attempts', { preHandler: [studentAuth] }, async (request, reply) => {
+    const { id } = request.user;
+    const { quizId } = request.params as { quizId: string };
+    const quiz = await server.prisma.quiz.findFirst({
+      where: { id: quizId, isActive: true, isPublished: true },
+      select: { id: true, courseId: true, kind: true, category: true, lessonId: true, title: true, maxAttempts: true, passingScore: true },
+    });
+    if (!quiz) return reply.status(404).send({ success: false, message: 'Quiz not found' });
+    const enrollment = await server.prisma.studentCourse.findUnique({
+      where: { studentId_courseId: { studentId: id, courseId: quiz.courseId } },
+      select: { courseId: true },
+    });
+    if (!enrollment) return reply.status(403).send({ success: false, message: 'Not enrolled in this course' });
+    if (!quizOpen(quiz, await studentAccess(server.prisma, id, quiz.courseId))) {
+      return reply.status(403).send({ success: false, locked: true, message: 'This quiz is not open for your group yet' });
+    }
+    const attempts = await server.prisma.quizAttempt.findMany({
+      where: { quizId, studentId: id },
+      orderBy: { startedAt: 'desc' },
+      select: { id: true, score: true, status: true, startedAt: true, completedAt: true, timeSpentSec: true },
+    });
+    return reply.send({
+      success: true,
+      data: { quiz: { id: quiz.id, title: quiz.title, maxAttempts: quiz.maxAttempts, passingScore: quiz.passingScore }, attempts },
+    });
+  });
+
   // GET /student/attempts/:attemptId/results — Get quiz results (after completion)
   server.get('/student/attempts/:attemptId/results', { preHandler: [studentAuth] }, async (request, reply) => {
     const { id } = request.user;
