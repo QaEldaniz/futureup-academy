@@ -1,7 +1,7 @@
 'use client';
 
 import { authFetch } from '@/lib/auth-fetch';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import {
@@ -14,6 +14,7 @@ import { useLmsT } from '@/hooks/useLmsT';
 import { useViewAsReadOnly } from '@/hooks/useViewAs';
 import { isViewAsTab } from '@/lib/view-as';
 import { getEmbedUrl, getGoogleCard, googleKindLabel } from '@/lib/google-links';
+import { LessonCelebration, type Celebration } from '@/components/lms/habit/LessonCelebration';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -99,6 +100,9 @@ export default function LessonViewPage() {
   const [activeMaterial, setActiveMaterial] = useState(0);
   const [locked, setLocked] = useState(false);
   const readOnly = useViewAsReadOnly();
+  // First completion: the API returns data.celebration (XP, streak, daily goal)
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const closeCelebration = useCallback(() => setCelebration(null), []);
 
   useEffect(() => {
     if (!token || !courseId || !lessonId) return;
@@ -135,6 +139,7 @@ export default function LessonViewPage() {
     const d = await res.json();
     if (d.success) {
       setLesson((prev: any) => ({ ...prev, progress: { ...prev.progress, status: 'COMPLETED' } }));
+      if (d.data?.celebration) setCelebration(d.data.celebration);
     }
   };
 
@@ -205,6 +210,8 @@ export default function LessonViewPage() {
 
   return (
     <div className="space-y-6">
+      {celebration && <LessonCelebration data={celebration} onClose={closeCelebration} />}
+
       {/* Navigation */}
       <div className="flex items-center justify-between">
         <button onClick={() => router.push(`/lms/student/courses/${courseId}`)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-400 transition-colors">
