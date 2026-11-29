@@ -14,7 +14,7 @@ const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
 export default function StudentCalendarPage() {
   const { token } = useAuthStore();
-  const { t } = useLmsT();
+  const { t, locale } = useLmsT();
   const DAYS = DAY_KEYS.map(k => t(k));
   const TYPE_LABELS: Record<string, string> = { lesson: t('lessonLabel'), assignment: t('assignmentDue'), quiz: t('quizLabel') };
   const [events, setEvents] = useState<CalEvent[]>([]);
@@ -79,7 +79,7 @@ export default function StudentCalendarPage() {
   const navigate = (dir: number) => setCurrentDate(new Date(year, month + dir, 1));
   const goToday = () => setCurrentDate(new Date());
 
-  const monthName = currentDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  const monthName = currentDate.toLocaleString(locale === 'az' ? 'az-AZ' : locale === 'ru' ? 'ru-RU' : 'en-US', { month: 'long', year: 'numeric' });
   const dayEvents = selectedDay ? (eventsByDate[selectedDay] || []) : [];
 
   return (
@@ -91,11 +91,11 @@ export default function StudentCalendarPage() {
 
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate(-1)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronLeft className="w-5 h-5 text-gray-600 dark:text-gray-400" /></button>
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white min-w-[180px] text-center">{monthName}</h2>
-            <button onClick={() => navigate(1)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronRight className="w-5 h-5 text-gray-600 dark:text-gray-400" /></button>
+            <button onClick={() => navigate(-1)} className="p-2 sm:p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronLeft className="w-5 h-5 text-gray-600 dark:text-gray-400" /></button>
+            <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white min-w-[150px] sm:min-w-[180px] text-center">{monthName}</h2>
+            <button onClick={() => navigate(1)} className="p-2 sm:p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronRight className="w-5 h-5 text-gray-600 dark:text-gray-400" /></button>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={goToday} className="px-3 py-1.5 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700">{t('today')}</button>
@@ -110,7 +110,7 @@ export default function StudentCalendarPage() {
         </div>
 
         {/* Legend */}
-        <div className="flex items-center gap-4 px-6 py-2 text-xs border-b border-gray-50 dark:border-gray-800">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 sm:px-6 py-2 text-xs border-b border-gray-50 dark:border-gray-800">
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-green-500" /> {t('lessons')}</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> {t('navAssignments')}</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> {t('navQuizzes')}</span>
@@ -131,7 +131,7 @@ export default function StudentCalendarPage() {
                 const isSelected = cd.date === selectedDay;
                 return (
                   <button key={i} onClick={() => setSelectedDay(isSelected ? null : cd.date)}
-                    className={`min-h-[80px] p-1.5 rounded-xl text-left transition-all border ${
+                    className={`min-h-[56px] sm:min-h-[80px] min-w-0 flex flex-col items-stretch justify-start p-1 sm:p-1.5 rounded-xl text-left transition-all border ${
                       isSelected ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' :
                       isToday ? 'border-primary-200 dark:border-primary-800 bg-primary-50/50 dark:bg-primary-900/10' :
                       cd.isCurrentMonth ? 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50' :

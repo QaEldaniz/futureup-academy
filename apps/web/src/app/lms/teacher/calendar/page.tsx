@@ -122,11 +122,11 @@ export default function TeacherCalendarPage() {
 
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate(-1)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronLeft className="w-5 h-5 text-gray-600 dark:text-gray-400" /></button>
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white min-w-[180px] text-center">{monthName}</h2>
-            <button onClick={() => navigate(1)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronRight className="w-5 h-5 text-gray-600 dark:text-gray-400" /></button>
+            <button onClick={() => navigate(-1)} className="p-2 sm:p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronLeft className="w-5 h-5 text-gray-600 dark:text-gray-400" /></button>
+            <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white min-w-[150px] sm:min-w-[180px] text-center">{monthName}</h2>
+            <button onClick={() => navigate(1)} className="p-2 sm:p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronRight className="w-5 h-5 text-gray-600 dark:text-gray-400" /></button>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={goToday} className="px-3 py-1.5 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700">Today</button>
@@ -141,7 +141,7 @@ export default function TeacherCalendarPage() {
         </div>
 
         {/* Legend + Filter */}
-        <div className="flex items-center justify-between px-6 py-2 border-b border-gray-50 dark:border-gray-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-2 border-b border-gray-50 dark:border-gray-800">
           <div className="flex items-center gap-4 text-xs">
             <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-green-500" /> Lessons</span>
             <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> Assignments</span>
@@ -171,7 +171,7 @@ export default function TeacherCalendarPage() {
                 const isSelected = cd.date === selectedDay;
                 return (
                   <button key={i} onClick={() => setSelectedDay(isSelected ? null : cd.date)}
-                    className={`min-h-[80px] p-1.5 rounded-xl text-left transition-all border ${
+                    className={`min-h-[56px] sm:min-h-[80px] min-w-0 flex flex-col items-stretch justify-start p-1 sm:p-1.5 rounded-xl text-left transition-all border ${
                       isSelected ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' :
                       isToday ? 'border-primary-200 dark:border-primary-800 bg-primary-50/50 dark:bg-primary-900/10' :
                       cd.isCurrentMonth ? 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50' :
