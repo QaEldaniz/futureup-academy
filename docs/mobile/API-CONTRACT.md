@@ -67,7 +67,19 @@
 - Файлы приватные (Cloudinary `authenticated`, папка студента без его id в пути). `url` — постоянная ссылка на файл, которая сама по себе его не открывает: её передают как `fileUrl` при сдаче. `downloadUrl` — подписанная ссылка на 15 минут для предпросмотра.
 - 400 `NO_FILE` (не multipart или нет поля `file`), 400 `FILE_EMPTY`;
 - 413 `FILE_TOO_LARGE` (больше 10 МБ);
-- 415 `FILE_TYPE_NOT_ALLOWED` (разрешены pdf, doc(x), xls(x), ppt(x), png, jpg/jpeg, heic, webp, zip, txt, md, csv; тип определяется по расширению имени файла и проверяется по содержимому, `Content-Type` клиента не учитывается — имя файла должно иметь правильное расширение);
+- 415 `FILE_TYPE_NOT_ALLOWED`, в теле `allowed: [расширения]`. Разрешённые типы (единственный источник — `ALLOWED_UPLOAD_TYPES` в `apps/api/src/utils/file-sniff.ts`):
+
+  | Расширение | `mimeType` в ответе |
+  |---|---|
+  | pdf | application/pdf |
+  | doc, docx | application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document |
+  | xls, xlsx | application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet |
+  | ppt, pptx | application/vnd.ms-powerpoint, application/vnd.openxmlformats-officedocument.presentationml.presentation |
+  | png, jpg, jpeg, heic, heif, webp | image/png, image/jpeg, image/jpeg, image/heic, image/heif, image/webp |
+  | zip | application/zip |
+  | txt, md, csv | text/plain, text/markdown, text/csv (UTF-8) |
+
+  Тип определяется по расширению имени файла и проверяется по содержимому, `Content-Type` клиента не учитывается. Исключение — фото: если расширение картиночное (png/jpg/jpeg/heic/heif/webp), а содержимое — другой разрешённый формат картинки, файл принимается по содержимому, а расширение в `name` исправляется (JPEG с именем `IMG_0001.HEIC`, который iOS перекодировал, → `mimeType: "image/jpeg"`, `name: "IMG_0001.jpg"`). HEIC/HEIF распознаются по `ftyp` (основной или совместимый бренд heic/heix/hevc/hevx/heim/heis/mif1/msf1/mif2/heif). Документы так не «спасаются»: PDF с именем `.docx` → 415;
 - 429 — больше 10 загрузок в минуту;
 - 502 `UPLOAD_FAILED` (хранилище не ответило, можно повторить), 503 `UPLOAD_NOT_CONFIGURED` (на сервере не настроен Cloudinary).
 
@@ -171,3 +183,4 @@ XP за урок, квиз (и бонус за высокий балл), сда�
 - `NEW_QUIZ` больше не приходит студентам, чьей группе урок теста ещё не открыт (как у заданий); об открытии урока по-прежнему сообщает `COURSE_UPDATE`.
 - Лента уведомлений локализована: `GET /api/notifications` отдаёт `title`/`message` на языке из `lang` или `Accept-Language` (новая nullable-колонка `notifications.texts`; старые записи — прежний текст).
 - Вход: у всех ошибок входа (`unified-login`, а также старых `/login`, `/teacher/login`) есть `code`: `CREDENTIALS_REQUIRED`, `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED` (+ `minutes`), `ACCOUNT_INACTIVE`, `TOO_MANY_LOGIN_ATTEMPTS`, `MOBILE_STUDENTS_ONLY`. Прежние `message` не изменились.
+- Загрузка: добавлен `heif`; фото принимается по содержимому (JPEG с именем `.HEIC` → `image/jpeg`, имя исправляется); в 415 — список `allowed`; полный список типов — в разделе «Загрузка файла к заданию».

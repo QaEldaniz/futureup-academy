@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { FastifyInstance } from 'fastify';
 import { studentAuth } from '../middleware/auth.middleware.js';
 import { logServerEvent } from '../utils/events.js';
-import { sniffAllowedType, safeFileName, ALLOWED_EXTENSIONS } from '../utils/file-sniff.js';
+import { sniffAllowedType, safeFileName, withExtension, ALLOWED_EXTENSIONS } from '../utils/file-sniff.js';
 import { fileStorage, studentUploadFolder, signedDownloadUrl } from '../utils/file-storage.js';
 import { perUserRateLimit } from '../utils/rate-limit.js';
 
@@ -48,7 +48,7 @@ export async function studentUploadRoutes(server: FastifyInstance) {
     const type = sniffAllowedType(file.filename, buffer);
     if (!type) {
       return reply.status(415).send({
-        success: false, code: 'FILE_TYPE_NOT_ALLOWED',
+        success: false, code: 'FILE_TYPE_NOT_ALLOWED', allowed: ALLOWED_EXTENSIONS,
         message: `Allowed: ${ALLOWED_EXTENSIONS.join(', ')} (the content must match the extension)`,
       });
     }
@@ -57,7 +57,8 @@ export async function studentUploadRoutes(server: FastifyInstance) {
     if (!storage.configured()) {
       return reply.status(503).send({ success: false, code: 'UPLOAD_NOT_CONFIGURED', message: 'File storage is not configured' });
     }
-    const name = safeFileName(file.filename);
+    // the content decides the type of a photo: IMG_0001.HEIC that is really a JPEG → IMG_0001.jpg
+    const name = withExtension(safeFileName(file.filename), type);
     const random = crypto.randomBytes(16).toString('hex');
     let stored;
     try {

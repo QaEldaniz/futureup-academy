@@ -61,7 +61,7 @@ describe('content sniffing', () => {
   });
 
   it.each([
-    ['virus.pdf', EXE], ['virus.exe', EXE], ['photo.png', JPG], ['doc.docx', ooxml('xl/')], ['x.txt', Buffer.from([0x61, 0x00, 0x62])],
+    ['virus.pdf', EXE], ['virus.exe', EXE], ['photo.png', PDF], ['IMG.HEIC', EXE], ['a.jpg', Buffer.from('<svg/>')], ['doc.docx', ooxml('xl/')], ['x.txt', Buffer.from([0x61, 0x00, 0x62])],
     ['x.txt', Buffer.from([0xff, 0xfe, 0xfd])], ['noext', PDF], ['a.svg', Buffer.from('<svg/>')], ['a.html', Buffer.from('<html>')],
   ])('%s with mismatching / disallowed content is rejected', (name, buf) => {
     expect(sniffAllowedType(name, buf)).toBeNull();
@@ -188,5 +188,53 @@ describe('POST /api/student/uploads', () => {
     expect((await upload({}, 'a.pdf', PDF)).statusCode).toBe(401);
     const t = await createTeacher(app.prisma);
     expect((await upload(bearer(app, t.id, 'teacher'), 'a.pdf', PDF)).statusCode).toBe(403);
+  });
+});
+
+describe('QA: allowed types, HEIC/HEIF, photos re-encoded by iOS', () => {
+  // ftyp box: size 0x1c, major brand mif1, minor version, compatible brands mif1 + heic
+  const HEIF_MIF1 = Buffer.concat([Buffer.from([0, 0, 0, 0x1c]), Buffer.from('ftypmif1'), Buffer.alloc(4), Buffer.from('mif1heic'), Buffer.alloc(30)]);
+  const HEIF_HEIX = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypheix'), Buffer.alloc(30)]);
+  const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypisom'), Buffer.alloc(4), Buffer.from('isomavc1'), Buffer.alloc(20)]);
+
+  it('ALLOWED_UPLOAD_TYPES is the single list (pdf, office, images incl. heic/heif, zip, text)', async () => {
+    const { ALLOWED_UPLOAD_TYPES, ALLOWED_EXTENSIONS } = await import('../src/utils/file-sniff.js');
+    expect([...ALLOWED_EXTENSIONS].sort()).toEqual(
+      ['csv', 'doc', 'docx', 'heic', 'heif', 'jpeg', 'jpg', 'md', 'pdf', 'png', 'ppt', 'pptx', 'txt', 'webp', 'xls', 'xlsx', 'zip'],
+    );
+    expect(ALLOWED_UPLOAD_TYPES.heif.mimeType).toBe('image/heif');
+  });
+
+  it('HEIC/HEIF magic: major brand or compatible brand; plain MP4 is not HEIF', () => {
+    expect(sniffAllowedType('a.heic', HEIF_MIF1)?.mimeType).toBe('image/heic');
+    expect(sniffAllowedType('a.HEIF', HEIF_MIF1)?.mimeType).toBe('image/heif');
+    expect(sniffAllowedType('a.heic', HEIF_HEIX)?.mimeType).toBe('image/heic');
+    expect(sniffAllowedType('a.heic', MP4)).toBeNull();
+  });
+
+  it('content wins for photos: JPEG named .HEIC → jpg; HEIC named .jpg → heic; PDF named .jpg rejected', () => {
+    expect(sniffAllowedType('IMG_0001.HEIC', JPG)).toMatchObject({ ext: 'jpg', mimeType: 'image/jpeg', kind: 'image' });
+    expect(sniffAllowedType('IMG_0001.jpg', HEIC)).toMatchObject({ ext: 'heic', mimeType: 'image/heic' });
+    expect(sniffAllowedType('a.jpg', PDF)).toBeNull();
+    // documents are not "rescued": a PDF named .docx stays rejected
+    expect(sniffAllowedType('a.docx', PDF)).toBeNull();
+  });
+
+  it('upload of a JPEG named IMG_0001.HEIC → 200 image/jpeg, name normalized to IMG_0001.jpg', async () => {
+    const st = await createStudent(app.prisma);
+    const res = await upload(bearer(app, st.id, 'student'), 'IMG_0001.HEIC', JPG);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data).toMatchObject({ name: 'IMG_0001.jpg', mimeType: 'image/jpeg' });
+    expect(calls[0].resourceType).toBe('image');
+  });
+
+  it('a.jpeg keeps its name (same type); 415 lists the allowed extensions, nothing stored', async () => {
+    const st = await createStudent(app.prisma);
+    expect((await upload(bearer(app, st.id, 'student'), 'a.jpeg', JPG)).json().data.name).toBe('a.jpeg');
+    const bad = await upload(bearer(app, st.id, 'student'), 'virus.exe', EXE);
+    expect(bad.statusCode).toBe(415);
+    expect(bad.json().code).toBe('FILE_TYPE_NOT_ALLOWED');
+    expect(bad.json().allowed).toContain('heif');
+    expect(calls).toHaveLength(1);
   });
 });
