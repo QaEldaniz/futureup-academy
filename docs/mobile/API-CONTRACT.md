@@ -1,8 +1,9 @@
-# Контракт API для мобильного приложения (v1.1)
+# Контракт API для мобильного приложения (v1.2)
 
-Все изменения аддитивные: веб-клиент продолжает работать как раньше. Базовый URL — тот же, что у сайта (`https://futureup.az`, локально `http://localhost:4000`).
+Все изменения аддитивные для сайта: веб-клиент продолжает работать как раньше. Базовый URL — тот же, что у сайта (`https://futureup.az`, локально `http://localhost:4000`).
 
-v1.1 — уточнения по итогам реализации фазы 1 (сервер). Ничего из v1 не удалено и не переименовано; добавлены коды ошибок, поля и `GET /api/devices`. Отличия от v1 перечислены в конце, в разделе «Изменения v1 → v1.1».
+- v1.1 — уточнения по итогам реализации фазы 1 (сервер).
+- v1.2 — исправления по ревью безопасности и требованиям приложения. Отличия перечислены в конце, в разделах «Изменения v1 → v1.1» и «Изменения v1.1 → v1.2».
 
 ## Общие заголовки мобильного клиента
 - `X-Client: mobile`
@@ -11,34 +12,37 @@ v1.1 — уточнения по итогам реализации фазы 1 (�
 - `Authorization: Bearer <accessToken>`
 
 Мобильный клиент не использует cookie и CSRF. Ответы имеют прежний формат `{ success, data?, message?, code? }`.
-Лимиты отдаются как `429`. Пока пароль временный (`mustChangePassword`), все эндпоинты студента, кроме перечисленных в описании, отвечают `403 { code: "PASSWORD_CHANGE_REQUIRED" }`.
+Лимиты отдаются как `429`; лимиты студента считаются по аккаунту, а не по IP (весь класс сидит за одним школьным NAT). Пока пароль временный (`mustChangePassword`), все эндпоинты студента, кроме перечисленных в описании, отвечают `403 { code: "PASSWORD_CHANGE_REQUIRED" }`.
 
 ## Аутентификация
 | Метод | Путь | Тело | Ответ (mobile) |
 |---|---|---|---|
-| POST | `/api/auth/unified-login` | `{ email, password }` | `200 { data: { token, refreshToken, expiresIn: 900, type, redirect, mustChangePassword, user } }`. Cookie не ставятся. 400 — нет email/пароля, 401 — неверные данные, 403 `ACCOUNT_PENDING_APPROVAL` — аккаунт деактивирован (в т.ч. после запроса на удаление), 423 `ACCOUNT_LOCKED:<min>`, 429 — больше 30 попыток в минуту с IP. Приложение пускает только `type === 'student'`, остальным показывает «Приложение только для студентов» и вызывает logout |
-| POST | `/api/auth/refresh` | `{ refreshToken }` | `200 { data: { token, refreshToken, expiresIn: 900 } }` (ротация, старый refresh сразу отозван). 401 — нет/недействителен/истёк/отозван, повторно использован (отзывается вся family) или `User deactivated` |
-| POST | `/api/auth/logout` | `{ refreshToken, deviceToken? }` | `200` всегда. Refresh отзывается; `deviceToken` удаляется, если принадлежит владельцу access- или refresh-токена (работает и с истёкшим access-токеном). Разрешён при временном пароле |
-| POST | `/api/auth/change-password` | `{ currentPassword, newPassword, refreshToken? }` | `200 { data: { redirect, mustChangePassword: false } }`. Все остальные refresh-токены пользователя отзываются; family, переданная в `refreshToken`, сохраняется (без `refreshToken` отзываются все). 400 `code`: `PASSWORD_REQUIRED`, `INVALID_CURRENT_PASSWORD`, `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_NEEDS_LETTER`, `PASSWORD_NEEDS_DIGIT`, `PASSWORD_SAME_AS_CURRENT`. Разрешён при временном пароле |
-| POST | `/api/auth/forgot-password`, `/api/auth/reset-password` | без изменений | reset отзывает все refresh-токены пользователя |
+| POST | `/api/auth/unified-login` | `{ email, password }` | `200 { data: { token, refreshToken, expiresIn: 900, type: "student", redirect, mustChangePassword, user } }`. Cookie не ставятся. 400 — нет email/пароля; 401 — неверные данные; 403 `MOBILE_STUDENTS_ONLY` (`code`) — верный пароль, но аккаунт не студента: токены не выдаются, приложение показывает «Приложение только для студентов»; 403 `ACCOUNT_PENDING_APPROVAL` (`message`) — аккаунт деактивирован (в т.ч. после запроса на удаление); 423 `ACCOUNT_LOCKED:<min>`; 429 `TOO_MANY_LOGIN_ATTEMPTS` — больше 10 попыток в минуту на один e-mail; 429 без кода — больше 100 входов в минуту с одного IP |
+| POST | `/api/auth/refresh` | `{ refreshToken }` | `200 { data: { token, refreshToken, expiresIn: 900 } }` (ротация, старый refresh сразу отозван). 401: `code: "REFRESH_RACE"` — этот токен только что (≤ 30 с) заменён другим запросом; сессия цела, **не выходить**: взять самый новый сохранённый refresh-токен и повторить, а если его нет (потерялся ответ) — экран входа. `code: "TOKEN_REUSE"` — повтор старого токена, вся сессия отозвана → экран входа. Без кода — нет/недействителен/истёк или `User deactivated` → экран входа |
+| POST | `/api/auth/logout` | `{ refreshToken, deviceToken? }` | `200` всегда. Отзывается вся сессия (family) переданного refresh-токена вместе с её push-устройствами; `deviceToken` удаляется, если принадлежит владельцу access- или refresh-токена (работает и с истёкшим access-токеном). Разрешён при временном пароле |
+| POST | `/api/auth/change-password` | `{ currentPassword, newPassword, refreshToken? }` | `200 { data: { redirect, mustChangePassword: false } }`. Все остальные сессии пользователя и их устройства отзываются; сессия, переданная в `refreshToken`, сохраняется (без `refreshToken` отзываются все). 400 `code`: `PASSWORD_REQUIRED`, `INVALID_CURRENT_PASSWORD`, `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_NEEDS_LETTER`, `PASSWORD_NEEDS_DIGIT`, `PASSWORD_SAME_AS_CURRENT`. Разрешён при временном пароле |
+| POST | `/api/auth/forgot-password`, `/api/auth/reset-password` | без изменений | reset отзывает все сессии пользователя и удаляет его устройства |
 | GET | `/api/auth/me` | — | без изменений |
 
-Смена пароля на сайте, сброс пароля, пароль, заданный админом, и деактивация студента админом завершают сессию в приложении: следующий `refresh` → 401.
+Смена пароля на сайте, сброс пароля, пароль, заданный админом, деактивация и удаление студента админом завершают сессию в приложении: следующий `refresh` → 401, push на старое устройство больше не приходят.
 
 ## Конфиг приложения
 `GET /api/app/config` (публичный, `Cache-Control: public, max-age=300`) → `{ data: { minVersion, latestVersion, storeUrls: { ios, android }, features: { [key]: boolean } } }`.
-Значения хранятся в SiteSetting `app.config` (JSON, правится в админке через настройки) поверх дефолтов в коде:
-`minVersion: "1.0.0"`, `latestVersion: "1.0.0"`, `storeUrls: { ios: "", android: "" }` (пустая строка — ссылки пока нет), `features: { habit: true, reminders: true, widget: true, aiTutor: false, messages: false }`.
+Значения хранятся в SiteSetting `app.config` (JSON) поверх дефолтов в коде:
+`minVersion: "1.0.0"`, `latestVersion: "1.0.0"`, `storeUrls: { ios: "", android: "" }` (пустая строка — ссылки пока нет), `features: { habit: true, reminders: true, widget: true, aiTutor: false, messages: false, pushPreviews: false }`.
 Невалидные поля игнорируются по одному (версии — `X.Y.Z`, ссылки — только `https`, флаги — только boolean); `latestVersion` не бывает ниже `minVersion`.
+Конфиг правится только отдельным эндпоинтом мобильного конфига в админке (ADMIN, с проверкой и аудитом, ветка `mobile/admin`); общий `PUT /api/admin/settings` с ключом `app.config` отвечает 400 `USE_ADMIN_MOBILE_CONFIG`.
 
 ## Устройства и push
 | Метод | Путь | Тело | Ответ |
 |---|---|---|---|
-| POST | `/api/devices` (studentAuth) | `{ token: "ExponentPushToken[...]", platform: "ios"\|"android", appVersion?, locale? }` | `200 { data: { token, platform, appVersion, locale, lastSeenAt, createdAt } }`, upsert по token (тот же телефон переходит к аккаунту, который зарегистрировал его последним; не больше 10 устройств на студента). 400 `code`: `INVALID_PUSH_TOKEN`, `INVALID_PLATFORM`, `INVALID_APP_VERSION` (SemVer), `INVALID_LOCALE` (az\|ru\|en; без `locale` берётся `Accept-Language`, иначе `az`). 429 — больше 20 в минуту |
-| GET | `/api/devices` (studentAuth) | — | `200 { data: [device] }` — устройства текущего студента |
-| DELETE | `/api/devices/:token` (studentAuth, token в URL-кодировке) | — | `204` (идемпотентно; чужой токен не трогается). 429 — больше 20 в минуту |
+| POST | `/api/devices` (studentAuth) | `{ token: "ExponentPushToken[...]", platform: "ios"\|"android", appVersion?, locale? }` | `200 { data: { token, platform, appVersion, locale, lastSeenAt, createdAt } }` (`token` замаскирован: `ExponentPushToken[abcd…wxyz]`), upsert по token (тот же телефон переходит к аккаунту, который зарегистрировал его последним; не больше 10 устройств на студента). 400 `code`: `INVALID_PUSH_TOKEN`, `INVALID_PLATFORM`, `INVALID_APP_VERSION` (SemVer), `INVALID_LOCALE` (az\|ru\|en; без `locale` берётся `Accept-Language`, иначе `az`). 429 — больше 20 в минуту |
+| GET | `/api/devices` (studentAuth) | — | `200 { data: [device] }` — устройства текущего студента, токены замаскированы |
+| DELETE | `/api/devices/:token` (studentAuth, полный token в URL-кодировке) | — | `204` (идемпотентно; чужой токен не трогается). 429 — больше 20 в минуту |
 
-Данные push-сообщения: `{ notificationId, type, link }`, где `link` — тот же веб-путь, что в `Notification.link`. Тексты push на языке устройства (`locale`).
+Устройство привязано к сессии, в которой его зарегистрировали (access-токен несёт её id), и удаляется вместе с ней: выход, смена/сброс пароля на другом устройстве, повтор старого refresh-токена, деактивация. **Приложение регистрирует устройство после каждого входа** (и при старте, если токен Expo изменился). В режиме «Смотреть как студент» `/api/devices` недоступен целиком (403 `VIEW_AS_FORBIDDEN`).
+
+Данные push-сообщения: `{ notificationId, type, link }`, где `link` — тот же веб-путь, что в `Notification.link`. Тексты push на языке устройства (`locale`). По умолчанию push не раскрывают содержимое: `NEW_MESSAGE` — «Новое сообщение» без текста, `ASSIGNMENT_GRADED` / `QUIZ_GRADED` — без оценки; с `features.pushPreviews: true` в конфиге — текст сообщения и оценка. В production без `EXPO_ACCESS_TOKEN` сервер push не шлёт (уведомления в ленте создаются).
 
 | Тип | Когда | `link` |
 |---|---|---|
@@ -55,14 +59,21 @@ v1.1 — уточнения по итогам реализации фазы 1 (�
 `NEW_GRADE` в v1 зарезервирован, сервер его пока не шлёт.
 
 ## Загрузка файла к заданию
-`POST /api/student/uploads` (studentAuth, multipart, поле `file`) → `200 { data: { url, name, size, mimeType } }`.
+`POST /api/student/uploads` (studentAuth, multipart, поле `file`) → `200 { data: { url, downloadUrl, name, size, mimeType } }`.
+- Файлы приватные (Cloudinary `authenticated`, папка студента без его id в пути). `url` — постоянная ссылка на файл, которая сама по себе его не открывает: её передают как `fileUrl` при сдаче. `downloadUrl` — подписанная ссылка на 15 минут для предпросмотра.
 - 400 `NO_FILE` (не multipart или нет поля `file`), 400 `FILE_EMPTY`;
 - 413 `FILE_TOO_LARGE` (больше 10 МБ);
 - 415 `FILE_TYPE_NOT_ALLOWED` (разрешены pdf, doc(x), xls(x), ppt(x), png, jpg/jpeg, heic, webp, zip, txt, md, csv; тип определяется по расширению имени файла и проверяется по содержимому, `Content-Type` клиента не учитывается — имя файла должно иметь правильное расширение);
 - 429 — больше 10 загрузок в минуту;
 - 502 `UPLOAD_FAILED` (хранилище не ответило, можно повторить), 503 `UPLOAD_NOT_CONFIGURED` (на сервере не настроен Cloudinary).
 
-`mimeType` — тип, определённый сервером. Полученный `url` передаётся как `fileUrl` в `POST /api/assignments/student/courses/:courseId/:assignmentId/submit` (ответ `201`).
+Сдача: `POST /api/assignments/student/courses/:courseId/:assignmentId/submit` `{ fileUrl?, linkUrl?, text? }` → `201`.
+- `fileUrl` из загрузки должен быть из папки самого студента, иначе 400 `FILE_NOT_OWNED`; внешние http(s)-ссылки по-прежнему принимаются.
+- Повторная сдача: `fileUrl` не передан → остаётся файл прошлой сдачи; `fileUrl: null` (или `""`) → файл удаляется. 400 `EMPTY` — нет ни файла (с учётом сохранённого), ни ссылки, ни текста.
+- Во всех ответах с работой (студент, преподаватель, админ, родитель) рядом с приватным `fileUrl` приходит `fileDownloadUrl` — подписанная ссылка на 15 минут; открывать нужно её.
+
+## Квизы: история попыток
+`GET /api/quizzes/student/:quizId/attempts` (studentAuth) → `200 { data: { quiz: { id, title, maxAttempts, passingScore }, attempts: [{ id, score, status, startedAt, completedAt, timeSpentSec }] } }` — только свои попытки, новые первыми, без ответов. 403 — нет записи на курс или квиз ещё не открыт группе (`locked: true`), 404 — квиза нет или он не опубликован.
 
 ## Привычка: серия и дневная цель
 `GET /api/student/habit` →
@@ -77,35 +88,50 @@ v1.1 — уточнения по итогам реализации фазы 1 (�
 } }
 ```
 - `preferredHour` — `number | null` (null = не задан); `reminderHour` — час напоминания фактически: `preferredHour`, иначе обычный час учёбы, иначе 19.
-- `last7` — 7 дней по порядку, последний — сегодня; `frozen: true` — пропущенный день, который закрыла заморозка.
+- `last7` — 7 дней по порядку, последний — сегодня; прошедшие дни показывают то, что было засчитано; `frozen: true` — пропущенный день, который закрыла заморозка.
 - `streak` уже включает сегодняшний день, если цель выполнена; если не выполнена — серия по вчерашний день.
+- В режиме «Смотреть как студент» ответ считается только для чтения (ничего не создаётся и не списывается).
 
 `PUT /api/student/habit` принимает частичное тело `{ dailyGoal?, timezone?, remindersEnabled?, preferredHour?, vacationUntil? }` и возвращает тот же объект. 400 с `code`:
 `INVALID_BODY`, `INVALID_DAILY_GOAL` (`type ∈ minutes|lessons`; minutes ∈ {5,10,20}; lessons ∈ {1}), `INVALID_TIMEZONE` (IANA), `INVALID_REMINDERS_ENABLED` (boolean), `INVALID_PREFERRED_HOUR` (целое 0–23 или null), `INVALID_VACATION_UNTIL` (`YYYY-MM-DD` или null; не раньше сегодня и не позже чем через 60 дней, включительно).
+Приложение отправляет `timezone` устройства при первом запуске; смена часового пояса не теряет и не засчитывает дважды ни один день.
 
 Учёба засчитывается только по серверным событиям, по местной дате часового пояса студента:
-- минуты — время, засчитанное `POST /api/student/activity/ping` (тот же пинг, что у сайта; любая `section`, кроме `dashboard`);
-- уроки — первое завершение урока (`status: COMPLETED`); повторные не считаются;
+- минуты — время, засчитанное `POST /api/student/activity/ping` (тот же пинг, что у сайта) с `section` из списка `lesson`, `quiz`, `quizzes`, `assignment`, `assignments`, `practice`, `courses`, `ai-tutor`; `dashboard`, `other` и неизвестные значения логируются как время в LMS, но в цель не идут. Лимит пинга — 20 в минуту на студента;
+- уроки — первое завершение урока (`status: COMPLETED`); повторные и переключения COMPLETED ↔ IN_PROGRESS не считаются;
 - завершённые квизы и сданные задания учитываются в `today.quizzesCompleted` / `today.assignmentsSubmitted` (на цель «минуты» и «1 урок» они не влияют).
 
-Заморозка: +1 за каждые 200 XP, набранные после первого обращения к привычке, максимум 2 (XP сверх лимита не копится). Пропущенный день тратит заморозку вместо сброса серии. В «каникулы» (`vacationUntil`, включительно) пропуски не сбрасывают серию и не тратят заморозки.
+XP за урок, квиз (и бонус за высокий балл), сдачу задания (и бонус за оценку) начисляется один раз на источник: пересдачи и повторные завершения XP не дают.
+Заморозка: +1 за каждые 200 XP, набранные после первого обращения к привычке, максимум 2 (XP сверх лимита не копится). Пропущенный день тратит заморозку вместо сброса серии, только если серия есть (при серии 0 заморозки сохраняются). В «каникулы» (`vacationUntil`, включительно) пропуски не сбрасывают серию и не тратят заморозки.
 
 Напоминание (`SYSTEM`): только студентам с зарегистрированным устройством, не чаще одного раза в местный день, только если цель не выполнена, в `reminderHour`, не в каникулы, отключается `remindersEnabled: false`.
 
 ## Праздник после урока
 Ответ `POST /api/student/courses/:courseId/lessons/:lessonId/progress` дополняется полем
-`data.celebration = { xpAwarded, totalXp, streak, goalMet, lessonNumber }`, если урок завершён впервые (статус стал COMPLETED). При повторной отправке COMPLETED и при других статусах поля нет. `lessonNumber` — строка (`"2.1"`, `"5"`), `totalXp` — уже с начисленными XP, `streak`/`goalMet` — как в `GET /api/student/habit`.
+`data.celebration = { xpAwarded, totalXp, streak, goalMet, lessonNumber }`, если урок завершён впервые. При повторной отправке COMPLETED и при других статусах поля нет. `lessonNumber` — строка (`"2.1"`, `"5"`), `totalXp` — с учётом начисленных за урок XP, `streak`/`goalMet` — как в `GET /api/student/habit`. `progress.completedAt` — дата первого завершения.
 
 ## Удаление аккаунта
-`POST /api/student/account/delete-request` (studentAuth) `{ reason? }` → `202 { success: true, message: "ACCOUNT_DELETE_REQUESTED" }`. Аккаунт деактивируется, refresh-токены и устройства удаляются, админам (ADMIN, SUPER_ADMIN) уходит уведомление, событие пишется в аудит. Повторный запрос тоже `202` (админов повторно не уведомляет). Разрешён при временном пароле.
+`POST /api/student/account/delete-request` (studentAuth) `{ reason? }` → `202 { success: true, message: "ACCOUNT_DELETE_REQUESTED" }`. Аккаунт деактивируется, сессии и устройства удаляются, админам (ADMIN, SUPER_ADMIN) уходит уведомление, событие пишется в аудит. Повторный запрос тоже `202` (админов повторно не уведомляет). Разрешён при временном пароле.
 400 `INVALID_REASON` — `reason` не строка или длиннее 1000 символов. После запроса вход отвечает 403 `ACCOUNT_PENDING_APPROVAL`, refresh — 401. Access-токен живёт до истечения (≤ 15 мин), приложение после 202 само выполняет выход.
 
 ## Аудит
-Каждое событие аудита с заголовком `X-Client: mobile` (вход, неудачный вход, refresh, выход, смена пароля и т.д.) получает в `metadata` поля `client: "mobile"` и `appVersion` (из `X-App-Version`); User-Agent хранится всегда.
+Каждое событие аудита с заголовком `X-Client: mobile` (вход, неудачный вход, refresh, выход, смена пароля и т.д.) получает в `metadata` поля `client: "mobile"` и `appVersion` (из `X-App-Version`); User-Agent и реальный IP клиента (за nginx) хранятся всегда.
 
 ## Изменения v1 → v1.1
 - Добавлены: `GET /api/devices`; коды 400/429/502/503 у устройств и загрузки; `reminderHour`, `today.quizzesCompleted`, `today.assignmentsSubmitted`, `last7[].frozen` в привычке; ограничение `vacationUntil` (сегодня … +60 дней).
 - `preferredHour` может быть `null` (в v1 в примере было число): по умолчанию напоминание приходит в обычный час учёбы, а не в фиксированное время.
-- `celebration` приходит только при первом завершении урока (иначе повторная отметка давала бы повторный «праздник»).
-- `NEW_MESSAGE`: `Notification.link` для студента и преподавателя теперь `/lms/<type>/messages` (прежний `/messages/:id` не открывался на сайте). Это же значение приходит в push.
-- В таблицу типов push добавлен `NEW_QUIZ` (сервер слал его и раньше).
+- `celebration` приходит только при первом завершении урока.
+- `NEW_MESSAGE`: `Notification.link` для студента и преподавателя теперь `/lms/<type>/messages` (прежний `/messages/:id` не открывался на сайте).
+- В таблицу типов push добавлен `NEW_QUIZ`.
+
+## Изменения v1.1 → v1.2
+- Вход в приложение не-студентом: 403 `MOBILE_STUDENTS_ONLY` без токенов (раньше 200 с токенами и выход на клиенте). Лимит входа: 10 попыток в минуту на e-mail (429 `TOO_MANY_LOGIN_ATTEMPTS`), 100 в минуту на IP.
+- Refresh: коды 401 `REFRESH_RACE` (сессия цела) и `TOKEN_REUSE` (сессия отозвана).
+- Logout отзывает всю сессию. Устройства привязаны к сессии и удаляются вместе с ней — приложение регистрирует устройство после каждого входа.
+- Токены устройств в ответах замаскированы; `/api/devices` закрыт в режиме «Смотреть как студент».
+- Загрузки приватные: в ответе загрузки добавлен `downloadUrl`, в ответах с работой — `fileDownloadUrl` (подписанные, 15 мин); чужой файл при сдаче → 400 `FILE_NOT_OWNED`; при повторной сдаче без `fileUrl` файл сохраняется, `fileUrl: null` удаляет.
+- `GET /api/quizzes/student/:quizId/attempts` — история попыток.
+- Push по умолчанию без содержимого (сообщения, оценки); флаг `features.pushPreviews`.
+- В цель засчитываются только учебные `section` пинга; лимит пинга — на студента.
+- XP один раз на источник; заморозка не тратится при серии 0; прошедшие дни `last7` — как были засчитаны; смена часового пояса на запад сразу после создания привычки не теряет первый день.
+- `app.config` больше не правится через общий `PUT /api/admin/settings` (400 `USE_ADMIN_MOBILE_CONFIG`).
