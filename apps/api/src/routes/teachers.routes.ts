@@ -1,6 +1,7 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
 import bcrypt from 'bcrypt';
 import { adminAuth } from '../middleware/auth.middleware.js';
+import { revokeUserSessions } from '../utils/sessions.js';
 
 export async function teacherRoutes(server: FastifyInstance) {
   // GET /list - Simple list for dropdowns (admin auth)
@@ -220,6 +221,11 @@ export async function teacherRoutes(server: FastifyInstance) {
         },
       },
     });
+
+    // A password set by the admin or a deactivation ends every session of the teacher
+    if (password || (teacherData.isActive === false && existing.isActive)) {
+      await revokeUserSessions(server.prisma, id, 'teacher');
+    }
 
     // Exclude password / lockout state from response
     const { password: _, failedLoginAttempts: _f, lockedUntil: _l, ...teacherWithoutPassword } = teacher as any;
