@@ -1,0 +1,8 @@
+appId: az.futureup.app
+name: Student acceptance path (login → lesson → quiz → assignment → logout)
+---
+- runFlow: flows/01-login.yaml
+- runFlow: flows/02-lesson.yaml
+- runFlow: flows/03-quiz.yaml
+- runFlow: flows/04-assignment.yaml
+- runFlow: flows/05-logout.yaml

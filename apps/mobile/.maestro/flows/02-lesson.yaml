@@ -1,0 +1,44 @@
+appId: az.futureup.app
+name: Continue learning → lesson with slides → mark completed
+---
+- tapOn:
+    id: continue-button
+- extendedWaitUntil:
+    visible:
+      id: lesson-title
+    timeout: 20000
+# Google Slides are shown in a WebView (/embed) when the lesson has a presentation
+- runFlow:
+    when:
+      visible:
+        id: material-embed
+    commands:
+      - assertVisible:
+          id: material-embed
+- scrollUntilVisible:
+    element:
+      id: mark-complete
+    direction: DOWN
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: mark-complete
+    commands:
+      - tapOn:
+          id: mark-complete
+      - extendedWaitUntil:
+          visible:
+            id: celebration
+          timeout: 10000
+      - tapOn:
+          id: celebration-close
+      # push permission explanation after the first completed lesson
+      - runFlow:
+          when:
+            visible: Not now|İndi yox|Не сейчас
+          commands:
+            - tapOn: Not now|İndi yox|Не сейчас
+- assertVisible:
+    id: lesson-completed
+- back

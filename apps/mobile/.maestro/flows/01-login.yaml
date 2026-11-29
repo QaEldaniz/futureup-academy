@@ -1,0 +1,24 @@
+appId: az.futureup.app
+name: Login with e-mail and password
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: login-email
+    timeout: 30000
+- tapOn:
+    id: login-email
+- inputText: ${STUDENT_EMAIL}
+- tapOn:
+    id: login-password
+- inputText: ${STUDENT_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: login-submit
+- extendedWaitUntil:
+    visible:
+      id: dashboard
+    timeout: 20000
+- assertVisible:
+    id: dashboard-greeting

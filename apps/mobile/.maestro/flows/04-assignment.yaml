@@ -1,0 +1,46 @@
+appId: az.futureup.app
+name: Course → assignments → submit a text answer
+---
+- extendedWaitUntil:
+    visible:
+      id: course-assignments
+    timeout: 20000
+- tapOn:
+    id: course-assignments
+- tapOn:
+    id: asg-filter-pending
+- tapOn:
+    id: assignment-.*
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: assignment-title
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: asg-open-form
+    commands:
+      - tapOn:
+          id: asg-open-form
+- scrollUntilVisible:
+    element:
+      id: asg-text
+    direction: DOWN
+- tapOn:
+    id: asg-text
+- inputText: Answer submitted from the Maestro E2E flow.
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: asg-submit
+    direction: DOWN
+- tapOn:
+    id: asg-submit
+- extendedWaitUntil:
+    visible:
+      id: asg-submitted-ok
+    timeout: 20000
+- back
+- back
+- back
