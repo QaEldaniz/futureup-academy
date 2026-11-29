@@ -47,6 +47,7 @@ import { ceoRoutes } from './routes/ceo.routes.js';
 import { aiCompareRoutes } from './routes/ai-compare.routes.js';
 import { deviceRoutes } from './routes/devices.routes.js';
 import { studentAccountRoutes } from './routes/student-account.routes.js';
+import { studentUploadRoutes } from './routes/student-uploads.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 import { flushPushes } from './utils/notify.js';
 
@@ -217,6 +218,8 @@ export async function buildApp() {
   await app.register(deviceRoutes, { prefix: '/api/devices' });
   // Student self-service: account deletion request
   await app.register(studentAccountRoutes, { prefix: '/api/student' });
+  // Student file upload for assignments (mobile app and site)
+  await app.register(studentUploadRoutes, { prefix: '/api/student' });
 
   // Admin routes (same handlers, /api/admin/* prefix for frontend admin panel)
   await app.register(courseRoutes, { prefix: '/api/admin/courses' });
