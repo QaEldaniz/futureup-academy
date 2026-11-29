@@ -412,6 +412,19 @@ export async function updateHabit(prisma: PrismaClient, studentId: string, patch
   if (patch.preferredHour !== undefined) data.preferredHour = patch.preferredHour;
   if (patch.vacationUntil !== undefined) data.vacationUntil = patch.vacationUntil ? dbDate(patch.vacationUntil) : null;
   if (!Object.keys(data).length) return habitView(prisma, studentId, now);
+  if (patch.timezone !== undefined && patch.timezone !== habit.timezone && habit.settledThrough) {
+    // Moving west can make "today" in the new zone a day that is already settled (e.g. a habit created
+    // at 01:00 Baku = 22:00 the day before in Berlin). Those days are handed back to the new zone when
+    // they contributed nothing yet (no goal met, no freeze), so today's study still counts.
+    const newYesterday = addDays(localDate(now, patch.timezone), -1);
+    const settled = dayOf(habit.settledThrough);
+    if (settled > newYesterday) {
+      const counted = await prisma.studyDay.count({
+        where: { studentId, date: { gt: dbDate(newYesterday), lte: dbDate(settled) }, OR: [{ goalMet: true }, { frozen: true }] },
+      });
+      if (counted === 0) data.settledThrough = dbDate(newYesterday);
+    }
+  }
   const updated = await prisma.studentHabit.update({ where: { id: habit.id }, data });
   // a goal that is already reached today with the new setting counts at once (sticky goalMet)
   if (patch.dailyGoal) {
