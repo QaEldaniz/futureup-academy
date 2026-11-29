@@ -1,0 +1,133 @@
+# Live lesson («Вести урок»)
+
+Teacher-led slide sync for a lesson + group, lesson audio recordings with a slide timeline, and the
+interactive extras built on the same realtime channel.
+
+- API: `apps/api/src/routes/live.routes.ts` (prefix `/api/live`), utils `live-hub.ts` (SSE pub/sub),
+  `live-access.ts` (who may see/control), `slides-deck.ts` (deck PDF cache), `live-recordings.ts` (audio files).
+- Web: teacher lesson view `/lms/teacher/courses/:courseId/lessons/:lessonId`, live control
+  `/lms/teacher/courses/:courseId/lessons/:lessonId/live?group=:groupId`, student panel + recordings on
+  `/lms/student/courses/:courseId/lessons/:lessonId`. Components in `apps/web/src/components/lms/live/`.
+- DB: `LiveSession`, `LessonRecording` (+ tables of the extras, see the migrations `2026113*_live_*`).
+
+## Access
+
+| Who | Can |
+|---|---|
+| Teacher of the course (`TeacherCourse`), ADMIN / SUPER_ADMIN | open any lesson of the course (lock state ignored), start/control/end a session for any group of the course, record, rename/delete recordings |
+| EDITOR / CEO admins | read only (lesson view, recordings); every write is refused by `adminOrTeacherAuth` |
+| Student | only when enrolled (not DROPPED), the lesson is published and opened for the student's group; sees only the session/recordings of that group |
+| Others (parents, other groups, unenrolled) | 403 |
+
+Starting a session opens the lesson for the group when it was closed (the students must be able to join);
+the start response carries warnings (`LESSON_OPENED`, `LESSON_NOT_PUBLISHED`, `NO_DECK`).
+
+## Slide sync: why the deck is rendered from its PDF export
+
+Tested in Chromium (Playwright) against a real lesson deck:
+
+- `…/embed?start=false&loop=false#slide=N`: the embed rewrites its own URL to `?slide=id.pN`, so changing
+  the iframe `src` hash is **not** an in-page navigation — every slide change reloads the whole iframe
+  (load event after **0.7–1.1 s**, plus rendering; a white flash), every student re-downloads the Slides
+  viewer from Google, `id.pN` only works for decks whose slide object ids happen to be `p1..pN`, and the
+  page cannot read which slide a student navigated to inside the cross-origin iframe.
+- PDF export `https://docs.google.com/presentation/d/<id>/export/pdf` (200, ~250 KB for a 54-slide deck, 1.7 s):
+  exact page numbers, page count known, page switches are local (no network).
+
+Chosen: the API downloads the PDF export once (only for Google Slides links that are materials of the lesson —
+no arbitrary URLs), caches it in `DECKS_DIR` for `DECK_CACHE_TTL_MIN` minutes (stale copy is served if Google
+fails), serves it to authorized users only (`GET /api/live/lessons/:lessonId/deck`), and the web renders pages
+with pdf.js (`pdfjs-dist` 4.10). The teacher has a «reload presentation from Google» button after editing the
+deck. Requirement: the deck is shared "Anyone with the link can view" (same as for the embed); otherwise the
+UI says so (`DECK_NOT_PUBLIC`). Animations / embedded videos of slides are not reproduced (static pages).
+
+Measured locally: teacher key press → student's deck shows the new page in **12–37 ms** (Playwright, same
+machine; real networks add one RTT for the teacher's POST + one for the SSE push).
+
+## Realtime transport
+
+One SSE stream per viewer: `GET /api/live/lessons/:lessonId/stream` (students: their group; staff:
+`?groupId=`). First event `state` (full snapshot) on every (re)connect; then `started`, `slide`, `ended`,
+`presence` (staff only) and the events of the extras. Headers: `Content-Type: text/event-stream`,
+`Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`; a comment line every 20 s (heartbeat);
+`retry: 3000`. The web reads the stream with `fetch` through `authFetch` (cookies, view-as header, token
+refresh on reconnect) and reconnects with backoff.
+
+The API is a single pm2 process, so pub/sub is in memory; the durable state (current slide, started/ended,
+everything the extras need) is in the database, so a restart/reload recovers: clients reconnect and get a
+fresh snapshot.
+
+### Rate limits
+
+A whole classroom may share one public IP. `/api/live/*` is excluded from the global per-IP
+`@fastify/rate-limit` (100/min, `allowList` in `app.ts`) and limited per authenticated user instead
+(token bucket 20 req/s, burst 80, in `live.routes.ts`).
+
+### Production nginx change (NOT applied — do it on the server)
+
+Add **before** the generic `location /api/` block of the site (the generic one keeps its `limit_req` /
+`limit_conn`), then `nginx -t && systemctl reload nginx`:
+
+```nginx
+# Live lessons: SSE + slide changes + audio chunk uploads. No per-IP limits here (a classroom shares one IP;
+# the API limits per user), no buffering (SSE), long read timeout (a stream lives for the whole lesson).
+location /api/live/ {
+    proxy_pass http://127.0.0.1:4000;          # same upstream as location /api/
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    proxy_buffering off;                        # SSE must not be buffered
+    proxy_cache off;
+    proxy_read_timeout 3h;                      # heartbeat every 20 s keeps it alive anyway
+    proxy_send_timeout 3h;
+    client_max_body_size 1m;                    # audio chunks are < 1 MB (≈40 KB each)
+    # no limit_req / limit_conn here
+}
+```
+
+Cloudflare: SSE works through the proxy (no buffering of `text/event-stream`, the 20 s heartbeat stays well
+below the 100 s idle timeout). Nothing to change there.
+
+## Audio recording
+
+- Browser: `MediaRecorder`, mono, 32 kbps: `audio/webm;codecs=opus` (Chrome, Firefox, Edge); Safari →
+  `audio/mp4` (AAC). Timeslice 10 s → each chunk ≈ 40 KB, uploaded immediately in order:
+  `PUT /api/live/recordings/:id/chunks/:seq` (`application/octet-stream`, server limit 950 KB/request), retried
+  with backoff; the server is idempotent per `seq` (a stored chunk answers `{duplicate:true}`, a gap answers
+  409 `{expected}`), appends under a per-recording lock and truncates a half-written append before retrying.
+  After each chunk `POST …/progress` stores the duration and the slide timeline.
+- Pause/resume (excluded from the timeline clock), timer, level meter, `beforeunload` warning; on `pagehide`
+  the recorder flushes the last seconds with `keepalive` requests.
+- Stop → `POST …/finish`: ffmpeg remux (`-c copy`, adds duration + seek index; no re-encoding), real size,
+  duration (client value, corrected by ffmpeg when they differ by > 5 s), status `READY`.
+- Tab closed / crash: recordings in `RECORDING` without a chunk for `RECORDING_STALE_MIN` minutes are
+  finalized automatically (sweep every 5 min and at API start) — at most the last ~10 s are lost.
+- Size: 32 kbps ≈ **14–15 MB per hour** (measured: 82.6 KB for 20 s = 33 kbps).
+- Playback: `GET /api/live/recordings/:id/audio` with HTTP Range (206), cookie auth, `Cache-Control:
+  private, no-store`; no public URLs. The player shows the deck page from the timeline at the current audio
+  position; the slide chips seek to where the slide was discussed. On an expired 15-min access token mid-playback
+  the player refreshes the session and resumes at the same position.
+
+### ffmpeg
+
+Install on the server for seekable WebM files: `apt install ffmpeg` (or set `FFMPEG_PATH`). Without it the
+recordings still play from the start, but seeking in Chrome may be imprecise (MediaRecorder WebM has no cues).
+
+## Environment variables (apps/api)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RECORDINGS_DIR` | `./data/recordings` (relative to the API cwd, gitignored) | lesson audio files, `<courseId>/<recordingId>.<ext>` — must be on persistent disk, include in backups |
+| `DECKS_DIR` | `./data/decks` | cached deck PDFs |
+| `DECK_CACHE_TTL_MIN` | `10` | re-download the PDF export after N minutes |
+| `RECORDING_STALE_MIN` | `15` | finalize abandoned recordings after N minutes without chunks |
+| `FFMPEG_PATH` | `ffmpeg` | ffmpeg binary |
+
+## Migrations
+
+`apps/api/prisma/migrations/20261130000000_live_lesson` — additive (two tables, one enum, FKs with cascade).
+Prod: `npx prisma migrate deploy` as usual.
