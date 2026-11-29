@@ -50,6 +50,7 @@ import { studentAccountRoutes } from './routes/student-account.routes.js';
 import { studentUploadRoutes } from './routes/student-uploads.routes.js';
 import { appConfigRoutes } from './routes/app-config.routes.js';
 import { studentHabitRoutes } from './routes/student-habit.routes.js';
+import { adminMobileRoutes } from './routes/admin-mobile.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 import { flushPushes, expoPushConfigured } from './utils/notify.js';
 import { attachSignedFileUrls } from './utils/file-storage.js';
@@ -270,6 +271,7 @@ export async function buildApp() {
   await app.register(adminGroupRoutes, { prefix: '/api/admin/groups' });
   await app.register(courseOverviewRoutes, { prefix: '/api/admin/course-overview' });
   await app.register(ceoRoutes, { prefix: '/api/admin/ceo' }); // CEO dashboard + tuition payments
+  await app.register(adminMobileRoutes, { prefix: '/api/admin/mobile' }); // mobile app: config, devices, test push, deletion requests
 
   // Error handler
   app.setErrorHandler((error: any, _request, reply) => {
