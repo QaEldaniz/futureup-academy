@@ -277,3 +277,26 @@ describe('celebration on lesson completion', () => {
     expect(inProgress.json().data.celebration).toBeUndefined();
   });
 });
+
+describe('Review-5: freezes protect an existing streak only', () => {
+  it('streak 0: missed days do not spend freezes', async () => {
+    const id = await student();
+    await startHabit(id);
+    await app.prisma.studentHabit.update({ where: { studentId: id }, data: { freezes: 2 } });
+    const v = await habitView(app.prisma, id, baku(4, 9)); // days 0..3 missed, no streak yet
+    expect(v).toMatchObject({ streak: 0, freezes: 2 });
+    expect(v.last7.some((d) => d.frozen)).toBe(false);
+  });
+
+  it('streak > 0: a freeze is spent; after the streak is lost new freezes are kept', async () => {
+    const id = await student();
+    await startHabit(id);
+    await app.prisma.studentHabit.update({ where: { studentId: id }, data: { freezes: 1 } });
+    await meetGoal(id, baku(0, 18));
+    let v = await habitView(app.prisma, id, baku(3, 9)); // day 1 frozen, day 2 reset
+    expect(v).toMatchObject({ streak: 0, freezes: 0 });
+    await app.prisma.studentHabit.update({ where: { studentId: id }, data: { freezes: 2 } });
+    v = await habitView(app.prisma, id, baku(6, 9)); // days 3..5 missed with streak 0
+    expect(v).toMatchObject({ streak: 0, freezes: 2 });
+  });
+});

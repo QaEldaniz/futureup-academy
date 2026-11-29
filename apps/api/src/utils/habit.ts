@@ -109,7 +109,8 @@ export async function settleHabit(prisma: PrismaClient, habit: StudentHabit, now
         for (let d = addDays(from, 1), guard = 0; d <= yesterday && guard < 800; d = addDays(d, 1), guard++) {
           if (met.has(d)) streak++;
           else if (vacation && d <= vacation) { /* vacation: the streak waits */ }
-          else if (freezes > 0) { freezes--; frozenDays.push(d); }
+          // a freeze protects an existing streak only: with nothing to keep it is not spent
+          else if (streak > 0 && freezes > 0) { freezes--; frozenDays.push(d); }
           else streak = 0;
           bestStreak = Math.max(bestStreak, streak);
         }
