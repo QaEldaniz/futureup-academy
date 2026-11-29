@@ -70,7 +70,7 @@ attaches a file).
 | Ads | **No, my app does not contain ads** |
 | App access | **All or some functionality is restricted** → add the demo student login (see `review-notes.md`; owner fills it in), instructions: "Sign in with these credentials; no 2-step verification." |
 | Content rating | IARC questionnaire, see `age-rating.md` |
-| Target audience and content | see `age-rating.md` → *Target audience* (owner must decide the age groups) |
+| Target audience and content | **16–17 and 18+** only; "unintentionally appeal to children" → **No** (owner decision 30.11.2026, `age-rating.md` §3). Not designed for children → the Families policy does not apply. |
 | News app | No |
 | COVID-19 contact tracing/status | No |
 | Data safety | this document |

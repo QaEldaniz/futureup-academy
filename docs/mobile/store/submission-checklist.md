@@ -9,15 +9,15 @@ Repository material used along the way (all in `docs/mobile/store/`):
 `data-safety-googleplay.md`, `age-rating.md`, `export-compliance.md`, `review-notes.md`,
 `permissions-texts.md`, `privacy-policy-mobile-section.md`.
 
-## 0. Decisions to make first (½ day)
+## 0. Owner decisions (confirmed 30.11.2026)
 
-- [ ] **Age of the app's users** → `age-rating.md` §3 (A: 16+, B: 13+, C: also under 13). Drives Play
-      target audience, the Families policy and the optional App Store rating override.
-- [ ] **Deletion timeframe and what is kept** (30 days proposed; certificates, contract/payment documents,
-      grades/attendance) → `privacy-policy-mobile-section.md`. Change the site texts if needed **before** the
-      site is deployed.
+- [x] **Audience: students aged 16 and over**, not designed for children → App Store rating **16+**
+      (override after the questionnaire), Play target audience **16–17, 18+**, no Families policy
+      (`age-rating.md`).
+- [x] **Deletion within 30 days**; kept after deletion: certificate records, contracts/payments as required
+      by law, grades/attendance only if required by law or the contract (published on the site).
+- [x] **Contacts**: `info@futureup.az`, `+994 55 333 85 75`.
 - [ ] Who processes deletion requests and confirms them by email (admins get a notification per request).
-- [ ] Support contact for the stores: `info@futureup.az`, `+994 55 333 85 75` (already on the site).
 - [ ] Home-screen widget in 1.0 or not (if not, remove the widget line from the listings).
 
 ## 1. Company accounts (start immediately — longest wait)
@@ -54,7 +54,7 @@ Repository material used along the way (all in `docs/mobile/store/`):
       EAS create it), SKU `futureup-academy-ios`, user access: full.
       If the name is taken, use e.g. "FutureUp Academy LMS" (≤ 30 chars, re-run `check-listing.mjs`).
 - [ ] App Information: category **Education**, content rights (Yes / Yes), age rating questionnaire
-      (`age-rating.md` §1), privacy policy URL per language.
+      (`age-rating.md` §1) then raise the rating to **16+**, privacy policy URL per language.
 - [ ] **App Privacy**: answers from `privacy-appstore.md` → Publish.
 - [ ] Pricing and Availability: Free; countries (all, or Azerbaijan + where students are).
 - [ ] Version 1.0 page per language (az, ru, en): promotional text, description, keywords, support URL,
@@ -94,7 +94,7 @@ Repository material used along the way (all in `docs/mobile/store/`):
       2–8 per language, 9:16 (e.g. 1080 × 1920 / 1080 × 2400), each side 320–3840 px.
 - [ ] Store settings: category **Education**, tags, contact email/phone/website.
 - [ ] **App content** (Policy → App content): privacy policy, ads (No), **app access** (demo account),
-      **content rating** (IARC, `age-rating.md` §2), **target audience** (`age-rating.md` §3),
+      **content rating** (IARC, `age-rating.md` §2), **target audience** 16–17 and 18+ (`age-rating.md` §3),
       **data safety** (`data-safety-googleplay.md`, deletion URL `https://futureup.az/account-deletion`),
       news app (No), government app (No), financial features (None), health (No), **advertising ID** (No).
 - [ ] Setup → **App integrity → Play App Signing**: keep "Google manages the app signing key" (EAS uploads
@@ -128,7 +128,7 @@ Repository material used along the way (all in `docs/mobile/store/`):
 
 | Week | What |
 |---|---|
-| 1–2 | D-U-N-S (wait), then Apple/Google organization enrollment (wait); meanwhile decisions (§0), demo account, screenshots |
+| 1–2 | D-U-N-S (wait), then Apple/Google organization enrollment (wait); meanwhile the open items of §0, demo account, screenshots |
 | 2–3 | App records, content forms, first builds to TestFlight internal / Play internal testing |
 | 3–4 | Closed beta (TestFlight external + Play closed), fixes |
 | 4–5 | Store review (1–7 days), manual release on iOS, staged rollout on Android |

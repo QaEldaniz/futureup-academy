@@ -65,10 +65,10 @@ shared location). Answer every row; the wording in the console may differ slight
 | Contests | **No** (XP and badges are not contests with prizes; if a phase-3 "rewards shop" or competitions with prizes appear, revisit) |
 | Loot boxes | **No** |
 
-### Expected result
-**4+**. Apple lets you choose a higher rating after answering. Recommendation: keep the calculated
-rating unless the school's own rule sets a minimum age (see the question below), e.g. choose **13+** or
-**16+** if the app is only for students of that age.
+### Expected result and the rating to set
+The answers give **4+**. **Owner decision (30.11.2026): the app is for students aged 16 and over**, so after
+answering choose the higher rating **16+** ("Override to higher age rating" in the age-rating dialog).
+This matches the audience and keeps younger children from downloading it via Screen Time limits.
 
 Also in App Store Connect: **"Made for Kids" / Kids category → No.** The app is not designed primarily
 for children (Kids category forbids third-party analytics like Sentry without strict limits).
@@ -94,26 +94,18 @@ for children (Kids category forbids third-party analytics like Sentry without st
 
 Expected result: **PEGI 3 / ESRB Everyone / USK 0 / IARC 3+** with "Users Interact".
 
-## 3. Google Play — Target audience and content (owner decision needed)
+## 3. Google Play — Target audience and content
 
-Play asks which age groups the app **targets**: 5 and under, 6–8, 9–12, 13–15, 16–17, 18+.
-If any group under 13 is selected, the app falls under the **Families policy** (teacher-approved
-program, stricter rules for SDKs and identifiers; Sentry user ids and push tokens of children would
-need review). The site has courses for kids (`/courses/kids`), so the answer depends on who will get
-the app:
+**Owner decision (30.11.2026): users are 16+ only; the app is not designed for children.** Kids courses
+(`/courses/kids`) stay on the website (parent account). The Families policy does not apply.
 
-> **Question for the owner — which applies?**
-> - **A. Students are 16+** (adult and teen courses only; kids keep using the website or a parent account).
->   Select **16–17 and 18+**. Answer "Could your app unintentionally appeal to children?" → **No**.
->   App Store: keep 4+ or set **16+**.
-> - **B. Students are 13+.** Select **13–15, 16–17, 18+**. Same as A otherwise. App Store: 4+ or **13+**.
-> - **C. Children under 13 also use the app** (kids courses). Select the matching groups → Families policy
->   applies: the app must comply with it (privacy policy section for children, no identifiers sent from
->   children's devices to SDKs that are not Families-certified — review Sentry and the user id in crash
->   reports), and parental consent is formalised in the contract. Expect a longer review.
->
-> Recommendation: **A or B**, with the store listing and the app saying it is for enrolled students.
-> Kids courses can stay on the website (parents' account) until a Families-compliant review is done.
+| Question | Answer |
+|---|---|
+| Target age groups | **16–17** and **18+** only (do not tick 5 and under, 6–8, 9–12, 13–15) |
+| Could your app unintentionally appeal to children? | **No** — a study tool for enrolled IT-course students, no characters, games or child-oriented design |
+| Store listing / ads appeal to children? | No |
+| Teacher Approved program | Not applicable (not opted in) |
 
-Whatever is chosen must match the privacy policy section "Minors" (students under 18 study with the
-consent of a parent or legal guardian, formalised in the contract).
+Consistency: the privacy policy section "Mobile application" says the app is for students aged 16 and
+over; the section "Minors" (students under 18 study with the consent of a parent or legal guardian,
+formalised in the contract) covers 16–17-year-olds. App Store rating: **16+** (see §1).

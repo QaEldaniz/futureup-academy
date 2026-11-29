@@ -161,7 +161,7 @@
         "id": "mobile-app",
         "title": "Mobile application",
         "blocks": [
-          "This section applies to the FutureUp Academy mobile app for iOS and Android. The app is for students only. Accounts are created by the school, and you cannot register in the app. The rest of this policy applies to the app as well. This section describes what the app adds.",
+          "This section applies to the FutureUp Academy mobile app for iOS and Android. The app is only for students of the school aged 16 and over and is not designed for children. Accounts are created by the school, and you cannot register in the app. The rest of this policy applies to the app as well. This section describes what the app adds.",
           {
             "list": [
               "Push notifications. If you allow notifications, the app sends our server a push token for the app on your phone, the platform (iOS or Android), the app version and the app language. We use the token only to send you notifications about lessons, assignments, grades, deadlines and your daily goal. The token is deleted when you sign out, when the account is deactivated or deleted, and when the notification service reports that it is no longer valid. You can turn notifications off in the phone settings at any time. Study reminders can also be turned off in the app profile.",

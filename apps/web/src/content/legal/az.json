@@ -161,7 +161,7 @@
         "id": "mobile-app",
         "title": "Mobil tətbiq",
         "blocks": [
-          "Bu bölmə iOS və Android üçün FutureUp Academy mobil tətbiqinə aiddir. Tətbiq yalnız tələbələr üçündür. Hesabları məktəb yaradır, tətbiqdə qeydiyyatdan keçmək mümkün deyil. Siyasətin qalan müddəaları tətbiqə də şamil olunur. Burada tətbiqin əlavə etdiyi məqamlar təsvir olunur.",
+          "Bu bölmə iOS və Android üçün FutureUp Academy mobil tətbiqinə aiddir. Tətbiq yalnız məktəbin 16 yaş və yuxarı tələbələri üçündür və uşaqlar üçün nəzərdə tutulmayıb. Hesabları məktəb yaradır, tətbiqdə qeydiyyatdan keçmək mümkün deyil. Siyasətin qalan müddəaları tətbiqə də şamil olunur. Burada tətbiqin əlavə etdiyi məqamlar təsvir olunur.",
           {
             "list": [
               "Push-bildirişlər. Bildirişlərə icazə versəniz, tətbiq serverimizə telefonunuzdakı tətbiqin push-tokenini, platformanı (iOS və ya Android), tətbiqin versiyasını və tətbiqin dilini göndərir. Token yalnız dərslər, tapşırıqlar, qiymətlər, son tarixlər və günlük hədəf barədə bildirişlər üçün istifadə olunur. Token hesabdan çıxanda, hesab deaktiv edildikdə və ya silindikdə, həmçinin bildiriş xidməti tokenin artıq etibarlı olmadığını bildirdikdə silinir. Bildirişləri istənilən vaxt telefonun parametrlərində söndürə bilərsiniz. Dərs xatırlatmalarını tətbiqin profilində də söndürmək olar.",

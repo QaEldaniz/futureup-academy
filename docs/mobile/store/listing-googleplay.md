@@ -23,6 +23,7 @@ widget does not ship in 1.0, delete the widget line from all three descriptions.
 | Privacy policy | `https://futureup.az/privacy` |
 | Account deletion URL (Data safety) | `https://futureup.az/account-deletion` |
 | Contains ads | No |
+| Target audience | **16–17 and 18+**, not designed for children (no Families policy); see `age-rating.md` §3 |
 | In-app purchases | No |
 
 ---
@@ -40,7 +41,7 @@ FutureUp Academy tələbələri üçün: dərslər, testlər, tapşırıqlar və
 ```text field=gp_full lang=az
 FutureUp Academy — FutureUp Academy tələbələri üçün rəsmi tətbiqdir. Kurslarınızı telefonda saytdakı kimi keçin: irəliləyiş tətbiq ilə LMS arasında ortaqdır.
 
-Tətbiqə daxil olmaq üçün məktəbin verdiyi e-poçt və paroldan istifadə edin. Tətbiqdə qeydiyyat yoxdur: hesabı kursa yazılanda məktəb yaradır.
+Tətbiqə daxil olmaq üçün məktəbin verdiyi e-poçt və paroldan istifadə edin. Tətbiqdə qeydiyyat yoxdur: hesabı kursa yazılanda məktəb yaradır. Tətbiq 16 yaş və yuxarı tələbələr üçündür.
 
 Dərslər
 • Aktiv kurslar, ümumi irəliləyiş və növbəti dərs bir ekranda
@@ -94,7 +95,7 @@ FutureUp Academy
 ```text field=gp_full lang=ru
 FutureUp Academy — официальное приложение для студентов FutureUp Academy. Проходите свои курсы на телефоне так же, как на сайте: прогресс общий у приложения и LMS.
 
-Для входа используйте e-mail и пароль, которые выдала школа. Регистрации в приложении нет: аккаунт создаёт школа при записи на курс.
+Для входа используйте e-mail и пароль, которые выдала школа. Регистрации в приложении нет: аккаунт создаёт школа при записи на курс. Приложение для студентов от 16 лет.
 
 Уроки
 • Активные курсы, общий прогресс и следующий урок на одном экране
@@ -148,7 +149,7 @@ For FutureUp Academy students: lessons, quizzes, assignments and grades
 ```text field=gp_full lang=en
 FutureUp Academy is the official app for FutureUp Academy students. Take your courses on your phone just as on the website: progress is shared between the app and the LMS.
 
-Sign in with the email and password provided by the school. There is no sign-up in the app: the school creates your account when you enrol in a course.
+Sign in with the email and password provided by the school. There is no sign-up in the app: the school creates your account when you enrol in a course. The app is for students aged 16 and over.
 
 Lessons
 • Active courses, overall progress and your next lesson on one screen

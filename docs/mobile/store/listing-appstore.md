@@ -22,7 +22,7 @@ all three descriptions before submitting.
 | Privacy Policy URL | `https://futureup.az/privacy` (section “Mobile application”; RU `https://futureup.az/ru/privacy`, EN `https://futureup.az/en/privacy`) |
 | Copyright | `2026 FutureUp Academy` |
 | Price | Free, no in-app purchases |
-| Age rating | see `age-rating.md` |
+| Age rating | **16+** (questionnaire gives 4+, raised to 16+ because the app is for students aged 16 and over; see `age-rating.md`) |
 | Content rights | “Does your app contain, show, or access third-party content?” → **Yes** (lesson presentations from Google Slides, embedded YouTube videos); “Do you have all necessary rights?” → **Yes** (course materials are the school’s own or used under the provider’s embed terms) |
 
 Per-locale Support/Marketing/Privacy URLs: App Store Connect has one Privacy Policy URL per localization.
@@ -55,7 +55,7 @@ tələbə,dərs,kurs,test,tapşırıq,təhsil,LMS,qiymət,proqramlaşdırma,IT,a
 ```text field=description lang=az
 FutureUp Academy — FutureUp Academy tələbələri üçün rəsmi tətbiqdir. Kurslarınızı telefonda saytdakı kimi keçin: irəliləyiş tətbiq ilə LMS arasında ortaqdır.
 
-Tətbiqə daxil olmaq üçün məktəbin verdiyi e-poçt və paroldan istifadə edin. Tətbiqdə qeydiyyat yoxdur: hesabı kursa yazılanda məktəb yaradır.
+Tətbiqə daxil olmaq üçün məktəbin verdiyi e-poçt və paroldan istifadə edin. Tətbiqdə qeydiyyat yoxdur: hesabı kursa yazılanda məktəb yaradır. Tətbiq 16 yaş və yuxarı tələbələr üçündür.
 
 DƏRSLƏR
 • Aktiv kurslar, ümumi irəliləyiş və növbəti dərs bir ekranda
@@ -121,7 +121,7 @@ FutureUp Academy
 ```text field=description lang=ru
 FutureUp Academy — официальное приложение для студентов FutureUp Academy. Проходите свои курсы на телефоне так же, как на сайте: прогресс общий у приложения и LMS.
 
-Для входа используйте e-mail и пароль, которые выдала школа. Регистрации в приложении нет: аккаунт создаёт школа при записи на курс.
+Для входа используйте e-mail и пароль, которые выдала школа. Регистрации в приложении нет: аккаунт создаёт школа при записи на курс. Приложение для студентов от 16 лет.
 
 УРОКИ
 • Активные курсы, общий прогресс и следующий урок на одном экране
@@ -187,7 +187,7 @@ First release: courses, lessons, quizzes, assignments, grades, notifications, da
 ```text field=description lang=en
 FutureUp Academy is the official app for FutureUp Academy students. Take your courses on your phone just as on the website: progress is shared between the app and the LMS.
 
-Sign in with the email and password provided by the school. There is no sign-up in the app: the school creates your account when you enrol in a course.
+Sign in with the email and password provided by the school. There is no sign-up in the app: the school creates your account when you enrol in a course. The app is for students aged 16 and over.
 
 LESSONS
 • Active courses, overall progress and your next lesson on one screen

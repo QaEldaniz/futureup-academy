@@ -5,20 +5,20 @@ Generated from the site content (`apps/web/src/content/legal/{az,ru,en}.json`): 
 and the page https://futureup.az/account-deletion (`/ru/…`, `/en/…`). The rest of the policy is unchanged; its revision date is now 30.11.2026.
 To change a text, edit the JSON files (the site renders them) and regenerate or update this copy.
 
-**Points the owner must confirm before publishing:**
+**Decisions confirmed by the owner (30.11.2026):**
 
-1. **30 days** to delete/anonymise data after a request — a proposal; change it if the school's procedure differs.
-2. What is **kept** after deletion: certificate records (already in the policy), contract/payment documents, grades/attendance **only if law or the contract requires** — confirm with the school's lawyer/accountant.
-3. **“We confirm by email when deletion is complete”** — someone has to do it (admins get an in-app notification about each request from `POST /api/student/account/delete-request`; the data itself is deleted/anonymised manually — there is no automatic purge job).
-4. Sentry retention “no more than 90 days” — true for Sentry's standard plans; check the plan of the account you create.
-5. The website LMS profile has **no “Delete account” button yet** (planned in M1-03), so the page offers the app and email only.
-6. Contact: the site's existing email `info@futureup.az` and phone are used (rendered from `messages/*.json → contact`).
+1. The app is for students **aged 16 and over** and is not designed for children (stated in the section intro).
+2. Data is deleted or anonymised **within 30 days** of a request.
+3. Kept after deletion: certificate records; contract and payment documents as required by law; grades/attendance only if required by law or the contract.
+4. Contacts: `info@futureup.az`, `+994 55 333 85 75` (rendered from `messages/*.json → contact`).
+
+Operational notes: admins get an in-app notification for each request (`POST /api/student/account/delete-request`); the data itself is deleted/anonymised manually (no automatic purge job), and the student is notified by email when done. The website LMS profile has no “Delete account” button yet (planned in M1-03), so the page offers the app and email. Sentry retention “no more than 90 days” holds for Sentry's standard plans.
 
 ## AZ — Azərbaycan dili
 
 ### Privacy policy, section 12 — Mobil tətbiq
 
-Bu bölmə iOS və Android üçün FutureUp Academy mobil tətbiqinə aiddir. Tətbiq yalnız tələbələr üçündür. Hesabları məktəb yaradır, tətbiqdə qeydiyyatdan keçmək mümkün deyil. Siyasətin qalan müddəaları tətbiqə də şamil olunur. Burada tətbiqin əlavə etdiyi məqamlar təsvir olunur.
+Bu bölmə iOS və Android üçün FutureUp Academy mobil tətbiqinə aiddir. Tətbiq yalnız məktəbin 16 yaş və yuxarı tələbələri üçündür və uşaqlar üçün nəzərdə tutulmayıb. Hesabları məktəb yaradır, tətbiqdə qeydiyyatdan keçmək mümkün deyil. Siyasətin qalan müddəaları tətbiqə də şamil olunur. Burada tətbiqin əlavə etdiyi məqamlar təsvir olunur.
 
 - Push-bildirişlər. Bildirişlərə icazə versəniz, tətbiq serverimizə telefonunuzdakı tətbiqin push-tokenini, platformanı (iOS və ya Android), tətbiqin versiyasını və tətbiqin dilini göndərir. Token yalnız dərslər, tapşırıqlar, qiymətlər, son tarixlər və günlük hədəf barədə bildirişlər üçün istifadə olunur. Token hesabdan çıxanda, hesab deaktiv edildikdə və ya silindikdə, həmçinin bildiriş xidməti tokenin artıq etibarlı olmadığını bildirdikdə silinir. Bildirişləri istənilən vaxt telefonun parametrlərində söndürə bilərsiniz. Dərs xatırlatmalarını tətbiqin profilində də söndürmək olar.
 - Kamera, fotolar və fayllar. Tətbiq kameranı, foto qalereyanı və ya faylları yalnız siz tapşırığa nəsə əlavə etmək istədikdə açır. Yalnız seçdiyiniz foto və ya fayl yüklənir; tətbiq başqa heç nəyə baxmır və heç nə yükləmir. Yüklənmiş fayllar Cloudinary-də hesabınız üçün ayrıca qovluqda saxlanılır. Onları hər hansı digər təhvil verilmiş iş kimi müəllimləriniz və məktəb rəhbərliyi görür. Tətbiq səs yazmır.
@@ -101,7 +101,7 @@ Hesabın və məlumatlarınızın silinməsi ilə bağlı suallar:
 
 ### Privacy policy, section 12 — Мобильное приложение
 
-Этот раздел относится к мобильному приложению FutureUp Academy для iOS и Android. Приложение предназначено только для студентов. Аккаунты создаёт школа, зарегистрироваться в приложении нельзя. Остальные положения политики действуют и для приложения. Здесь описано то, что приложение добавляет.
+Этот раздел относится к мобильному приложению FutureUp Academy для iOS и Android. Приложение предназначено только для студентов школы в возрасте от 16 лет и не рассчитано на детей. Аккаунты создаёт школа, зарегистрироваться в приложении нельзя. Остальные положения политики действуют и для приложения. Здесь описано то, что приложение добавляет.
 
 - Push-уведомления. Если вы разрешите уведомления, приложение передаёт нашему серверу push-токен приложения на вашем телефоне, платформу (iOS или Android), версию приложения и язык приложения. Токен используется только для уведомлений об уроках, заданиях, оценках, дедлайнах и дневной цели. Токен удаляется при выходе из аккаунта, при деактивации или удалении аккаунта, а также когда сервис уведомлений сообщает, что токен больше не действует. Уведомления можно в любой момент отключить в настройках телефона. Напоминания об учёбе также отключаются в профиле приложения.
 - Камера, фото и файлы. Приложение открывает камеру, галерею или файлы только тогда, когда вы сами прикрепляете что-то к заданию. Загружается только выбранное вами фото или файл; ничего другого приложение не просматривает и не загружает. Загруженные файлы хранятся в Cloudinary в отдельной папке вашего аккаунта. Их видят ваши преподаватели и администрация школы, как и любую другую сданную работу. Приложение не записывает звук.
@@ -184,7 +184,7 @@ _Как удалить аккаунт FutureUp Academy (мобильное пр�
 
 ### Privacy policy, section 12 — Mobile application
 
-This section applies to the FutureUp Academy mobile app for iOS and Android. The app is for students only. Accounts are created by the school, and you cannot register in the app. The rest of this policy applies to the app as well. This section describes what the app adds.
+This section applies to the FutureUp Academy mobile app for iOS and Android. The app is only for students of the school aged 16 and over and is not designed for children. Accounts are created by the school, and you cannot register in the app. The rest of this policy applies to the app as well. This section describes what the app adds.
 
 - Push notifications. If you allow notifications, the app sends our server a push token for the app on your phone, the platform (iOS or Android), the app version and the app language. We use the token only to send you notifications about lessons, assignments, grades, deadlines and your daily goal. The token is deleted when you sign out, when the account is deactivated or deleted, and when the notification service reports that it is no longer valid. You can turn notifications off in the phone settings at any time. Study reminders can also be turned off in the app profile.
 - Camera, photos and files. The app opens the camera, the photo library or your files only when you choose to attach something to an assignment. Only the photo or file you select is uploaded; the app does not browse or upload anything else. Uploaded files are stored with Cloudinary in a separate folder for your account. Your teachers and the school administration can see them, as with any other submitted work. The app does not record audio.
