@@ -1,5 +1,11 @@
 # Live lesson («Вести урок»)
 
+Status of the parts (branch `feature/live-lesson`): slide sync, teacher lesson view, audio recording, screen
+recording, A–J below — implemented and verified locally with Playwright (see each section). Nothing is deployed.
+Prod checklist: `prisma migrate deploy` (migrations `20261130*`), the nginx `location /api/live/` block below,
+`apt install ffmpeg`, a persistent `RECORDINGS_DIR` with enough disk (≈ 15 MB/h audio, ≤ 240 MB/h screen), a valid
+`GROQ_API_KEY`.
+
 Teacher-led slide sync for a lesson + group, lesson audio recordings with a slide timeline, and the
 interactive extras built on the same realtime channel.
 
@@ -89,6 +95,10 @@ location /api/live/ {
 }
 ```
 
+If nginx serves `/_next/static/` from disk itself (instead of proxying to Next), make sure `.mjs` is sent as
+JavaScript — the pdf.js worker is `/_next/static/media/pdf.worker.min.<hash>.mjs` and module workers require a JS MIME
+type: `types { application/javascript mjs; }` (Next's own server already does this).
+
 Cloudflare: SSE works through the proxy (no buffering of `text/event-stream`, the 20 s heartbeat stays well
 below the 100 s idle timeout). Nothing to change there.
 
@@ -126,6 +136,14 @@ recordings still play from the start, but seeking in Chrome may be imprecise (Me
 | `DECK_CACHE_TTL_MIN` | `10` | re-download the PDF export after N minutes |
 | `RECORDING_STALE_MIN` | `15` | finalize abandoned recordings after N minutes without chunks |
 | `FFMPEG_PATH` | `ffmpeg` | ffmpeg binary |
+| `RECORDINGS_MIN_FREE_GB` | `5` | refuse new recordings (507 `LOW_DISK`) below this much free disk space |
+| `LIVE_LATE_AFTER_MIN` | `10` | attendance draft: LATE when the first join is later than this after the start |
+| `GROQ_API_KEY` | — | Groq Whisper transcription (AI conspect); without it the conspect is unavailable |
+| `GROQ_WHISPER_MODEL` | `whisper-large-v3-turbo` | Groq model |
+| `GROQ_MAX_MB` | `24` | split audio (ffmpeg) above this size before sending to Groq |
+| `LESSON_AI_AUTO` | on | `false` = no automatic conspect after a recording is finished (teacher starts it) |
+| `AI_OFFLOAD_HEAVY` | — | existing switch: conspect / catch-up quiz wait for the owner's local runner |
+| `TRANSCRIBE_PROVIDER` | — | `mlx-whisper` = local testing only (ignored in production) |
 
 ## Migrations
 
