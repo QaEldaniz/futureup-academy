@@ -5,6 +5,7 @@ import { useLmsT } from '@/hooks/useLmsT';
 import Link from 'next/link';
 import { User, Mail, Phone, Calendar, KeyRound } from 'lucide-react';
 import { CHANGE_PASSWORD_PATH } from '@/lib/auth-fetch';
+import { HabitSettingsSection } from '@/components/lms/habit/HabitSettingsSection';
 
 export default function StudentProfilePage() {
   const { user } = useAuthStore();
@@ -42,6 +43,8 @@ export default function StudentProfilePage() {
           </Link>
         </div>
       </div>
+
+      <HabitSettingsSection />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { GradeChart } from '@/components/charts/GradeChart';
 import { AttendanceChart } from '@/components/charts/AttendanceChart';
 import { useLmsT } from '@/hooks/useLmsT';
 import { PrivacyNotice } from '@/components/lms/PrivacyNotice';
+import { HabitCard } from '@/components/lms/habit/HabitCard';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -70,6 +71,9 @@ export default function StudentDashboard() {
         </h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">{t('continueWhereLeft')}</p>
       </div>
+
+      {/* Daily goal & streak (hidden if the habit API is unavailable) */}
+      <HabitCard />
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
