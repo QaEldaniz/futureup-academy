@@ -1,6 +1,7 @@
 import type { NotificationType, PrismaClient } from '@prisma/client';
 import { Expo, type ExpoPushMessage, type ExpoPushTicket, type ExpoPushReceipt } from 'expo-server-sdk';
-import { PUSH_LOCALES, type PushLocale } from './devices.js';
+import { Prisma } from '@prisma/client';
+import { PUSH_LOCALES, normalizeLocale, type PushLocale } from './devices.js';
 
 /**
  * One way to notify users: creates the in-app Notification rows (web bell, unchanged texts) and sends
@@ -89,6 +90,22 @@ export const PUSH_TEXTS = {
     ru: { title: 'Тест проверен', body: 'Результат — в приложении' },
     en: { title: 'Quiz graded', body: 'See the result in the app' },
   },
+  // Staff / parent notifications (web bell only: they have no app devices)
+  NEW_SUBMISSION: {
+    az: { title: 'Yeni təhvil', body: '{student} «{title}» tapşırığını təhvil verdi{late}' },
+    ru: { title: 'Новая сдача', body: '{student} сдал(а) «{title}»{late}' },
+    en: { title: 'New submission', body: '{student} submitted “{title}”{late}' },
+  },
+  QUIZ_NEEDS_GRADING: {
+    az: { title: 'Test yoxlanılmalıdır', body: '{student} «{title}» testini bitirdi — açıq cavablar yoxlanılmalıdır' },
+    ru: { title: 'Тест нужно проверить', body: '{student} завершил(а) «{title}» — есть открытые ответы' },
+    en: { title: 'Quiz needs grading', body: '{student} completed “{title}” — open-ended answers to grade' },
+  },
+  CHILD_ASSIGNMENT_GRADED: {
+    az: { title: 'Tapşırıq qiymətləndirildi', body: '{student}, «{title}»: {grade}/{maxScore}' },
+    ru: { title: 'Задание проверено', body: '{student}, «{title}»: {grade}/{maxScore}' },
+    en: { title: 'Assignment graded', body: '{student}, “{title}”: {grade}/{maxScore}' },
+  },
   ACCOUNT_DELETE_REQUEST: {
     az: { title: 'Hesabın silinməsi sorğusu', body: '{name}' },
     ru: { title: 'Запрос на удаление аккаунта', body: '{name}' },
@@ -108,12 +125,53 @@ export interface NotifyRecipient {
 export interface NotifyInput {
   recipients: NotifyRecipient[];
   type: NotificationType;
-  /** Stored Notification (web bell) — same texts as before the push service existed. */
+  /** Stored Notification title/message (English) — shown when no localized text exists. */
   title: string;
   message: string;
   link?: string | null;
   /** Localized push; without it the push repeats title/message. `false` = no push. */
   push?: { key: PushKey; params?: Record<string, PushParam> } | false;
+  /**
+   * Localized in-app texts (Notification.texts, served by GET /api/notifications in the reader's
+   * language). Defaults to the push texts (always the full ones, never the no-preview variant).
+   */
+  inApp?: { key: PushKey; params?: Record<string, PushParam> };
+}
+
+export type NotificationTexts = Record<PushLocale, { title: string; message: string }>;
+
+/** In-app texts of a notification in all languages, or null when it has no localized template. */
+export function inAppTexts(input: Pick<NotifyInput, 'push' | 'inApp'>): NotificationTexts | null {
+  const src = input.inApp || (input.push || null);
+  if (!src || !PUSH_TEXTS[src.key]) return null;
+  const out = {} as NotificationTexts;
+  for (const l of PUSH_LOCALES) {
+    const t = PUSH_TEXTS[src.key][l];
+    out[l] = { title: clip(fill(t.title, src.params, l), 200), message: clip(fill(t.body, src.params, l), 1000) };
+  }
+  return out;
+}
+
+/**
+ * Language of the reader: `?lang=` (az|ru|en), else the first supported Accept-Language entry,
+ * else null (stored title/message as before).
+ */
+export function readerLocale(lang: unknown, acceptLanguage: unknown): PushLocale | null {
+  const q = normalizeLocale(lang);
+  if (q) return q;
+  if (typeof acceptLanguage !== 'string') return null;
+  for (const part of acceptLanguage.split(',')) {
+    const l = normalizeLocale(part.split(';')[0]);
+    if (l) return l;
+  }
+  return null;
+}
+
+/** A Notification row as the reader sees it: title/message in their language, without `texts`. */
+export function localizeNotification<T extends { title: string; message: string; texts?: unknown }>(row: T, locale: PushLocale | null) {
+  const { texts, ...rest } = row;
+  const t = locale && texts && typeof texts === 'object' ? (texts as Partial<NotificationTexts>)[locale] : null;
+  return t?.title ? { ...rest, title: t.title, message: t.message ?? rest.message } : rest;
 }
 
 // ---------- transport (replaceable in tests) ----------
@@ -204,6 +262,7 @@ export function pushText(input: Pick<NotifyInput, 'title' | 'message' | 'push'>,
 export async function notify(prisma: PrismaClient, input: NotifyInput): Promise<string[]> {
   const recipients = input.recipients.filter((r) => r.userId && r.userType);
   if (!recipients.length) return [];
+  const texts = inAppTexts(input);
   const rows = await prisma.notification.createManyAndReturn({
     data: recipients.map((r) => ({
       userId: r.userId,
@@ -212,6 +271,7 @@ export async function notify(prisma: PrismaClient, input: NotifyInput): Promise<
       title: input.title,
       message: input.message,
       link: r.link !== undefined ? r.link : input.link ?? null,
+      texts: texts ?? Prisma.DbNull,
     })),
     select: { id: true, userId: true, userType: true, link: true },
   });

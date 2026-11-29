@@ -60,6 +60,8 @@
 
 `NEW_GRADE` в v1 зарезервирован, сервер его пока не шлёт.
 
+Лента уведомлений: `GET /api/notifications?page&limit&unreadOnly&lang` → `{ data: [{ id, type, title, message, link, isRead, createdAt, … }], total, unreadCount, page, limit, totalPages }`. `title`/`message` приходят на языке читателя: `lang` (az\|ru\|en; сайт передаёт язык LMS), иначе первый поддерживаемый язык из `Accept-Language`, иначе — сохранённый английский текст, как раньше. Уведомления без перевода (старые записи, служебные) всегда приходят с сохранённым текстом. Тексты ленты — полные (в отличие от push без превью). `PUT /api/notifications/:id/read` возвращает запись по тем же правилам.
+
 ## Загрузка файла к заданию
 `POST /api/student/uploads` (studentAuth, multipart, поле `file`) → `200 { data: { url, downloadUrl, name, size, mimeType } }`.
 - Файлы приватные (Cloudinary `authenticated`, папка студента без его id в пути). `url` — постоянная ссылка на файл, которая сама по себе его не открывает: её передают как `fileUrl` при сдаче. `downloadUrl` — подписанная ссылка на 15 минут для предпросмотра.
@@ -167,3 +169,4 @@ XP за урок, квиз (и бонус за высокий балл), сда�
 - Квизы: лимит времени проверяется на сервере с запасом 30 с; коды `TIME_EXPIRED` (400) и `ATTEMPT_NOT_IN_PROGRESS` (404); в ответе `complete` — `timedOut`.
 - Сброс пароля работает для аккаунтов, созданных школой (раньше код молча не отправлялся); `reset-password` проверяет пароль той же политикой, что `change-password` (400 `PASSWORD_*`, раньше — минимум 6 символов).
 - `NEW_QUIZ` больше не приходит студентам, чьей группе урок теста ещё не открыт (как у заданий); об открытии урока по-прежнему сообщает `COURSE_UPDATE`.
+- Лента уведомлений локализована: `GET /api/notifications` отдаёт `title`/`message` на языке из `lang` или `Accept-Language` (новая nullable-колонка `notifications.texts`; старые записи — прежний текст).

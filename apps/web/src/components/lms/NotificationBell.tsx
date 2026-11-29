@@ -5,6 +5,7 @@ import { isViewAsTab } from '@/lib/view-as';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
+import { useLmsT } from '@/hooks/useLmsT';
 import {
   Bell, Check, CheckCheck, Trash2, X, Loader2,
   BookOpen, Award, ClipboardCheck, MessageSquare, Settings, FileText,
@@ -51,6 +52,7 @@ function timeAgo(dateStr: string): string {
 export default function NotificationBell() {
   const router = useRouter();
   const { token, isAuthenticated } = useAuthStore();
+  const { locale } = useLmsT();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -74,7 +76,8 @@ export default function NotificationBell() {
     if (!token) return;
     setLoading(true);
     try {
-      const res = await authFetch(`${API_URL}/api/notifications?limit=15`, {
+      // Texts come back in the LMS language
+      const res = await authFetch(`${API_URL}/api/notifications?limit=15&lang=${locale}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -85,7 +88,7 @@ export default function NotificationBell() {
     } catch { /* silent */ } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, locale]);
 
   // Poll for unread count
   useEffect(() => {

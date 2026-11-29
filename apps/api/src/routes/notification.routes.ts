@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { anyAuth, adminAuth } from '../middleware/auth.middleware.js';
+import { localizeNotification, readerLocale } from '../utils/notify.js';
 
 export async function notificationRoutes(server: FastifyInstance) {
   // All routes require authentication
@@ -8,11 +9,14 @@ export async function notificationRoutes(server: FastifyInstance) {
   // GET / — Get my notifications (any user type)
   server.get('/', async (request, reply) => {
     const { id, type } = request.user;
-    const { page = '1', limit = '20', unreadOnly } = request.query as {
+    const { page = '1', limit = '20', unreadOnly, lang } = request.query as {
       page?: string;
       limit?: string;
       unreadOnly?: string;
+      lang?: string;
     };
+    // Texts in the reader's language: ?lang= (the website sends its LMS locale), else Accept-Language
+    const locale = readerLocale(lang, request.headers['accept-language']);
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 20));
@@ -36,7 +40,7 @@ export async function notificationRoutes(server: FastifyInstance) {
 
     return reply.send({
       success: true,
-      data,
+      data: data.map((n) => localizeNotification(n, locale)),
       total,
       unreadCount,
       page: pageNum,
@@ -74,7 +78,8 @@ export async function notificationRoutes(server: FastifyInstance) {
       data: { isRead: true },
     });
 
-    return reply.send({ success: true, data: updated });
+    const { lang } = request.query as { lang?: string };
+    return reply.send({ success: true, data: localizeNotification(updated, readerLocale(lang, request.headers['accept-language'])) });
   });
 
   // PUT /read-all — Mark all notifications as read

@@ -1341,6 +1341,10 @@ export async function quizRoutes(server: FastifyInstance) {
         title: 'Quiz Needs Grading',
         message: `${student?.name || 'A student'} completed "${attempt.quiz.title}" — has open-ended answers to grade`,
         link: `/lms/teacher/courses/${attempt.quiz.courseId}/quizzes`,
+        inApp: {
+          key: 'QUIZ_NEEDS_GRADING',
+          params: { student: student?.name || { az: 'Tələbə', ru: 'Студент', en: 'A student' }, title: attempt.quiz.title },
+        },
       });
     }
 

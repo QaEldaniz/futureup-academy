@@ -1211,6 +1211,7 @@ model Notification {
   title     String
   message   String           @db.Text
   link      String?          // URL to navigate to
+  texts     Json?            // localized texts {az|ru|en: {title, message}}; null → title/message
   isRead    Boolean          @default(false)
 
   createdAt DateTime @default(now())

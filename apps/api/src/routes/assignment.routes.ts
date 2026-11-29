@@ -464,6 +464,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
         title: 'Assignment Graded',
         message: `${updated.student.name}'s submission for "${updated.assignment.title}" has been graded: ${body.grade}/${submission.assignment.maxScore}`,
         link: `/lms/parent`,
+        inApp: { key: 'CHILD_ASSIGNMENT_GRADED', params: { student: updated.student.name, title: updated.assignment.title, grade: body.grade, maxScore: submission.assignment.maxScore } },
       });
     }
 
@@ -663,6 +664,14 @@ export async function assignmentRoutes(server: FastifyInstance) {
         title: 'New Submission',
         message: `${student?.name || 'A student'} submitted "${assignment.title}"${isLate ? ' (late)' : ''}`,
         link: `/lms/teacher/courses/${courseId}/assignments?assignment=${assignmentId}`,
+        inApp: {
+          key: 'NEW_SUBMISSION',
+          params: {
+            student: student?.name || { az: 'Tələbə', ru: 'Студент', en: 'A student' },
+            title: assignment.title,
+            late: isLate ? { az: ' (gecikmə ilə)', ru: ' (с опозданием)', en: ' (late)' } : '',
+          },
+        },
       });
     }
 
