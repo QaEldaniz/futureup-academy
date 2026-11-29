@@ -59,6 +59,7 @@ const mobile: Record<string, Record<LmsLocale, string>> = {
   mLoginRequired: { en: 'Enter your e-mail and password', az: 'E-poçt və parolu daxil edin', ru: 'Введите e-mail и пароль' },
   mInvalidCredentials: { en: 'Wrong e-mail or password', az: 'E-poçt və ya parol yanlışdır', ru: 'Неверный e-mail или пароль' },
   mAccountLocked: { en: 'Too many failed attempts. Try again in {min} min.', az: 'Çox sayda uğursuz cəhd. {min} dəq sonra yenidən cəhd edin.', ru: 'Слишком много неудачных попыток. Повторите через {min} мин.' },
+  mAccountLockedSoon: { en: 'Too many failed attempts. The account is locked for a few minutes.', az: 'Çox sayda uğursuz cəhd. Hesab bir neçə dəqiqəlik kilidlənib.', ru: 'Слишком много неудачных попыток. Аккаунт заблокирован на несколько минут.' },
   mAccountPending: { en: 'Your account is not active yet. Please contact the school.', az: 'Hesabınız hələ aktiv deyil. Məktəblə əlaqə saxlayın.', ru: 'Аккаунт ещё не активен. Обратитесь в школу.' },
   mTooManyAttempts: { en: 'Too many attempts. Wait a minute and try again.', az: 'Çox sayda cəhd. Bir dəqiqə gözləyin.', ru: 'Слишком много попыток. Подождите минуту.' },
   mStudentsOnly: {

@@ -4,9 +4,9 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '@/components/Gates';
 import { Button, Input, T, type TextInputRef } from '@/components/ui';
-import { isApiError } from '@/lib/api/errors';
 import { useI18n, type Locale } from '@/lib/i18n';
-import { NotStudentError, useSession } from '@/lib/session';
+import { loginErrorText } from '@/lib/loginError';
+import { useSession } from '@/lib/session';
 import { radius, space, useTheme } from '@/lib/theme';
 
 export default function LoginScreen() {
@@ -28,13 +28,7 @@ export default function LoginScreen() {
     try {
       await signIn(email, password);
     } catch (e) {
-      if (e instanceof NotStudentError || (isApiError(e) && e.code === 'MOBILE_STUDENTS_ONLY')) setError(t('mStudentsOnly'));
-      else if (isApiError(e) && e.code === 'ACCOUNT_LOCKED') setError(t('mAccountLocked', { min: String(e.meta.minutes ?? 15) }));
-      else if (isApiError(e) && e.code === 'ACCOUNT_PENDING_APPROVAL') setError(t('mAccountPending'));
-      else if (isApiError(e) && e.code === 'RATE_LIMITED') setError(t('mTooManyAttempts'));
-      else if (isApiError(e) && e.isNetwork) setError(t('mOfflineText'));
-      else if (isApiError(e) && (e.status === 401 || e.status === 400)) setError(t('mInvalidCredentials'));
-      else setError(t('somethingWentWrong'));
+      setError(loginErrorText(e, t));
     } finally {
       setBusy(false);
     }
