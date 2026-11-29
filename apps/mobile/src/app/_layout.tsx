@@ -41,7 +41,7 @@ function useNotificationNavigation(enabled: boolean) {
 
 function RootNavigator() {
   const { c } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { status, mustChangePassword, locked } = useSession();
   const { updateRequired, config } = useAppConfig();
   const signedIn = status === 'signedIn';
@@ -52,9 +52,15 @@ function RootNavigator() {
 
   useEffect(() => {
     if (!signedIn || mustChangePassword) return;
-    registerPushToken();
     return startActivityTracking();
   }, [signedIn, mustChangePassword]);
+
+  // POST /api/devices at launch, after every login and when the language changes (push texts
+  // are sent in the device locale). Repeats with nothing changed are skipped.
+  useEffect(() => {
+    if (!signedIn || mustChangePassword) return;
+    registerPushToken(locale);
+  }, [signedIn, mustChangePassword, locale]);
 
   useNotificationNavigation(signedIn && !mustChangePassword && !locked);
 
