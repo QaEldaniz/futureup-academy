@@ -1,7 +1,8 @@
 /**
  * Crash + performance reporting. Disabled when EXPO_PUBLIC_SENTRY_DSN is not set.
- * No personal data: no IP, no e-mail/name, Authorization headers and request bodies are stripped;
- * only the opaque student id is attached as user id.
+ * No personal data and not linked to the user (App Store privacy label "Diagnostics, not linked"):
+ * no user context at all, no IP, request headers/bodies dropped, URLs reduced to a path with ids and
+ * query strings removed.
  */
 import { SENTRY_DSN } from '@/config';
 
@@ -24,14 +25,14 @@ export function initSentry() {
           delete event.request.data;
           delete event.request.cookies;
         }
-        if (event.user) event.user = { id: event.user.id };
+        delete event.user;
+        if (event.request?.url) event.request.url = scrubUrl(event.request.url);
         return event;
       },
       beforeBreadcrumb(b) {
-        if (b.category === 'fetch' || b.category === 'xhr') {
-          // keep method/status, drop query strings
-          if (b.data?.url) b.data.url = String(b.data.url).split('?')[0];
-        }
+        if (b.data?.url) b.data.url = scrubUrl(String(b.data.url));
+        if (b.data) { delete b.data.body; delete b.data.request_body; delete b.data.response_body; }
+        if (typeof b.message === 'string') b.message = scrubText(b.message);
         return b;
       },
     });
@@ -40,8 +41,20 @@ export function initSentry() {
   }
 }
 
-export function setUserContext(id: string | null) {
-  sentry?.setUser(id ? { id } : null);
+/** Path only, ids and tokens replaced: /api/student/courses/:id/lessons/:id */
+export function scrubUrl(u: string): string {
+  const path = u.split(/[?#]/)[0];
+  const m = path.match(/^([a-z]+:\/\/[^/]+)(.*)$/i);
+  const [origin, rest] = m ? [m[1], m[2]] : ['', path];
+  return origin + rest.split('/').map((seg) => (/^[A-Za-z0-9_-]{16,}$/.test(seg) || /\d{3,}/.test(seg) ? ':id' : seg)).join('/');
+}
+
+/** Removes bearer tokens, JWTs and e-mail addresses from free text. */
+export function scrubText(t: string): string {
+  return t
+    .replace(/Bearer\s+[\w.-]+/gi, 'Bearer [redacted]')
+    .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[jwt]')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]');
 }
 
 export function captureError(e: unknown) {

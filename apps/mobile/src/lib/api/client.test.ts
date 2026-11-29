@@ -109,6 +109,23 @@ describe('api client', () => {
     expect(onSessionExpired).toHaveBeenCalledTimes(1);
   });
 
+  it('treats 401 REFRESH_RACE as a retry, not as a logout', async () => {
+    let calls = 0;
+    const { client, tokens, onSessionExpired } = setup({ accessToken: 'OLD', refreshToken: 'R1' }, (url, init) => {
+      if (url.endsWith('/refresh')) {
+        calls++;
+        return calls === 1
+          ? { status: 401, body: { success: false, code: 'REFRESH_RACE' } }
+          : { status: 200, body: { success: true, data: { token: 'NEW', refreshToken: 'R2' } } };
+      }
+      return header(init, 'Authorization') === 'Bearer NEW' ? { status: 200, body: { success: true, data: 'ok' } } : { status: 401 };
+    });
+    await expect(client.get('/api/x')).resolves.toMatchObject({ data: 'ok' });
+    expect(calls).toBe(2);
+    expect(tokens.current()).toEqual({ accessToken: 'NEW', refreshToken: 'R2' });
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
   it('expires the session when there is no refresh token (API without mobile refresh)', async () => {
     const { client, calls, onSessionExpired } = setup({ accessToken: 'A', refreshToken: null }, () => ({ status: 401 }));
     await expect(client.get('/api/x')).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });

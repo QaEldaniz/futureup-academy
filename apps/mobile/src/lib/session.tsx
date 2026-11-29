@@ -11,7 +11,6 @@ import { ApiError, isApiError } from './api/errors';
 import type { StudentUser } from './api/types';
 import { clearUserData, getJSON, kv, setJSON } from './kv';
 import { queryClient } from './queryClient';
-import { setUserContext } from './sentry';
 
 export type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
 
@@ -51,14 +50,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(u);
     setMustChange(!!u.mustChangePassword);
     setJSON(USER_KEY, u);
-    setUserContext(u.id);
   }, []);
 
   const wipeLocal = useCallback(async () => {
     await api.setTokens(null);
     queryClient.clear();
     clearUserData();
-    setUserContext(null);
     setUser(null);
     setMustChange(false);
     setLocked(false);

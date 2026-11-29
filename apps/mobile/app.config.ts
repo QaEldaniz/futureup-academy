@@ -11,6 +11,16 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  *   APP_VARIANT              development | preview | production (set by eas.json)
  */
 const VERSION = '1.0.0';
+
+/** Privacy manifest entry: never used for tracking; linked to the student unless it is diagnostics. */
+function collected(type: string, linked: boolean, ...purposes: string[]) {
+  return {
+    NSPrivacyCollectedDataType: type,
+    NSPrivacyCollectedDataTypeLinked: linked,
+    NSPrivacyCollectedDataTypeTracking: false,
+    NSPrivacyCollectedDataTypePurposes: purposes.length ? purposes : ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+  };
+}
 const variant = process.env.APP_VARIANT ?? 'development';
 const projectId = process.env.EAS_PROJECT_ID;
 
@@ -55,8 +65,31 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     userInterfaceStyle: 'automatic',
     ios: {
       bundleIdentifier: 'az.futureup.app',
-      supportsTablet: true,
+      // 1.0 is phone-only (no iPad screenshots / layouts yet)
+      supportsTablet: false,
+      // Universal links need https://futureup.az/.well-known/apple-app-site-association (and
+      // assetlinks.json for Android) on the server; until they exist the links open the website.
       associatedDomains: ['applinks:futureup.az'],
+      privacyManifests: {
+        NSPrivacyTracking: false,
+        NSPrivacyTrackingDomains: [],
+        NSPrivacyCollectedDataTypes: [
+          collected('NSPrivacyCollectedDataTypeName', true),
+          collected('NSPrivacyCollectedDataTypeEmailAddress', true),
+          collected('NSPrivacyCollectedDataTypePhotosorVideos', true),
+          collected('NSPrivacyCollectedDataTypeOtherUserContent', true),
+          collected('NSPrivacyCollectedDataTypeDeviceID', true),
+          collected('NSPrivacyCollectedDataTypeProductInteraction', true),
+          collected('NSPrivacyCollectedDataTypeCrashData', false, 'NSPrivacyCollectedDataTypePurposeAppFunctionality', 'NSPrivacyCollectedDataTypePurposeAnalytics'),
+          collected('NSPrivacyCollectedDataTypePerformanceData', false, 'NSPrivacyCollectedDataTypePurposeAppFunctionality', 'NSPrivacyCollectedDataTypePurposeAnalytics'),
+        ],
+        NSPrivacyAccessedAPITypes: [
+          { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+          { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
+          { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+          { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1'] },
+        ],
+      },
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         CFBundleAllowMixedLocalizations: true,

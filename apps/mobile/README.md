@@ -55,6 +55,17 @@ Simulator build without a signing team: `npx expo prebuild -p ios`, then
 (ad-hoc signing is required for Keychain / SecureStore on the simulator), install the `.app` and run
 `npx expo start --dev-client`.
 
+## Store readiness
+
+- iPhone only for 1.0 (`ios.supportsTablet: false`).
+- `ios.privacyManifests` in app.config.ts declares the collected data (name, e-mail, photos/files/text of
+  assignments, push token, study activity — app functionality, linked; crash/performance — not linked)
+  and the required-reason APIs. Nothing is used for tracking. Sentry gets no user context.
+- Universal links (`applinks:futureup.az`, Android `autoVerify` intent filters) only work once
+  `https://futureup.az/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` are
+  served (needs the Apple Team ID and the Android signing certificate SHA-256). Until then links open the
+  website; `futureup://` links and push links work regardless.
+
 ## Security
 
 Tokens only in SecureStore (Keychain / Keystore); drafts and settings in a local SQLite

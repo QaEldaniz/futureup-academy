@@ -28,7 +28,7 @@ export default function LoginScreen() {
     try {
       await signIn(email, password);
     } catch (e) {
-      if (e instanceof NotStudentError) setError(t('mStudentsOnly'));
+      if (e instanceof NotStudentError || (isApiError(e) && e.code === 'MOBILE_STUDENTS_ONLY')) setError(t('mStudentsOnly'));
       else if (isApiError(e) && e.code === 'ACCOUNT_LOCKED') setError(t('mAccountLocked', { min: String(e.meta.minutes ?? 15) }));
       else if (isApiError(e) && e.code === 'ACCOUNT_PENDING_APPROVAL') setError(t('mAccountPending'));
       else if (isApiError(e) && e.code === 'RATE_LIMITED') setError(t('mTooManyAttempts'));

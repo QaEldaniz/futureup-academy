@@ -141,24 +141,44 @@ export function createApiClient(opts: ApiClientOptions) {
     try { return JSON.parse(text); } catch { return { message: text.slice(0, 200) }; }
   }
 
-  /** POST /api/auth/refresh once for everybody. Resolves with new tokens, or null when the session is invalid. */
+  /** One POST /api/auth/refresh with the given refresh token. */
+  async function postRefresh(refreshToken: string) {
+    const res = await fetchWithTimeout(url('/api/auth/refresh'), {
+      method: 'POST',
+      headers: { ...commonHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    }, timeoutMs);
+    const body = (await readJson(res)) as { code?: string; data?: { token?: string; refreshToken?: string } } | null;
+    return { res, body };
+  }
+
+  /**
+   * POST /api/auth/refresh once for everybody. Resolves with new tokens, or null when the session is
+   * invalid. 401 REFRESH_RACE (the same refresh token was rotated moments ago, e.g. by another
+   * request of this install) is not a logout: the latest stored tokens are used, or the refresh is
+   * retried once with them.
+   */
   function refresh(): Promise<Tokens | null> {
     if (!refreshing) {
       refreshing = (async () => {
         const current = await getTokens();
         if (!current?.refreshToken) return null;
-        const res = await fetchWithTimeout(url('/api/auth/refresh'), {
-          method: 'POST',
-          headers: { ...commonHeaders(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken: current.refreshToken }),
-        }, timeoutMs);
-        const body = (await readJson(res)) as { data?: { token?: string; refreshToken?: string } } | null;
+        let { res, body } = await postRefresh(current.refreshToken);
+        if (res.status === 401 && body?.code === 'REFRESH_RACE') {
+          const stored = await opts.tokens.load();
+          if (stored && stored.accessToken !== current.accessToken) {
+            cache = stored;
+            return stored;
+          }
+          await new Promise((r) => setTimeout(r, 300));
+          ({ res, body } = await postRefresh((stored ?? current).refreshToken ?? current.refreshToken));
+        }
         if (res.ok && body?.data?.token) {
           const next: Tokens = { accessToken: body.data.token, refreshToken: body.data.refreshToken ?? current.refreshToken };
           await setTokens(next);
           return next;
         }
-        if (res.status >= 500 || res.status === 429) throw parseApiError(res.status, body);
+        if (res.status >= 500 || res.status === 429 || body?.code === 'REFRESH_RACE') throw parseApiError(res.status, body);
         return null;
       })().finally(() => { refreshing = null; });
     }
