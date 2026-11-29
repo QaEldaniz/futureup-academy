@@ -18,6 +18,7 @@ import { clearDraft, loadDraft, saveDraft } from '@/lib/drafts';
 import { formatDate, useI18n } from '@/lib/i18n';
 import { errorText } from '@/lib/labels';
 import { radius, space, useTheme } from '@/lib/theme';
+import { pickedImageFile } from '@/lib/uploadName';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const isHttpUrl = (v: string) => /^https?:\/\/\S+$/i.test(v.trim());
@@ -125,8 +126,9 @@ function AssignmentBody({ a, refreshing, onRefresh }: { a: StudentAssignment; re
     const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (r.canceled || !r.assets?.[0]) return;
     const x = r.assets[0];
-    const name = x.fileName || `photo-${Date.now()}.jpg`;
-    await doUpload({ uri: x.uri, name, type: x.mimeType || 'image/jpeg', size: x.fileSize });
+    // quality 0.8 re-encodes (HEIC -> JPEG): name and type follow the encoded file, not the original
+    const { name, type } = pickedImageFile(x);
+    await doUpload({ uri: x.uri, name, type, size: x.fileSize });
   };
 
   const pickDocument = async () => {
