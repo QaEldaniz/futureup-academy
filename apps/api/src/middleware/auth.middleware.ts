@@ -17,6 +17,8 @@ const PASSWORD_CHANGE_EXEMPT = new Set([
   '/api/auth/me',
   '/api/auth/logout',
   '/api/auth/refresh',
+  // Deleting the account must not require choosing a new password first
+  '/api/student/account/delete-request',
 ]);
 
 const mustChangeCache = new WeakMap<FastifyRequest, boolean>();
