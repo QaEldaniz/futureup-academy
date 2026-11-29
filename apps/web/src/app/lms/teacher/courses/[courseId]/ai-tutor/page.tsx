@@ -299,7 +299,7 @@ export default function TeacherAiTutorPage() {
                 <button
                   key={opt.value}
                   onClick={() => setConfig(c => ({ ...c, locale: opt.value }))}
-                  className={`min-w-0 px-2 sm:px-4 py-2.5 rounded-xl text-sm font-medium border break-words transition-all ${
+                  className={`min-w-0 px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border break-words transition-all ${
                     config.locale === opt.value
                       ? 'bg-violet-50 dark:bg-violet-500/10 border-violet-200 dark:border-violet-500/20 text-violet-600 dark:text-violet-400'
                       : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-300'

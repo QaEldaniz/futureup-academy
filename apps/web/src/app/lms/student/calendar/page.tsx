@@ -79,7 +79,9 @@ export default function StudentCalendarPage() {
   const navigate = (dir: number) => setCurrentDate(new Date(year, month + dir, 1));
   const goToday = () => setCurrentDate(new Date());
 
-  const monthName = currentDate.toLocaleString(locale === 'az' ? 'az-AZ' : locale === 'ru' ? 'ru-RU' : 'en-US', { month: 'long', year: 'numeric' });
+  // Some engines ship without Azerbaijani month names (ICU falls back to "2026 M11") — spell them out
+  const AZ_MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun', 'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'];
+  const monthName = locale === 'az' ? `${AZ_MONTHS[month]} ${year}` : currentDate.toLocaleString(locale === 'ru' ? 'ru-RU' : 'en-US', { month: 'long', year: 'numeric' });
   const dayEvents = selectedDay ? (eventsByDate[selectedDay] || []) : [];
 
   return (
