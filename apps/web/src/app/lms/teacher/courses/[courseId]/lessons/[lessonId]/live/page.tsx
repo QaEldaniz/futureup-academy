@@ -10,6 +10,7 @@ import { liveFetch, subscribeLive, type LiveSession } from '@/lib/live';
 import PdfDeck, { loadDeck } from '@/components/lms/live/PdfDeck';
 import LessonRecorder from '@/components/lms/live/LessonRecorder';
 import RecordingsList from '@/components/lms/live/RecordingsList';
+import { TeacherPoll } from '@/components/lms/live/LivePolls';
 
 /** Teacher's live lesson: own slide controls (synced to the group's students), recording, end. */
 
@@ -43,6 +44,9 @@ function TeacherLive() {
   const [recKey, setRecKey] = useState(0);
   const [showPresence, setShowPresence] = useState(false);
   const [confused, setConfused] = useState<Record<number, number>>({});
+  const [snapshot, setSnapshot] = useState<any>(null);
+  const listeners = useRef(new Set<(ev: string, data: any) => void>());
+  const on = useCallback((fn: (ev: string, data: any) => void) => { listeners.current.add(fn); return () => { listeners.current.delete(fn); }; }, []);
   const stageRef = useRef<HTMLDivElement>(null);
   const sending = useRef<Promise<unknown> | null>(null);
   const queued = useRef<number | null>(null);
@@ -68,7 +72,9 @@ function TeacherLive() {
   useEffect(() => {
     if (!groupId || !session) return;
     return subscribeLive(lessonId, groupId, (ev, data) => {
+      for (const fn of listeners.current) fn(ev, data);
       if (ev === 'state') {
+        setSnapshot(data);
         if (data.presence) setPresence(data.presence);
         if (data.confused) setConfused(data.confused);
       } else if (ev === 'presence') setPresence(data);
@@ -243,6 +249,14 @@ function TeacherLive() {
             <button onClick={end} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm font-semibold" data-testid="live-end">
               <Square className="w-4 h-4" /> {t('liveEnd')}
             </button>
+          </div>
+        </div>
+      )}
+
+      {!ended && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4">
+            <TeacherPoll sessionId={session.id} slide={slide} snapshot={snapshot} on={on} />
           </div>
         </div>
       )}

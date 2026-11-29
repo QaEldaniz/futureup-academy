@@ -174,3 +174,15 @@ is looking at: `POST /api/live/sessions/:id/confused {slide, on}` (students of t
 strip (click = go to the slide). Heatmap after the lesson: `GET /api/live/sessions/:id/confusion` (staff) — also
 part of the post-lesson report. Snapshot on (re)connect: staff `confused {slide: count}`, student `myConfused [slides]`.
 Migration `20261130020000_live_confusion`. Measured: student click → teacher counter ≈ 235 ms (Playwright).
+
+### C. Live mini-poll
+
+Teacher: «Мини-опрос» card on the live page — question, 2–10 options, single/multiple choice, optional correct
+answer(s). `POST /api/live/sessions/:id/polls` (a new poll closes the previous one) → SSE `poll` to everyone.
+Students answer from any device: `POST /api/live/polls/:pollId/answer {optionIds}` (students of the group only,
+answers are final — a second answer is 409). Staff get `poll_results {counts, total, correctCount}` live;
+`POST /api/live/polls/:pollId/close` → `poll_closed` with the correct answer and results; students see the bars and
+«Верно / Неверно». XP: `utils/gamification.ts awardXP(student, xp=10, 'live_poll', pollId)` only for a correct
+answer, awarded when the (unique) answer row is created → idempotent (verified: exactly one XPTransaction per
+poll + student). `GET /api/live/sessions/:id/polls` (staff) lists all polls with results (report).
+Migration `20261130030000_live_polls`. Measured: launch → student sees the poll ≈ 170 ms.

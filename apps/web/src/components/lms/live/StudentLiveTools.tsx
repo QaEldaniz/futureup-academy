@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { liveFetch, type LiveSession } from '@/lib/live';
 import { useLmsT } from '@/hooks/useLmsT';
+import { StudentPoll } from './LivePolls';
 
 export type LiveOn = (fn: (ev: string, data: any) => void) => () => void;
 
@@ -22,10 +23,10 @@ export default function StudentLiveTools({ session, snapshot, page, on }: {
     const r = await liveFetch(`/sessions/${session.id}/confused`, { method: 'POST', body: JSON.stringify({ slide: page, on: next }) });
     if (!r.ok) setConfused((s) => { const n = new Set(s); if (next) n.delete(page); else n.add(page); return n; });
   };
-  void on;
 
   return (
     <div className="p-3 space-y-3">
+      <StudentPoll snapshot={snapshot} on={on} />
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={toggleConfused} data-testid="live-confused" aria-pressed={isConfused}
           className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold border transition-colors ${

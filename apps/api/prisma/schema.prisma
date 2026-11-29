@@ -1621,6 +1621,7 @@ model LiveSession {
   group      Group             @relation(fields: [groupId], references: [id], onDelete: Cascade)
   recordings LessonRecording[]
   confusions LiveConfusion[]
+  polls      LivePoll[]
 
   @@index([lessonId, groupId, endedAt])
   @@index([courseId])
@@ -1690,4 +1691,41 @@ model LiveConfusion {
   @@unique([sessionId, studentId, slide])
   @@index([sessionId, slide])
   @@map("live_confusions")
+}
+
+// Live mini-poll launched by the teacher during a live session. options = [{ id, text }], correct = [optionId] | null.
+// XP (awardXP, reason "live_poll", sourceId = poll id) is given once per student for a correct answer: answers
+// are final (one LivePollAnswer per poll + student), the XP is awarded when that row is created.
+model LivePoll {
+  id        String    @id @default(cuid())
+  sessionId String
+  question  String
+  options   Json
+  multiple  Boolean   @default(false)
+  correct   Json?
+  xp        Int       @default(10)
+  slide     Int?
+  status    String    @default("OPEN") // OPEN | CLOSED
+  createdAt DateTime  @default(now())
+  closedAt  DateTime?
+
+  session LiveSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  answers LivePollAnswer[]
+
+  @@index([sessionId])
+  @@map("live_polls")
+}
+
+model LivePollAnswer {
+  pollId    String
+  studentId String
+  optionIds Json
+  correct   Boolean?
+  xpAwarded Int      @default(0)
+  createdAt DateTime @default(now())
+
+  poll LivePoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  @@id([pollId, studentId])
+  @@map("live_poll_answers")
 }
