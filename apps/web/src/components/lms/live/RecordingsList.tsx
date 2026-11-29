@@ -5,6 +5,7 @@ import { Mic, Pencil, Trash2, Loader2, ChevronDown, ChevronRight, AlertTriangle 
 import { liveFetch, fmtDuration, fmtBytes, type Recording } from '@/lib/live';
 import { useLmsT } from '@/hooks/useLmsT';
 import RecordingPlayer from './RecordingPlayer';
+import RecordingAiPanel from './RecordingAiPanel';
 
 interface Props {
   lessonId: string;
@@ -112,7 +113,12 @@ export default function RecordingsList({ lessonId, staff, canEdit, groupId, refr
                   <RecordingPlayer
                     recording={rec}
                     lessonId={lessonId}
-                    renderExtra={renderExtra ? (seek, ms) => renderExtra(rec, seek, ms) : undefined}
+                    renderExtra={(seek, ms) => (
+                      <>
+                        <RecordingAiPanel rec={rec} staff={staff} canEdit={canEdit} seek={seek} currentMs={ms} />
+                        {renderExtra?.(rec, seek, ms)}
+                      </>
+                    )}
                   />
                 </div>
               )}

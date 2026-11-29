@@ -46,6 +46,15 @@ export interface Recording {
   createdAt: string;
   finishedAt: string | null;
   group?: { id: string; name: string; isDefault: boolean };
+  aiStatus: 'TRANSCRIBING' | 'SUMMARIZING' | 'AWAITING_LOCAL' | 'READY' | 'FAILED' | null;
+  aiError: string | null;
+  hasTranscript: boolean;
+  summary: {
+    language: string;
+    overview: string;
+    keyPoints: string[];
+    slides: Array<{ slide: number; start: number; title: string; points: string[] }>;
+  } | null;
 }
 
 export type LiveHandler = (event: string, data: any) => void;

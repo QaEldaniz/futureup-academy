@@ -8,6 +8,8 @@ import { channelKey, openStream, publish, studentPresence, onPresence, allowUser
 import { lessonViewer, isCourseStaff, resolveCourseGroup, actorName, Viewer } from '../utils/live-access.js';
 import { getDeck, pickDeck, DeckError } from '../utils/slides-deck.js';
 import { notifyLiveStarted } from '../utils/live-notify.js';
+import { startLessonAi, sweepInterruptedLessonAi, isLessonAiConfigured } from '../services/lesson-ai.js';
+import { isAiOffloadHeavy } from '../services/ai-heavy.js';
 import {
   RECORDINGS_DIR, MAX_CHUNK_BYTES, MAX_RECORDING_BYTES, ALLOWED_MIMES, baseMime, absPath, cleanTimeline,
   withLock, finalizeRecording, sweepStaleRecordings,
@@ -59,6 +61,10 @@ const recordingDto = (r: any) => ({
   materialId: r.materialId,
   createdAt: r.createdAt,
   finishedAt: r.finishedAt,
+  aiStatus: r.aiStatus ?? null,
+  aiError: r.aiError ?? null,
+  summary: r.summary ?? null,
+  hasTranscript: !!(r.transcript && Array.isArray(r.transcript.segments) && r.transcript.segments.length),
   group: r.group ? { id: r.group.id, name: r.group.name, isDefault: r.group.isDefault } : undefined,
 });
 
@@ -136,7 +142,10 @@ export async function liveRoutes(server: FastifyInstance) {
 
   // Recordings left in RECORDING state are finalized after RECORDING_STALE_MIN
   const sweep = setInterval(() => { sweepStaleRecordings(server.prisma, server.log).catch(() => undefined); }, 5 * 60_000);
-  server.addHook('onReady', async () => { sweepStaleRecordings(server.prisma, server.log).catch(() => undefined); });
+  server.addHook('onReady', async () => {
+    sweepStaleRecordings(server.prisma, server.log).catch(() => undefined);
+    sweepInterruptedLessonAi(server.prisma).catch(() => undefined);
+  });
   server.addHook('onClose', async () => { clearInterval(sweep); closeAll(); });
 
   // ---- staff lesson view (any lesson of the course, regardless of lock state) ----------------
@@ -457,6 +466,10 @@ export async function liveRoutes(server: FastifyInstance) {
       if (!fresh || fresh.status !== 'RECORDING') return fresh;
       return finalizeRecording(server.prisma, fresh, { durationMs: Number(body.durationMs), timeline });
     });
+    // AI conspect (Groq transcription + Claude) starts automatically unless LESSON_AI_AUTO=false
+    if (done?.status === 'READY' && isLessonAiConfigured() && process.env.LESSON_AI_AUTO !== 'false') {
+      startLessonAi(server.prisma, done.id, { log: server.log });
+    }
     auditLog(server.prisma, request, {
       event: 'LESSON_RECORDING_FINISH', userId: request.user.id, userType: request.user.type,
       metadata: { recordingId: got.rec.id, sizeBytes: done?.sizeBytes, durationSec: done?.durationSec, status: done?.status },
@@ -493,6 +506,27 @@ export async function liveRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data: recordingDto(got.rec) });
   });
 
+  /** Transcript (searchable on the page). */
+  server.get('/recordings/:id/transcript', any, async (request, reply) => {
+    const got = await recordingFor(request, reply);
+    if (!got) return;
+    return reply.send({ success: true, data: got.rec.transcript ?? null });
+  });
+
+  /** (Re)generate the AI conspect. Body { force?: boolean } — force re-transcribes too. */
+  server.post('/recordings/:id/ai', staff, async (request, reply) => {
+    const got = await recordingFor(request, reply, { write: true });
+    if (!got) return;
+    if (got.rec.status !== 'READY') return reply.status(409).send({ success: false, code: 'NOT_READY', message: 'Recording is not finished' });
+    if (!isLessonAiConfigured()) return reply.status(503).send({ success: false, code: 'NO_GROQ_KEY', message: 'Transcription is not configured (GROQ_API_KEY)' });
+    const { force } = (request.body || {}) as { force?: boolean };
+    const started = startLessonAi(server.prisma, got.rec.id, { force: !!force, log: server.log });
+    if (started) {
+      await server.prisma.lessonRecording.update({ where: { id: got.rec.id }, data: { aiStatus: 'TRANSCRIBING', aiError: null, aiUpdatedAt: new Date() } }).catch(() => undefined);
+    }
+    return reply.status(202).send({ success: true, data: { started, offloadHeavy: isAiOffloadHeavy() } });
+  });
+
   server.patch('/recordings/:id', staff, async (request, reply) => {
     const got = await recordingFor(request, reply, { write: true });
     if (!got) return;
@@ -507,6 +541,7 @@ export async function liveRoutes(server: FastifyInstance) {
     if (!got) return;
     await withLock(got.rec.id, async () => {
       await server.prisma.lessonRecording.delete({ where: { id: got.rec.id } });
+      if (got.rec.aiMaterialId) await server.prisma.aiTutorMaterial.deleteMany({ where: { id: got.rec.aiMaterialId } });
       if (got.rec.filePath) await fs.rm(absPath(got.rec.filePath), { force: true });
     });
     auditLog(server.prisma, request, {

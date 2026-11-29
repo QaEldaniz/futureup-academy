@@ -1655,6 +1655,14 @@ model LessonRecording {
   deckFileId    String?
   lastChunkAt   DateTime?
   finishedAt    DateTime?
+  // AI lesson summary (docs/live-lesson.md): Groq Whisper transcript mapped to slides, Claude conspect per slide.
+  // aiStatus: TRANSCRIBING | SUMMARIZING | AWAITING_LOCAL (AI_OFFLOAD_HEAVY: the owner's runner summarizes) | READY | FAILED
+  aiStatus      String?
+  aiError       String?
+  aiUpdatedAt   DateTime?
+  transcript    Json? // { language, segments: [{ start, end, text, slide }] } (seconds)
+  summary       Json? // { language, overview, keyPoints[], slides: [{ slide, start, title, points[] }] }
+  aiMaterialId  String? // AiTutorMaterial fed with the conspect + transcript
 
   lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   group       Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)

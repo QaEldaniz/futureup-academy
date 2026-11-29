@@ -131,3 +131,37 @@ recordings still play from the start, but seeking in Chrome may be imprecise (Me
 
 `apps/api/prisma/migrations/20261130000000_live_lesson` — additive (two tables, one enum, FKs with cascade).
 Prod: `npx prisma migrate deploy` as usual.
+
+## Extras
+
+### A. AI lesson summary from the recording
+
+`apps/api/src/services/lesson-ai.ts`. Starts automatically when a recording is finished (`LESSON_AI_AUTO=false`
+disables it); the teacher can (re)generate it (`POST /api/live/recordings/:id/ai {force}` — `force` also
+re-transcribes). Status in `LessonRecording.aiStatus`: `TRANSCRIBING → SUMMARIZING → READY`, `FAILED` (error in
+`aiError`), or `AWAITING_LOCAL`. Interrupted jobs (API restart) become `FAILED` after 30 min.
+
+1. **Transcription — Groq Whisper** (`GROQ_API_KEY`, model `GROQ_WHISPER_MODEL`, default `whisper-large-v3-turbo`,
+   `verbose_json` segments). Runs on the server (the audio is on its disk). Files over `GROQ_MAX_MB` (default 24)
+   are split with ffmpeg into 20-minute parts (stream copy; real part offsets from the segment list); without
+   ffmpeg such files fail with `TOO_LARGE_NO_FFMPEG` (at 32 kbps 24 MB ≈ 1 h 40 min, so a normal lesson is one
+   request). Segments flagged as silence (`no_speech_prob > 0.8`) are dropped; each segment gets the slide that was
+   on screen (recorded timeline).
+2. **Conspect — Claude** (`utils/claude.ts`, `claude-opus-5`, one `messages.create`): overview, key points,
+   per-slide notes with start times. Heavy job: with `AI_OFFLOAD_HEAVY=true` the server stops at `AWAITING_LOCAL`
+   and the owner runs `npm run ai:analytics -w apps/api -- --only lessons` (subscription CLI, SSH tunnel to prod
+   like the other heavy jobs).
+3. The conspect + the transcript with `[слайд N · мм:сс]` markers are stored as an `AiTutorMaterial` of the lesson
+   (tag `lesson_recording`, notes `recording:<id>`), so the tutor can point to "slide 12, minute 34". Deleting the
+   recording deletes that material.
+4. UI under the recording player: conspect with clickable timecodes (seek + slide), searchable transcript
+   (click = seek), status, «Пересоздать» for staff.
+
+Local testing only: `TRANSCRIBE_PROVIDER=mlx-whisper` uses the `mlx_whisper` CLI instead of Groq (ignored with
+`NODE_ENV=production`); `AI_PROVIDER=claude-cli` uses the Claude Code CLI. Verified on a 72 s Russian TTS lecture:
+15 segments mapped to 4 slides, conspect with 4 sections, 27 s end to end; the runner path (`AWAITING_LOCAL` →
+`--only lessons`) verified as well. The `GROQ_API_KEY` in the local `.env` was expired (401) during testing — the
+Groq path is implemented against the SDK's `audio.transcriptions.create` but was not exercised end to end.
+
+Env: `GROQ_API_KEY`, `GROQ_WHISPER_MODEL`, `GROQ_MAX_MB`, `LESSON_AI_AUTO`, `AI_OFFLOAD_HEAVY`, `FFMPEG_PATH`.
+Migration: `20261130010000_live_recording_ai` (nullable columns on `lesson_recordings`).

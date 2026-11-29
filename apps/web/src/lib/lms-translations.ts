@@ -1236,6 +1236,17 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   liveSlideAt: { en: 'Slide {n} · {time}', az: 'Slayd {n} · {time}', ru: 'Слайд {n} · {time}' },
   liveListen: { en: 'Listen', az: 'Dinlə', ru: 'Слушать' },
   liveSyncSlides: { en: 'Slides follow the audio', az: 'Slaydlar səslə sinxron', ru: 'Слайды идут за звуком' },
+  liveAiConspect: { en: 'AI lesson notes', az: 'Süni intellekt konspekti', ru: 'Конспект от ИИ' },
+  liveAiTranscribing: { en: 'Transcribing…', az: 'Mətnə çevrilir…', ru: 'Распознаём речь…' },
+  liveAiSummarizing: { en: 'Writing notes…', az: 'Konspekt yazılır…', ru: 'Пишем конспект…' },
+  liveAiAwaitingLocal: { en: 'Transcript ready; notes will be added by the school management', az: 'Mətn hazırdır; konspekti məktəb rəhbərliyi əlavə edəcək', ru: 'Транскрипт готов; конспект добавит руководство школы' },
+  liveAiFailed: { en: 'Could not prepare the notes', az: 'Konspekt hazırlana bilmədi', ru: 'Не удалось подготовить конспект' },
+  liveAiGenerate: { en: 'Generate notes', az: 'Konspekt yarat', ru: 'Сделать конспект' },
+  liveAiRegenerate: { en: 'Regenerate', az: 'Yenidən yarat', ru: 'Пересоздать' },
+  liveAiSummaryTab: { en: 'Notes', az: 'Konspekt', ru: 'Конспект' },
+  liveAiTranscriptTab: { en: 'Transcript', az: 'Mətn', ru: 'Транскрипт' },
+  liveAiSearch: { en: 'Search the transcript…', az: 'Mətndə axtar…', ru: 'Поиск по транскрипту…' },
+  liveAiNothingFound: { en: 'Nothing found', az: 'Heç nə tapılmadı', ru: 'Ничего не найдено' },
 };
 
 export default translations;
