@@ -296,4 +296,31 @@ export async function liveInteractRoutes(server: FastifyInstance) {
     if (!res.count) return reply.status(404).send({ success: false, message: 'Bookmark not found' });
     return reply.send({ success: true });
   });
+
+  // ------------------------------------------------------------------------------------------
+  // G. Laser pointer: relative coordinates on the current slide, throttled by the client (~10/s), not stored
+  // ------------------------------------------------------------------------------------------
+  const pointerAuth = new Map<string, { s: { id: string; lessonId: string; groupId: string; currentSlide: number }; until: number }>();
+  server.post('/sessions/:id/pointer', staff, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const key = `${id}:${request.user.id}`;
+    let cached = pointerAuth.get(key);
+    if (!cached || cached.until < Date.now()) {
+      const s = await staffSession(server, request, reply, { active: true });
+      if (!s) return;
+      cached = { s, until: Date.now() + 30_000 }; // authorization cached briefly: up to 10 requests/s
+      pointerAuth.set(key, cached);
+      if (pointerAuth.size > 1000) for (const [k, v] of pointerAuth) if (v.until < Date.now()) pointerAuth.delete(k);
+    }
+    const b = (request.body || {}) as { x?: number; y?: number; slide?: number; off?: boolean };
+    if (b.off) {
+      publish(channelKey(cached.s.lessonId, cached.s.groupId), 'pointer', { off: true }, (c) => c.role === 'student');
+      return reply.send({ success: true });
+    }
+    const x = Number(b.x), y = Number(b.y);
+    if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return reply.status(400).send({ success: false, message: 'x, y in 0..1' });
+    const slide = Number.isInteger(b.slide) ? b.slide : cached.s.currentSlide;
+    publish(channelKey(cached.s.lessonId, cached.s.groupId), 'pointer', { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, slide }, (c) => c.role === 'student');
+    return reply.send({ success: true });
+  });
 }

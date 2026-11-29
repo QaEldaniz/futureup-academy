@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Radio, ChevronLeft, ChevronRight, Maximize2, Minimize2, Eye } from 'lucide-react';
 import { subscribeLive, type LiveSession } from '@/lib/live';
 import { useLmsT } from '@/hooks/useLmsT';
 import PdfDeck from './PdfDeck';
 import StudentLiveTools from './StudentLiveTools';
+import { LaserView } from './LaserPointer';
 
 /**
  * Student side of a live lesson: banner «Урок идёт — следовать за учителем», the deck at the teacher's
@@ -59,6 +60,11 @@ export default function StudentLivePanel({ lessonId, onSessionChange }: Props) {
 
   useEffect(() => { onSessionChangeRef.current?.(session); }, [session]);
 
+  const on = useCallback((fn: (ev: string, data: any) => void) => {
+    listeners.current.add(fn);
+    return () => { listeners.current.delete(fn); };
+  }, []);
+
   useEffect(() => {
     const onFs = () => setFull(document.fullscreenElement === boxRef.current);
     document.addEventListener('fullscreenchange', onFs);
@@ -83,10 +89,6 @@ export default function StudentLivePanel({ lessonId, onSessionChange }: Props) {
   const toggleFull = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
     else boxRef.current?.requestFullscreen?.().catch(() => undefined);
-  };
-  const on = (fn: (ev: string, data: any) => void) => {
-    listeners.current.add(fn);
-    return () => { listeners.current.delete(fn); };
   };
 
   return (
@@ -120,6 +122,7 @@ export default function StudentLivePanel({ lessonId, onSessionChange }: Props) {
             className={full ? 'flex-1 min-h-0' : ''}
             onLoaded={setNumPages}
           >
+            <LaserView on={on} page={page} />
           </PdfDeck>
           <div className="flex items-center justify-between gap-2 mt-2">
             <button onClick={() => go(page - 1)} disabled={page <= 1} aria-label={t('livePrev')}

@@ -1197,7 +1197,7 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   liveNext: { en: 'Next slide', az: 'Növbəti slayd', ru: 'Следующий слайд' },
   liveFullscreen: { en: 'Fullscreen', az: 'Tam ekran', ru: 'Во весь экран' },
   liveExitFullscreen: { en: 'Exit fullscreen', az: 'Tam ekrandan çıx', ru: 'Выйти из полноэкранного режима' },
-  liveKeyboardHint: { en: '← → or PageUp/PageDown switch slides, F — fullscreen', az: '← → və ya PageUp/PageDown slaydları dəyişir, F — tam ekran', ru: '← → или PageUp/PageDown — слайды, F — во весь экран' },
+  liveKeyboardHint: { en: '← → or PageUp/PageDown switch slides, F — fullscreen, L — laser', az: '← → və ya PageUp/PageDown slaydları dəyişir, F — tam ekran, L — lazer', ru: '← → или PageUp/PageDown — слайды, F — во весь экран, L — указка' },
   liveViewers: { en: 'Students connected: {n}', az: 'Qoşulan tələbələr: {n}', ru: 'Подключено студентов: {n}' },
   liveConnecting: { en: 'Connecting…', az: 'Qoşulur…', ru: 'Подключение…' },
   liveReconnecting: { en: 'Connection lost, reconnecting…', az: 'Əlaqə kəsildi, yenidən qoşulur…', ru: 'Связь потеряна, переподключаемся…' },
@@ -1285,6 +1285,7 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   liveRetentionForever: { en: 'forever', az: 'həmişəlik', ru: 'всегда' },
   liveRetentionDays: { en: '{n} days', az: '{n} gün', ru: '{n} дн.' },
   liveRetentionHint: { en: 'Older recordings of this course are deleted automatically.', az: 'Bu kursun köhnə yazıları avtomatik silinir.', ru: 'Более старые записи курса удаляются автоматически.' },
+  liveLaser: { en: 'Laser pointer (L)', az: 'Lazer göstərici (L)', ru: 'Лазерная указка (L)' },
   liveAiNothingFound: { en: 'Nothing found', az: 'Heç nə tapılmadı', ru: 'Ничего не найдено' },
 };
 

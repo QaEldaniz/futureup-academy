@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minimize2, Users, Square, RefreshCw, AlertTriangle, Radio, Loader2, HelpCircle } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minimize2, Users, Square, RefreshCw, AlertTriangle, Radio, Loader2, HelpCircle, Crosshair } from 'lucide-react';
 import { useLmsT } from '@/hooks/useLmsT';
 import { useAuthStore } from '@/stores/auth';
 import { liveFetch, subscribeLive, type LiveSession } from '@/lib/live';
@@ -12,6 +12,7 @@ import LessonRecorder from '@/components/lms/live/LessonRecorder';
 import RecordingsList from '@/components/lms/live/RecordingsList';
 import { TeacherPoll } from '@/components/lms/live/LivePolls';
 import { TeacherQuestions } from '@/components/lms/live/LiveQuestions';
+import { LaserCapture } from '@/components/lms/live/LaserPointer';
 
 /** Teacher's live lesson: own slide controls (synced to the group's students), recording, end. */
 
@@ -46,6 +47,7 @@ function TeacherLive() {
   const [showPresence, setShowPresence] = useState(false);
   const [confused, setConfused] = useState<Record<number, number>>({});
   const [snapshot, setSnapshot] = useState<any>(null);
+  const [laser, setLaser] = useState(false);
   const listeners = useRef(new Set<(ev: string, data: any) => void>());
   const on = useCallback((fn: (ev: string, data: any) => void) => { listeners.current.add(fn); return () => { listeners.current.delete(fn); }; }, []);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -135,6 +137,7 @@ function TeacherLive() {
       else if (e.key === 'Home') { e.preventDefault(); go(1); }
       else if (e.key === 'End' && numPages) { e.preventDefault(); go(numPages); }
       else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFull(); }
+      else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); setLaser((v) => !v); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -201,7 +204,9 @@ function TeacherLive() {
       <div ref={stageRef} className={`bg-gray-900 rounded-2xl ${full ? 'flex flex-col h-screen rounded-none p-3' : 'p-2 sm:p-4'}`}>
         {session.materialId ? (
           <PdfDeck key={deckKey} lessonId={lessonId} materialId={session.materialId} page={slide} onLoaded={setNumPages}
-            fit={full ? 'contain' : 'width'} className={full ? 'flex-1 min-h-0' : ''} />
+            fit={full ? 'contain' : 'width'} className={full ? 'flex-1 min-h-0' : ''}>
+            <LaserCapture sessionId={session.id} slide={slide} enabled={laser && !ended} />
+          </PdfDeck>
         ) : (
           <p className="p-10 text-center text-gray-300">{t('liveNoDeck')}</p>
         )}
@@ -217,6 +222,8 @@ function TeacherLive() {
           </label>
           <button onClick={() => go(slide + 1)} disabled={(numPages ? slide >= numPages : false) || ended} aria-label={t('liveNext')} data-testid="live-next"
             className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30"><ChevronRight className="w-6 h-6" /></button>
+          <button onClick={() => setLaser((v) => !v)} aria-pressed={laser} title={t('liveLaser')} data-testid="laser-toggle"
+            className={`p-2.5 rounded-xl ${laser ? 'bg-red-500 text-white' : 'bg-white/10 hover:bg-white/20'}`}><Crosshair className="w-5 h-5" /></button>
           <span className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-sm ${confused[slide] ? 'bg-amber-500 text-white' : 'bg-white/10 text-white/60'}`}
             title={t('liveConfusedCount', { n: confused[slide] || 0 })} data-testid="live-confused-count">
             <HelpCircle className="w-4 h-4" /> {confused[slide] || 0}

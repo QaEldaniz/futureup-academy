@@ -248,3 +248,12 @@ synced slides option above).
   audio extraction for transcription, splitting long audio for Groq.
 
 Env: `RECORDINGS_MIN_FREE_GB` (default 5). Back up `RECORDINGS_DIR` or accept that recordings are not backed up.
+
+### G. Laser pointer
+
+Teacher toggles «Лазерная указка» (button or `L`); moving the mouse over the deck sends the position relative to the
+slide (0..1, so it matches every screen size) at most every 100 ms: `POST /api/live/sessions/:id/pointer
+{x, y, slide}` / `{off: true}` on leave. Nothing is stored; the session authorization is cached for 30 s per teacher
+so 10 requests/s cost no DB queries. Students get SSE `pointer` and see a red dot on the same slide while following
+(hidden after 3 s without movement). Measured: 23 ms to the student, 10.5 requests/s under continuous movement.
+These requests go to `/api/live/` → no nginx `limit_req` there (see the nginx block), per-user bucket 20/s burst 80.
