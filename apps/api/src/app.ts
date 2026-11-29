@@ -45,6 +45,7 @@ import { viewAsRoutes } from './routes/view-as.routes.js';
 import { courseOverviewRoutes } from './routes/course-overview.routes.js';
 import { ceoRoutes } from './routes/ceo.routes.js';
 import { aiCompareRoutes } from './routes/ai-compare.routes.js';
+import { deviceRoutes } from './routes/devices.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 
 // Extend Fastify types
@@ -209,6 +210,8 @@ export async function buildApp() {
   // Time on site + activity journal: /api/student/activity/ping, /api/activity/*, /api/parent/children/:id/activity
   await app.register(activityRoutes, { prefix: '/api' });
   await app.register(viewAsRoutes, { prefix: '/api/view-as' });
+  // Mobile app: push-token devices (students)
+  await app.register(deviceRoutes, { prefix: '/api/devices' });
 
   // Admin routes (same handlers, /api/admin/* prefix for frontend admin panel)
   await app.register(courseRoutes, { prefix: '/api/admin/courses' });

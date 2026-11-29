@@ -4,6 +4,7 @@ import { adminAuth } from '../middleware/auth.middleware.js';
 import bcrypt from 'bcrypt';
 import { stripSecretsFromResponses } from '../utils/sanitize.js';
 import { revokeUserSessions } from '../utils/sessions.js';
+import { removeUserDevices } from '../utils/devices.js';
 
 /** Student.isTest may only be changed by a SUPER_ADMIN (role re-read from the database). */
 async function isSuperAdmin(server: FastifyInstance, request: FastifyRequest) {
@@ -261,6 +262,8 @@ export async function studentRoutes(server: FastifyInstance) {
     if ((body.isActive === false && existing.isActive) || password) {
       await revokeUserSessions(server.prisma, id, 'student');
     }
+    // A deactivated student gets no more pushes
+    if (body.isActive === false && existing.isActive) await removeUserDevices(server.prisma, id, 'student');
 
     return reply.send({ success: true, data: student });
   });

@@ -830,6 +830,26 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+// Push token of an installation of the mobile app (Expo Push Service). One row per device: the token is
+// re-assigned when another user logs in on the same phone. Deleted on logout, account deletion and
+// when Expo answers DeviceNotRegistered.
+model DeviceToken {
+  id         String   @id @default(cuid())
+  userId     String
+  userType   String // "student" (the app is for students only)
+  token      String   @unique // ExponentPushToken[...]
+  platform   String // "ios" | "android"
+  appVersion String?
+  locale     String   @default("az") // az | ru | en — language of push texts
+  lastSeenAt DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, userType])
+  @@map("device_tokens")
+}
+
 model AuditLog {
   id        String   @id @default(cuid())
   event     String   // LOGIN_SUCCESS, LOGIN_FAILED, LOGOUT, PASSWORD_CHANGE, PASSWORD_RESET, TOKEN_REFRESH, ACCOUNT_LOCKED

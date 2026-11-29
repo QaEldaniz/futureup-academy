@@ -1,0 +1,77 @@
+import { FastifyInstance } from 'fastify';
+import { studentAuth } from '../middleware/auth.middleware.js';
+import {
+  DEVICE_PLATFORMS, MAX_DEVICES_PER_USER, isExpoPushToken, normalizeLocale, removeDevice,
+} from '../utils/devices.js';
+
+/**
+ * Push-token registration of the mobile app (students only). Registered under /api/devices.
+ *   POST   /            { token, platform, appVersion?, locale? } → 200 upsert by token
+ *   GET    /            → this user's devices
+ *   DELETE /:token      → 204 (idempotent; only the caller's own token is removed)
+ */
+
+const publicDevice = (d: { token: string; platform: string; appVersion: string | null; locale: string; lastSeenAt: Date; createdAt: Date }) => ({
+  token: d.token, platform: d.platform, appVersion: d.appVersion, locale: d.locale, lastSeenAt: d.lastSeenAt, createdAt: d.createdAt,
+});
+
+export async function deviceRoutes(server: FastifyInstance) {
+  server.addHook('preHandler', studentAuth);
+
+  server.post('/', async (request, reply) => {
+    const { id, type } = request.user;
+    const body = (request.body || {}) as { token?: unknown; platform?: unknown; appVersion?: unknown; locale?: unknown };
+
+    if (!isExpoPushToken(body.token)) {
+      return reply.status(400).send({ success: false, code: 'INVALID_PUSH_TOKEN', message: 'token must be an Expo push token' });
+    }
+    if (typeof body.platform !== 'string' || !(DEVICE_PLATFORMS as readonly string[]).includes(body.platform)) {
+      return reply.status(400).send({ success: false, code: 'INVALID_PLATFORM', message: 'platform must be ios or android' });
+    }
+    if (body.appVersion !== undefined && body.appVersion !== null
+      && (typeof body.appVersion !== 'string' || !/^\d+\.\d+\.\d+([-+][\w.-]+)?$/.test(body.appVersion) || body.appVersion.length > 32)) {
+      return reply.status(400).send({ success: false, code: 'INVALID_APP_VERSION', message: 'appVersion must be SemVer (1.2.3)' });
+    }
+    let locale = normalizeLocale(body.locale);
+    if (body.locale !== undefined && body.locale !== null && !locale) {
+      return reply.status(400).send({ success: false, code: 'INVALID_LOCALE', message: 'locale must be az, ru or en' });
+    }
+    locale ||= normalizeLocale(request.headers['accept-language']) || 'az';
+
+    const now = new Date();
+    const data = {
+      userId: id, userType: type, platform: body.platform,
+      appVersion: (body.appVersion as string | null | undefined) ?? null, locale, lastSeenAt: now,
+    };
+    // Upsert by token: the same phone may move to another account (logout → login of someone else)
+    const device = await server.prisma.deviceToken.upsert({
+      where: { token: body.token },
+      create: { token: body.token, ...data },
+      update: data,
+    });
+
+    // Keep the most recently seen devices only
+    const extra = await server.prisma.deviceToken.findMany({
+      where: { userId: id, userType: type },
+      orderBy: { lastSeenAt: 'desc' },
+      skip: MAX_DEVICES_PER_USER,
+      select: { id: true },
+    });
+    if (extra.length) await server.prisma.deviceToken.deleteMany({ where: { id: { in: extra.map((e) => e.id) } } });
+
+    return reply.send({ success: true, data: publicDevice(device) });
+  });
+
+  server.get('/', async (request, reply) => {
+    const { id, type } = request.user;
+    const devices = await server.prisma.deviceToken.findMany({ where: { userId: id, userType: type }, orderBy: { lastSeenAt: 'desc' } });
+    return reply.send({ success: true, data: devices.map(publicDevice) });
+  });
+
+  server.delete('/:token', async (request, reply) => {
+    const { id, type } = request.user;
+    const { token } = request.params as { token: string };
+    await removeDevice(server.prisma, token, id, type);
+    return reply.status(204).send();
+  });
+}

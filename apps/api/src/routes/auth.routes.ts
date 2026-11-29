@@ -6,6 +6,7 @@ import { logServerEvent } from '../utils/events.js';
 import { sendEmail, emailVerificationCode, emailPasswordReset } from '../utils/resend.js';
 import { auditLog } from '../utils/audit.js';
 import { revokeUserSessions, familyOfRefreshToken } from '../utils/sessions.js';
+import { removeDevice } from '../utils/devices.js';
 
 // ==========================================
 // CONSTANTS & HELPERS
@@ -915,8 +916,10 @@ export async function authRoutes(server: FastifyInstance) {
     const mobile = isMobileClient(request);
     // Revoke refresh token in DB
     const rawRefresh = mobile ? bodyRefreshToken(request) : request.cookies.futureup_refresh;
+    let owner: { userId: string; userType: string } | null = null;
     if (rawRefresh) {
       const hashedToken = hashToken(rawRefresh);
+      owner = await server.prisma.refreshToken.findUnique({ where: { token: hashedToken }, select: { userId: true, userType: true } });
       await server.prisma.refreshToken.updateMany({
         where: { token: hashedToken, revokedAt: null },
         data: { revokedAt: new Date() },
@@ -926,6 +929,7 @@ export async function authRoutes(server: FastifyInstance) {
     // Try to get user info for audit
     try {
       await request.jwtVerify();
+      owner = { userId: (request.user as any).id, userType: (request.user as any).type };
       await auditLog(server.prisma, request, {
         event: 'LOGOUT',
         userId: (request.user as any).id,
@@ -933,6 +937,13 @@ export async function authRoutes(server: FastifyInstance) {
       });
     } catch {
       // Token expired or invalid — still clear cookies
+    }
+
+    // Mobile: stop pushes to this phone. The owner comes from the access token or the refresh token,
+    // so a logout with an expired access token still removes the device.
+    const deviceToken = (request.body as { deviceToken?: unknown } | undefined)?.deviceToken;
+    if (owner && typeof deviceToken === 'string' && deviceToken.length <= 200) {
+      await removeDevice(server.prisma, deviceToken, owner.userId, owner.userType);
     }
 
     reply.clearCookie('futureup_token', { path: '/' });
