@@ -48,6 +48,15 @@ const mobile: Record<string, Record<LmsLocale, string>> = {
   mUpdateButton: { en: 'Update', az: 'Yenilə', ru: 'Обновить' },
   mLockTitle: { en: 'FutureUp is locked', az: 'FutureUp kilidlənib', ru: 'FutureUp заблокирован' },
   mUnlock: { en: 'Unlock', az: 'Kilidi aç', ru: 'Разблокировать' },
+  mUnsentTitle: { en: 'Unsent work on this phone', az: 'Bu telefonda göndərilməmiş işlər var', ru: 'На телефоне есть неотправленное' },
+  mUnsentText: {
+    en: 'Signing in with the password first signs you out and deletes this data from the phone. Unlock instead to keep it and send it.',
+    az: 'Parolla daxil olmaq əvvəlcə hesabdan çıxarır və bu məlumatları telefondan silir. Saxlamaq və göndərmək üçün kilidi açın.',
+    ru: 'Вход с паролем сначала выполняет выход и удаляет эти данные с телефона. Чтобы сохранить и отправить их, разблокируйте приложение.',
+  },
+  mUnsentQuizAnswers: { en: '• quiz answers not sent: {n}', az: '• göndərilməmiş quiz cavabları: {n}', ru: '• неотправленных ответов квиза: {n}' },
+  mUnsentDrafts: { en: '• assignment drafts: {n}', az: '• tapşırıq qaralamaları: {n}', ru: '• черновиков заданий: {n}' },
+  mUnsentSignOut: { en: 'Delete and sign in', az: 'Sil və daxil ol', ru: 'Удалить и войти' },
   mUsePassword: { en: 'Sign in with password', az: 'Parolla daxil ol', ru: 'Войти с паролем' },
 
   // ─── Login ────────────────────────────────────────────

@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { useEffect } from 'react';
-import { Platform, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_VERSION } from '@/config';
 import type { AppConfig } from '@/lib/api/types';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { radius, space, useTheme } from '@/lib/theme';
+import { hasUnsentWork, unsentWork } from '@/lib/unsentWork';
 import { Button, Icon, T } from './ui';
 
 export function Logo({ height = 56 }: { height?: number }) {
@@ -41,6 +42,20 @@ export function LockScreen() {
   const { unlock, signOut, user } = useSession();
   const insets = useSafeAreaInsets();
   useEffect(() => { unlock(); }, [unlock]);
+  // Signing in with the password signs out first, which deletes the local data: warn when that
+  // includes quiz answers not sent yet or assignment drafts.
+  const usePassword = () => {
+    const w = unsentWork();
+    if (!hasUnsentWork(w)) { signOut(); return; }
+    const parts = [
+      w.quizAnswers > 0 ? t('mUnsentQuizAnswers', { n: w.quizAnswers }) : null,
+      w.drafts > 0 ? t('mUnsentDrafts', { n: w.drafts }) : null,
+    ].filter(Boolean).join('\n');
+    Alert.alert(t('mUnsentTitle'), `${t('mUnsentText')}\n\n${parts}`, [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('mUnsentSignOut'), style: 'destructive', onPress: () => signOut() },
+    ]);
+  };
   return (
     <View testID="lock-screen" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.lg, paddingTop: insets.top, zIndex: 200 }}>
       <Logo />
@@ -48,7 +63,7 @@ export function LockScreen() {
       <T v="h2" style={{ textAlign: 'center' }}>{t('mLockTitle')}</T>
       {user?.name ? <T v="muted">{user.name}</T> : null}
       <Button title={t('mUnlock')} icon="lock-open-outline" onPress={() => unlock()} style={{ alignSelf: 'stretch' }} />
-      <Button title={t('mUsePassword')} kind="ghost" onPress={() => signOut()} />
+      <Button testID="lock-use-password" title={t('mUsePassword')} kind="ghost" onPress={usePassword} />
     </View>
   );
 }
