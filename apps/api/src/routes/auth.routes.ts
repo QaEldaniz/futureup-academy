@@ -966,11 +966,12 @@ export async function authRoutes(server: FastifyInstance) {
     let owner: { userId: string; userType: string } | null = null;
     if (rawRefresh) {
       const hashedToken = hashToken(rawRefresh);
-      owner = await server.prisma.refreshToken.findUnique({ where: { token: hashedToken }, select: { userId: true, userType: true } });
-      await server.prisma.refreshToken.updateMany({
-        where: { token: hashedToken, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
+      const row = await server.prisma.refreshToken.findUnique({ where: { token: hashedToken }, select: { userId: true, userType: true, family: true } });
+      // End the whole session (every token of the family, also one rotated meanwhile) and its push devices
+      if (row) {
+        owner = { userId: row.userId, userType: row.userType };
+        await revokeFamily(server.prisma, row.family);
+      }
     }
 
     // Try to get user info for audit
