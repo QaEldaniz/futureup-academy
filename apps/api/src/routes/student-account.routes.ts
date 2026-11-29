@@ -4,6 +4,7 @@ import { auditLog } from '../utils/audit.js';
 import { notify } from '../utils/notify.js';
 import { revokeUserSessions } from '../utils/sessions.js';
 import { removeUserDevices } from '../utils/devices.js';
+import { recordDeleteRequest } from '../utils/account-delete-requests.js';
 
 /**
  * Student account self-service (registered under /api/student).
@@ -25,6 +26,9 @@ export async function studentAccountRoutes(server: FastifyInstance) {
 
     const student = await server.prisma.student.findUnique({ where: { id }, select: { id: true, name: true, email: true, isActive: true } });
     if (!student) return reply.status(404).send({ success: false, message: 'Student not found' });
+
+    // The request list of the admins (/admin/mobile); written before the account is deactivated
+    await recordDeleteRequest(server.prisma, student, reasonText);
 
     if (student.isActive) {
       await server.prisma.student.update({ where: { id }, data: { isActive: false } });

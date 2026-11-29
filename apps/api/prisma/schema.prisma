@@ -921,6 +921,36 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+// Account deletion request of a student (POST /api/student/account/delete-request, Apple 5.1.1(v)).
+// The account is deactivated at once; an admin deletes / anonymises the data by hand under the school's
+// rules and marks the request processed with a note (/admin/mobile). Nothing is deleted automatically.
+// No relation to Student on purpose: the record of the request outlives a deleted account.
+model AccountDeleteRequest {
+  id               String                     @id @default(cuid())
+  studentId        String
+  email            String // at the time of the request
+  name             String
+  reason           String?                    @db.Text
+  status           AccountDeleteRequestStatus @default(PENDING)
+  // = studentId while PENDING, null once processed: at most one open request per student
+  pendingStudentId String?                    @unique
+  processedAt      DateTime?
+  processedById    String? // User.id of the admin
+  note             String?                    @db.Text // what was done with the data (admin)
+
+  createdAt DateTime @default(now()) // requested at
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([studentId])
+  @@map("account_delete_requests")
+}
+
+enum AccountDeleteRequestStatus {
+  PENDING
+  PROCESSED
+}
+
 model StudentParent {
   id        String         @id @default(cuid())
   studentId String
