@@ -5,7 +5,7 @@ import { adminAuth, teacherAuth, anyAuth } from '../middleware/auth.middleware.j
 import { logServerEvent } from '../utils/events.js';
 import { sendEmail, emailVerificationCode, emailPasswordReset } from '../utils/resend.js';
 import { auditLog } from '../utils/audit.js';
-import { revokeUserSessions, familyOfRefreshToken } from '../utils/sessions.js';
+import { revokeUserSessions, familyOfRefreshToken, revokeFamily } from '../utils/sessions.js';
 import { removeDevice } from '../utils/devices.js';
 import { createAttemptLimiter } from '../utils/rate-limit.js';
 
@@ -102,13 +102,16 @@ async function issueTokenPair(
   payload: { id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent' },
   mobile = false,
 ): Promise<{ accessToken: string; refreshToken: string }> {
+  // Refresh-token family = the session; its id travels in the access token (sid) so that push
+  // devices can be bound to the session and removed with it.
+  const family = crypto.randomUUID();
+
   // Access token (15 min JWT)
-  const accessToken = server.jwt.sign(payload);
+  const accessToken = server.jwt.sign({ ...payload, sid: family });
   if (!mobile) reply.setCookie('futureup_token', accessToken, ACCESS_COOKIE_OPTIONS);
 
   // Refresh token (7 days, stored hashed in DB)
   const rawRefresh = generateRefreshToken();
-  const family = crypto.randomUUID();
   await server.prisma.refreshToken.create({
     data: {
       token: hashToken(rawRefresh),
@@ -457,10 +460,7 @@ export async function authRoutes(server: FastifyInstance) {
 
     // If token was already revoked — possible replay attack! Revoke entire family
     if (storedToken.revokedAt) {
-      await server.prisma.refreshToken.updateMany({
-        where: { family: storedToken.family, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
+      await revokeFamily(server.prisma, storedToken.family);
       if (!mobile) {
         reply.clearCookie('futureup_token', { path: '/' });
         reply.clearCookie('futureup_refresh', { path: '/api/auth' });
@@ -510,7 +510,7 @@ export async function authRoutes(server: FastifyInstance) {
     }
 
     // New access token
-    const accessToken = server.jwt.sign({ id: storedToken.userId, role, type: userType });
+    const accessToken = server.jwt.sign({ id: storedToken.userId, role, type: userType, sid: storedToken.family });
     if (!mobile) reply.setCookie('futureup_token', accessToken, ACCESS_COOKIE_OPTIONS);
 
     // New refresh token (same family)

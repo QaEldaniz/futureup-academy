@@ -47,6 +47,8 @@ export async function deviceRoutes(server: FastifyInstance) {
     const now = new Date();
     const data = {
       userId: id, userType: type, platform: body.platform,
+      // the session (refresh-token family) of the access token: the device goes away with it
+      family: request.user.sid ?? null,
       appVersion: (body.appVersion as string | null | undefined) ?? null, locale, lastSeenAt: now,
     };
     // Upsert by token: the same phone may move to another account (logout → login of someone else)

@@ -893,12 +893,14 @@ model DeviceToken {
   platform   String // "ios" | "android"
   appVersion String?
   locale     String   @default("az") // az | ru | en — language of push texts
+  family     String? // refresh-token family (session) the device was registered in; removed with it
   lastSeenAt DateTime @default(now())
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([userId, userType])
+  @@index([family])
   @@map("device_tokens")
 }
 

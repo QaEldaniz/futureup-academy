@@ -67,11 +67,14 @@ declare module '@fastify/jwt' {
       /** Present only on read-only "view as student" tokens (cookie futureup_viewas). */
       viewAs?: { byId: string; byType: 'admin' | 'teacher'; byRole: string };
       readOnly?: boolean;
+      /** Session = refresh-token family the access token was issued for (absent on view-as tokens). */
+      sid?: string;
     };
     user: {
       id: string; role: string; type: 'admin' | 'teacher' | 'student' | 'parent';
       viewAs?: { byId: string; byType: 'admin' | 'teacher'; byRole: string };
       readOnly?: boolean;
+      sid?: string;
     };
   }
 }
