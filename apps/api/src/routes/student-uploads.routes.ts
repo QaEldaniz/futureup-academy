@@ -4,6 +4,7 @@ import { studentAuth } from '../middleware/auth.middleware.js';
 import { logServerEvent } from '../utils/events.js';
 import { sniffAllowedType, safeFileName, ALLOWED_EXTENSIONS } from '../utils/file-sniff.js';
 import { fileStorage } from '../utils/file-storage.js';
+import { perUserRateLimit } from '../utils/rate-limit.js';
 
 /**
  * POST /api/student/uploads — a student uploads a file for an assignment (multipart, field "file").
@@ -14,8 +15,12 @@ import { fileStorage } from '../utils/file-storage.js';
 
 export const MAX_STUDENT_UPLOAD_BYTES = 10 * 1024 * 1024;
 
-export async function studentUploadRoutes(server: FastifyInstance, opts: { rateLimit?: object } = {}) {
-  server.post('/uploads', { preHandler: [studentAuth], ...(opts.rateLimit ? { config: { rateLimit: opts.rateLimit } } : {}) }, async (request, reply) => {
+/** Uploads per student per minute. */
+export const UPLOADS_PER_MINUTE = 10;
+
+export async function studentUploadRoutes(server: FastifyInstance) {
+  const config = { rateLimit: perUserRateLimit(server, 'student-uploads', UPLOADS_PER_MINUTE) };
+  server.post('/uploads', { preHandler: [studentAuth], config }, async (request, reply) => {
     const studentId = request.user.id;
     if (!request.isMultipart()) {
       return reply.status(400).send({ success: false, code: 'NO_FILE', message: 'multipart/form-data with a "file" field is required' });

@@ -1,8 +1,12 @@
 import { FastifyInstance } from 'fastify';
 import { studentAuth } from '../middleware/auth.middleware.js';
+import { perUserRateLimit } from '../utils/rate-limit.js';
 import {
   DEVICE_PLATFORMS, MAX_DEVICES_PER_USER, isExpoPushToken, normalizeLocale, removeDevice,
 } from '../utils/devices.js';
+
+/** Device registrations / removals per student per minute. */
+export const DEVICES_PER_MINUTE = 20;
 
 /**
  * Push-token registration of the mobile app (students only). Registered under /api/devices.
@@ -18,7 +22,9 @@ const publicDevice = (d: { token: string; platform: string; appVersion: string |
 export async function deviceRoutes(server: FastifyInstance) {
   server.addHook('preHandler', studentAuth);
 
-  server.post('/', async (request, reply) => {
+  const devicesRateLimit = { config: { rateLimit: perUserRateLimit(server, 'devices', DEVICES_PER_MINUTE) } };
+
+  server.post('/', devicesRateLimit, async (request, reply) => {
     const { id, type } = request.user;
     const body = (request.body || {}) as { token?: unknown; platform?: unknown; appVersion?: unknown; locale?: unknown };
 
@@ -68,7 +74,7 @@ export async function deviceRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data: devices.map(publicDevice) });
   });
 
-  server.delete('/:token', async (request, reply) => {
+  server.delete('/:token', devicesRateLimit, async (request, reply) => {
     const { id, type } = request.user;
     const { token } = request.params as { token: string };
     await removeDevice(server.prisma, token, id, type);
