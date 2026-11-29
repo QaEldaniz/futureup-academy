@@ -1,0 +1,542 @@
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { createReadStream, promises as fs } from 'fs';
+import path from 'path';
+import { anyAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
+import { auditLog } from '../utils/audit.js';
+import { syncGroupLessons, ensureDefaultGroup, lessonNumbers } from '../utils/lesson-access.js';
+import { channelKey, openStream, publish, studentPresence, onPresence, allowUserRequest, closeAll, LiveClient } from '../utils/live-hub.js';
+import { lessonViewer, isCourseStaff, resolveCourseGroup, actorName, Viewer } from '../utils/live-access.js';
+import { getDeck, pickDeck, DeckError } from '../utils/slides-deck.js';
+import {
+  RECORDINGS_DIR, MAX_CHUNK_BYTES, MAX_RECORDING_BYTES, ALLOWED_MIMES, baseMime, absPath, cleanTimeline,
+  withLock, finalizeRecording, sweepStaleRecordings,
+} from '../utils/live-recordings.js';
+
+/**
+ * Live lesson («Вести урок») and lesson recordings. Registered under /api/live.
+ *
+ * Realtime = one SSE stream per viewer: GET /lessons/:lessonId/stream (students: their group; staff: ?groupId=).
+ * The global per-IP rate limit is lifted for /api/live/* (app.ts) — a classroom may share one IP —
+ * and replaced by a per-user token bucket here. See docs/live-lesson.md for the nginx location.
+ */
+
+type Lesson = {
+  id: string; courseId: string; isPublished: boolean; order: number;
+  titleAz: string; titleRu: string; titleEn: string;
+  materials: Array<{ id: string; url: string; order: number; title: string; type: string }>;
+};
+
+const LESSON_SELECT = {
+  id: true, courseId: true, isPublished: true, order: true, titleAz: true, titleRu: true, titleEn: true,
+  materials: { select: { id: true, url: true, order: true, title: true, type: true }, orderBy: { order: 'asc' as const } },
+};
+
+const sessionDto = (s: any) => s && ({
+  id: s.id,
+  lessonId: s.lessonId,
+  groupId: s.groupId,
+  materialId: s.materialId,
+  deckFileId: s.deckFileId,
+  slideCount: s.slideCount,
+  currentSlide: s.currentSlide,
+  startedAt: s.startedAt,
+  endedAt: s.endedAt,
+  teacherName: s.teacherName ?? null,
+});
+
+const recordingDto = (r: any) => ({
+  id: r.id,
+  lessonId: r.lessonId,
+  groupId: r.groupId,
+  liveSessionId: r.liveSessionId,
+  title: r.title,
+  mime: r.mime,
+  sizeBytes: r.sizeBytes,
+  durationSec: r.durationSec,
+  status: r.status,
+  slideTimeline: r.slideTimeline,
+  materialId: r.materialId,
+  createdAt: r.createdAt,
+  finishedAt: r.finishedAt,
+  group: r.group ? { id: r.group.id, name: r.group.name, isDefault: r.group.isDefault } : undefined,
+});
+
+export async function liveRoutes(server: FastifyInstance) {
+  // Raw chunk uploads (audio bytes) — at most MAX_CHUNK_BYTES per request
+  server.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: MAX_CHUNK_BYTES }, (_req, body, done) => done(null, body));
+
+  // Per-user rate limit (replaces the global per-IP one for /api/live/*)
+  async function userLimit(request: FastifyRequest, reply: FastifyReply) {
+    const key = `${request.user?.type}:${request.user?.id}`;
+    if (!allowUserRequest(key, 20, 80)) {
+      return reply.status(429).send({ success: false, message: 'Too many requests' });
+    }
+  }
+  const any = { preHandler: [anyAuth, userLimit] };
+  const staff = { preHandler: [adminOrTeacherAuth, userLimit] };
+
+  // ---- helpers ------------------------------------------------------------------------------
+  const loadLesson = (id: string) => server.prisma.lesson.findUnique({ where: { id }, select: LESSON_SELECT }) as Promise<Lesson | null>;
+
+  async function lessonAndViewer(request: FastifyRequest, reply: FastifyReply, lessonId: string) {
+    const lesson = await loadLesson(lessonId);
+    if (!lesson) {
+      reply.status(404).send({ success: false, message: 'Lesson not found' });
+      return null;
+    }
+    const viewer = await lessonViewer(server, request.user, lesson);
+    if (!viewer) {
+      reply.status(403).send({ success: false, message: 'Access denied' });
+      return null;
+    }
+    return { lesson, viewer };
+  }
+
+  async function activeSession(lessonId: string, groupId: string) {
+    const s = await server.prisma.liveSession.findFirst({ where: { lessonId, groupId, endedAt: null }, orderBy: { startedAt: 'desc' } });
+    if (!s) return null;
+    const name = await actorName(server, s.actorId, s.actorType);
+    return { ...s, teacherName: name };
+  }
+
+  /** Session + course-staff check for control endpoints. */
+  async function controlledSession(request: FastifyRequest, reply: FastifyReply) {
+    const { id } = request.params as { id: string };
+    const s = await server.prisma.liveSession.findUnique({ where: { id } });
+    if (!s) {
+      reply.status(404).send({ success: false, message: 'Session not found' });
+      return null;
+    }
+    if (!(await isCourseStaff(server, request.user, s.courseId))) {
+      reply.status(403).send({ success: false, message: 'Access denied' });
+      return null;
+    }
+    if (s.endedAt) {
+      reply.status(409).send({ success: false, code: 'SESSION_ENDED', message: 'The live session has ended' });
+      return null;
+    }
+    return s;
+  }
+
+  function presencePayload(channel: string) {
+    const st = studentPresence(channel);
+    return { count: st.length, students: st.map((c) => ({ id: c.userId, name: c.name || '' })) };
+  }
+
+  // Staff in a channel get the list of connected students (throttled per channel)
+  const presenceTimers = new Map<string, NodeJS.Timeout>();
+  onPresence((channel, client) => {
+    if (client.role !== 'student' || presenceTimers.has(channel)) return;
+    presenceTimers.set(channel, setTimeout(() => {
+      presenceTimers.delete(channel);
+      publish(channel, 'presence', presencePayload(channel), (c) => c.role === 'staff');
+    }, 500));
+  });
+
+  // Recordings left in RECORDING state are finalized after RECORDING_STALE_MIN
+  const sweep = setInterval(() => { sweepStaleRecordings(server.prisma, server.log).catch(() => undefined); }, 5 * 60_000);
+  server.addHook('onReady', async () => { sweepStaleRecordings(server.prisma, server.log).catch(() => undefined); });
+  server.addHook('onClose', async () => { clearInterval(sweep); closeAll(); });
+
+  // ---- staff lesson view (any lesson of the course, regardless of lock state) ----------------
+  server.get('/lessons/:lessonId/view', staff, async (request, reply) => {
+    const { lessonId } = request.params as { lessonId: string };
+    const lesson = await server.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      include: {
+        materials: { orderBy: { order: 'asc' } },
+        course: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
+        assignments: { where: { isActive: true }, orderBy: { createdAt: 'asc' }, select: { id: true, title: true, dueDate: true, maxScore: true } },
+        quizzes: { orderBy: { createdAt: 'asc' }, select: { id: true, title: true, isPublished: true, timeLimit: true, _count: { select: { questions: true } } } },
+      },
+    });
+    if (!lesson) return reply.status(404).send({ success: false, message: 'Lesson not found' });
+    if (!(await isCourseStaff(server, request.user, lesson.courseId))) return reply.status(403).send({ success: false, message: 'Access denied' });
+
+    const def = await ensureDefaultGroup(server.prisma, lesson.courseId);
+    const groups = await server.prisma.group.findMany({
+      where: { courseId: lesson.courseId },
+      orderBy: [{ isDefault: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true, name: true, isDefault: true, _count: { select: { enrollments: true } } },
+    });
+    const groupLessons = await server.prisma.groupLesson.findMany({ where: { lessonId, groupId: { in: groups.map((g) => g.id) } } });
+    const openBy = new Map(groupLessons.map((g) => [g.groupId, g.openedAt]));
+    const sessions = await server.prisma.liveSession.findMany({ where: { lessonId, endedAt: null } });
+    const siblings = await server.prisma.lesson.findMany({
+      where: { courseId: lesson.courseId },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true, titleAz: true, titleRu: true, titleEn: true },
+    });
+    const idx = siblings.findIndex((s) => s.id === lessonId);
+    const numbers = await lessonNumbers(server.prisma, lesson.courseId);
+    const deck = pickDeck(lesson.materials);
+
+    return reply.send({
+      success: true,
+      data: {
+        ...lesson,
+        number: numbers.get(lessonId) || String(idx + 1),
+        deck,
+        groups: groups.map((g) => ({
+          id: g.id, name: g.name, isDefault: g.isDefault || g.id === def.id, students: g._count.enrollments,
+          lessonOpenedAt: openBy.get(g.id) ?? null,
+          liveSessionId: sessions.find((s) => s.groupId === g.id)?.id ?? null,
+        })),
+        navigation: {
+          prev: idx > 0 ? siblings[idx - 1] : null,
+          next: idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null,
+          current: idx + 1,
+          total: siblings.length,
+        },
+      },
+    });
+  });
+
+  // ---- deck PDF --------------------------------------------------------------------------------
+  server.get('/lessons/:lessonId/deck', any, async (request, reply) => {
+    const { lessonId } = request.params as { lessonId: string };
+    const q = request.query as { materialId?: string; refresh?: string };
+    const r = await lessonAndViewer(request, reply, lessonId);
+    if (!r) return;
+    const deck = pickDeck(r.lesson.materials, q.materialId || null);
+    if (!deck) return reply.status(404).send({ success: false, code: 'NO_DECK', message: 'The lesson has no Google Slides presentation' });
+    try {
+      const f = await getDeck(deck.fileId, q.refresh === '1' && r.viewer.kind === 'staff');
+      reply.header('Content-Type', 'application/pdf');
+      reply.header('Content-Length', String(f.size));
+      reply.header('Cache-Control', 'private, max-age=300');
+      reply.header('X-Deck-Fetched-At', f.fetchedAt.toISOString());
+      return reply.send(createReadStream(f.file));
+    } catch (err) {
+      if (err instanceof DeckError) {
+        return reply.status(err.code === 'DECK_NOT_PUBLIC' ? 422 : 502).send({ success: false, code: err.code, message: err.message });
+      }
+      throw err;
+    }
+  });
+
+  // ---- SSE stream --------------------------------------------------------------------------------
+  server.get('/lessons/:lessonId/stream', { preHandler: [anyAuth] }, async (request, reply) => {
+    const { lessonId } = request.params as { lessonId: string };
+    const r = await lessonAndViewer(request, reply, lessonId);
+    if (!r) return;
+    let groupId: string;
+    if (r.viewer.kind === 'student') {
+      groupId = r.viewer.groupId;
+    } else {
+      const g = await resolveCourseGroup(server, r.lesson.courseId, (request.query as any).groupId);
+      if (!g) return reply.status(400).send({ success: false, message: 'groupId of this course is required' });
+      groupId = g;
+    }
+    const session = await activeSession(lessonId, groupId);
+    const channel = channelKey(lessonId, groupId);
+    let name = '';
+    if (r.viewer.kind === 'student') {
+      const st = await server.prisma.student.findUnique({ where: { id: r.viewer.userId }, select: { name: true } });
+      name = st?.name || '';
+    }
+    const role: LiveClient['role'] = r.viewer.kind === 'staff' ? 'staff' : 'student';
+    openStream(request, reply, channel, { userId: request.user.id, userType: request.user.type, role, name }, {
+      role,
+      groupId,
+      session: sessionDto(session),
+      ...(role === 'staff' ? { presence: presencePayload(channel) } : {}),
+    });
+    return reply;
+  });
+
+  // ---- live session control (course staff) ---------------------------------------------------------
+  server.post('/lessons/:lessonId/sessions', staff, async (request, reply) => {
+    const { lessonId } = request.params as { lessonId: string };
+    const body = (request.body || {}) as { groupId?: string; materialId?: string };
+    const r = await lessonAndViewer(request, reply, lessonId);
+    if (!r) return;
+    if (r.viewer.kind !== 'staff') return reply.status(403).send({ success: false, message: 'Access denied' });
+    const groupId = await resolveCourseGroup(server, r.lesson.courseId, body.groupId);
+    if (!groupId) return reply.status(400).send({ success: false, message: 'groupId of this course is required' });
+
+    const existing = await activeSession(lessonId, groupId);
+    if (existing) return reply.send({ success: true, data: { session: sessionDto(existing), resumed: true, warnings: [] } });
+
+    const deck = pickDeck(r.lesson.materials, body.materialId || null);
+    const warnings: string[] = [];
+    if (!r.lesson.isPublished) warnings.push('LESSON_NOT_PUBLISHED');
+    if (!deck) warnings.push('NO_DECK');
+
+    // Teaching the lesson opens it for the group (students must be able to join)
+    const rows = await syncGroupLessons(server.prisma, groupId, r.lesson.courseId);
+    const row = rows.find((x) => x.lessonId === lessonId);
+    if (row && !row.openedAt) {
+      await server.prisma.groupLesson.update({
+        where: { groupId_lessonId: { groupId, lessonId } },
+        data: { openedAt: new Date(), openedById: request.user.id },
+      });
+      warnings.push('LESSON_OPENED');
+    }
+
+    const created = await server.prisma.liveSession.create({
+      data: {
+        lessonId, groupId, courseId: r.lesson.courseId,
+        actorId: request.user.id, actorType: request.user.type,
+        materialId: deck?.materialId ?? null, deckFileId: deck?.fileId ?? null,
+      },
+    });
+    const session = { ...created, teacherName: await actorName(server, created.actorId, created.actorType) };
+    publish(channelKey(lessonId, groupId), 'started', { session: sessionDto(session) });
+    auditLog(server.prisma, request, {
+      event: 'LIVE_SESSION_START', userId: request.user.id, userType: request.user.type,
+      metadata: { sessionId: created.id, lessonId, groupId, courseId: r.lesson.courseId },
+    });
+    return reply.status(201).send({ success: true, data: { session: sessionDto(session), resumed: false, warnings } });
+  });
+
+  server.get('/sessions/:id', any, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const s = await server.prisma.liveSession.findUnique({ where: { id } });
+    if (!s) return reply.status(404).send({ success: false, message: 'Session not found' });
+    const lesson = await loadLesson(s.lessonId);
+    const viewer = lesson && (await lessonViewer(server, request.user, lesson));
+    if (!viewer || (viewer.kind === 'student' && viewer.groupId !== s.groupId)) return reply.status(403).send({ success: false, message: 'Access denied' });
+    return reply.send({ success: true, data: sessionDto({ ...s, teacherName: await actorName(server, s.actorId, s.actorType) }) });
+  });
+
+  server.post('/sessions/:id/slide', staff, async (request, reply) => {
+    const s = await controlledSession(request, reply);
+    if (!s) return;
+    const body = (request.body || {}) as { slide?: number; slideCount?: number };
+    const slideCount = Number.isInteger(body.slideCount) && body.slideCount! > 0 && body.slideCount! <= 10_000 ? body.slideCount! : s.slideCount;
+    let slide = Number(body.slide);
+    if (!Number.isInteger(slide) || slide < 1) return reply.status(400).send({ success: false, message: 'slide must be a positive integer' });
+    if (slideCount) slide = Math.min(slide, slideCount);
+    const at = Date.now();
+    // Broadcast first (latency), persist after
+    publish(channelKey(s.lessonId, s.groupId), 'slide', { sessionId: s.id, slide, slideCount, at });
+    await server.prisma.liveSession.update({ where: { id: s.id }, data: { currentSlide: slide, slideCount } });
+    return reply.send({ success: true, data: { slide, slideCount } });
+  });
+
+  server.post('/sessions/:id/end', staff, async (request, reply) => {
+    const s = await controlledSession(request, reply);
+    if (!s) return;
+    const ended = await server.prisma.liveSession.update({ where: { id: s.id }, data: { endedAt: new Date() } });
+    publish(channelKey(s.lessonId, s.groupId), 'ended', { sessionId: s.id });
+    auditLog(server.prisma, request, {
+      event: 'LIVE_SESSION_END', userId: request.user.id, userType: request.user.type,
+      metadata: { sessionId: s.id, lessonId: s.lessonId, groupId: s.groupId },
+    });
+    return reply.send({ success: true, data: sessionDto(ended) });
+  });
+
+  // ---- recordings ------------------------------------------------------------------------------------
+  async function recordingFor(request: FastifyRequest, reply: FastifyReply, opts: { write?: boolean } = {}) {
+    const { id } = request.params as { id: string };
+    const rec = await server.prisma.lessonRecording.findUnique({ where: { id } });
+    if (!rec) {
+      reply.status(404).send({ success: false, message: 'Recording not found' });
+      return null;
+    }
+    const lesson = await loadLesson(rec.lessonId);
+    const viewer: Viewer | null = lesson ? await lessonViewer(server, request.user, lesson) : null;
+    const ok = viewer && (viewer.kind === 'staff' || (!opts.write && viewer.groupId === rec.groupId && rec.status === 'READY'));
+    if (!ok) {
+      reply.status(403).send({ success: false, message: 'Access denied' });
+      return null;
+    }
+    return { rec, viewer: viewer!, lesson: lesson! };
+  }
+
+  server.post('/recordings', staff, async (request, reply) => {
+    const body = (request.body || {}) as { lessonId?: string; groupId?: string; sessionId?: string; mime?: string; title?: string };
+    if (typeof body.lessonId !== 'string') return reply.status(400).send({ success: false, message: 'lessonId is required' });
+    const r = await lessonAndViewer(request, reply, body.lessonId);
+    if (!r) return;
+    if (r.viewer.kind !== 'staff') return reply.status(403).send({ success: false, message: 'Access denied' });
+    const groupId = await resolveCourseGroup(server, r.lesson.courseId, body.groupId);
+    if (!groupId) return reply.status(400).send({ success: false, message: 'groupId of this course is required' });
+    const mime = baseMime(body.mime);
+    if (!mime) return reply.status(400).send({ success: false, message: `mime must be one of ${Object.keys(ALLOWED_MIMES).join(', ')}` });
+    let sessionId: string | null = null;
+    let deck = pickDeck(r.lesson.materials);
+    if (typeof body.sessionId === 'string') {
+      const s = await server.prisma.liveSession.findFirst({ where: { id: body.sessionId, lessonId: r.lesson.id, groupId } });
+      if (!s) return reply.status(400).send({ success: false, message: 'Unknown live session' });
+      sessionId = s.id;
+      if (s.materialId && s.deckFileId) deck = { materialId: s.materialId, fileId: s.deckFileId };
+    }
+    const now = new Date();
+    const title = (typeof body.title === 'string' && body.title.trim().slice(0, 200))
+      || `${r.lesson.titleRu || r.lesson.titleAz} — ${now.toISOString().slice(0, 16).replace('T', ' ')}`;
+    const rec = await server.prisma.lessonRecording.create({
+      data: {
+        lessonId: r.lesson.id, groupId, courseId: r.lesson.courseId, liveSessionId: sessionId,
+        actorId: request.user.id, actorType: request.user.type,
+        title, mime, filePath: '', materialId: deck?.materialId ?? null, deckFileId: deck?.fileId ?? null,
+      },
+    });
+    const rel = path.join(r.lesson.courseId, `${rec.id}.${ALLOWED_MIMES[mime]}`);
+    await fs.mkdir(path.dirname(absPath(rel)), { recursive: true });
+    await fs.writeFile(absPath(rel), Buffer.alloc(0));
+    const saved = await server.prisma.lessonRecording.update({ where: { id: rec.id }, data: { filePath: rel } });
+    auditLog(server.prisma, request, {
+      event: 'LESSON_RECORDING_START', userId: request.user.id, userType: request.user.type,
+      metadata: { recordingId: rec.id, lessonId: r.lesson.id, groupId },
+    });
+    return reply.status(201).send({ success: true, data: recordingDto(saved) });
+  });
+
+  /**
+   * PUT /recordings/:id/chunks/:seq — raw bytes (application/octet-stream, < 1 MB).
+   * seq must be the next expected chunk (nextSeq). A chunk already stored (seq < nextSeq) answers 200
+   * { duplicate: true } so retries are idempotent; a gap answers 409 { expected }.
+   */
+  server.put('/recordings/:id/chunks/:seq', staff, async (request, reply) => {
+    const { id, seq: rawSeq } = request.params as { id: string; seq: string };
+    const seq = Number(rawSeq);
+    if (!Number.isInteger(seq) || seq < 0) return reply.status(400).send({ success: false, message: 'Bad seq' });
+    const body = request.body;
+    if (!Buffer.isBuffer(body) || body.length === 0) return reply.status(400).send({ success: false, message: 'Send the chunk as application/octet-stream' });
+    return withLock(id, async () => {
+      const rec = await server.prisma.lessonRecording.findUnique({ where: { id } });
+      if (!rec) return reply.status(404).send({ success: false, message: 'Recording not found' });
+      if (rec.actorId !== request.user.id) return reply.status(403).send({ success: false, message: 'Only the author uploads chunks' });
+      if (seq < rec.nextSeq) return reply.send({ success: true, data: { duplicate: true, nextSeq: rec.nextSeq, sizeBytes: rec.sizeBytes } });
+      if (rec.status !== 'RECORDING') return reply.status(409).send({ success: false, code: 'NOT_RECORDING', message: 'Recording is finished' });
+      if (seq > rec.nextSeq) return reply.status(409).send({ success: false, code: 'SEQ_GAP', expected: rec.nextSeq, message: `Expected chunk ${rec.nextSeq}` });
+      if (rec.sizeBytes + body.length > MAX_RECORDING_BYTES) return reply.status(413).send({ success: false, message: 'Recording is too large' });
+      const file = absPath(rec.filePath);
+      // Truncate to the committed size first: a previous append may have died half-way
+      const st = await fs.stat(file).catch(() => null);
+      if (st && st.size !== rec.sizeBytes) await fs.truncate(file, rec.sizeBytes);
+      await fs.appendFile(file, body);
+      const updated = await server.prisma.lessonRecording.update({
+        where: { id },
+        data: { nextSeq: seq + 1, sizeBytes: rec.sizeBytes + body.length, lastChunkAt: new Date() },
+      });
+      return reply.send({ success: true, data: { duplicate: false, nextSeq: updated.nextSeq, sizeBytes: updated.sizeBytes } });
+    });
+  });
+
+  /** Progress (duration + slide timeline so far) — sent after every chunk so a closed tab loses nothing. */
+  server.post('/recordings/:id/progress', staff, async (request, reply) => {
+    const got = await recordingFor(request, reply, { write: true });
+    if (!got) return;
+    if (got.rec.actorId !== request.user.id) return reply.status(403).send({ success: false, message: 'Only the author' });
+    if (got.rec.status !== 'RECORDING') return reply.status(409).send({ success: false, code: 'NOT_RECORDING', message: 'Recording is finished' });
+    const body = (request.body || {}) as { durationMs?: number; slideTimeline?: unknown };
+    const timeline = body.slideTimeline === undefined ? undefined : cleanTimeline(body.slideTimeline);
+    if (timeline === null) return reply.status(400).send({ success: false, message: 'Bad slideTimeline' });
+    const durationMs = Number(body.durationMs);
+    await server.prisma.lessonRecording.update({
+      where: { id: got.rec.id },
+      data: {
+        ...(Number.isFinite(durationMs) && durationMs >= 0 ? { durationSec: Math.round(durationMs / 1000) } : {}),
+        ...(timeline ? { slideTimeline: timeline as any } : {}),
+      },
+    });
+    return reply.send({ success: true });
+  });
+
+  server.post('/recordings/:id/finish', staff, async (request, reply) => {
+    const got = await recordingFor(request, reply, { write: true });
+    if (!got) return;
+    if (got.rec.actorId !== request.user.id) return reply.status(403).send({ success: false, message: 'Only the author' });
+    const body = (request.body || {}) as { durationMs?: number; slideTimeline?: unknown };
+    const timeline = body.slideTimeline === undefined ? null : cleanTimeline(body.slideTimeline);
+    if (body.slideTimeline !== undefined && !timeline) return reply.status(400).send({ success: false, message: 'Bad slideTimeline' });
+    const done = await withLock(got.rec.id, async () => {
+      const fresh = await server.prisma.lessonRecording.findUnique({ where: { id: got.rec.id } });
+      if (!fresh || fresh.status !== 'RECORDING') return fresh;
+      return finalizeRecording(server.prisma, fresh, { durationMs: Number(body.durationMs), timeline });
+    });
+    auditLog(server.prisma, request, {
+      event: 'LESSON_RECORDING_FINISH', userId: request.user.id, userType: request.user.type,
+      metadata: { recordingId: got.rec.id, sizeBytes: done?.sizeBytes, durationSec: done?.durationSec, status: done?.status },
+    });
+    return reply.send({ success: true, data: done && recordingDto(done) });
+  });
+
+  server.get('/lessons/:lessonId/recordings', any, async (request, reply) => {
+    const { lessonId } = request.params as { lessonId: string };
+    const r = await lessonAndViewer(request, reply, lessonId);
+    if (!r) return;
+    let where: any = { lessonId };
+    if (r.viewer.kind === 'student') {
+      where = { lessonId, groupId: r.viewer.groupId, status: 'READY' };
+    } else {
+      const g = (request.query as any).groupId;
+      if (g) {
+        const gid = await resolveCourseGroup(server, r.lesson.courseId, g);
+        if (!gid) return reply.status(400).send({ success: false, message: 'Unknown group' });
+        where.groupId = gid;
+      }
+    }
+    const rows = await server.prisma.lessonRecording.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: { group: { select: { id: true, name: true, isDefault: true } } },
+    });
+    return reply.send({ success: true, data: rows.map(recordingDto) });
+  });
+
+  server.get('/recordings/:id', any, async (request, reply) => {
+    const got = await recordingFor(request, reply);
+    if (!got) return;
+    return reply.send({ success: true, data: recordingDto(got.rec) });
+  });
+
+  server.patch('/recordings/:id', staff, async (request, reply) => {
+    const got = await recordingFor(request, reply, { write: true });
+    if (!got) return;
+    const { title } = (request.body || {}) as { title?: string };
+    if (typeof title !== 'string' || !title.trim()) return reply.status(400).send({ success: false, message: 'title is required' });
+    const updated = await server.prisma.lessonRecording.update({ where: { id: got.rec.id }, data: { title: title.trim().slice(0, 200) } });
+    return reply.send({ success: true, data: recordingDto(updated) });
+  });
+
+  server.delete('/recordings/:id', staff, async (request, reply) => {
+    const got = await recordingFor(request, reply, { write: true });
+    if (!got) return;
+    await withLock(got.rec.id, async () => {
+      await server.prisma.lessonRecording.delete({ where: { id: got.rec.id } });
+      if (got.rec.filePath) await fs.rm(absPath(got.rec.filePath), { force: true });
+    });
+    auditLog(server.prisma, request, {
+      event: 'LESSON_RECORDING_DELETE', userId: request.user.id, userType: request.user.type,
+      metadata: { recordingId: got.rec.id, lessonId: got.rec.lessonId, title: got.rec.title },
+    });
+    return reply.send({ success: true });
+  });
+
+  /** Audio with HTTP Range support (seeking). Auth = session cookie; no public URLs. */
+  server.get('/recordings/:id/audio', { preHandler: [anyAuth] }, async (request, reply) => {
+    const got = await recordingFor(request, reply);
+    if (!got) return;
+    const file = absPath(got.rec.filePath);
+    const st = await fs.stat(file).catch(() => null);
+    if (!st || !st.size) return reply.status(404).send({ success: false, message: 'Audio file not found' });
+    const size = st.size;
+    reply.header('Accept-Ranges', 'bytes');
+    reply.header('Content-Type', got.rec.mime);
+    reply.header('Cache-Control', 'private, no-store');
+    const range = request.headers.range;
+    if (range) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+      let start = m && m[1] ? Number(m[1]) : NaN;
+      let end = m && m[2] ? Number(m[2]) : size - 1;
+      if (m && !m[1] && m[2]) { start = Math.max(0, size - Number(m[2])); end = size - 1; }
+      if (!m || !Number.isFinite(start) || start >= size || end < start) {
+        reply.header('Content-Range', `bytes */${size}`);
+        return reply.status(416).send();
+      }
+      end = Math.min(end, size - 1);
+      reply.status(206);
+      reply.header('Content-Range', `bytes ${start}-${end}/${size}`);
+      reply.header('Content-Length', String(end - start + 1));
+      return reply.send(createReadStream(file, { start, end }));
+    }
+    reply.header('Content-Length', String(size));
+    return reply.send(createReadStream(file));
+  });
+
+  server.log.info({ dir: RECORDINGS_DIR }, 'live lesson recordings dir');
+}

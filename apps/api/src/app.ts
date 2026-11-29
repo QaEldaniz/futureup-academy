@@ -45,6 +45,7 @@ import { viewAsRoutes } from './routes/view-as.routes.js';
 import { courseOverviewRoutes } from './routes/course-overview.routes.js';
 import { ceoRoutes } from './routes/ceo.routes.js';
 import { aiCompareRoutes } from './routes/ai-compare.routes.js';
+import { liveRoutes } from './routes/live.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 
 // Extend Fastify types
@@ -120,6 +121,9 @@ export async function buildApp() {
   await app.register(rateLimit, {
     max: 100,
     timeWindow: '1 minute',
+    // Live lessons: a whole classroom may share one public IP (SSE streams, slide changes, audio chunks).
+    // /api/live/* is limited per authenticated user instead (routes/live.routes.ts).
+    allowList: (req) => req.url.startsWith('/api/live/'),
   });
 
   // Multipart (file uploads)
@@ -209,6 +213,8 @@ export async function buildApp() {
   // Time on site + activity journal: /api/student/activity/ping, /api/activity/*, /api/parent/children/:id/activity
   await app.register(activityRoutes, { prefix: '/api' });
   await app.register(viewAsRoutes, { prefix: '/api/view-as' });
+  // Live lesson («Вести урок»): slide sync over SSE, deck PDF, lesson audio recordings
+  await app.register(liveRoutes, { prefix: '/api/live' });
 
   // Admin routes (same handlers, /api/admin/* prefix for frontend admin panel)
   await app.register(courseRoutes, { prefix: '/api/admin/courses' });
