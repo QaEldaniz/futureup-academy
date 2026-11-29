@@ -1265,6 +1265,15 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   livePollThanks: { en: 'Answer sent — wait for the results', az: 'Cavab göndərildi — nəticələri gözləyin', ru: 'Ответ принят — ждём результатов' },
   livePollRight: { en: 'Correct!', az: 'Düzdür!', ru: 'Верно!' },
   livePollWrong: { en: 'Not quite', az: 'Səhvdir', ru: 'Неверно' },
+  liveQuestions: { en: 'Questions', az: 'Suallar', ru: 'Вопросы' },
+  liveNoQuestions: { en: 'No questions yet', az: 'Hələ sual yoxdur', ru: 'Вопросов пока нет' },
+  liveAsk: { en: 'Ask', az: 'Soruş', ru: 'Спросить' },
+  liveAskPlaceholder: { en: 'Question about slide {n}…', az: '{n}-ci slayd haqqında sual…', ru: 'Вопрос по слайду {n}…' },
+  liveQuestionAnswered: { en: 'Answered', az: 'Cavablandırılıb', ru: 'Отвечено' },
+  liveMarkAnswered: { en: 'Answered', az: 'Cavablandı', ru: 'Отвечено' },
+  liveAnswerOptional: { en: 'Short answer (optional)', az: 'Qısa cavab (istəyə görə)', ru: 'Короткий ответ (необязательно)' },
+  liveBookmarks: { en: 'My bookmarks', az: 'Əlfəcinlərim', ru: 'Мои закладки' },
+  liveBookmarkNote: { en: 'Note for this moment', az: 'Bu an üçün qeyd', ru: 'Заметка к моменту' },
   liveAiNothingFound: { en: 'Nothing found', az: 'Heç nə tapılmadı', ru: 'Ничего не найдено' },
 };
 

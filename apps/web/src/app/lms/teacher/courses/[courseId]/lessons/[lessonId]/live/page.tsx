@@ -11,6 +11,7 @@ import PdfDeck, { loadDeck } from '@/components/lms/live/PdfDeck';
 import LessonRecorder from '@/components/lms/live/LessonRecorder';
 import RecordingsList from '@/components/lms/live/RecordingsList';
 import { TeacherPoll } from '@/components/lms/live/LivePolls';
+import { TeacherQuestions } from '@/components/lms/live/LiveQuestions';
 
 /** Teacher's live lesson: own slide controls (synced to the group's students), recording, end. */
 
@@ -257,6 +258,9 @@ function TeacherLive() {
         <div className="grid gap-4 md:grid-cols-2">
           <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4">
             <TeacherPoll sessionId={session.id} slide={slide} snapshot={snapshot} on={on} />
+          </div>
+          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4">
+            <TeacherQuestions snapshot={snapshot} on={on} go={go} />
           </div>
         </div>
       )}

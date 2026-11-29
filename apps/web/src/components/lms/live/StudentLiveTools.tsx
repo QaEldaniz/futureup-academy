@@ -5,6 +5,7 @@ import { HelpCircle } from 'lucide-react';
 import { liveFetch, type LiveSession } from '@/lib/live';
 import { useLmsT } from '@/hooks/useLmsT';
 import { StudentPoll } from './LivePolls';
+import { StudentQuestions } from './LiveQuestions';
 
 export type LiveOn = (fn: (ev: string, data: any) => void) => () => void;
 
@@ -36,6 +37,7 @@ export default function StudentLiveTools({ session, snapshot, page, on }: {
         </button>
         <span className="text-[11px] text-gray-500">{t('liveConfusedHint', { n: page })}</span>
       </div>
+      <StudentQuestions sessionId={session.id} page={page} snapshot={snapshot} on={on} />
     </div>
   );
 }

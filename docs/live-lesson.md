@@ -200,3 +200,14 @@ the teacher already set is never overwritten. The teacher confirms/edits in the 
 draft rows are pre-filled there; XP for presence and absence e-mails stay tied to the teacher's save).
 Verified: teacher-set ABSENT kept; no row → PRESENT; joined 20 min late → LATE; listed by the teacher attendance API.
 Migration `20261130040000_live_participants`. Env: `LIVE_LATE_AFTER_MIN`.
+
+### E. Questions tied to a slide + bookmarks on recordings
+
+Students type a question under the deck; it is tied to the slide they are looking at:
+`POST /api/live/sessions/:id/questions {text, slide}` → SSE `question` to staff. The teacher's «Вопросы» queue
+(unanswered first, red badge, click on the slide chip = go to that slide) marks a question answered with an optional
+short answer: `POST /api/live/questions/:qid/answer {answer}` → `question_answered` to staff and to the author only.
+Under the recording of that session (`GET /api/live/recordings/:id/questions`) the questions stay visible with their
+answers; the slide chip seeks to where the slide was first discussed. Students see questions anonymously, staff see
+names. Personal bookmarks on any recording: `GET/POST /api/live/recordings/:id/bookmarks {t, note}`,
+`DELETE /api/live/bookmarks/:bid` (own only, max 200 per recording). Migration `20261130050000_live_questions_bookmarks`.

@@ -1623,6 +1623,7 @@ model LiveSession {
   confusions LiveConfusion[]
   polls      LivePoll[]
   participants LiveParticipant[]
+  questions    LiveQuestion[]
 
   @@index([lessonId, groupId, endedAt])
   @@index([courseId])
@@ -1670,6 +1671,7 @@ model LessonRecording {
   lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   group       Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
   liveSession LiveSession? @relation(fields: [liveSessionId], references: [id], onDelete: SetNull)
+  bookmarks   RecordingBookmark[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1744,4 +1746,38 @@ model LiveParticipant {
 
   @@id([sessionId, studentId])
   @@map("live_participants")
+}
+
+// Student question tied to a slide during a live session: queue on the teacher's screen, "answered" mark (+ optional
+// short answer). Questions and answers stay visible under the recording of that session.
+model LiveQuestion {
+  id         String    @id @default(cuid())
+  sessionId  String
+  studentId  String
+  slide      Int
+  text       String
+  answer     String?
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  session LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("live_questions")
+}
+
+// Personal timestamp bookmark on a lesson recording (any viewer: student, teacher, admin).
+model RecordingBookmark {
+  id          String   @id @default(cuid())
+  recordingId String
+  userId      String
+  userType    String
+  t           Int // ms from the start of the audio
+  note        String?
+  createdAt   DateTime @default(now())
+
+  recording LessonRecording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+
+  @@index([recordingId, userId])
+  @@map("recording_bookmarks")
 }

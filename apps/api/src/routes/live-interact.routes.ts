@@ -3,6 +3,7 @@ import { anyAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { channelKey, publish, allowUserRequest } from '../utils/live-hub.js';
 import { staffSession, studentSession, addSnapshotExtender } from '../utils/live-session.js';
 import { awardXP } from '../utils/gamification.js';
+import { lessonViewer, isCourseStaff } from '../utils/live-access.js';
 
 /**
  * Interactive parts of a live lesson, on the same SSE channel as the slide sync (docs/live-lesson.md → Extras).
@@ -163,5 +164,136 @@ export async function liveInteractRoutes(server: FastifyInstance) {
     const data = [];
     for (const p of polls) data.push({ ...pollPublic(p), correct: p.correct, results: await pollResults(p.id) });
     return reply.send({ success: true, data });
+  });
+
+  // ------------------------------------------------------------------------------------------
+  // E. Student questions tied to a slide + personal bookmarks on recordings
+  // ------------------------------------------------------------------------------------------
+  async function names(ids: string[]) {
+    const rows = ids.length ? await server.prisma.student.findMany({ where: { id: { in: [...new Set(ids)] } }, select: { id: true, name: true } }) : [];
+    return new Map(rows.map((r) => [r.id, r.name]));
+  }
+  /** Staff see who asked; students see the questions anonymously (+ `mine`). */
+  async function questionsDto(rows: any[], viewer: { staff: boolean; userId: string }) {
+    const n = viewer.staff ? await names(rows.map((r) => r.studentId)) : new Map();
+    return rows.map((q) => ({
+      id: q.id, sessionId: q.sessionId, slide: q.slide, text: q.text, answer: q.answer, answeredAt: q.answeredAt, createdAt: q.createdAt,
+      mine: q.studentId === viewer.userId,
+      ...(viewer.staff ? { studentId: q.studentId, studentName: n.get(q.studentId) || '' } : {}),
+    }));
+  }
+
+  addSnapshotExtender(async (_srv, { session, role, userId }) => {
+    const rows = await server.prisma.liveQuestion.findMany({
+      where: { sessionId: session.id, ...(role === 'student' ? { studentId: userId } : {}) },
+      orderBy: { createdAt: 'asc' },
+    });
+    return { questions: await questionsDto(rows, { staff: role === 'staff', userId }) };
+  });
+
+  server.post('/sessions/:id/questions', any, async (request, reply) => {
+    const s = await studentSession(server, request, reply);
+    if (!s) return;
+    const b = (request.body || {}) as { text?: string; slide?: number };
+    const text = typeof b.text === 'string' ? b.text.trim().slice(0, 1000) : '';
+    const slide = Number.isInteger(b.slide) && b.slide! > 0 ? b.slide! : s.currentSlide;
+    if (!text) return reply.status(400).send({ success: false, message: 'text is required' });
+    const q = await server.prisma.liveQuestion.create({ data: { sessionId: s.id, studentId: request.user.id, slide, text } });
+    const [forStaff] = await questionsDto([q], { staff: true, userId: '' });
+    toStaff(s, 'question', forStaff);
+    const [mine] = await questionsDto([q], { staff: false, userId: request.user.id });
+    return reply.status(201).send({ success: true, data: mine });
+  });
+
+  server.post('/questions/:qid/answer', staff, async (request, reply) => {
+    const { qid } = request.params as { qid: string };
+    const q = await server.prisma.liveQuestion.findUnique({ where: { id: qid } });
+    if (!q) return reply.status(404).send({ success: false, message: 'Question not found' });
+    (request.params as any).id = q.sessionId;
+    const s = await staffSession(server, request, reply);
+    if (!s) return;
+    const b = (request.body || {}) as { answer?: string; answered?: boolean };
+    const answered = b.answered !== false;
+    const updated = await server.prisma.liveQuestion.update({
+      where: { id: q.id },
+      data: {
+        answeredAt: answered ? q.answeredAt || new Date() : null,
+        ...(typeof b.answer === 'string' ? { answer: b.answer.trim().slice(0, 2000) || null } : {}),
+      },
+    });
+    const [forStaff] = await questionsDto([updated], { staff: true, userId: '' });
+    toStaff(s, 'question_answered', forStaff);
+    publish(channelKey(s.lessonId, s.groupId), 'question_answered', { id: updated.id, answer: updated.answer, answeredAt: updated.answeredAt },
+      (c) => c.role === 'student' && c.userId === q.studentId);
+    return reply.send({ success: true, data: forStaff });
+  });
+
+  /** Questions of a session: staff all (with names); students of the group anonymized. */
+  async function sessionQuestionsFor(request: FastifyRequest, reply: FastifyReply, sessionId: string) {
+    const s = await server.prisma.liveSession.findUnique({ where: { id: sessionId } });
+    if (!s) { reply.status(404).send({ success: false, message: 'Session not found' }); return null; }
+    const lesson = await server.prisma.lesson.findUnique({ where: { id: s.lessonId }, select: { id: true, courseId: true, isPublished: true } });
+    const viewer = lesson ? await lessonViewer(server, request.user, lesson) : null;
+    if (!viewer || (viewer.kind === 'student' && viewer.groupId !== s.groupId)) { reply.status(403).send({ success: false, message: 'Access denied' }); return null; }
+    const rows = await server.prisma.liveQuestion.findMany({ where: { sessionId }, orderBy: { createdAt: 'asc' } });
+    return questionsDto(rows, { staff: viewer.kind === 'staff', userId: request.user.id });
+  }
+
+  server.get('/sessions/:id/questions', any, async (request, reply) => {
+    const data = await sessionQuestionsFor(request, reply, (request.params as any).id);
+    if (data) return reply.send({ success: true, data });
+  });
+
+  /** Recording access: staff of the course, or a student of the recording's group (lesson open, READY). */
+  async function recordingAccess(request: FastifyRequest, reply: FastifyReply) {
+    const { id } = request.params as { id: string };
+    const rec = await server.prisma.lessonRecording.findUnique({ where: { id } });
+    if (!rec) { reply.status(404).send({ success: false, message: 'Recording not found' }); return null; }
+    const lesson = await server.prisma.lesson.findUnique({ where: { id: rec.lessonId }, select: { id: true, courseId: true, isPublished: true } });
+    const viewer = lesson ? await lessonViewer(server, request.user, lesson) : null;
+    if (!viewer || (viewer.kind === 'student' && (viewer.groupId !== rec.groupId || rec.status !== 'READY'))) {
+      reply.status(403).send({ success: false, message: 'Access denied' });
+      return null;
+    }
+    return rec;
+  }
+
+  server.get('/recordings/:id/questions', any, async (request, reply) => {
+    const rec = await recordingAccess(request, reply);
+    if (!rec) return;
+    if (!rec.liveSessionId) return reply.send({ success: true, data: [] });
+    const data = await sessionQuestionsFor(request, reply, rec.liveSessionId);
+    if (data) return reply.send({ success: true, data });
+  });
+
+  server.get('/recordings/:id/bookmarks', any, async (request, reply) => {
+    const rec = await recordingAccess(request, reply);
+    if (!rec) return;
+    const rows = await server.prisma.recordingBookmark.findMany({
+      where: { recordingId: rec.id, userId: request.user.id, userType: request.user.type },
+      orderBy: { t: 'asc' },
+    });
+    return reply.send({ success: true, data: rows.map((b) => ({ id: b.id, t: b.t, note: b.note, createdAt: b.createdAt })) });
+  });
+
+  server.post('/recordings/:id/bookmarks', any, async (request, reply) => {
+    const rec = await recordingAccess(request, reply);
+    if (!rec) return;
+    const b = (request.body || {}) as { t?: number; note?: string };
+    const t = Math.round(Number(b.t));
+    if (!Number.isFinite(t) || t < 0 || t > 48 * 3600_000) return reply.status(400).send({ success: false, message: 't (ms) is required' });
+    const count = await server.prisma.recordingBookmark.count({ where: { recordingId: rec.id, userId: request.user.id } });
+    if (count >= 200) return reply.status(400).send({ success: false, message: 'Too many bookmarks' });
+    const row = await server.prisma.recordingBookmark.create({
+      data: { recordingId: rec.id, userId: request.user.id, userType: request.user.type, t, note: typeof b.note === 'string' ? b.note.trim().slice(0, 300) || null : null },
+    });
+    return reply.status(201).send({ success: true, data: { id: row.id, t: row.t, note: row.note, createdAt: row.createdAt } });
+  });
+
+  server.delete('/bookmarks/:bid', any, async (request, reply) => {
+    const { bid } = request.params as { bid: string };
+    const res = await server.prisma.recordingBookmark.deleteMany({ where: { id: bid, userId: request.user.id, userType: request.user.type } });
+    if (!res.count) return reply.status(404).send({ success: false, message: 'Bookmark not found' });
+    return reply.send({ success: true });
   });
 }
