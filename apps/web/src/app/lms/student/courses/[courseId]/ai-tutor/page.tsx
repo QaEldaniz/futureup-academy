@@ -348,7 +348,7 @@ function StudentAiTutorContent() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-120px)]">
+    <div className="flex flex-col h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-120px)]">
       {/* Chat Header */}
       <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-800">
         <div className="flex items-center gap-3">
@@ -429,7 +429,7 @@ function StudentAiTutorContent() {
                 <Bot className="w-4 h-4 text-white" />
               </div>
             )}
-            <div className={`max-w-[80%] ${msg.role === 'user' ? 'order-first' : ''}`}>
+            <div className={`min-w-0 max-w-[85%] sm:max-w-[80%] [overflow-wrap:anywhere] ${msg.role === 'user' ? 'order-first' : ''}`}>
               {msg.role === 'assistant' ? (
                 <div className="px-4 py-3 rounded-2xl rounded-bl-md bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100">
                   {msg.content ? (
@@ -455,7 +455,7 @@ function StudentAiTutorContent() {
                 <div className="flex items-center gap-1 mt-1">
                   <button
                     onClick={() => handleFeedback(idx, 1)}
-                    className={`p-1 rounded transition-all ${
+                    className={`p-2 sm:p-1 rounded transition-all ${
                       feedbackMap.get(idx) === 1 ? 'text-green-500' : 'text-gray-300 hover:text-green-500'
                     }`}
                   >
@@ -463,7 +463,7 @@ function StudentAiTutorContent() {
                   </button>
                   <button
                     onClick={() => handleFeedback(idx, -1)}
-                    className={`p-1 rounded transition-all ${
+                    className={`p-2 sm:p-1 rounded transition-all ${
                       feedbackMap.get(idx) === -1 ? 'text-red-500' : 'text-gray-300 hover:text-red-500'
                     }`}
                   >
@@ -489,7 +489,7 @@ function StudentAiTutorContent() {
             rows={1}
             disabled={isStreaming || readOnly}
             title={readOnly ? t('vaDisabledHint') : undefined}
-            className="flex-1 px-4 py-3 rounded-xl bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white text-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 resize-none disabled:opacity-50"
+            className="flex-1 min-w-0 max-h-40 px-4 py-3 rounded-xl bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white text-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 resize-none disabled:opacity-50"
             placeholder={readOnly ? t('vaDisabledHint') : assignmentId ? t('describeStuckOn') : t('askQuestion')}
           />
           <button
