@@ -2,6 +2,7 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { auditLog } from '../utils/audit.js';
 import { logServerEvent } from '../utils/events.js';
+import { notifyLessonsOpened } from '../utils/course-events.js';
 import {
   ensureDefaultGroup, defaultGroupId, syncGroupLessons, lessonNumbers, isTrainer, courseProgressMap, REAL_STUDENT,
 } from '../utils/lesson-access.js';
@@ -253,6 +254,12 @@ export async function groupLessonRoutes(server: FastifyInstance) {
         data: { openedAt: new Date(), openedById: request.user.id },
       });
       journal(request, r.courseId, r.groupId, 'open', { mode, lessonIds: target });
+      // Tell the group's students (bell + push). Never fails the teacher's action.
+      try {
+        await notifyLessonsOpened(server.prisma, r.courseId, r.groupId, target);
+      } catch (err) {
+        request.log.warn({ err }, 'lesson-opened notification failed');
+      }
     }
     return reply.send({ success: true, data: { changed: target, ...(await groupState(r.courseId, r.groupId)) } });
   });

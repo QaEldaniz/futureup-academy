@@ -1069,6 +1069,8 @@ model Assignment {
   maxScore    Float    @default(100)
   isActive    Boolean  @default(true)
   lessonId    String?  // optional: lesson this assignment belongs to (shown inside the lesson)
+  // dueDate for which the "due within 24 h" reminder (ASSIGNMENT_DUE) was sent; a moved deadline is reminded again
+  dueNotifiedFor DateTime?
 
   course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   lesson      Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
