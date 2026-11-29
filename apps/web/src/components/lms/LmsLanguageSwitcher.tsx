@@ -52,7 +52,9 @@ export function LmsLanguageSwitcher() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-sm font-medium text-gray-600 dark:text-gray-400"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        className="flex items-center gap-1.5 px-2.5 py-2.5 sm:py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-sm font-medium text-gray-600 dark:text-gray-400"
       >
         <Globe className="w-4 h-4" />
         <span>{localeConfig[locale].flag}</span>
@@ -66,7 +68,7 @@ export function LmsLanguageSwitcher() {
             <button
               key={l}
               onClick={() => { setLocale(l); setIsOpen(false); }}
-              className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
+              className={`w-full flex items-center gap-2 px-3 py-3 sm:py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
                 l === locale
                   ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 font-medium'
                   : 'text-gray-700 dark:text-gray-300'
