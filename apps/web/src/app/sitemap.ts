@@ -49,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = staticPages.map((p) =>
     entry(p.path, { changeFrequency: p.changeFrequency, priority: p.priority }),
   );
-  for (const path of ['/privacy', '/terms']) {
+  for (const path of ['/privacy', '/terms', '/account-deletion']) {
     entries.push(entry(path, { changeFrequency: 'yearly', priority: 0.3, lastModified: legalUpdated }));
   }
 

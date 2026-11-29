@@ -1,8 +1,8 @@
 import { Link } from '@/i18n/routing';
-import { FileText, ShieldCheck, Mail, Phone, ArrowRight, CalendarDays, ScrollText } from 'lucide-react';
-import { getLegalContent, type LegalBlock } from '@/content/legal';
+import { FileText, ShieldCheck, Mail, Phone, ArrowRight, CalendarDays, ScrollText, UserX } from 'lucide-react';
+import { getLegalContent, LEGAL_UPDATED_AT, type LegalBlock, type LegalLinkTarget } from '@/content/legal';
 
-type Kind = 'privacy' | 'terms';
+type Kind = 'privacy' | 'terms' | 'accountDeletion';
 
 interface Props {
   kind: Kind;
@@ -13,14 +13,16 @@ interface Props {
 
 const telHref = (phone: string) => `tel:${phone.replace(/[^0-9+]/g, '')}`;
 
-/** Server-rendered layout shared by /privacy and /terms. */
+/** Server-rendered layout shared by /privacy, /terms and /account-deletion. */
 export function LegalPage({ kind, locale, email, phone }: Props) {
   const content = getLegalContent(locale);
   const { common } = content;
   const doc = content[kind];
   const other: Kind = kind === 'privacy' ? 'terms' : 'privacy';
   const otherLabel = other === 'privacy' ? common.otherPrivacy : common.otherTerms;
-  const HeroIcon = kind === 'privacy' ? ShieldCheck : ScrollText;
+  const HeroIcon = kind === 'privacy' ? ShieldCheck : kind === 'terms' ? ScrollText : UserX;
+  const linkLabel = (target: LegalLinkTarget) =>
+    target === 'privacy' ? common.otherPrivacy : target === 'terms' ? common.otherTerms : content.accountDeletion.linkLabel;
 
   const renderBlock = (block: LegalBlock, key: number) => {
     if (typeof block === 'string') {
@@ -82,7 +84,7 @@ export function LegalPage({ kind, locale, email, phone }: Props) {
         href={`/${target}`}
         className="inline-flex items-center gap-2 font-medium text-primary-600 dark:text-primary-400 hover:underline"
       >
-        {target === 'privacy' ? common.otherPrivacy : common.otherTerms}
+        {linkLabel(target)}
         <ArrowRight className="w-4 h-4" aria-hidden="true" />
       </Link>
     );
@@ -108,7 +110,7 @@ export function LegalPage({ kind, locale, email, phone }: Props) {
           <p className="max-w-2xl mx-auto text-base sm:text-lg text-gray-600 dark:text-gray-400 mb-6">{doc.subtitle}</p>
           <p className="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
             <CalendarDays className="w-4 h-4" aria-hidden="true" />
-            {common.updatedLabel}: <time dateTime="2026-11-28">{common.updatedDate}</time>
+            {common.updatedLabel}: <time dateTime={LEGAL_UPDATED_AT}>{common.updatedDate}</time>
           </p>
         </div>
       </section>
