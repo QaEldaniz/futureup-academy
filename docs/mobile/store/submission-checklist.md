@@ -75,6 +75,10 @@ Repository material used along the way (all in `docs/mobile/store/`):
 
 ## 4. iOS build, TestFlight, review
 
+Minimum OS is set by Expo SDK 58 and shows up in the store listings automatically: **iOS 16.4**
+(`IPHONEOS_DEPLOYMENT_TARGET`) and **Android 7.0 / API 24** (`minSdkVersion`).
+Do not promise older versions in descriptions, review notes or replies to users.
+
 | Step | Work | Wait |
 |---|---|---|
 | [ ] App Store Connect API key (Users and Access → Integrations → Keys, role App Manager) stored in EAS (`eas credentials` / `eas submit` prompts) — never in the repo | 15 min | — |

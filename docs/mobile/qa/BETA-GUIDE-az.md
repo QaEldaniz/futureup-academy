@@ -19,7 +19,7 @@ Beta 1–2 həftə davam edəcək. Komanda, müəllimlər və 5–10 tələbə i
 
 ### Android — Google Play vasitəsilə (daxili test)
 
-**Android 8 və ya daha yeni** versiya lazımdır.
+**Android 7.0 və ya daha yeni** versiya lazımdır.
 
 1. Telefonunuzda Google Play-də istifadə olunan Google hesabının e-poçtunu məktəbə bildirin. Sizi testçilər siyahısına əlavə edəcəklər.
 2. Məktəbin göndərdiyi test linkini telefonda açın və «Testçi ol» düyməsini basın.
