@@ -5,6 +5,7 @@ import { Card, EmptyView, ErrorView, Icon, ListRow, LoadingView, Row, Screen, T 
 import { qk, useHabit } from '@/hooks/queries';
 import { endpoints } from '@/lib/api';
 import { useFeatures } from '@/lib/appConfig';
+import { errorText } from '@/lib/labels';
 import type { Habit } from '@/lib/api/types';
 import { GOAL_OPTIONS, isSameGoal, reminderTime } from '@/lib/habit';
 import { useI18n } from '@/lib/i18n';
@@ -24,7 +25,7 @@ export default function HabitScreen() {
   const update = useMutation({
     mutationFn: endpoints.updateHabit,
     onSuccess: (h) => qc.setQueryData<Habit | null>(qk.habit, h),
-    onError: () => Alert.alert(t('somethingWentWrong'), t('mTryAgainLater')),
+    onError: (e) => Alert.alert(t('somethingWentWrong'), errorText(e, t, 'mTryAgainLater')),
   });
 
   if (habit.isPending) return <LoadingView />;

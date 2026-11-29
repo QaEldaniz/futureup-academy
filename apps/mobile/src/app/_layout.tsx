@@ -62,6 +62,15 @@ function RootNavigator() {
     registerPushToken(locale);
   }, [signedIn, mustChangePassword, locale]);
 
+  // Notification texts come from the server in the Accept-Language of the request: refetch them
+  // in the new language (shown as returned, never translated on the phone).
+  const firstLocale = useRef(locale);
+  useEffect(() => {
+    if (locale === firstLocale.current) return;
+    firstLocale.current = locale;
+    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+  }, [locale]);
+
   useNotificationNavigation(signedIn && !mustChangePassword && !locked);
 
   if (status === 'loading') return <View style={{ flex: 1, backgroundColor: c.bg }} />;

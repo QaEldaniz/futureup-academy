@@ -6,15 +6,11 @@ import { Button, Icon, Input, Screen, T } from '@/components/ui';
 import { api, endpoints } from '@/lib/api';
 import { isApiError } from '@/lib/api/errors';
 import { useI18n } from '@/lib/i18n';
+import { ERROR_KEYS } from '@/lib/labels';
 import { passwordRules } from '@/lib/password';
 import { useSession } from '@/lib/session';
 import { radius, space, useTheme } from '@/lib/theme';
 
-const ERRORS: Record<string, string> = {
-  INVALID_CURRENT_PASSWORD: 'cpErrInvalidCurrent',
-  PASSWORD_SAME_AS_CURRENT: 'cpErrSame',
-  PASSWORD_REQUIRED: 'cpErrRequired',
-};
 
 /** Forced (temporary password) or voluntary password change. */
 export default function ChangePasswordScreen() {
@@ -43,7 +39,7 @@ export default function ChangePasswordScreen() {
       passwordChanged();
       if (!forced) setTimeout(() => router.back(), 900);
     } catch (e) {
-      if (isApiError(e) && ERRORS[e.code]) setError(t(ERRORS[e.code]));
+      if (isApiError(e) && (e.code.startsWith('PASSWORD_') || e.code === 'INVALID_CURRENT_PASSWORD') && ERROR_KEYS[e.code]) setError(t(ERROR_KEYS[e.code]));
       else if (isApiError(e) && e.code?.startsWith('PASSWORD_')) setError(t('cpErrWeak'));
       else if (isApiError(e) && e.isNetwork) setError(t('mOfflineText'));
       else setError(t('cpErrGeneric'));

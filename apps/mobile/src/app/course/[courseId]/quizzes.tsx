@@ -7,6 +7,7 @@ import { useActivitySection } from '@/lib/activity';
 import { endpoints } from '@/lib/api';
 import type { AttemptSummary, StudentQuiz } from '@/lib/api/types';
 import { formatDate, useI18n } from '@/lib/i18n';
+import { attemptStatusLabel } from '@/lib/labels';
 import { space, useTheme } from '@/lib/theme';
 
 function AttemptLine({ label, a }: { label: string; a: AttemptSummary }) {
@@ -15,7 +16,7 @@ function AttemptLine({ label, a }: { label: string; a: AttemptSummary }) {
   const done = a.status !== 'IN_PROGRESS';
   return (
     <Row style={{ justifyContent: 'space-between' }}>
-      <T v="small">{label} · {formatDate(a.completedAt ?? a.startedAt, dateLocale, true)}</T>
+      <T v="small">{label} · {formatDate(a.completedAt ?? a.startedAt, dateLocale, true)}{a.status === 'TIMED_OUT' ? ` · ${attemptStatusLabel(a.status, t)}` : ''}</T>
       {done ? (
         <Button small kind="ghost" title={a.score != null ? `${a.score}%` : t('statusPending')} icon="eye-outline"
           onPress={() => router.push(`/results/${a.id}`)} />
