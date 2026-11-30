@@ -27,7 +27,7 @@ export default function ParentProfilePage() {
 
         <div className="space-y-4">
           <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
-            <Mail className="w-5 h-5 text-gray-400" />
+            <Mail className="w-5 h-5 text-gray-500 dark:text-gray-400" />
             <div>
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('email')}</p>
               <p className="text-sm font-medium text-gray-900 dark:text-white">{user?.email}</p>

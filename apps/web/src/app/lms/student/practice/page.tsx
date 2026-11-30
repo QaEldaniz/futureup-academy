@@ -182,7 +182,7 @@ export default function StudentPracticePage() {
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
-            <Dumbbell className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+            <Dumbbell className="w-6 h-6 text-primary-600 dark:text-primary-300" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('practiceTitle')}</h1>
@@ -295,13 +295,13 @@ export default function StudentPracticePage() {
                           {t('practiceBest', { n: test.bestScore })}
                         </span>
                       ) : (
-                        <span className="text-gray-400">{t('practiceNotTaken')}</span>
+                        <span className="text-gray-500 dark:text-gray-400">{t('practiceNotTaken')}</span>
                       )}
                     </div>
 
                     <div className="mt-auto">
                       {test.locked && !test.hasInProgress ? (
-                        <div className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-500 rounded-xl text-sm">
+                        <div className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-xl text-sm">
                           🔒 {t('testLockedShort')}
                         </div>
                       ) : test.hasInProgress ? (
@@ -323,7 +323,7 @@ export default function StudentPracticePage() {
                           <Play className="w-4 h-4" /> {test.attemptsUsed > 0 ? t('practiceRetake') : t('practiceStart')}
                         </button>
                       ) : (
-                        <div className="w-full flex items-center justify-center px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-500 rounded-xl text-sm">
+                        <div className="w-full flex items-center justify-center px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-xl text-sm">
                           {t('noAttemptsLeft')}
                         </div>
                       )}
@@ -338,7 +338,7 @@ export default function StudentPracticePage() {
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 h-fit">
             <div className="p-4 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center gap-2 mb-3">
-                <Trophy className="w-5 h-5 text-yellow-500" />
+                <Trophy className="w-5 h-5 text-yellow-700 dark:text-yellow-500" />
                 <h2 className="font-semibold text-gray-900 dark:text-white">{t('lbTitle')}</h2>
               </div>
               <div className="flex gap-1 bg-gray-100 dark:bg-gray-900 rounded-lg p-1">
@@ -357,7 +357,7 @@ export default function StudentPracticePage() {
                 ))}
               </div>
               {leaderboard?.me && (
-                <p className="mt-3 text-xs text-primary-600 dark:text-primary-400 font-medium">
+                <p className="mt-3 text-xs text-primary-600 dark:text-primary-300 font-medium">
                   {t('lbMyPlace', { n: leaderboard.me.rank })}
                 </p>
               )}
@@ -383,7 +383,7 @@ export default function StudentPracticePage() {
                         r.isMe ? 'bg-primary-50 dark:bg-primary-900/20 font-semibold' : ''
                       }`}
                     >
-                      <td className="py-2 pl-4 text-xs text-gray-500">
+                      <td className="py-2 pl-4 text-xs text-gray-500 dark:text-gray-400">
                         {r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}
                       </td>
                       <td className="py-2">
@@ -396,13 +396,13 @@ export default function StudentPracticePage() {
                             </div>
                           )}
                           <span className="truncate text-xs text-gray-900 dark:text-white">
-                            {r.name}{r.isMe && <span className="text-primary-600 dark:text-primary-400"> ({t('lbYou')})</span>}
+                            {r.name}{r.isMe && <span className="text-primary-600 dark:text-primary-300"> ({t('lbYou')})</span>}
                           </span>
                         </div>
                       </td>
                       <td className="py-2 text-center text-xs text-gray-900 dark:text-white">{r.testsPassed}</td>
                       <td className="py-2 text-center text-xs text-gray-900 dark:text-white">{r.avgBestScore}%</td>
-                      <td className="py-2 pr-4 text-center text-xs text-gray-500">{r.attempts}</td>
+                      <td className="py-2 pr-4 text-center text-xs text-gray-500 dark:text-gray-400">{r.attempts}</td>
                     </tr>
                   ))}
                 </tbody>

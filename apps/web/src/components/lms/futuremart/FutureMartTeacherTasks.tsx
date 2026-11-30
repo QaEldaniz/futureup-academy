@@ -91,7 +91,7 @@ export default function FutureMartTeacherTasks({ courseId, lessonId, groupId, re
   return (
     <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800" data-testid="futuremart-teacher-tasks">
       <button onClick={() => setOpen((v) => !v)} className="w-full flex items-center gap-2 px-5 py-3 text-sm font-semibold text-gray-800 dark:text-gray-100">
-        <Store className="w-4 h-4 text-orange-500" /> {tx.title}{data.code ? ` · ${data.code}` : ''}
+        <Store className="w-4 h-4 text-orange-700 dark:text-orange-500" /> {tx.title}{data.code ? ` · ${data.code}` : ''}
         <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
@@ -107,7 +107,7 @@ export default function FutureMartTeacherTasks({ courseId, lessonId, groupId, re
               <Bug className="w-4 h-4" /> {tx.reports}
             </Link>
             {group && (
-              <label className="inline-flex items-center gap-2 text-xs text-gray-500 ml-auto">
+              <label className="inline-flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 ml-auto">
                 {tx.release} «{group.name}»
                 <select value={group.release} disabled={readOnly || !data.configured} onChange={(e) => setRelease(e.target.value)} data-testid="futuremart-release"
                   className="px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white">
@@ -117,7 +117,7 @@ export default function FutureMartTeacherTasks({ courseId, lessonId, groupId, re
             )}
           </div>
           {!data.configured && <p className="text-xs text-amber-600">{tx.notConfigured}</p>}
-          <p className="text-xs text-gray-500">{tx.hint}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{tx.hint}</p>
           {msg && <p className="text-sm text-red-600">{msg}</p>}
 
           {LEVEL_ORDER.map((level) => {
@@ -125,13 +125,13 @@ export default function FutureMartTeacherTasks({ courseId, lessonId, groupId, re
             if (!items.length) return null;
             return (
               <div key={level} className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{LEVEL_EMOJI[level]} {tx.level[level]}</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{LEVEL_EMOJI[level]} {tx.level[level]}</h3>
                 {items.map((t) => (
                   <div key={t.id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3" data-testid="futuremart-template">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <button onClick={() => setExpanded(expanded === t.id ? null : t.id)} className="text-left min-w-0 flex-1">
                         <p className="text-sm font-medium text-gray-900 dark:text-white [overflow-wrap:anywhere]">{t.title}</p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
                           {t.estimatedMinutes ? `${t.estimatedMinutes} ${tx.min}` : ''}{t.check ? ` · ${tx.check[t.check] || t.check}` : ''}
                         </p>
                       </button>

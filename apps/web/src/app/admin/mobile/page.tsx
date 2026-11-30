@@ -56,7 +56,7 @@ export default function AdminMobilePage() {
   if (!allowed) {
     return (
       <div className={cn(card, 'max-w-xl mx-auto text-center py-10')}>
-        <Lock className="w-8 h-8 text-gray-400 mx-auto mb-3" />
+        <Lock className="w-8 h-8 text-gray-500 dark:text-gray-400 mx-auto mb-3" />
         <p className="text-sm text-gray-700 dark:text-gray-300">{t.noAccess}</p>
       </div>
     );
@@ -77,7 +77,7 @@ export default function AdminMobilePage() {
           </span>
           {t.navTitle}
         </h1>
-        <p className="text-sm text-gray-500 mt-1">{t.pageHint}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t.pageHint}</p>
       </div>
 
       <div role="tablist" aria-label={t.navTitle} className="flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-800/60">
@@ -93,15 +93,15 @@ export default function AdminMobilePage() {
             className={cn(
               'inline-flex items-center gap-2 px-4 py-2.5 -mb-px text-sm font-medium border-b-2 transition-colors',
               tab === id
-                ? 'border-primary-500 text-primary-600 dark:text-primary-400'
-                : 'border-transparent text-gray-500 hover:text-gray-900 dark:hover:text-white',
+                ? 'border-primary-500 text-primary-600 dark:text-primary-300'
+                : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white',
             )}
           >
             <Icon className="w-4 h-4" /> {label}
             {badge !== undefined && badge !== null && (
               <span className={cn(
                 'text-[11px] px-1.5 py-0.5 rounded-full',
-                id === 'delete-requests' && badge > 0 ? 'bg-amber-500/20 text-amber-500' : 'bg-gray-100 dark:bg-gray-800 text-gray-500',
+                id === 'delete-requests' && badge > 0 ? 'bg-amber-500/20 text-amber-700 dark:text-amber-500' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400',
               )}>
                 {badge}
               </span>

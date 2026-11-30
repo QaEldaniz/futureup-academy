@@ -66,9 +66,9 @@ export function fmtDateTime(d: string | Date | null | undefined): string {
 }
 
 export const scoreColor = (s: number | null | undefined) =>
-  s === null || s === undefined ? 'text-gray-400'
-    : s >= 70 ? 'text-green-600 dark:text-green-400'
-    : s >= 50 ? 'text-yellow-600 dark:text-yellow-400'
+  s === null || s === undefined ? 'text-gray-500 dark:text-gray-400'
+    : s >= 70 ? 'text-green-700 dark:text-green-400'
+    : s >= 50 ? 'text-yellow-700 dark:text-yellow-400'
     : 'text-red-600 dark:text-red-400';
 
 export const card = 'bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800';

@@ -63,7 +63,7 @@ export function CeoFiltersBar({ value, onChange, withDebt }: { value: FilterStat
         <option value="all">{t.statusAll}</option>
       </select>
       <div className="relative flex-1 min-w-[180px]">
-        <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-gray-500 dark:text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.searchPlaceholder}
           className="w-full text-sm pl-9 pr-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import NotificationBell from '@/components/lms/NotificationBell';
 import { LmsLanguageSwitcher } from '@/components/lms/LmsLanguageSwitcher';
+import { AppThemeSwitcher, useAppTheme } from '@/components/shared/AppThemeSwitcher';
 import { useLmsT } from '@/hooks/useLmsT';
 import { ActivityTracker } from '@/components/lms/ActivityTracker';
 import { ViewAsBanner, VIEW_AS_BANNER_H } from '@/components/lms/ViewAsBanner';
@@ -82,6 +83,9 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { t } = useLmsT();
+  // Applies the user's Light / Dark / System choice to <html> (see lib/app-theme)
+  useAppTheme();
+  const themeLabels = { theme: t('theme'), light: t('themeLight'), dark: t('themeDark'), system: t('themeSystem') };
 
   // Read-only "view as student" tab (see lib/view-as.ts)
   const [viewAs, setViewAs] = useState(false);
@@ -176,20 +180,21 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
   if (mustChangePassword) {
     if (!onChangePasswordPage) return null;
     return (
-      <div className="dark">
-        <div className="min-h-screen bg-gray-950">
-          <header className="h-16 flex items-center justify-between px-4 lg:px-8 border-b border-gray-800">
+      <div>
+        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+          <header className="h-16 flex items-center justify-between px-4 lg:px-8 border-b border-gray-200 dark:border-gray-800">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500 to-secondary-600 flex items-center justify-center">
                 <GraduationCap className="w-5 h-5 text-white" />
               </div>
-              <span className="font-bold text-white">FutureUp LMS</span>
+              <span className="font-bold text-gray-900 dark:text-white">FutureUp LMS</span>
             </div>
             <div className="flex items-center gap-2">
+              <AppThemeSwitcher labels={themeLabels} />
               <LmsLanguageSwitcher />
               <button
                 onClick={() => { logout(); router.push('/login'); }}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-red-400 hover:bg-red-900/10 transition-colors"
+                className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
                 {t('signOut')}
@@ -216,9 +221,9 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="dark">
+    <div>
     {viewAs ? <ViewAsBanner /> : <ActivityTracker />}
-    <div className="min-h-screen bg-gray-950" style={viewAs ? { paddingTop: VIEW_AS_BANNER_H } : undefined}>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950" style={viewAs ? { paddingTop: VIEW_AS_BANNER_H } : undefined}>
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setSidebarOpen(false)} />
@@ -239,7 +244,7 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
             </div>
             <span className="font-bold text-gray-900 dark:text-white">FutureUp LMS</span>
           </div>
-          <button onClick={() => setSidebarOpen(false)} aria-label={t('close')} className="lg:hidden p-2 -mr-2 rounded-lg text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+          <button onClick={() => setSidebarOpen(false)} aria-label={t('close')} className="lg:hidden p-2 -mr-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -253,7 +258,7 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
               ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
               : user.type === 'admin'
               ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-              : 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400'
+              : 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300'
           }`}>
             {user.type === 'student' ? <BookOpen className="w-3 h-3" /> :
              user.type === 'teacher' ? <Users className="w-3 h-3" /> :
@@ -276,7 +281,7 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
                 onClick={(e) => { e.preventDefault(); router.push(item.href); setSidebarOpen(false); }}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-400'
+                    ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
                     : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
@@ -316,12 +321,13 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
           <button
             onClick={() => setSidebarOpen(true)}
             aria-label="Menu"
-            className="lg:hidden p-2 -ml-2 mr-2 rounded-lg text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+            className="lg:hidden p-2 -ml-2 mr-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
           >
             <Menu className="w-6 h-6" />
           </button>
           <div className="flex-1" />
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1 sm:gap-3">
+            <AppThemeSwitcher labels={themeLabels} />
             <LmsLanguageSwitcher />
             <NotificationBell />
             <div className="hidden sm:flex items-center gap-2 text-sm">
@@ -590,7 +596,7 @@ function GlobalAskAIButton({ pathname, token }: { pathname: string; token: strin
               onClick={() => { setShowCourseMenu(false); router.push(`/lms/student/courses/${c.id}/ai-tutor`); }}
               className="w-full min-h-[44px] text-left px-3 py-2.5 rounded-xl text-sm font-medium text-gray-900 dark:text-white hover:bg-violet-50 dark:hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400 transition-all flex items-center gap-2"
             >
-              <BookOpen className="w-4 h-4 text-violet-500 flex-shrink-0" />
+              <BookOpen className="w-4 h-4 text-violet-600 dark:text-violet-500 flex-shrink-0" />
               <span className="min-w-0 break-words">{tField(c, 'title') !== '—' ? tField(c, 'title') : c.titleEn}</span>
             </button>
           ))}

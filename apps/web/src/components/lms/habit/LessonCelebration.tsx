@@ -80,13 +80,13 @@ export function LessonCelebration({ data, onClose }: { data: Celebration; onClos
               </span>
               {data.lessonNumber && (
                 <>
-                  <span aria-hidden="true" className="text-gray-400">·</span>
-                  <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5 text-green-500" aria-hidden="true" />{t('celLesson', { n: data.lessonNumber })}</span>
+                  <span aria-hidden="true" className="text-gray-500 dark:text-gray-400">·</span>
+                  <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5 text-green-700 dark:text-green-500" aria-hidden="true" />{t('celLesson', { n: data.lessonNumber })}</span>
                 </>
               )}
               {data.streak > 0 && (
                 <>
-                  <span aria-hidden="true" className="text-gray-400">·</span>
+                  <span aria-hidden="true" className="text-gray-500 dark:text-gray-400">·</span>
                   <span>{t('celStreak', { days: dayCount(t, locale, data.streak) })}</span>
                 </>
               )}
@@ -98,7 +98,7 @@ export function LessonCelebration({ data, onClose }: { data: Celebration; onClos
             )}
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('celTotal', { n: data.totalXp })}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={t('close')} className="shrink-0 rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-600 dark:hover:text-gray-200">
+          <button type="button" onClick={onClose} aria-label={t('close')} className="shrink-0 rounded-lg p-1 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-600 dark:hover:text-gray-200">
             <X className="w-4 h-4" />
           </button>
         </div>

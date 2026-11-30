@@ -37,14 +37,14 @@ export function PrivacyNotice({ className = '' }: { className?: string }) {
     <p
       className={`flex items-start gap-2 text-xs text-gray-500 dark:text-gray-400 leading-relaxed ${className}`}
     >
-      <ShieldCheck className="w-4 h-4 shrink-0 mt-px text-gray-400 dark:text-gray-500" aria-hidden="true" />
+      <ShieldCheck className="w-4 h-4 shrink-0 mt-px text-gray-500 dark:text-gray-400" aria-hidden="true" />
       <span>
         {t.body} {t.more}{' '}
         <a
           href={policyHref(locale)}
           target="_blank"
           rel="noopener"
-          className="font-medium text-primary-600 dark:text-primary-400 hover:underline"
+          className="font-medium text-primary-600 dark:text-primary-300 hover:underline"
         >
           {t.link}
         </a>

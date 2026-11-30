@@ -185,49 +185,49 @@ export default function CeoActivityPage() {
       </div>
       <CeoFiltersBar value={filter} onChange={setFilter} />
 
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
 
       {s && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className={card}>
-            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500"><Users className="w-4 h-4 text-primary-500" /> {t.activeInPeriod}</div>
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400"><Users className="w-4 h-4 text-primary-500" /> {t.activeInPeriod}</div>
             <p className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mt-2">{s.activeStudents}</p>
-            <p className="text-xs text-gray-500 mt-1">{s.students} {t.ofStudents}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{s.students} {t.ofStudents}</p>
           </div>
           <div className={card}>
-            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500"><Clock className="w-4 h-4 text-primary-500" /> {t.totalTime}</div>
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400"><Clock className="w-4 h-4 text-primary-500" /> {t.totalTime}</div>
             <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-2">{dur(s.totalSeconds)}</p>
             <div className="h-1.5 rounded-full bg-gray-200 dark:bg-gray-800 mt-2 overflow-hidden flex">
               {s.totalSeconds > 0 && <div className={WEB} style={{ width: `${(s.webSeconds / s.totalSeconds) * 100}%` }} />}
               {s.totalSeconds > 0 && <div className={APP} style={{ width: `${(s.mobileSeconds / s.totalSeconds) * 100}%` }} />}
             </div>
-            <p className="text-[11px] text-gray-500 mt-1.5 flex flex-wrap gap-x-3">
-              <span className="inline-flex items-center gap-1"><Globe className="w-3 h-3 text-indigo-500" /> {dur(s.webSeconds)}</span>
-              <span className="inline-flex items-center gap-1"><Smartphone className="w-3 h-3 text-emerald-500" /> {dur(s.mobileSeconds)}</span>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 flex flex-wrap gap-x-3">
+              <span className="inline-flex items-center gap-1"><Globe className="w-3 h-3 text-indigo-600 dark:text-indigo-500" /> {dur(s.webSeconds)}</span>
+              <span className="inline-flex items-center gap-1"><Smartphone className="w-3 h-3 text-emerald-700 dark:text-emerald-500" /> {dur(s.mobileSeconds)}</span>
             </p>
           </div>
           <div className={card}>
-            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500"><CalendarCheck className="w-4 h-4 text-emerald-500" /> {t.avgAttendance}</div>
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400"><CalendarCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-500" /> {t.avgAttendance}</div>
             <p className={cn('text-2xl sm:text-3xl font-bold mt-2', s.attendancePercent === null ? 'text-gray-900 dark:text-white' : attendanceClass(s.attendancePercent))}>{pct(s.attendancePercent)}</p>
           </div>
           <button type="button" onClick={() => setSort({ key: 'risk', dir: -1 })} className={cn(card, 'text-left hover:border-red-500/40 transition-colors')}>
-            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500"><AlertTriangle className="w-4 h-4 text-red-500" /> {t.atRisk}</div>
-            <p className={cn('text-2xl sm:text-3xl font-bold mt-2', s.atRisk ? 'text-red-500' : 'text-gray-900 dark:text-white')}>{s.atRisk}</p>
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400"><AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-500" /> {t.atRisk}</div>
+            <p className={cn('text-2xl sm:text-3xl font-bold mt-2', s.atRisk ? 'text-red-600 dark:text-red-500' : 'text-gray-900 dark:text-white')}>{s.atRisk}</p>
           </button>
         </div>
       )}
-      {s && s.unsplitSeconds > 0 && <p className="text-xs text-gray-500">{t.splitNote}</p>}
+      {s && s.unsplitSeconds > 0 && <p className="text-xs text-gray-500 dark:text-gray-400">{t.splitNote}</p>}
 
       {rows === null ? (
         !error && <Loader2 className="w-6 h-6 animate-spin text-primary-500" />
       ) : rows.length === 0 ? (
-        <p className="text-sm text-gray-500">{t.noStudents}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t.noStudents}</p>
       ) : (
         <>
           {/* Desktop: table */}
           <div className="hidden md:block bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 dark:bg-gray-900/60 text-xs text-gray-500 text-left">
+              <thead className="bg-gray-50 dark:bg-gray-900/60 text-xs text-gray-500 dark:text-gray-400 text-left">
                 <tr>
                   <Th k="name" className="pl-4">{t.student}</Th>
                   <Th k="time">{t.time}</Th>
@@ -252,7 +252,7 @@ export default function CeoActivityPage() {
                         {r.risk.level !== 'ok' && <RiskBadge r={r} />}
                       </span>
                       {r.courses.map((c) => (
-                        <span key={c.course.id} className="block text-[11px] text-gray-500 truncate">
+                        <span key={c.course.id} className="block text-[11px] text-gray-500 dark:text-gray-400 truncate">
                           {getLocalized(c.course, 'title', adminLocale)} · {c.group?.name || t.noGroup}
                         </span>
                       ))}
@@ -260,36 +260,36 @@ export default function CeoActivityPage() {
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className="font-semibold text-gray-900 dark:text-white">{dur(r.time.totalSeconds)}</span>
                       <TimeBar r={r} />
-                      <span className="block text-[11px] text-gray-500 mt-1">
-                        <Globe className="inline w-3 h-3 text-indigo-500" /> {dur(r.time.webSeconds)} · <Smartphone className="inline w-3 h-3 text-emerald-500" /> {dur(r.time.mobileSeconds)}
+                      <span className="block text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                        <Globe className="inline w-3 h-3 text-indigo-600 dark:text-indigo-500" /> {dur(r.time.webSeconds)} · <Smartphone className="inline w-3 h-3 text-emerald-700 dark:text-emerald-500" /> {dur(r.time.mobileSeconds)}
                       </span>
-                      <span className="block text-[11px] text-gray-500">
+                      <span className="block text-[11px] text-gray-500 dark:text-gray-400">
                         {r.time.activeDays} {t.activeDays}{r.time.avgMinutesPerDay !== null ? ` · ${r.time.avgMinutesPerDay} ${t.perDay}` : ''}
                       </span>
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap text-xs text-gray-700 dark:text-gray-300">
                       {seen(r.time.lastSeenAt)}
-                      <span className="block text-[11px] text-gray-500"><Globe className="inline w-3 h-3" /> {seen(r.time.lastWebAt)}</span>
-                      <span className="block text-[11px] text-gray-500"><Smartphone className="inline w-3 h-3" /> {seen(r.time.lastMobileAt)}</span>
+                      <span className="block text-[11px] text-gray-500 dark:text-gray-400"><Globe className="inline w-3 h-3" /> {seen(r.time.lastWebAt)}</span>
+                      <span className="block text-[11px] text-gray-500 dark:text-gray-400"><Smartphone className="inline w-3 h-3" /> {seen(r.time.lastMobileAt)}</span>
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className={cn('font-semibold', scoreClass(r.lessons.percent))}>{pct(r.lessons.percent)}</span>
-                      <span className="block text-[11px] text-gray-500">{r.lessons.completed}/{r.lessons.opened}</span>
+                      <span className="block text-[11px] text-gray-500 dark:text-gray-400">{r.lessons.completed}/{r.lessons.opened}</span>
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className={cn('font-semibold', scoreClass(r.quizzes.avg))}>{pct(r.quizzes.avg)}</span>
-                      <span className="block text-[11px] text-gray-500">{r.quizzes.passed}/{r.quizzes.total} {t.passed}</span>
+                      <span className="block text-[11px] text-gray-500 dark:text-gray-400">{r.quizzes.passed}/{r.quizzes.total} {t.passed}</span>
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className={cn('font-semibold', scoreClass(r.assignments.avg))}>{pct(r.assignments.avg)}</span>
-                      <span className="block text-[11px] text-gray-500">{r.assignments.submitted}/{r.assignments.total} {t.done}</span>
-                      {r.assignments.overdue > 0 && <span className="block text-[11px] text-red-500">{r.assignments.overdue} {t.overdue}</span>}
+                      <span className="block text-[11px] text-gray-500 dark:text-gray-400">{r.assignments.submitted}/{r.assignments.total} {t.done}</span>
+                      {r.assignments.overdue > 0 && <span className="block text-[11px] text-red-600 dark:text-red-500">{r.assignments.overdue} {t.overdue}</span>}
                     </td>
                     <td className="px-3 py-3"><span className={cn('text-lg font-semibold', scoreClass(r.overall))}>{r.overall === null ? '—' : Math.round(r.overall)}</span></td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className={cn('font-semibold', attendanceClass(r.attendance.percent))}>{pct(r.attendance.percent)}</span>
-                      <span className="block text-[11px] text-gray-500" title={`${t.attPresent} / ${t.attLate} / ${t.attAbsent} / ${t.attExcused}`}>
-                        <span className="text-emerald-500">{r.attendance.present}</span> / <span className="text-amber-500">{r.attendance.late}</span> / <span className="text-red-500">{r.attendance.absent}</span> / <span className="text-sky-500">{r.attendance.excused}</span>
+                      <span className="block text-[11px] text-gray-500 dark:text-gray-400" title={`${t.attPresent} / ${t.attLate} / ${t.attAbsent} / ${t.attExcused}`}>
+                        <span className="text-emerald-700 dark:text-emerald-500">{r.attendance.present}</span> / <span className="text-amber-700 dark:text-amber-500">{r.attendance.late}</span> / <span className="text-red-600 dark:text-red-500">{r.attendance.absent}</span> / <span className="text-sky-700 dark:text-sky-500">{r.attendance.excused}</span>
                       </span>
                     </td>
                   </tr>
@@ -308,30 +308,30 @@ export default function CeoActivityPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-gray-900 dark:text-white">{r.student.name}</p>
-                    <p className="text-xs text-gray-500 truncate">{courseLine(r)}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{courseLine(r)}</p>
                   </div>
                   <RiskBadge r={r} />
                 </div>
                 <div className="mt-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="font-semibold text-gray-900 dark:text-white">{dur(r.time.totalSeconds)}</span>
-                    <span className="text-[11px] text-gray-500">{t.lastSeen}: {seen(r.time.lastSeenAt)}</span>
+                    <span className="text-[11px] text-gray-500 dark:text-gray-400">{t.lastSeen}: {seen(r.time.lastSeenAt)}</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden flex mt-1">
                     {r.time.totalSeconds > 0 && <div className={WEB} style={{ width: `${(r.time.webSeconds / r.time.totalSeconds) * 100}%` }} />}
                     {r.time.totalSeconds > 0 && <div className={APP} style={{ width: `${(r.time.mobileSeconds / r.time.totalSeconds) * 100}%` }} />}
                   </div>
-                  <p className="text-[11px] text-gray-500 mt-1">
-                    <Globe className="inline w-3 h-3 text-indigo-500" /> {dur(r.time.webSeconds)} · <Smartphone className="inline w-3 h-3 text-emerald-500" /> {dur(r.time.mobileSeconds)} · {r.time.activeDays} {t.activeDays}
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                    <Globe className="inline w-3 h-3 text-indigo-600 dark:text-indigo-500" /> {dur(r.time.webSeconds)} · <Smartphone className="inline w-3 h-3 text-emerald-700 dark:text-emerald-500" /> {dur(r.time.mobileSeconds)} · {r.time.activeDays} {t.activeDays}
                   </p>
                 </div>
-                <div className="grid grid-cols-4 gap-2 mt-3 text-[11px] text-gray-500">
+                <div className="grid grid-cols-4 gap-2 mt-3 text-[11px] text-gray-500 dark:text-gray-400">
                   <div>{t.lessons}<span className={cn('block text-sm font-semibold', scoreClass(r.lessons.percent))}>{r.lessons.completed}/{r.lessons.opened}</span></div>
                   <div>{t.quizzes}<span className={cn('block text-sm font-semibold', scoreClass(r.quizzes.avg))}>{pct(r.quizzes.avg)}</span></div>
                   <div>{t.overall}<span className={cn('block text-sm font-semibold', scoreClass(r.overall))}>{r.overall === null ? '—' : Math.round(r.overall)}</span></div>
                   <div>{t.attendance}<span className={cn('block text-sm font-semibold', attendanceClass(r.attendance.percent))}>{pct(r.attendance.percent)}</span></div>
                 </div>
-                {r.assignments.overdue > 0 && <p className="text-[11px] text-red-500 mt-2">{t.assignments}: {r.assignments.overdue} {t.overdue}</p>}
+                {r.assignments.overdue > 0 && <p className="text-[11px] text-red-600 dark:text-red-500 mt-2">{t.assignments}: {r.assignments.overdue} {t.overdue}</p>}
               </button>
             ))}
           </div>

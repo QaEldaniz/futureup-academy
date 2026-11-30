@@ -175,7 +175,7 @@ export default function MarkdownEditor({ value, onChange, placeholder, minRows =
           onClick={() => setShowPreview(!showPreview)}
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
             showPreview
-              ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400'
+              ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
               : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'
           }`}
         >
@@ -258,7 +258,7 @@ export default function MarkdownEditor({ value, onChange, placeholder, minRows =
           />
 
           {/* Footer help */}
-          <div className="px-3 py-1.5 bg-gray-50 dark:bg-gray-900/30 border-t border-gray-200 dark:border-gray-700 flex items-center gap-4 text-[10px] text-gray-400">
+          <div className="px-3 py-1.5 bg-gray-50 dark:bg-gray-900/30 border-t border-gray-200 dark:border-gray-700 flex items-center gap-4 text-[10px] text-gray-500 dark:text-gray-400">
             <span>**bold**</span>
             <span>_italic_</span>
             <span>`code`</span>

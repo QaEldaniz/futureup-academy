@@ -127,7 +127,7 @@ export default function AchievementsPage() {
             <div className="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center"><Trophy className="w-5 h-5 text-primary-600" /></div>
             <span className="text-sm text-gray-500 dark:text-gray-400">{t('badges')}</span>
           </div>
-          <p className="text-3xl font-bold text-gray-900 dark:text-white">{earnedBadges.length}<span className="text-lg text-gray-400">/{allBadges.length}</span></p>
+          <p className="text-3xl font-bold text-gray-900 dark:text-white">{earnedBadges.length}<span className="text-lg text-gray-500 dark:text-gray-400">/{allBadges.length}</span></p>
         </div>
         <div className="min-w-0 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5">
           <div className="flex items-center gap-3 mb-2">
@@ -137,7 +137,7 @@ export default function AchievementsPage() {
           <p className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white [overflow-wrap:anywhere]">{currentLevel.name}</p>
           {nextLevel && (
             <div className="mt-2">
-              <div className="flex justify-between text-xs text-gray-400 mb-1">
+              <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
                 <span>{xpTotal} XP</span><span>{nextLevel.min} XP</span>
               </div>
               <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
@@ -154,7 +154,7 @@ export default function AchievementsPage() {
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
           {CATEGORY_KEYS.map(cat => (
             <button key={cat.value} onClick={() => setActiveCategory(cat.value)}
-              className={`px-4 py-1.5 text-sm font-medium rounded-full whitespace-nowrap transition-colors ${activeCategory === cat.value ? 'bg-primary-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'}`}>
+              className={`px-4 py-2.5 sm:py-1.5 text-sm font-medium rounded-full whitespace-nowrap transition-colors ${activeCategory === cat.value ? 'bg-primary-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'}`}>
               {t(cat.labelKey)}
             </button>
           ))}
@@ -169,9 +169,9 @@ export default function AchievementsPage() {
                 <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-1">{badge.name}</h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{badge.description}</p>
                 {earned && eb ? (
-                  <span className="text-[10px] text-primary-600 dark:text-primary-400 font-medium">{t('earned')} {new Date(eb.awardedAt).toLocaleDateString()}</span>
+                  <span className="text-[10px] text-primary-600 dark:text-primary-300 font-medium">{t('earned')} {new Date(eb.awardedAt).toLocaleDateString()}</span>
                 ) : (
-                  <span className="text-[10px] text-gray-400">+{badge.xpReward} XP</span>
+                  <span className="text-[10px] text-gray-500 dark:text-gray-400">+{badge.xpReward} XP</span>
                 )}
                 {earned && <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white text-xs">✓</div>}
               </div>
@@ -195,19 +195,19 @@ export default function AchievementsPage() {
             </select>
           </div>
           <div className="space-y-2">
-            {leaderboard.length === 0 ? <p className="text-sm text-gray-400 text-center py-4">{t('noData')}</p> :
+            {leaderboard.length === 0 ? <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">{t('noData')}</p> :
               leaderboard.map((entry, i) => {
                 const isMe = entry.studentId === user?.id;
                 return (
                   <div key={entry.studentId} className={`flex items-center gap-3 px-4 py-3 rounded-xl ${isMe ? 'bg-primary-50 dark:bg-primary-900/20 ring-1 ring-primary-200 dark:ring-primary-800' : 'hover:bg-gray-50 dark:hover:bg-gray-800/50'}`}>
-                    <span className="w-8 text-center text-sm font-bold text-gray-400">{i < 3 ? medalIcons[i + 1] : `#${entry.rank}`}</span>
+                    <span className="w-8 text-center text-sm font-bold text-gray-500 dark:text-gray-400">{i < 3 ? medalIcons[i + 1] : `#${entry.rank}`}</span>
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-secondary-500 flex items-center justify-center text-white text-xs font-bold">{entry.studentName?.charAt(0) || '?'}</div>
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-semibold truncate ${isMe ? 'text-primary-700 dark:text-primary-300' : 'text-gray-900 dark:text-white'}`}>{entry.studentName}{isMe && ` ${t('you')}`}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-bold text-gray-900 dark:text-white">{entry.xpTotal} XP</p>
-                      <p className="text-[10px] text-gray-400">{entry.badgeCount} {t('badges').toLowerCase()}</p>
+                      <p className="text-[10px] text-gray-500 dark:text-gray-400">{entry.badgeCount} {t('badges').toLowerCase()}</p>
                     </div>
                   </div>
                 );
@@ -219,12 +219,12 @@ export default function AchievementsPage() {
         <div className="min-w-0 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t('recentXP')}</h2>
           <div className="space-y-3">
-            {xpHistory.length === 0 ? <p className="text-sm text-gray-400 text-center py-4">{t('noXPYet')}</p> :
+            {xpHistory.length === 0 ? <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">{t('noXPYet')}</p> :
               xpHistory.map(tx => (
                 <div key={tx.id} className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-800/50">
                   <div>
                     <p className="text-sm font-medium text-gray-900 dark:text-white">{reasonLabels[tx.reason] || tx.reason}</p>
-                    <p className="text-xs text-gray-400">{new Date(tx.createdAt).toLocaleDateString()}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{new Date(tx.createdAt).toLocaleDateString()}</p>
                   </div>
                   <span className="text-sm font-bold text-green-600 dark:text-green-400">+{tx.amount} XP</span>
                 </div>

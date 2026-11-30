@@ -149,7 +149,7 @@ export default function TeacherMessagesPage() {
   const getConvName = (c: Conversation) => {
     if (c.isGroup && c.title) return c.title;
     const other = c.participants?.find(p => p.userId !== user?.id);
-    return other?.name || other?.userName || c.title || 'Chat';
+    return other?.name || other?.userName || c.title || t('chatFallback');
   };
 
   const formatTime = (d: string) => {
@@ -174,7 +174,7 @@ export default function TeacherMessagesPage() {
         <div className={`w-full md:w-80 lg:w-96 flex-shrink-0 border-r border-gray-200 dark:border-gray-800 flex flex-col ${mobileShowChat ? 'hidden md:flex' : 'flex'}`}>
           <div className="p-3 space-y-2 border-b border-gray-100 dark:border-gray-800">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <input type="text" placeholder={t('search')} value={search} onChange={e => setSearch(e.target.value)}
                 className="w-full pl-9 pr-3 py-2 text-sm rounded-xl bg-gray-100 dark:bg-gray-800 border-0 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500" />
             </div>
@@ -183,11 +183,11 @@ export default function TeacherMessagesPage() {
             </button>
           </div>
           <div className="flex-1 overflow-y-auto">
-            {loading ? <div className="p-4 text-center text-gray-400">{t('loading')}</div> :
+            {loading ? <div className="p-4 text-center text-gray-500 dark:text-gray-400">{t('loading')}</div> :
               filtered.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full p-6 text-center">
                   <MessageSquare className="w-10 h-10 text-gray-300 dark:text-gray-600 mb-3" />
-                  <p className="text-sm text-gray-500">{t('noConversationsYet')}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('noConversationsYet')}</p>
                 </div>
               ) : filtered.map(conv => (
                 <button key={conv.id} onClick={() => { setActiveConvId(conv.id); setMobileShowChat(true); }}
@@ -198,10 +198,10 @@ export default function TeacherMessagesPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-gray-900 dark:text-white truncate">{getConvName(conv)}</span>
-                      {conv.lastMessage && <span className="text-xs text-gray-400 ml-2 flex-shrink-0">{formatTime(conv.lastMessage.createdAt)}</span>}
+                      {conv.lastMessage && <span className="text-xs text-gray-500 dark:text-gray-400 ml-2 flex-shrink-0">{formatTime(conv.lastMessage.createdAt)}</span>}
                     </div>
                     <div className="flex items-center justify-between mt-0.5">
-                      <p className="text-xs text-gray-500 truncate">{conv.lastMessage?.text || t('noMessages')}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{conv.lastMessage?.text || t('noMessages')}</p>
                       {(conv.unreadCount || 0) > 0 && <span className="ml-2 w-5 h-5 rounded-full bg-primary-500 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">{conv.unreadCount}</span>}
                     </div>
                   </div>
@@ -216,33 +216,33 @@ export default function TeacherMessagesPage() {
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
               <MessageSquare className="w-16 h-16 text-gray-200 dark:text-gray-700 mb-4" />
               <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{t('selectConversation')}</h2>
-              <p className="text-sm text-gray-500 mt-1">{t('pickChatOrNew')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('pickChatOrNew')}</p>
             </div>
           ) : (
             <>
               <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-                <button onClick={() => setMobileShowChat(false)} className="md:hidden p-2 -ml-2 text-gray-500" aria-label={t('back')}><ArrowLeft className="w-5 h-5" /></button>
+                <button onClick={() => setMobileShowChat(false)} className="md:hidden p-2 -ml-2 text-gray-500 dark:text-gray-400" aria-label={t('back')}><ArrowLeft className="w-5 h-5" /></button>
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm ${activeConv.isGroup ? 'bg-gradient-to-br from-primary-500 to-secondary-500' : 'bg-gradient-to-br from-primary-400 to-primary-600'}`}>
                   {activeConv.isGroup ? <Users className="w-5 h-5" /> : getConvName(activeConv).charAt(0).toUpperCase()}
                 </div>
                 <div><h3 className="text-sm font-semibold text-gray-900 dark:text-white">{getConvName(activeConv)}</h3>
-                  {activeConv.isGroup && <p className="text-xs text-gray-500">{activeConv.participants?.length || 0} {t('members')}</p>}
+                  {activeConv.isGroup && <p className="text-xs text-gray-500 dark:text-gray-400">{activeConv.participants?.length || 0} {t('members')}</p>}
                 </div>
               </div>
 
               <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2 bg-gray-50 dark:bg-gray-950">
                 {loadingMsgs ? <div className="flex justify-center py-8"><div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" /></div> :
-                  messages.length === 0 ? <div className="text-center py-8 text-sm text-gray-400">{t('noMessagesYet')}</div> :
+                  messages.length === 0 ? <div className="text-center py-8 text-sm text-gray-500 dark:text-gray-400">{t('noMessagesYet')}</div> :
                     messages.map(msg => {
                       const isMine = msg.senderId === user?.id;
                       return (
                         <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
                           <div className={`max-w-[75%]`}>
-                            {!isMine && activeConv.isGroup && <p className="text-[10px] text-gray-400 ml-3 mb-0.5">{msg.senderName}</p>}
+                            {!isMine && activeConv.isGroup && <p className="text-[10px] text-gray-500 dark:text-gray-400 ml-3 mb-0.5">{msg.senderName}</p>}
                             <div className={`px-3.5 py-2 rounded-2xl text-sm break-words ${isMine ? 'bg-primary-500 text-white rounded-br-md' : 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-bl-md shadow-sm border border-gray-100 dark:border-gray-700'}`}>
                               {msg.text}
                             </div>
-                            <p className="text-[10px] text-gray-400 mt-0.5 px-1">{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 px-1">{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                           </div>
                         </div>
                       );
@@ -272,7 +272,7 @@ export default function TeacherMessagesPage() {
           <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-lg max-h-[80dvh] flex flex-col">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t('newChat')}</h2>
-              <button onClick={() => { setShowNewChat(false); setSelectedCourseId(null); }} className="p-1 text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+              <button onClick={() => { setShowNewChat(false); setSelectedCourseId(null); }} className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
             </div>
             <div className="px-5 pt-4 flex gap-2">
               <button onClick={() => setChatType('direct')} className={`flex-1 py-2 text-sm font-medium rounded-lg ${chatType === 'direct' ? 'bg-primary-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>{t('directMessage')}</button>
@@ -302,7 +302,7 @@ export default function TeacherMessagesPage() {
                   {selectedCourseId && (
                     <div className="space-y-1">
                       <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('selectStudent')}</p>
-                      {students.length === 0 ? <p className="text-sm text-gray-400">{t('noStudentsFound')}</p> :
+                      {students.length === 0 ? <p className="text-sm text-gray-500 dark:text-gray-400">{t('noStudentsFound')}</p> :
                         students.map((s: any) => {
                           const st = s.student || s;
                           const name = tField(st, 'name') !== '—' ? tField(st, 'name') : (st.name || t('student'));

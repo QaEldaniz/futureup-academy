@@ -31,7 +31,7 @@ export default function ParentChildCommentsPage() {
 
   return (
     <div className="space-y-6">
-      <button onClick={() => router.push(`/lms/parent/children/${studentId}`)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors">
+      <button onClick={() => router.push(`/lms/parent/children/${studentId}`)} className="flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 transition-colors">
         <ArrowLeft className="w-4 h-4" /> {t('back')}
       </button>
       <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('teacherComments')}</h1>
@@ -54,12 +54,12 @@ export default function ParentChildCommentsPage() {
                   c.type === 'PROGRESS' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400' :
                   'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
                 }`}>{c.type}</span>
-                <span className="text-xs text-gray-400">{tField(c.course, 'title')}</span>
-                {c.lesson && <span className="text-xs text-gray-400">&bull; {tField(c.lesson, 'title')}</span>}
-                <span className="text-xs text-gray-400 ml-auto">{new Date(c.createdAt).toLocaleDateString()}</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">{tField(c.course, 'title')}</span>
+                {c.lesson && <span className="text-xs text-gray-500 dark:text-gray-400">&bull; {tField(c.lesson, 'title')}</span>}
+                <span className="text-xs text-gray-500 dark:text-gray-400 ml-auto">{new Date(c.createdAt).toLocaleDateString()}</span>
               </div>
               <p className="text-sm text-gray-700 dark:text-gray-300">{c.comment}</p>
-              <p className="text-xs text-gray-400 mt-2">— {tField(c.teacher, 'name')}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">— {tField(c.teacher, 'name')}</p>
             </div>
           ))}
         </div>

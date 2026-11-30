@@ -85,16 +85,16 @@ export default function BugReportsPage() {
     URL.revokeObjectURL(a.href);
   };
 
-  if (status && status !== 200) return <div className="text-center py-20 text-gray-500">{status === 403 ? 'Access denied' : 'Error'}</div>;
+  if (status && status !== 200) return <div className="text-center py-20 text-gray-500 dark:text-gray-400">{status === 403 ? 'Access denied' : 'Error'}</div>;
 
   const sel = 'px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white';
   return (
     <div className="space-y-6">
-      <button onClick={() => router.push(`/lms/teacher/courses/${courseId}`)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600">
+      <button onClick={() => router.push(`/lms/teacher/courses/${courseId}`)} className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600">
         <ArrowLeft className="w-4 h-4" /> {tx.back}
       </button>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Bug className="w-6 h-6 text-orange-500" /> {tx.title}</h1>
+        <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Bug className="w-6 h-6 text-orange-700 dark:text-orange-500" /> {tx.title}</h1>
         <div className="flex flex-wrap gap-2 ml-auto">
           <select value={groupId} onChange={(e) => setGroupId(e.target.value)} className={sel} data-testid="br-group">
             <option value="">{tx.allGroups}</option>
@@ -112,14 +112,14 @@ export default function BugReportsPage() {
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 overflow-x-auto">
           <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">{tx.students}</h2>
           <table className="w-full text-sm text-gray-800 dark:text-gray-200" data-testid="br-students">
-            <thead><tr className="text-left text-xs text-gray-500">
+            <thead><tr className="text-left text-xs text-gray-500 dark:text-gray-400">
               <th className="py-1 pr-3">{tx.student}</th><th className="pr-3">{tx.group}</th><th className="pr-3">{tx.total}</th><th className="pr-3">{tx.found}</th>
               <th className="pr-3">{tx.dup}</th><th className="pr-3">{tx.nab}</th><th className="pr-3">{tx.unk}</th><th>{tx.quality}</th>
             </tr></thead>
             <tbody>
               {data.students.map((s) => (
                 <tr key={s.studentId} className="border-t border-gray-100 dark:border-gray-800">
-                  <td className="py-1.5 pr-3">{s.name}</td><td className="pr-3 text-gray-500">{s.group ?? '—'}</td><td className="pr-3">{s.total}</td>
+                  <td className="py-1.5 pr-3">{s.name}</td><td className="pr-3 text-gray-500 dark:text-gray-400">{s.group ?? '—'}</td><td className="pr-3">{s.total}</td>
                   <td className="pr-3 text-green-600 font-semibold">{s.found}</td><td className="pr-3">{s.duplicate}</td><td className="pr-3 text-red-600">{s.notABug}</td>
                   <td className="pr-3">{s.unknown}</td><td>{s.avgQuality ?? '—'}</td>
                 </tr>
@@ -130,7 +130,7 @@ export default function BugReportsPage() {
       )}
 
       <div className="space-y-2">
-        {data && data.items.length === 0 && <p className="text-center py-10 text-gray-500">{tx.empty}</p>}
+        {data && data.items.length === 0 && <p className="text-center py-10 text-gray-500 dark:text-gray-400">{tx.empty}</p>}
         {data?.items.map((r) => (
           <ReportRow key={r.id} r={r} tx={tx} open={openId === r.id} onToggle={() => setOpenId(openId === r.id ? null : r.id)} readOnly={!!readOnly} onSaved={load} />
         ))}
@@ -154,9 +154,9 @@ function ReportRow({ r, tx, open, onToggle, readOnly, onSaved }: { r: Item; tx: 
     <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4" data-testid="br-item">
       <button onClick={onToggle} className="w-full flex flex-wrap items-center gap-2 text-left">
         <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${verdictCls[r.verdict] || verdictCls.unknown}`}>{tx.verdict[r.verdict] || r.verdict}</span>
-        {r.effectiveBugId && <span className="font-mono text-xs text-gray-500">{r.effectiveBugId}</span>}
+        {r.effectiveBugId && <span className="font-mono text-xs text-gray-500 dark:text-gray-400">{r.effectiveBugId}</span>}
         <span className="text-sm font-medium text-gray-900 dark:text-white flex-1 min-w-0 [overflow-wrap:anywhere]">{r.title}</span>
-        <span className="text-xs text-gray-500">{r.student.name}{r.group ? ` · ${r.group.name}` : ''}{r.lesson?.code ? ` · ${r.lesson.code}` : ''} · {new Date(r.createdAt).toLocaleString()}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400">{r.student.name}{r.group ? ` · ${r.group.name}` : ''}{r.lesson?.code ? ` · ${r.lesson.code}` : ''} · {new Date(r.createdAt).toLocaleString()}</span>
       </button>
       {open && (
         <div className="mt-3 grid gap-3 text-sm text-gray-700 dark:text-gray-300">
@@ -165,27 +165,27 @@ function ReportRow({ r, tx, open, onToggle, readOnly, onSaved }: { r: Item; tx: 
             <div><b>{tx.expected}:</b><p className="whitespace-pre-line">{r.expected}</p></div>
             <div><b>{tx.actual}:</b><p className="whitespace-pre-line">{r.actual}</p></div>
           </div>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             {tx.env}: {r.environment || '—'} · Severity: {r.severity || '—'} · Priority: {r.priority || '—'} · v{r.release || '?'} · {tx.quality}: {r.qualityScore ?? '—'}
             {r.attachments && <> · <a href={r.attachments} target="_blank" rel="noopener noreferrer nofollow" className="text-primary-600 underline">link</a></>}
           </p>
-          <div className="text-xs text-gray-500">
+          <div className="text-xs text-gray-500 dark:text-gray-400">
             <b>{tx.reasons}</b> ({tx.auto}: {tx.verdict[r.autoVerdict] || r.autoVerdict}{r.bugId ? `, ${r.bugId}` : ''}{r.score !== null ? `, ${r.score.toFixed(2)}` : ''}):
             <ul className="list-disc pl-5">{(r.reasons || []).map((x, i) => <li key={i}>{x}</li>)}</ul>
             {r.candidates?.length ? <p>{tx.candidates}: {r.candidates.map((c) => `${c.bugId} ${c.score.toFixed(2)}`).join(', ')}</p> : null}
           </div>
           {!readOnly && (
             <div className="flex flex-wrap items-end gap-2 border-t border-gray-100 dark:border-gray-800 pt-3">
-              <label className="text-xs text-gray-500 flex flex-col gap-1">{tx.override}
+              <label className="text-xs text-gray-500 dark:text-gray-400 flex flex-col gap-1">{tx.override}
                 <select value={tv} onChange={(e) => setTv(e.target.value)} className="px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" data-testid="br-override">
                   <option value="">{tx.reset}</option>
                   {VERDICTS.map((v) => <option key={v} value={v}>{tx.verdict[v]}</option>)}
                 </select>
               </label>
-              <label className="text-xs text-gray-500 flex flex-col gap-1">Bug ID
+              <label className="text-xs text-gray-500 dark:text-gray-400 flex flex-col gap-1">Bug ID
                 <input value={bugId} onChange={(e) => setBugId(e.target.value.toUpperCase())} placeholder="BUG-CAT-07" className="px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm w-32" />
               </label>
-              <label className="text-xs text-gray-500 flex flex-col gap-1 flex-1 min-w-[12rem]">{tx.note}
+              <label className="text-xs text-gray-500 dark:text-gray-400 flex flex-col gap-1 flex-1 min-w-[12rem]">{tx.note}
                 <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} className="px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
               </label>
               <button onClick={save} className="px-3 py-1.5 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold" data-testid="br-save">{tx.save}</button>

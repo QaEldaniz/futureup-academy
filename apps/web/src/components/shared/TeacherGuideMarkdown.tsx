@@ -23,7 +23,7 @@ export default function TeacherGuideMarkdown({ content }: { content: string }) {
           ol: ({ children }) => <ol className="list-decimal pl-5 my-2 space-y-1">{children}</ol>,
           strong: ({ children }) => <strong className="font-semibold text-gray-900 dark:text-white">{children}</strong>,
           a: ({ href, children }) => (
-            <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary-600 dark:text-primary-400 underline">
+            <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary-600 dark:text-primary-300 underline">
               {children}
             </a>
           ),

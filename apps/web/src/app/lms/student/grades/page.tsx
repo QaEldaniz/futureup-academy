@@ -72,7 +72,7 @@ export default function StudentGradesPage() {
             </div>
             <div>
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('overallAverage')}</p>
-              <p className={`text-3xl font-bold ${average >= 80 ? 'text-green-500' : average >= 60 ? 'text-yellow-500' : average > 0 ? 'text-red-500' : 'text-gray-400'}`}>
+              <p className={`text-3xl font-bold ${average >= 80 ? 'text-green-700 dark:text-green-500' : average >= 60 ? 'text-yellow-700 dark:text-yellow-500' : average > 0 ? 'text-red-600 dark:text-red-500' : 'text-gray-500 dark:text-gray-400'}`}>
                 {average > 0 ? `${average}%` : '—'}
               </p>
             </div>
@@ -81,7 +81,7 @@ export default function StudentGradesPage() {
         <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20">
-              <Award className="w-6 h-6 text-blue-500" />
+              <Award className="w-6 h-6 text-blue-600 dark:text-blue-500" />
             </div>
             <div>
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('totalGrades')}</p>
@@ -118,7 +118,7 @@ export default function StudentGradesPage() {
       {/* Grades list */}
       {data.length === 0 ? (
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-12 text-center">
-          <Award className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+          <Award className="w-12 h-12 text-gray-500 dark:text-gray-400 mx-auto mb-3" />
           <p className="text-gray-500 dark:text-gray-400">{t('noGradesYet')}</p>
         </div>
       ) : (
@@ -129,7 +129,7 @@ export default function StudentGradesPage() {
               <div key={g.id} className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
                 <div className="flex items-center gap-4">
                   <div className={`text-xl font-bold min-w-[60px] text-center ${
-                    pct >= 80 ? 'text-green-500' : pct >= 60 ? 'text-yellow-500' : 'text-red-500'
+                    pct >= 80 ? 'text-green-700 dark:text-green-500' : pct >= 60 ? 'text-yellow-700 dark:text-yellow-500' : 'text-red-600 dark:text-red-500'
                   }`}>
                     {g.value}/{g.maxValue}
                   </div>
@@ -143,7 +143,7 @@ export default function StudentGradesPage() {
                     {g.title && (
                       <p className="text-sm text-gray-700 dark:text-gray-300 mb-1">
                         {g.title}
-                        {g.source === 'QUIZ' && <span className="text-xs text-gray-400"> · {t('gradeAutoQuiz')}</span>}
+                        {g.source === 'QUIZ' && <span className="text-xs text-gray-500 dark:text-gray-400"> · {t('gradeAutoQuiz')}</span>}
                       </p>
                     )}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
@@ -161,7 +161,7 @@ export default function StudentGradesPage() {
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <p className="text-xs text-center mt-0.5 text-gray-500">{pct}%</p>
+                    <p className="text-xs text-center mt-0.5 text-gray-500 dark:text-gray-400">{pct}%</p>
                   </div>
                 </div>
               </div>

@@ -77,10 +77,10 @@ interface ScholarshipForm {
 const APP_STATUS_OPTIONS = ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'] as const;
 
 const APP_STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  PENDING: { label: 'Pending', className: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
-  UNDER_REVIEW: { label: 'Under Review', className: 'bg-primary-500/10 text-primary-400 border-primary-500/20' },
-  APPROVED: { label: 'Approved', className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
-  REJECTED: { label: 'Rejected', className: 'bg-red-500/10 text-red-400 border-red-500/20' },
+  PENDING: { label: 'Pending', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
+  UNDER_REVIEW: { label: 'Under Review', className: 'bg-primary-500/10 text-primary-600 dark:text-primary-300 border-primary-500/20' },
+  APPROVED: { label: 'Approved', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
+  REJECTED: { label: 'Rejected', className: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20' },
 };
 
 const emptyForm: ScholarshipForm = {
@@ -337,7 +337,7 @@ export default function AdminScholarshipsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Scholarships</h1>
-          <p className="text-gray-400 mt-1">
+          <p className="text-gray-500 dark:text-gray-400 mt-1">
             Manage scholarship programs and track applications.
           </p>
         </div>
@@ -345,7 +345,7 @@ export default function AdminScholarshipsPage() {
           <button
             onClick={openAddModal}
             className={cn(
-              'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+              'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white text-sm transition-all duration-200',
               'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
               'shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/30',
               'active:scale-[0.98]'
@@ -372,8 +372,8 @@ export default function AdminScholarshipsPage() {
           className={cn(
             'px-5 py-2 rounded-lg text-sm font-medium transition-all',
             activeTab === 'programs'
-              ? 'bg-primary-500/20 text-primary-400 shadow-sm'
-              : 'text-gray-400 hover:text-gray-300'
+              ? 'bg-primary-500/20 text-primary-600 dark:text-primary-300 shadow-sm'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
           )}
         >
           <span className="flex items-center gap-2">
@@ -386,8 +386,8 @@ export default function AdminScholarshipsPage() {
           className={cn(
             'px-5 py-2 rounded-lg text-sm font-medium transition-all',
             activeTab === 'applications'
-              ? 'bg-primary-500/20 text-primary-400 shadow-sm'
-              : 'text-gray-400 hover:text-gray-300'
+              ? 'bg-primary-500/20 text-primary-600 dark:text-primary-300 shadow-sm'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
           )}
         >
           <span className="flex items-center gap-2">
@@ -413,9 +413,9 @@ export default function AdminScholarshipsPage() {
             </div>
           ) : scholarships.length === 0 ? (
             <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl py-16 text-center">
-              <Inbox className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-              <p className="text-gray-400 font-medium">No scholarships yet</p>
-              <p className="text-gray-500 text-sm mt-1">Add your first scholarship program to get started.</p>
+              <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
+              <p className="text-gray-500 dark:text-gray-400 font-medium">No scholarships yet</p>
+              <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Add your first scholarship program to get started.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -427,14 +427,14 @@ export default function AdminScholarshipsPage() {
                   {/* Header */}
                   <div className="flex items-start justify-between mb-3">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center shrink-0">
-                      <GraduationCap className="w-5 h-5 text-primary-400" />
+                      <GraduationCap className="w-5 h-5 text-primary-600 dark:text-primary-300" />
                     </div>
                     <span
                       className={cn(
                         'px-2.5 py-0.5 rounded-full text-[10px] font-medium border',
                         scholarship.isActive
-                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                          : 'bg-gray-500/10 text-gray-400 border-gray-500/20'
+                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                          : 'bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-500/20'
                       )}
                     >
                       {scholarship.isActive ? 'Active' : 'Inactive'}
@@ -449,13 +449,13 @@ export default function AdminScholarshipsPage() {
                   {/* Meta */}
                   <div className="space-y-1.5 mt-3">
                     {scholarship.percentage !== undefined && scholarship.percentage !== null && (
-                      <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                      <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                         <Percent className="w-3 h-3" />
                         <span>{scholarship.percentage}% discount</span>
                       </div>
                     )}
                     {scholarship.deadline && (
-                      <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                      <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                         <Clock className="w-3 h-3" />
                         <span>
                           Deadline:{' '}
@@ -467,7 +467,7 @@ export default function AdminScholarshipsPage() {
                         </span>
                       </div>
                     )}
-                    <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                    <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                       <Users className="w-3 h-3" />
                       <span>{scholarship._count?.applications ?? 0} applications</span>
                     </div>
@@ -475,13 +475,13 @@ export default function AdminScholarshipsPage() {
 
                   {/* Actions */}
                   <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-200 dark:border-gray-800/30">
-                    <span className="text-[10px] text-gray-500 bg-gray-800/50 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/50 px-2 py-0.5 rounded-full">
                       #{scholarship.order}
                     </span>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
                         onClick={() => openEditModal(scholarship)}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-primary-400 hover:bg-primary-500/10 transition-colors"
+                        className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-500/10 transition-colors"
                         title="Edit"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -489,7 +489,7 @@ export default function AdminScholarshipsPage() {
                       <button
                         onClick={() => handleDelete(scholarship.id)}
                         disabled={deletingId === scholarship.id}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                        className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
                         title="Delete"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -511,21 +511,21 @@ export default function AdminScholarshipsPage() {
           {/* Filters */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name or email..."
-                className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
             </div>
             <div className="relative">
-              <Filter className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Filter className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="pl-11 pr-10 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer"
+                className="pl-11 pr-10 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer"
               >
                 <option value="ALL">All Statuses</option>
                 {APP_STATUS_OPTIONS.map((status) => (
@@ -534,7 +534,7 @@ export default function AdminScholarshipsPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400 pointer-events-none" />
             </div>
           </div>
 
@@ -554,7 +554,7 @@ export default function AdminScholarshipsPage() {
                   )}
                 >
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{count}</p>
-                  <p className="text-xs text-gray-400">{APP_STATUS_CONFIG[status].label}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{APP_STATUS_CONFIG[status].label}</p>
                 </button>
               );
             })}
@@ -563,7 +563,7 @@ export default function AdminScholarshipsPage() {
           {/* Table */}
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
             {loadingApps ? (
-              <div className="divide-y divide-gray-800/30">
+              <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <div key={i} className="px-6 py-4 flex items-center gap-4">
                     <div className="w-10 h-10 rounded-xl bg-gray-200 dark:bg-gray-700/50 animate-pulse" />
@@ -577,9 +577,9 @@ export default function AdminScholarshipsPage() {
               </div>
             ) : filteredApplications.length === 0 ? (
               <div className="py-16 text-center">
-                <Inbox className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-                <p className="text-gray-400 font-medium">No applications found</p>
-                <p className="text-gray-500 text-sm mt-1">
+                <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
+                <p className="text-gray-500 dark:text-gray-400 font-medium">No applications found</p>
+                <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
                   {searchQuery || filterStatus !== 'ALL'
                     ? 'Try adjusting your filters'
                     : 'Scholarship applications will appear here'}
@@ -588,7 +588,7 @@ export default function AdminScholarshipsPage() {
             ) : (
               <>
                 {/* Desktop table header */}
-                <div className="hidden lg:grid grid-cols-12 gap-4 px-6 py-3 border-b border-gray-200 dark:border-gray-800/50 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <div className="hidden lg:grid grid-cols-12 gap-4 px-6 py-3 border-b border-gray-200 dark:border-gray-800/50 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   <div className="col-span-2">Applicant</div>
                   <div className="col-span-2">Contact</div>
                   <div className="col-span-2">Scholarship</div>
@@ -598,7 +598,7 @@ export default function AdminScholarshipsPage() {
                   <div className="col-span-1">Actions</div>
                 </div>
 
-                <div className="divide-y divide-gray-800/30">
+                <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
                   {filteredApplications.map((app) => (
                     <div key={app.id}>
                       <div className="px-6 py-4 lg:grid lg:grid-cols-12 lg:gap-4 lg:items-center space-y-3 lg:space-y-0 hover:bg-gray-50 dark:hover:bg-gray-800/40 dark:bg-gray-800/20 transition-colors">
@@ -609,18 +609,18 @@ export default function AdminScholarshipsPage() {
                           </div>
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{app.name}</p>
-                            <p className="text-xs text-gray-500 truncate lg:hidden">{app.email}</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 truncate lg:hidden">{app.email}</p>
                           </div>
                         </div>
 
                         {/* Contact */}
                         <div className="col-span-2 hidden lg:block space-y-1">
-                          <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                          <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                             <Mail className="w-3 h-3" />
                             <span className="truncate">{app.email}</span>
                           </div>
                           {app.phone && (
-                            <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                            <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                               <Phone className="w-3 h-3" />
                               <span>{app.phone}</span>
                             </div>
@@ -629,15 +629,15 @@ export default function AdminScholarshipsPage() {
 
                         {/* Scholarship */}
                         <div className="col-span-2">
-                          <span className="text-sm text-gray-300">
+                          <span className="text-sm text-gray-700 dark:text-gray-300">
                             {app.scholarship?.titleAz || 'N/A'}
                           </span>
                         </div>
 
                         {/* Motivation preview */}
                         <div className="col-span-2">
-                          <p className="text-xs text-gray-400 line-clamp-2">
-                            {app.motivation || <span className="text-gray-600 italic">No motivation</span>}
+                          <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">
+                            {app.motivation || <span className="text-gray-600 dark:text-gray-400 italic">No motivation</span>}
                           </p>
                         </div>
 
@@ -662,7 +662,7 @@ export default function AdminScholarshipsPage() {
                         </div>
 
                         {/* Date */}
-                        <div className="col-span-1 flex items-center gap-1.5 text-xs text-gray-400">
+                        <div className="col-span-1 flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                           <Calendar className="w-3 h-3 hidden lg:block" />
                           <span>
                             {new Date(app.createdAt).toLocaleDateString('en-US', {
@@ -679,8 +679,8 @@ export default function AdminScholarshipsPage() {
                             className={cn(
                               'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
                               expandedNotes.has(app.id)
-                                ? 'bg-primary-500/10 text-primary-400'
-                                : 'bg-gray-800/50 text-gray-400 hover:text-gray-300'
+                                ? 'bg-primary-500/10 text-primary-600 dark:text-primary-300'
+                                : 'bg-gray-100 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                             )}
                           >
                             <StickyNote className="w-3 h-3" />
@@ -696,7 +696,7 @@ export default function AdminScholarshipsPage() {
 
                       {/* Expanded notes */}
                       {expandedNotes.has(app.id) && (
-                        <div className="px-6 pb-4 bg-gray-800/10">
+                        <div className="px-6 pb-4 bg-gray-50 dark:bg-gray-800/10">
                           <div className="ml-0 lg:ml-[calc(16.666%+0.75rem)]">
                             {editingNotes?.id === app.id ? (
                               <div className="space-y-2">
@@ -707,20 +707,20 @@ export default function AdminScholarshipsPage() {
                                   }
                                   placeholder="Add notes about this application..."
                                   rows={3}
-                                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
+                                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                                 />
                                 <div className="flex items-center gap-2">
                                   <button
                                     onClick={() =>
                                       handleSaveNotes(editingNotes.id, editingNotes.notes)
                                     }
-                                    className="px-4 py-1.5 rounded-lg bg-primary-500/20 text-primary-400 text-xs font-medium hover:bg-primary-500/30 transition-colors"
+                                    className="px-4 py-1.5 rounded-lg bg-primary-500/20 text-primary-600 dark:text-primary-300 text-xs font-medium hover:bg-primary-500/30 transition-colors"
                                   >
                                     Save
                                   </button>
                                   <button
                                     onClick={() => setEditingNotes(null)}
-                                    className="px-4 py-1.5 rounded-lg bg-gray-800/50 text-gray-400 text-xs font-medium hover:bg-gray-800/70 transition-colors"
+                                    className="px-4 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 text-xs font-medium hover:bg-gray-100 dark:hover:bg-gray-800/70 transition-colors"
                                   >
                                     Cancel
                                   </button>
@@ -731,10 +731,10 @@ export default function AdminScholarshipsPage() {
                                 onClick={() =>
                                   setEditingNotes({ id: app.id, notes: app.notes || '' })
                                 }
-                                className="px-4 py-3 rounded-xl bg-gray-900/30 border border-gray-200 dark:border-gray-800/30 text-sm text-gray-400 cursor-pointer hover:border-gray-200 dark:border-gray-700/50 transition-all min-h-[60px]"
+                                className="px-4 py-3 rounded-xl bg-gray-50 dark:bg-gray-900/30 border border-gray-200 dark:border-gray-800/30 text-sm text-gray-500 dark:text-gray-400 cursor-pointer hover:border-gray-200 dark:border-gray-700/50 transition-all min-h-[60px]"
                               >
                                 {app.notes || (
-                                  <span className="text-gray-600 italic">
+                                  <span className="text-gray-600 dark:text-gray-400 italic">
                                     Click to add notes...
                                   </span>
                                 )}
@@ -760,27 +760,27 @@ export default function AdminScholarshipsPage() {
           <div className="bg-white dark:bg-[#141927] border border-gray-200 dark:border-gray-800/50 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800/50 sticky top-0 bg-white dark:bg-[#141927] z-10">
               <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                <GraduationCap className="w-5 h-5 text-primary-400" />
+                <GraduationCap className="w-5 h-5 text-primary-600 dark:text-primary-300" />
                 {modal.mode === 'add' ? 'Add Scholarship' : 'Edit Scholarship'}
               </h3>
               <button
                 onClick={() => setModal(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors"
+                className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-6 space-y-4">
               {formError && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-sm">
                   {formError}
                 </div>
               )}
 
               {/* Title AZ */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Title (AZ) <span className="text-red-400">*</span>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Title (AZ) <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -793,14 +793,14 @@ export default function AdminScholarshipsPage() {
                     setModal({ ...modal, form: { ...modal.form, titleAz: newTitle, slug: newSlug } });
                   }}
                   placeholder="Scholarship title in Azerbaijani"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               {/* Slug */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  URL Slug <span className="text-red-400">*</span>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  URL Slug <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -809,14 +809,14 @@ export default function AdminScholarshipsPage() {
                     setModal({ ...modal, form: { ...modal.form, slug: generateSlug(e.target.value) } })
                   }
                   placeholder="auto-generated-from-title"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all font-mono text-sm"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all font-mono text-sm"
                 />
-                <p className="mt-1 text-xs text-gray-500">Auto-generated from title. Edit to customize.</p>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Auto-generated from title. Edit to customize.</p>
               </div>
 
               {/* Title RU */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Title (RU)
                 </label>
                 <input
@@ -826,13 +826,13 @@ export default function AdminScholarshipsPage() {
                     setModal({ ...modal, form: { ...modal.form, titleRu: e.target.value } })
                   }
                   placeholder="Scholarship title in Russian"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               {/* Title EN */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Title (EN)
                 </label>
                 <input
@@ -842,13 +842,13 @@ export default function AdminScholarshipsPage() {
                     setModal({ ...modal, form: { ...modal.form, titleEn: e.target.value } })
                   }
                   placeholder="Scholarship title in English"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               {/* Description AZ */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Description (AZ)
                 </label>
                 <textarea
@@ -858,13 +858,13 @@ export default function AdminScholarshipsPage() {
                   }
                   placeholder="Scholarship description in Azerbaijani"
                   rows={3}
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                 />
               </div>
 
               {/* Description RU */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Description (RU)
                 </label>
                 <textarea
@@ -874,13 +874,13 @@ export default function AdminScholarshipsPage() {
                   }
                   placeholder="Scholarship description in Russian"
                   rows={3}
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                 />
               </div>
 
               {/* Description EN */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Description (EN)
                 </label>
                 <textarea
@@ -890,14 +890,14 @@ export default function AdminScholarshipsPage() {
                   }
                   placeholder="Scholarship description in English"
                   rows={3}
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                 />
               </div>
 
               {/* Percentage & Deadline row */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Percentage (%)
                   </label>
                   <input
@@ -915,11 +915,11 @@ export default function AdminScholarshipsPage() {
                     min={0}
                     max={100}
                     placeholder="e.g. 50"
-                    className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Deadline
                   </label>
                   <input
@@ -928,7 +928,7 @@ export default function AdminScholarshipsPage() {
                     onChange={(e) =>
                       setModal({ ...modal, form: { ...modal.form, deadline: e.target.value } })
                     }
-                    className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
               </div>
@@ -936,7 +936,7 @@ export default function AdminScholarshipsPage() {
               {/* Active & Order row */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Status
                   </label>
                   <button
@@ -950,15 +950,15 @@ export default function AdminScholarshipsPage() {
                     className={cn(
                       'w-full px-4 py-3 rounded-xl border text-sm font-medium transition-all text-left',
                       modal.form.isActive
-                        ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                        : 'bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-400'
+                        ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400'
+                        : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 dark:text-gray-400'
                     )}
                   >
                     {modal.form.isActive ? 'Active' : 'Inactive'}
                   </button>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Display Order
                   </label>
                   <input
@@ -971,7 +971,7 @@ export default function AdminScholarshipsPage() {
                       })
                     }
                     min={0}
-                    className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
               </div>
@@ -987,7 +987,7 @@ export default function AdminScholarshipsPage() {
                 onClick={handleSave}
                 disabled={saving}
                 className={cn(
-                  'flex items-center gap-2 px-5 py-2 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+                  'flex items-center gap-2 px-5 py-2 rounded-xl font-semibold text-white text-sm transition-all duration-200',
                   'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
                   'shadow-lg shadow-primary-500/25',
                   'disabled:opacity-50 disabled:cursor-not-allowed'

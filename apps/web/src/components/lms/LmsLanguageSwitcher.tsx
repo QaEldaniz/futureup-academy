@@ -70,7 +70,7 @@ export function LmsLanguageSwitcher() {
               onClick={() => { setLocale(l); setIsOpen(false); }}
               className={`w-full flex items-center gap-2 px-3 py-3 sm:py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
                 l === locale
-                  ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 font-medium'
+                  ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-300 font-medium'
                   : 'text-gray-700 dark:text-gray-300'
               }`}
             >

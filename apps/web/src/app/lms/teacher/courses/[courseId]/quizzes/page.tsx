@@ -63,16 +63,17 @@ interface Quiz {
 
 type QuizKind = 'LESSON' | 'PRACTICE' | 'EXAM';
 
-const QUIZ_KINDS: Array<{ value: QuizKind; label: string }> = [
-  { value: 'LESSON', label: 'Lesson quiz' },
-  { value: 'PRACTICE', label: 'Practice' },
-  { value: 'EXAM', label: 'Exam' },
+// labelKey = LMS i18n key (translated at render time)
+const QUIZ_KINDS: Array<{ value: QuizKind; labelKey: string }> = [
+  { value: 'LESSON', labelKey: 'coKindLESSON' },
+  { value: 'PRACTICE', labelKey: 'navPractice' },
+  { value: 'EXAM', labelKey: 'coKindEXAM' },
 ];
 
 const PRACTICE_CATEGORIES = [
-  { value: 'materials', label: 'Course materials' },
-  { value: 'logic', label: 'Logic' },
-  { value: 'interview', label: 'Interview questions' },
+  { value: 'materials', labelKey: 'practiceCatMaterials' },
+  { value: 'logic', labelKey: 'practiceCatLogic' },
+  { value: 'interview', labelKey: 'practiceCatInterview' },
 ];
 
 const KIND_BADGE: Record<QuizKind, string> = {
@@ -81,20 +82,22 @@ const KIND_BADGE: Record<QuizKind, string> = {
   EXAM: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400',
 };
 
-function kindLabel(kind: QuizKind) {
-  return QUIZ_KINDS.find((k) => k.value === kind)?.label || kind;
+function kindLabel(kind: QuizKind, lt: (key: string) => string) {
+  const k = QUIZ_KINDS.find((x) => x.value === kind);
+  return k ? lt(k.labelKey) : kind;
 }
 
-function categoryLabel(category: string | null) {
-  return PRACTICE_CATEGORIES.find((c) => c.value === category)?.label || category || '';
+function categoryLabel(category: string | null, lt: (key: string) => string) {
+  const c = PRACTICE_CATEGORIES.find((x) => x.value === category);
+  return c ? lt(c.labelKey) : category || '';
 }
 
 const QUESTION_TYPES = [
-  { value: 'MULTIPLE_CHOICE', label: 'Multiple Choice', icon: CircleDot, desc: 'Single correct answer' },
-  { value: 'MULTIPLE_SELECT', label: 'Multiple Select', icon: ListChecks, desc: 'Multiple correct answers' },
-  { value: 'TRUE_FALSE', label: 'True / False', icon: ToggleLeft, desc: 'True or False' },
-  { value: 'OPEN_ENDED', label: 'Open Ended', icon: AlignLeft, desc: 'Text answer (manual grading)' },
-  { value: 'CODE', label: 'Code', icon: Code, desc: 'Code answer (manual grading)' },
+  { value: 'MULTIPLE_CHOICE', labelKey: 'qTypeMultipleChoice', icon: CircleDot, descKey: 'qDescMultipleChoice' },
+  { value: 'MULTIPLE_SELECT', labelKey: 'qTypeMultipleSelect', icon: ListChecks, descKey: 'qDescMultipleSelect' },
+  { value: 'TRUE_FALSE', labelKey: 'qTypeTrueFalse', icon: ToggleLeft, descKey: 'qDescTrueFalse' },
+  { value: 'OPEN_ENDED', labelKey: 'qTypeOpenEnded', icon: AlignLeft, descKey: 'qDescOpenEnded' },
+  { value: 'CODE', labelKey: 'qTypeCode', icon: Code, descKey: 'qDescCode' },
 ];
 
 function generateId() {
@@ -105,7 +108,7 @@ export default function TeacherQuizzesPage() {
   const { courseId } = useParams();
   const router = useRouter();
   const { token } = useAuthStore();
-  const { t: lt } = useLmsT();
+  const { t: lt, tField } = useLmsT();
 
   // Question images go to Cloudinary via /upload/file (admins and teachers), inserted as ![](url)
   const uploadQuestionImage = async (file: File) => {
@@ -259,7 +262,7 @@ export default function TeacherQuizzesPage() {
     });
     const data = await res.json();
     if (!data.success) {
-      setFormError(data.message || 'Failed to save quiz');
+      setFormError(data.message || lt('tqSaveFailed'));
     } else {
       setShowCreateModal(false);
       resetQuizForm();
@@ -283,7 +286,7 @@ export default function TeacherQuizzesPage() {
     } else {
       // e.g. 409 QUIZ_HAS_ATTEMPTS: student results are kept — unpublish instead
       setShowDeleteModal(null);
-      alert(data.message || 'Failed to delete quiz');
+      alert(data.message || lt('tqDeleteFailed'));
     }
   };
 
@@ -368,7 +371,7 @@ export default function TeacherQuizzesPage() {
       fetchQuizDetail(selectedQuiz.id);
     } else {
       // e.g. 409 QUESTION_HAS_ANSWERS: answered questions can be edited, not deleted
-      alert(data.message || 'Failed to delete question');
+      alert(data.message || lt('tqDeleteQuestionFailed'));
     }
   };
 
@@ -483,8 +486,8 @@ export default function TeacherQuizzesPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Quizzes</h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">Create and manage course quizzes</p>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{lt('quizzes')}</h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{lt('createManageQuizzes')}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -496,13 +499,13 @@ export default function TeacherQuizzesPage() {
                 : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
             }`}
           >
-            <Trophy className="w-4 h-4" /> Leaderboard
+            <Trophy className="w-4 h-4" /> {lt('lbTitle')}
           </button>
           <button
             onClick={() => { resetQuizForm(); setShowCreateModal(true); }}
             className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors"
           >
-            <Plus className="w-4 h-4" /> <span className="whitespace-nowrap">New Quiz</span>
+            <Plus className="w-4 h-4" /> <span className="whitespace-nowrap">{lt('newQuiz')}</span>
           </button>
         </div>
       </div>
@@ -512,8 +515,8 @@ export default function TeacherQuizzesPage() {
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <h2 className="font-semibold text-gray-900 dark:text-white">Practice leaderboard</h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Ranked by practice tests passed, then average best score, then fewer attempts</p>
+              <h2 className="font-semibold text-gray-900 dark:text-white">{lt('tqLbPractice')}</h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{lt('tqLbRankedBy')}</p>
             </div>
             <div className="flex gap-1 bg-gray-100 dark:bg-gray-900 rounded-lg p-1">
               {(['all', 'month', 'week'] as const).map((p) => (
@@ -524,37 +527,37 @@ export default function TeacherQuizzesPage() {
                     lbPeriod === p ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 dark:text-gray-400'
                   }`}
                 >
-                  {p === 'all' ? 'All time' : p === 'month' ? 'Last 30 days' : 'Last 7 days'}
+                  {p === 'all' ? lt('lbPeriodAll') : p === 'month' ? lt('tqLast30') : lt('habLast7')}
                 </button>
               ))}
             </div>
           </div>
           {lbRows === null ? (
-            <p className="text-sm text-gray-500 py-4 text-center">Loading...</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 py-4 text-center">{lt('loading')}</p>
           ) : lbRows.length === 0 ? (
-            <p className="text-sm text-gray-500 py-4 text-center">No completed practice attempts in this period</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 py-4 text-center">{lt('tqLbEmpty')}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
                     <th className="pb-2 font-medium">#</th>
-                    <th className="pb-2 font-medium">Student</th>
-                    <th className="pb-2 font-medium">Tests passed</th>
-                    <th className="pb-2 font-medium">Avg best score</th>
-                    <th className="pb-2 font-medium">Attempts</th>
-                    <th className="pb-2 font-medium">Last activity</th>
+                    <th className="pb-2 font-medium">{lt('thStudent')}</th>
+                    <th className="pb-2 font-medium">{lt('tqTestsPassed')}</th>
+                    <th className="pb-2 font-medium">{lt('tqAvgBestScore')}</th>
+                    <th className="pb-2 font-medium">{lt('lbAttempts')}</th>
+                    <th className="pb-2 font-medium">{lt('qsLastActivity')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                   {lbRows.map((r: any) => (
                     <tr key={r.studentId}>
-                      <td className="py-2 text-xs text-gray-500">{r.rank}</td>
+                      <td className="py-2 text-xs text-gray-500 dark:text-gray-400">{r.rank}</td>
                       <td className="py-2 text-xs text-gray-900 dark:text-white">{r.name}</td>
                       <td className="py-2 text-xs text-gray-900 dark:text-white">{r.testsPassed}</td>
                       <td className="py-2 text-xs text-gray-900 dark:text-white">{r.avgBestScore}%</td>
-                      <td className="py-2 text-xs text-gray-500">{r.attempts}</td>
-                      <td className="py-2 text-xs text-gray-500">{r.lastActivity ? new Date(r.lastActivity).toLocaleDateString() : '—'}</td>
+                      <td className="py-2 text-xs text-gray-500 dark:text-gray-400">{r.attempts}</td>
+                      <td className="py-2 text-xs text-gray-500 dark:text-gray-400">{r.lastActivity ? new Date(r.lastActivity).toLocaleDateString() : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -574,21 +577,21 @@ export default function TeacherQuizzesPage() {
               onChange={(e) => setLessonFilter(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             >
-              <option value="">All lessons</option>
+              <option value="">{lt('asgAllLessons')}</option>
               {lessons.map((l, i) => (
-                <option key={l.id} value={l.id}>{i + 1}. {l.titleEn}</option>
+                <option key={l.id} value={l.id}>{i + 1}. {tField(l, 'title')}</option>
               ))}
-              <option value="none">— No lesson —</option>
+              <option value="none">{lt('asgNoLessonOption')}</option>
             </select>
           )}
           {quizzes.length > 0 && filteredQuizzes.length === 0 && (
-            <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-6">No quizzes for this lesson</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-6">{lt('tqNoneForLesson')}</p>
           )}
           {quizzes.length === 0 ? (
             <div className="bg-white dark:bg-gray-800 rounded-xl p-8 text-center border border-gray-200 dark:border-gray-700">
               <FileQuestion className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-              <p className="text-gray-500 dark:text-gray-400">No quizzes yet</p>
-              <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">Create your first quiz</p>
+              <p className="text-gray-500 dark:text-gray-400">{lt('noQuizzesYet')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{lt('createFirstQuiz')}</p>
             </div>
           ) : (
             filteredQuizzes.map((quiz) => (
@@ -608,27 +611,27 @@ export default function TeacherQuizzesPage() {
                       ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
                       : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400'
                   }`}>
-                    {quiz.isPublished ? 'Published' : 'Draft'}
+                    {quiz.isPublished ? lt('statusPublished') : lt('statusDraft')}
                   </span>
                 </div>
                 {quiz.kind && quiz.kind !== 'LESSON' && (
                   <div className="flex flex-wrap gap-1 mb-2">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${KIND_BADGE[quiz.kind]}`}>{kindLabel(quiz.kind)}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${KIND_BADGE[quiz.kind]}`}>{kindLabel(quiz.kind, lt)}</span>
                     {quiz.kind === 'PRACTICE' && quiz.category && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400">{categoryLabel(quiz.category)}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400">{categoryLabel(quiz.category, lt)}</span>
                     )}
                   </div>
                 )}
                 {quiz.lesson && (
-                  <div className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 mb-2">
+                  <div className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-300 mb-2">
                     <BookOpen className="w-3 h-3 shrink-0" />
-                    <span className="truncate">{quiz.lesson.titleEn}</span>
+                    <span className="truncate">{tField(quiz.lesson, 'title')}</span>
                   </div>
                 )}
                 <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-                  <span className="flex items-center gap-1"><FileQuestion className="w-3 h-3" />{quiz._count.questions} Q</span>
-                  <span className="flex items-center gap-1"><Users className="w-3 h-3" />{quiz.stats.completedAttempts} attempts</span>
-                  {quiz.timeLimit && <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{quiz.timeLimit}m</span>}
+                  <span className="flex items-center gap-1"><FileQuestion className="w-3 h-3" />{lt('tqNQ', { n: quiz._count.questions })}</span>
+                  <span className="flex items-center gap-1"><Users className="w-3 h-3" />{lt('tqNAttempts', { n: quiz.stats.completedAttempts })}</span>
+                  {quiz.timeLimit && <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{lt('tqNMin', { n: quiz.timeLimit })}</span>}
                   {quiz.stats.avgScore !== null && <span className="flex items-center gap-1"><BarChart3 className="w-3 h-3" />{quiz.stats.avgScore}%</span>}
                 </div>
               </div>
@@ -658,50 +661,50 @@ export default function TeacherQuizzesPage() {
                           : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 hover:bg-yellow-200'
                       }`}
                     >
-                      {selectedQuiz.isPublished ? <><Eye className="w-3.5 h-3.5" /> Published</> : <><EyeOff className="w-3.5 h-3.5" /> Draft</>}
+                      {selectedQuiz.isPublished ? <><Eye className="w-3.5 h-3.5" /> {lt('statusPublished')}</> :<><EyeOff className="w-3.5 h-3.5" /> {lt('statusDraft')}</>}
                     </button>
                     <button onClick={() => openEditQuiz(selectedQuiz)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
-                      <Edit3 className="w-4 h-4 text-gray-500" />
+                      <Edit3 className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     </button>
                     <button onClick={() => setShowDeleteModal(selectedQuiz.id)} className="p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg">
-                      <Trash2 className="w-4 h-4 text-red-500" />
+                      <Trash2 className="w-4 h-4 text-red-600 dark:text-red-500" />
                     </button>
                   </div>
                 </div>
                 {/* Quiz Settings */}
                 <div className="flex flex-wrap gap-3 text-xs">
                   <span className={`flex items-center gap-1 px-2 py-1 rounded-lg ${KIND_BADGE[selectedQuiz.kind || 'LESSON']}`}>
-                    {kindLabel(selectedQuiz.kind || 'LESSON')}{selectedQuiz.kind === 'PRACTICE' && selectedQuiz.category ? ` · ${categoryLabel(selectedQuiz.category)}` : ''}
+                    {kindLabel(selectedQuiz.kind || 'LESSON', lt)}{selectedQuiz.kind === 'PRACTICE' && selectedQuiz.category ? ` · ${categoryLabel(selectedQuiz.category, lt)}` : ''}
                   </span>
                   {selectedQuiz.questionsPerAttempt && (
                     <span className="flex items-center gap-1 px-2 py-1 bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 rounded-lg">
-                      <FileQuestion className="w-3 h-3" /> {selectedQuiz.questionsPerAttempt} random Q per attempt
+                      <FileQuestion className="w-3 h-3" /> {lt('tqRandomPerAttempt', { n: selectedQuiz.questionsPerAttempt })}
                     </span>
                   )}
                   {selectedQuiz.lesson && (
-                    <span className="flex items-center gap-1 px-2 py-1 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-400 rounded-lg">
-                      <BookOpen className="w-3 h-3" /> {selectedQuiz.lesson.titleEn}
+                    <span className="flex items-center gap-1 px-2 py-1 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 rounded-lg">
+                      <BookOpen className="w-3 h-3" /> {tField(selectedQuiz.lesson, 'title')}
                     </span>
                   )}
                   {selectedQuiz.timeLimit && (
                     <span className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg">
-                      <Clock className="w-3 h-3" /> {selectedQuiz.timeLimit} min
+                      <Clock className="w-3 h-3" /> {lt('tqNMin', { n: selectedQuiz.timeLimit })}
                     </span>
                   )}
                   <span className="flex items-center gap-1 px-2 py-1 bg-secondary-50 dark:bg-secondary-900/20 text-secondary-700 dark:text-secondary-400 rounded-lg">
-                    <Target className="w-3 h-3" /> {selectedQuiz.maxAttempts === 0 ? 'Unlimited attempts' : `${selectedQuiz.maxAttempts} attempt${selectedQuiz.maxAttempts > 1 ? 's' : ''}`}
+                    <Target className="w-3 h-3" /> {selectedQuiz.maxAttempts === 0 ? lt('practiceUnlimited') : lt('tqMaxAttemptsN', { n: selectedQuiz.maxAttempts })}
                   </span>
                   {selectedQuiz.passingScore && (
                     <span className="flex items-center gap-1 px-2 py-1 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-lg">
-                      <Award className="w-3 h-3" /> Pass: {selectedQuiz.passingScore}%
+                      <Award className="w-3 h-3" /> {lt('practicePassMark', { n: selectedQuiz.passingScore })}
                     </span>
                   )}
                   <span className="flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-lg">
-                    {selectedQuiz.showResults ? '✓ Show Results' : '✗ Hide Results'}
+                    {selectedQuiz.showResults ? `✓ ${lt('showResults')}` : `✗ ${lt('hideResults')}`}
                   </span>
                   {selectedQuiz.shuffleQuestions && (
                     <span className="flex items-center gap-1 px-2 py-1 bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400 rounded-lg">
-                      🔀 Shuffle
+                      🔀 {lt('shuffle')}
                     </span>
                   )}
                 </div>
@@ -715,11 +718,11 @@ export default function TeacherQuizzesPage() {
                     onClick={() => setDetailTab(tab)}
                     className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
                       detailTab === tab
-                        ? 'border-primary-500 text-primary-700 dark:text-primary-400'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                        ? 'border-primary-500 text-primary-700 dark:text-primary-300'
+                        : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                     }`}
                   >
-                    {tab === 'stats' ? <><BarChart3 className="w-4 h-4" /> Statistics</> : <><FileQuestion className="w-4 h-4" /> Questions</>}
+                    {tab === 'stats' ? <><BarChart3 className="w-4 h-4" /> {lt('qsTitle')}</> :<><FileQuestion className="w-4 h-4" /> {lt('qsQuestionsTab')}</>}
                   </button>
                 ))}
               </div>
@@ -730,19 +733,19 @@ export default function TeacherQuizzesPage() {
               {/* Questions Section */}
               <div className="p-5">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-semibold text-gray-900 dark:text-white">Questions ({selectedQuiz.questions?.length || 0})</h3>
+                  <h3 className="font-semibold text-gray-900 dark:text-white">{lt('questionsCount', { count: selectedQuiz.questions?.length || 0 })}</h3>
                   <button
                     onClick={() => { resetQuestionForm(); setShowQuestionModal(true); }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-400 rounded-lg text-sm font-medium hover:bg-primary-100"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 rounded-lg text-sm font-medium hover:bg-primary-100"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Add Question
+                    <Plus className="w-3.5 h-3.5" /> {lt('addQuestion')}
                   </button>
                 </div>
 
                 {selectedQuiz.questions?.length === 0 ? (
-                  <div className="text-center py-8 text-gray-400 dark:text-gray-500">
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                     <FileQuestion className="w-10 h-10 mx-auto mb-2 opacity-50" />
-                    <p className="text-sm">No questions yet. Add your first question!</p>
+                    <p className="text-sm">{lt('noQuestionsYet')}</p>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -753,14 +756,14 @@ export default function TeacherQuizzesPage() {
                         <div key={q.id} className="border border-gray-200 dark:border-gray-700 rounded-xl p-4">
                           <div className="flex items-start justify-between mb-2">
                             <div className="flex items-start gap-3">
-                              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 text-xs font-bold">
+                              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-bold">
                                 {idx + 1}
                               </span>
                               <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1">
-                                  <TypeIcon className="w-3.5 h-3.5 text-gray-400" />
-                                  <span className="text-[10px] uppercase tracking-wider text-gray-400 font-medium">{typeInfo?.label}</span>
-                                  <span className="text-[10px] text-gray-400">• {q.points} pt{q.points > 1 ? 's' : ''}</span>
+                                  <TypeIcon className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
+                                  <span className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400 font-medium">{typeInfo ? lt(typeInfo.labelKey) : q.type}</span>
+                                  <span className="text-[10px] text-gray-500 dark:text-gray-400">• {lt('tqNPts', { n: q.points })}</span>
                                 </div>
                                 <div className="text-sm text-gray-900 dark:text-white">
                                   <MarkdownRenderer content={q.question} />
@@ -769,10 +772,10 @@ export default function TeacherQuizzesPage() {
                             </div>
                             <div className="flex items-center gap-1">
                               <button onClick={() => openEditQuestion(q)} className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
-                                <Edit3 className="w-3.5 h-3.5 text-gray-400" />
+                                <Edit3 className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
                               </button>
                               <button onClick={() => handleDeleteQuestion(q.id)} className="p-1.5 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg">
-                                <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                                <Trash2 className="w-3.5 h-3.5 text-red-700 dark:text-red-400" />
                               </button>
                             </div>
                           </div>
@@ -809,17 +812,17 @@ export default function TeacherQuizzesPage() {
               {/* Student Attempts Section */}
               {selectedQuiz.attempts && selectedQuiz.attempts.length > 0 && (
                 <div className="p-5 border-t border-gray-200 dark:border-gray-700">
-                  <h3 className="font-semibold text-gray-900 dark:text-white mb-3">Student Attempts ({selectedQuiz.attempts.length})</h3>
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-3">{lt('studentAttempts')} ({selectedQuiz.attempts.length})</h3>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
-                          <th className="pb-2 font-medium">Student</th>
-                          <th className="pb-2 font-medium">Score</th>
-                          <th className="pb-2 font-medium">Status</th>
-                          <th className="pb-2 font-medium">Time</th>
-                          <th className="pb-2 font-medium">Date</th>
-                          <th className="pb-2 font-medium">Actions</th>
+                          <th className="pb-2 font-medium">{lt('thStudent')}</th>
+                          <th className="pb-2 font-medium">{lt('thScore')}</th>
+                          <th className="pb-2 font-medium">{lt('thStatus')}</th>
+                          <th className="pb-2 font-medium">{lt('thTime')}</th>
+                          <th className="pb-2 font-medium">{lt('thDate')}</th>
+                          <th className="pb-2 font-medium">{lt('thActions')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -845,7 +848,7 @@ export default function TeacherQuizzesPage() {
                                     attempt.score >= 70 ? 'text-green-600' : attempt.score >= 50 ? 'text-yellow-600' : 'text-red-600'
                                   }`}>{attempt.score}%</span>
                                 ) : (
-                                  <span className="text-xs text-gray-400">—</span>
+                                  <span className="text-xs text-gray-500 dark:text-gray-400">—</span>
                                 )}
                               </td>
                               <td className="py-2">
@@ -854,12 +857,12 @@ export default function TeacherQuizzesPage() {
                                   attempt.status === 'COMPLETED' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
                                   attempt.status === 'IN_PROGRESS' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' :
                                   'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                                }`}>{attempt.status}</span>
+                                }`}>{lt(`qsStatus_${attempt.status}`) === `qsStatus_${attempt.status}` ? attempt.status : lt(`qsStatus_${attempt.status}`)}</span>
                               </td>
-                              <td className="py-2 text-xs text-gray-500">
-                                {attempt.timeSpentSec ? `${Math.round(attempt.timeSpentSec / 60)}m` : '—'}
+                              <td className="py-2 text-xs text-gray-500 dark:text-gray-400">
+                                {attempt.timeSpentSec ? lt('tqNMin', { n: Math.round(attempt.timeSpentSec / 60) }) : '—'}
                               </td>
-                              <td className="py-2 text-xs text-gray-500">
+                              <td className="py-2 text-xs text-gray-500 dark:text-gray-400">
                                 {new Date(attempt.createdAt).toLocaleDateString()}
                               </td>
                               <td className="py-2">
@@ -878,7 +881,7 @@ export default function TeacherQuizzesPage() {
                                     })}
                                     className="text-[10px] px-2 py-1 bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400 rounded-lg hover:bg-orange-200"
                                   >
-                                    Grade
+                                    {lt('tqGradeBtn')}
                                   </button>
                                 ))}
                               </td>
@@ -895,8 +898,8 @@ export default function TeacherQuizzesPage() {
           ) : (
             <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-12 text-center">
               <FileQuestion className="w-16 h-16 text-gray-200 dark:text-gray-700 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-400 dark:text-gray-500">Select a quiz</h3>
-              <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">Click on a quiz from the list to view details and manage questions</p>
+              <h3 className="text-lg font-medium text-gray-500 dark:text-gray-400">{lt('selectQuiz')}</h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{lt('selectQuizDesc')}</p>
             </div>
           )}
         </div>
@@ -908,90 +911,90 @@ export default function TeacherQuizzesPage() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto">
             <div className="p-6 border-b border-gray-200 dark:border-gray-700">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-                {editingQuizId ? 'Edit Quiz' : 'Create New Quiz'}
+                {editingQuizId ? lt('editQuiz') : lt('createNewQuiz')}
               </h2>
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Title *</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('quizTitle')}</label>
                 <input
                   value={quizForm.title}
                   onChange={(e) => setQuizForm((p) => ({ ...p, title: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="e.g. JavaScript Basics Quiz"
+                  placeholder={lt('tqTitlePlaceholder')}
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kind</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('coColKind')}</label>
                   <select
                     value={quizForm.kind}
                     onChange={(e) => setQuizForm((p) => ({ ...p, kind: e.target.value as QuizKind }))}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   >
                     {QUIZ_KINDS.map((k) => (
-                      <option key={k.value} value={k.value}>{k.label}</option>
+                      <option key={k.value} value={k.value}>{lt(k.labelKey)}</option>
                     ))}
                   </select>
                 </div>
                 {quizForm.kind === 'PRACTICE' && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Category</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('tqCategory')}</label>
                     <select
                       value={quizForm.category}
                       onChange={(e) => setQuizForm((p) => ({ ...p, category: e.target.value }))}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     >
                       {PRACTICE_CATEGORIES.map((c) => (
-                        <option key={c.value} value={c.value}>{c.label}</option>
+                        <option key={c.value} value={c.value}>{lt(c.labelKey)}</option>
                       ))}
                     </select>
                   </div>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Lesson</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('lessonLabel')}</label>
                 <select
                   value={quizForm.lessonId}
                   onChange={(e) => setQuizForm((p) => ({ ...p, lessonId: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 >
-                  <option value="">— No lesson —</option>
+                  <option value="">{lt('asgNoLessonOption')}</option>
                   {lessons.map((l, i) => (
-                    <option key={l.id} value={l.id}>{i + 1}. {l.titleEn}</option>
+                    <option key={l.id} value={l.id}>{i + 1}. {tField(l, 'title')}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('quizDescription')}</label>
                 <MarkdownEditor
                   value={quizForm.description}
                   onChange={(v) => setQuizForm((p) => ({ ...p, description: v }))}
-                  placeholder="Quiz description (supports Markdown)..."
+                  placeholder={lt('tqDescPlaceholder')}
                   minRows={4}
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Time Limit (minutes)</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('timeLimitMin')}</label>
                   <input
                     type="number"
                     value={quizForm.timeLimit}
                     onChange={(e) => setQuizForm((p) => ({ ...p, timeLimit: e.target.value }))}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
-                    placeholder="No limit"
+                    placeholder={lt('noLimit')}
                     min="1"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Attempts</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('maxAttempts')}</label>
                   <input
                     type="number"
                     value={quizForm.unlimitedAttempts ? '' : quizForm.maxAttempts}
                     onChange={(e) => setQuizForm((p) => ({ ...p, maxAttempts: e.target.value }))}
                     disabled={quizForm.unlimitedAttempts}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm disabled:opacity-50"
-                    placeholder={quizForm.unlimitedAttempts ? 'Unlimited' : ''}
+                    placeholder={quizForm.unlimitedAttempts ? lt('tqUnlimited') : ''}
                     min="1"
                   />
                   <label className="flex items-center gap-2 cursor-pointer mt-2">
@@ -1001,30 +1004,30 @@ export default function TeacherQuizzesPage() {
                       onChange={(e) => setQuizForm((p) => ({ ...p, unlimitedAttempts: e.target.checked }))}
                       className="rounded border-gray-300 text-primary-600"
                     />
-                    <span className="text-xs text-gray-700 dark:text-gray-300">Unlimited attempts</span>
+                    <span className="text-xs text-gray-700 dark:text-gray-300">{lt('practiceUnlimited')}</span>
                   </label>
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Questions per attempt</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('tqQuestionsPerAttempt')}</label>
                 <input
                   type="number"
                   value={quizForm.questionsPerAttempt}
                   onChange={(e) => setQuizForm((p) => ({ ...p, questionsPerAttempt: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
-                  placeholder="All questions"
+                  placeholder={lt('tqAllQuestions')}
                   min="1"
                 />
-                <p className="text-xs text-gray-400 mt-1">If smaller than the number of questions, each attempt draws a random subset from the question bank.</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{lt('tqQuestionsPerAttemptHint')}</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Passing Score (%)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('passingScorePercent')}</label>
                 <input
                   type="number"
                   value={quizForm.passingScore}
                   onChange={(e) => setQuizForm((p) => ({ ...p, passingScore: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
-                  placeholder="No passing score"
+                  placeholder={lt('noPassingScore')}
                   min="0" max="100"
                 />
               </div>
@@ -1036,7 +1039,7 @@ export default function TeacherQuizzesPage() {
                     onChange={(e) => setQuizForm((p) => ({ ...p, showResults: e.target.checked }))}
                     className="rounded border-gray-300 text-primary-600"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Show results after completion</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300">{lt('showResultsAfter')}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -1045,7 +1048,7 @@ export default function TeacherQuizzesPage() {
                     onChange={(e) => setQuizForm((p) => ({ ...p, shuffleQuestions: e.target.checked }))}
                     className="rounded border-gray-300 text-primary-600"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Shuffle questions</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300">{lt('shuffleQuestions')}</span>
                 </label>
               </div>
             </div>
@@ -1054,10 +1057,10 @@ export default function TeacherQuizzesPage() {
             )}
             <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
               <button onClick={() => { setShowCreateModal(false); resetQuizForm(); }} className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl text-sm">
-                Cancel
+                {lt('cancel')}
               </button>
               <button onClick={handleSaveQuiz} className="px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 text-sm font-medium">
-                {editingQuizId ? 'Update Quiz' : 'Create Quiz'}
+                {editingQuizId ? lt('updateQuiz') : lt('createQuiz')}
               </button>
             </div>
           </div>
@@ -1070,13 +1073,13 @@ export default function TeacherQuizzesPage() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full max-h-[90dvh] overflow-y-auto">
             <div className="p-6 border-b border-gray-200 dark:border-gray-700">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-                {editingQuestion ? 'Edit Question' : 'Add Question'}
+                {editingQuestion ? lt('editQuestion') : lt('addQuestion')}
               </h2>
             </div>
             <div className="p-6 space-y-4">
               {/* Question Type */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Question Type</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{lt('questionType')}</label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {QUESTION_TYPES.map((t) => {
                     const Icon = t.icon;
@@ -1094,14 +1097,14 @@ export default function TeacherQuizzesPage() {
                         }}
                         className={`flex items-center gap-2 p-3 rounded-xl border text-sm transition-all ${
                           questionForm.type === t.value
-                            ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-400'
+                            ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
                             : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 text-gray-600 dark:text-gray-400'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
                         <div className="text-left">
-                          <div className="font-medium text-xs">{t.label}</div>
-                          <div className="text-[10px] opacity-70">{t.desc}</div>
+                          <div className="font-medium text-xs">{lt(t.labelKey)}</div>
+                          <div className="text-[10px] opacity-70">{lt(t.descKey)}</div>
                         </div>
                       </button>
                     );
@@ -1111,11 +1114,11 @@ export default function TeacherQuizzesPage() {
 
               {/* Question Text */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Question *</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('questionRequired')}</label>
                 <MarkdownEditor
                   value={questionForm.question}
                   onChange={(v) => setQuestionForm((p) => ({ ...p, question: v }))}
-                  placeholder="Enter your question (supports Markdown, code blocks, images)..."
+                  placeholder={lt('tqQuestionPlaceholder')}
                   minRows={4}
                   onUploadImage={uploadQuestionImage}
                   uploadLabels={imageUploadLabels}
@@ -1126,7 +1129,7 @@ export default function TeacherQuizzesPage() {
               {['MULTIPLE_CHOICE', 'MULTIPLE_SELECT'].includes(questionForm.type) && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Options {questionForm.type === 'MULTIPLE_CHOICE' ? '(select one correct)' : '(select all correct)'}
+                    {questionForm.type === 'MULTIPLE_CHOICE' ? lt('optionsSelectOne') : lt('optionsSelectAll')}
                   </label>
                   <div className="space-y-2">
                     {questionForm.options.map((opt, idx) => (
@@ -1160,11 +1163,11 @@ export default function TeacherQuizzesPage() {
                             setQuestionForm((p) => ({ ...p, options: newOptions }));
                           }}
                           className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
-                          placeholder={`Option ${idx + 1}`}
+                          placeholder={lt('optionN', { n: idx + 1 })}
                         />
                         {questionForm.options.length > 2 && (
                           <button onClick={() => removeOption(idx)} className="p-1.5 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg">
-                            <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                            <Trash2 className="w-3.5 h-3.5 text-red-700 dark:text-red-400" />
                           </button>
                         )}
                       </div>
@@ -1172,7 +1175,7 @@ export default function TeacherQuizzesPage() {
                   </div>
                   {questionForm.options.length < 8 && (
                     <button onClick={addOption} className="mt-2 flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700">
-                      <Plus className="w-3.5 h-3.5" /> Add Option
+                      <Plus className="w-3.5 h-3.5" /> {lt('addOption')}
                     </button>
                   )}
                 </div>
@@ -1181,7 +1184,7 @@ export default function TeacherQuizzesPage() {
               {/* True/False */}
               {questionForm.type === 'TRUE_FALSE' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Correct Answer</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{lt('correctAnswerLabel')}</label>
                   <div className="flex gap-3">
                     {['true', 'false'].map((val) => (
                       <button
@@ -1190,10 +1193,10 @@ export default function TeacherQuizzesPage() {
                         className={`flex-1 py-3 rounded-xl border-2 font-medium text-sm transition-all ${
                           questionForm.correctAnswer.includes(val)
                             ? 'border-green-500 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400'
-                            : 'border-gray-200 dark:border-gray-700 text-gray-500 hover:border-gray-300'
+                            : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300'
                         }`}
                       >
-                        {val === 'true' ? 'True' : 'False'}
+                        {val === 'true' ? lt('trueLabel') : lt('falseLabel')}
                       </button>
                     ))}
                   </div>
@@ -1203,22 +1206,22 @@ export default function TeacherQuizzesPage() {
               {/* Open-ended / Code answer hint */}
               {['OPEN_ENDED', 'CODE'].includes(questionForm.type) && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Expected Answer (for reference)</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('expectedAnswer')}</label>
                   <textarea
                     value={Array.isArray(questionForm.correctAnswer) ? questionForm.correctAnswer[0] || '' : ''}
                     onChange={(e) => setQuestionForm((p) => ({ ...p, correctAnswer: [e.target.value] }))}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-mono"
                     rows={3}
-                    placeholder={questionForm.type === 'CODE' ? 'Expected code answer...' : 'Expected text answer...'}
+                    placeholder={questionForm.type === 'CODE' ? lt('expectedCodePlaceholder') : lt('expectedTextPlaceholder')}
                   />
-                  <p className="text-xs text-gray-400 mt-1">This is for your reference only. Open-ended and code answers require manual grading.</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{lt('manualGradingRef')}</p>
                 </div>
               )}
 
               {/* Points */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Points</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('pointsLabel')}</label>
                   <input
                     type="number"
                     value={questionForm.points}
@@ -1231,22 +1234,22 @@ export default function TeacherQuizzesPage() {
 
               {/* Explanation */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Explanation (shown after answering)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('explanationLabel')}</label>
                 <textarea
                   value={questionForm.explanation}
                   onChange={(e) => setQuestionForm((p) => ({ ...p, explanation: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                   rows={2}
-                  placeholder="Optional: Explain the correct answer..."
+                  placeholder={lt('explanationPlaceholder')}
                 />
               </div>
             </div>
             <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
               <button onClick={() => { setShowQuestionModal(false); resetQuestionForm(); }} className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl text-sm">
-                Cancel
+                {lt('cancel')}
               </button>
               <button onClick={handleSaveQuestion} className="px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 text-sm font-medium">
-                {editingQuestion ? 'Update Question' : 'Add Question'}
+                {editingQuestion ? lt('updateQuestion') : lt('addQuestion')}
               </button>
             </div>
           </div>
@@ -1256,17 +1259,17 @@ export default function TeacherQuizzesPage() {
       {/* Delete Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Delete Quiz</h3>
+          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{lt('deleteQuiz')}</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-              This will permanently delete the quiz and its questions. A quiz that students have already taken cannot be deleted (their results are kept) — unpublish it instead.
+              {lt('tqDeleteQuizConfirm')}
             </p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setShowDeleteModal(null)} className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl text-sm">
-                Cancel
+                {lt('cancel')}
               </button>
               <button onClick={() => handleDeleteQuiz(showDeleteModal)} className="px-4 py-2 bg-red-600 text-white rounded-xl hover:bg-red-700 text-sm font-medium">
-                Delete Quiz
+                {lt('deleteQuiz')}
               </button>
             </div>
           </div>
@@ -1277,17 +1280,17 @@ export default function TeacherQuizzesPage() {
       {showGradeModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-6">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Grade Answer</h3>
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{lt('gradeAnswer')}</h3>
             <div className="space-y-4">
               <div>
-                <p className="text-xs text-gray-500 mb-1">Student: <span className="font-medium text-gray-900 dark:text-white">{showGradeModal.studentName}</span></p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{lt('studentLabel')} <span className="font-medium text-gray-900 dark:text-white">{showGradeModal.studentName}</span></p>
               </div>
               <div>
-                <p className="text-xs text-gray-500 mb-1">Question:</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{lt('questionLabel')}</p>
                 {showGradeModal.question && <MarkdownRenderer content={showGradeModal.question.question} />}
               </div>
               <div>
-                <p className="text-xs text-gray-500 mb-1">Student&apos;s Answer:</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{lt('studentAnswer')}</p>
                 <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-xl">
                   <pre className="text-sm text-gray-900 dark:text-white whitespace-pre-wrap font-mono">
                     {Array.isArray(showGradeModal.answer) ? showGradeModal.answer.join('\n') : String(showGradeModal.answer)}
@@ -1296,7 +1299,7 @@ export default function TeacherQuizzesPage() {
               </div>
               {showGradeModal.question?.correctAnswer && (
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Expected Answer (reference):</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{lt('expectedAnswerRef')}</p>
                   <div className="p-3 bg-blue-50 dark:bg-blue-900/10 rounded-xl">
                     <pre className="text-sm text-blue-700 dark:text-blue-400 whitespace-pre-wrap font-mono">
                       {Array.isArray(showGradeModal.question.correctAnswer) ? showGradeModal.question.correctAnswer.join('\n') : String(showGradeModal.question.correctAnswer)}
@@ -1306,7 +1309,7 @@ export default function TeacherQuizzesPage() {
               )}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Points (max: {showGradeModal.maxPoints})</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('pointsMax', { max: showGradeModal.maxPoints })}</label>
                   <input
                     type="number"
                     value={showGradeModal.pointsEarned}
@@ -1316,27 +1319,27 @@ export default function TeacherQuizzesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Correct?</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{lt('correctQuestion')}</label>
                   <div className="flex gap-2 mt-1">
                     <button
                       onClick={() => setShowGradeModal((p: any) => ({ ...p, isCorrect: true }))}
                       className={`flex-1 py-2 rounded-xl border text-sm font-medium ${
-                        showGradeModal.isCorrect ? 'border-green-500 bg-green-50 text-green-700' : 'border-gray-200 text-gray-500'
+                        showGradeModal.isCorrect ? 'border-green-500 bg-green-50 text-green-700' : 'border-gray-200 text-gray-500 dark:text-gray-400'
                       }`}
-                    >✓ Correct</button>
+                    >✓ {lt('markCorrect')}</button>
                     <button
                       onClick={() => setShowGradeModal((p: any) => ({ ...p, isCorrect: false }))}
                       className={`flex-1 py-2 rounded-xl border text-sm font-medium ${
-                        !showGradeModal.isCorrect ? 'border-red-500 bg-red-50 text-red-700' : 'border-gray-200 text-gray-500'
+                        !showGradeModal.isCorrect ? 'border-red-500 bg-red-50 text-red-700' : 'border-gray-200 text-gray-500 dark:text-gray-400'
                       }`}
-                    >✗ Incorrect</button>
+                    >✗ {lt('markIncorrect')}</button>
                   </div>
                 </div>
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setShowGradeModal(null)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-xl text-sm">Cancel</button>
-              <button onClick={handleGradeAnswer} className="px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 text-sm font-medium">Save Grade</button>
+              <button onClick={() => setShowGradeModal(null)} className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 rounded-xl text-sm">{lt('cancel')}</button>
+              <button onClick={handleGradeAnswer} className="px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 text-sm font-medium">{lt('saveGrade')}</button>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLmsT } from '@/hooks/useLmsT';
 import {
   ResponsiveContainer,
   BarChart,
@@ -34,36 +35,37 @@ function CustomTooltip({
   payload?: { value: number; name: string; color: string; payload: AttendanceDataPoint }[];
   label?: string;
 }) {
+  const { t } = useLmsT();
   if (!active || !payload || payload.length === 0) return null;
 
   const point = payload[0].payload;
 
   return (
-    <div className="bg-gray-900 dark:bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 shadow-xl">
-      <p className="text-xs font-medium text-gray-300 mb-1.5">{label}</p>
+    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 shadow-xl">
+      <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">{label}</p>
       <div className="space-y-1">
-        <p className="text-xs text-gray-300 flex items-center gap-1.5">
+        <p className="text-xs text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-          Present:{' '}
-          <span className="font-semibold text-white">{point.present}</span>
+          {t('present')}:{' '}
+          <span className="font-semibold text-gray-900 dark:text-white">{point.present}</span>
         </p>
-        <p className="text-xs text-gray-300 flex items-center gap-1.5">
+        <p className="text-xs text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-red-500 inline-block" />
-          Absent:{' '}
-          <span className="font-semibold text-white">{point.absent}</span>
+          {t('absent')}:{' '}
+          <span className="font-semibold text-gray-900 dark:text-white">{point.absent}</span>
         </p>
-        <p className="text-xs text-gray-300 flex items-center gap-1.5">
+        <p className="text-xs text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-yellow-500 inline-block" />
-          Late:{' '}
-          <span className="font-semibold text-white">{point.late}</span>
+          {t('late')}:{' '}
+          <span className="font-semibold text-gray-900 dark:text-white">{point.late}</span>
         </p>
       </div>
-      <div className="mt-1.5 pt-1.5 border-t border-gray-700">
-        <p className="text-xs text-gray-400">
-          Total: <span className="text-white font-medium">{point.total}</span>
+      <div className="mt-1.5 pt-1.5 border-t border-gray-300 dark:border-gray-700">
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          {t('total')}: <span className="text-gray-900 dark:text-white font-medium">{point.total}</span>
           {' | '}
-          Rate:{' '}
-          <span className="text-emerald-400 font-medium">
+          {t('rate')}:{' '}
+          <span className="text-emerald-700 dark:text-emerald-400 font-medium">
             {point.rate.toFixed(1)}%
           </span>
         </p>
@@ -87,7 +89,7 @@ function CustomLegend({
             className="w-2.5 h-2.5 rounded-sm inline-block"
             style={{ backgroundColor: entry.color }}
           />
-          <span className="text-xs text-gray-400">{entry.value}</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">{entry.value}</span>
         </div>
       ))}
     </div>
@@ -95,6 +97,7 @@ function CustomLegend({
 }
 
 export function AttendanceChart({ data, title }: AttendanceChartProps) {
+  const { t } = useLmsT();
   return (
     <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
       {title && (
@@ -104,8 +107,8 @@ export function AttendanceChart({ data, title }: AttendanceChartProps) {
       )}
 
       {data.length === 0 ? (
-        <div className="flex items-center justify-center h-[250px] text-sm text-gray-400">
-          No attendance data yet
+        <div className="flex items-center justify-center h-[250px] text-sm text-gray-500 dark:text-gray-400">
+          {t('noAttendanceData')}
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={250}>
@@ -147,21 +150,21 @@ export function AttendanceChart({ data, title }: AttendanceChartProps) {
 
             <Bar
               dataKey="present"
-              name="Present"
+              name={t('present')}
               stackId="attendance"
               fill="#10b981"
               radius={[0, 0, 0, 0]}
             />
             <Bar
               dataKey="late"
-              name="Late"
+              name={t('late')}
               stackId="attendance"
               fill="#f59e0b"
               radius={[0, 0, 0, 0]}
             />
             <Bar
               dataKey="absent"
-              name="Absent"
+              name={t('absent')}
               stackId="attendance"
               fill="#ef4444"
               radius={[4, 4, 0, 0]}

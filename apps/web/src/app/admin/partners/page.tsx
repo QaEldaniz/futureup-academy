@@ -216,12 +216,12 @@ export default function AdminPartnersPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Partners</h1>
-          <p className="text-gray-400 mt-1">Manage partner logos and ordering.</p>
+          <p className="text-gray-500 dark:text-gray-400 mt-1">Manage partner logos and ordering.</p>
         </div>
         <button
           onClick={openAddModal}
           className={cn(
-            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white text-sm transition-all duration-200',
             'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
             'shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/30',
             'active:scale-[0.98]'
@@ -244,9 +244,9 @@ export default function AdminPartnersPage() {
         </div>
       ) : partners.length === 0 ? (
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl py-16 text-center">
-          <Inbox className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-          <p className="text-gray-400 font-medium">No partners yet</p>
-          <p className="text-gray-500 text-sm mt-1">Add your first partner to get started.</p>
+          <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
+          <p className="text-gray-500 dark:text-gray-400 font-medium">No partners yet</p>
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Add your first partner to get started.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -256,7 +256,7 @@ export default function AdminPartnersPage() {
               className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-5 hover:border-gray-200 dark:border-gray-700/50 transition-all group"
             >
               {/* Logo */}
-              <div className="w-full h-20 rounded-xl bg-gray-100 dark:bg-gray-800/30 border border-gray-700/20 flex items-center justify-center mb-4 overflow-hidden">
+              <div className="w-full h-20 rounded-xl bg-gray-100 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700/20 flex items-center justify-center mb-4 overflow-hidden">
                 {partner.logoUrl ? (
                   <img
                     src={partner.logoUrl}
@@ -264,7 +264,7 @@ export default function AdminPartnersPage() {
                     className="max-h-full max-w-full object-contain p-3"
                   />
                 ) : (
-                  <Handshake className="w-8 h-8 text-gray-600" />
+                  <Handshake className="w-8 h-8 text-gray-600 dark:text-gray-400" />
                 )}
               </div>
 
@@ -277,14 +277,14 @@ export default function AdminPartnersPage() {
                       href={partner.website}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1 text-xs text-primary-400 hover:text-primary-300 mt-1 transition-colors"
+                      className="flex items-center gap-1 text-xs text-primary-600 dark:text-primary-300 hover:text-primary-600 dark:hover:text-primary-300 mt-1 transition-colors"
                     >
                       <ExternalLink className="w-3 h-3" />
                       <span className="truncate">{partner.website.replace(/^https?:\/\//, '')}</span>
                     </a>
                   )}
                 </div>
-                <span className="text-[10px] text-gray-500 bg-gray-800/50 px-2 py-0.5 rounded-full shrink-0">
+                <span className="text-[10px] text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/50 px-2 py-0.5 rounded-full shrink-0">
                   #{partner.order}
                 </span>
               </div>
@@ -312,7 +312,7 @@ export default function AdminPartnersPage() {
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={() => openEditModal(partner)}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-primary-400 hover:bg-primary-500/10 transition-colors"
+                    className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-500/10 transition-colors"
                     title="Edit"
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -320,7 +320,7 @@ export default function AdminPartnersPage() {
                   <button
                     onClick={() => handleDelete(partner.id)}
                     disabled={deletingId === partner.id}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                    className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
                     title="Delete"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -335,29 +335,29 @@ export default function AdminPartnersPage() {
       {/* Add/Edit Modal */}
       {modal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#141927] border border-gray-200 dark:border-gray-800/50 rounded-2xl shadow-2xl w-full max-w-md">
+          <div className="bg-white dark:bg-[#141927] border border-gray-200 dark:border-gray-800/50 rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800/50">
               <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                <Handshake className="w-5 h-5 text-primary-400" />
+                <Handshake className="w-5 h-5 text-primary-600 dark:text-primary-300" />
                 {modal.mode === 'add' ? 'Add Partner' : 'Edit Partner'}
               </h3>
               <button
                 onClick={() => setModal(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors"
+                className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-6 space-y-4">
               {error && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-sm">
                   {error}
                 </div>
               )}
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Name <span className="text-red-400">*</span>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Name <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -366,12 +366,12 @@ export default function AdminPartnersPage() {
                     setModal({ ...modal, form: { ...modal.form, name: e.target.value } })
                   }
                   placeholder="Partner name"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   <span className="flex items-center gap-1.5">
                     <ImageIcon className="w-3.5 h-3.5" />
                     Logo
@@ -397,8 +397,8 @@ export default function AdminPartnersPage() {
                     className={cn(
                       'w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed transition-all text-sm font-medium',
                       uploading
-                        ? 'border-primary-500/30 bg-primary-500/5 text-primary-400 cursor-wait'
-                        : 'border-gray-200 dark:border-gray-700/50 hover:border-primary-500/50 hover:bg-primary-500/5 text-gray-400 hover:text-primary-400'
+                        ? 'border-primary-500/30 bg-primary-500/5 text-primary-600 dark:text-primary-300 cursor-wait'
+                        : 'border-gray-200 dark:border-gray-700/50 hover:border-primary-500/50 hover:bg-primary-500/5 text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300'
                     )}
                   >
                     {uploading ? (
@@ -414,9 +414,9 @@ export default function AdminPartnersPage() {
                     )}
                   </button>
                   <div className="flex items-center gap-3">
-                    <div className="flex-1 h-px bg-gray-700/30" />
-                    <span className="text-xs text-gray-500">or paste URL</span>
-                    <div className="flex-1 h-px bg-gray-700/30" />
+                    <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700/30" />
+                    <span className="text-xs text-gray-500 dark:text-gray-400">or paste URL</span>
+                    <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700/30" />
                   </div>
                   <input
                     type="text"
@@ -425,11 +425,11 @@ export default function AdminPartnersPage() {
                       setModal({ ...modal, form: { ...modal.form, logoUrl: e.target.value } })
                     }
                     placeholder="https://example.com/logo.png"
-                    className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
                 {modal.form.logoUrl && (
-                  <div className="mt-3 h-20 rounded-xl bg-gray-100 dark:bg-gray-800/30 border border-gray-700/20 flex items-center justify-center overflow-hidden">
+                  <div className="mt-3 h-20 rounded-xl bg-gray-100 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700/20 flex items-center justify-center overflow-hidden">
                     <img
                       src={modal.form.logoUrl}
                       alt="Preview"
@@ -443,7 +443,7 @@ export default function AdminPartnersPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   <span className="flex items-center gap-1.5">
                     <ExternalLink className="w-3.5 h-3.5" />
                     Website URL
@@ -456,12 +456,12 @@ export default function AdminPartnersPage() {
                     setModal({ ...modal, form: { ...modal.form, website: e.target.value } })
                   }
                   placeholder="https://partner-website.com"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Display Order
                 </label>
                 <input
@@ -474,7 +474,7 @@ export default function AdminPartnersPage() {
                     })
                   }
                   min={0}
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
             </div>
@@ -489,7 +489,7 @@ export default function AdminPartnersPage() {
                 onClick={handleSave}
                 disabled={saving}
                 className={cn(
-                  'flex items-center gap-2 px-5 py-2 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+                  'flex items-center gap-2 px-5 py-2 rounded-xl font-semibold text-white text-sm transition-all duration-200',
                   'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
                   'shadow-lg shadow-primary-500/25',
                   'disabled:opacity-50 disabled:cursor-not-allowed'

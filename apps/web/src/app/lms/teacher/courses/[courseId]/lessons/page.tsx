@@ -64,12 +64,12 @@ interface Lesson {
 
 // ---- Material type config ----
 const MATERIAL_TYPES = [
-  { value: 'SLIDES', label: 'Slides', icon: Presentation, color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20' },
-  { value: 'DOCUMENT', label: 'Document', icon: FileText, color: 'text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-500/10 border-primary-200 dark:border-primary-500/20' },
-  { value: 'VIDEO', label: 'Video', icon: Video, color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/20' },
-  { value: 'SPREADSHEET', label: 'Spreadsheet', icon: Table2, color: 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/20' },
-  { value: 'LINK', label: 'Link', icon: Link2, color: 'text-secondary-600 dark:text-secondary-400 bg-secondary-50 dark:bg-secondary-500/10 border-secondary-200 dark:border-secondary-500/20' },
-  { value: 'FILE', label: 'File', icon: File, color: 'text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-500/10 border-gray-200 dark:border-gray-500/20' },
+  { value: 'SLIDES', labelKey: 'matSlides', icon: Presentation, color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20' },
+  { value: 'DOCUMENT', labelKey: 'matDocument', icon: FileText, color: 'text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-primary-500/10 border-primary-200 dark:border-primary-500/20' },
+  { value: 'VIDEO', labelKey: 'matVideo', icon: Video, color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/20' },
+  { value: 'SPREADSHEET', labelKey: 'matSpreadsheet', icon: Table2, color: 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/20' },
+  { value: 'LINK', labelKey: 'matLink', icon: Link2, color: 'text-secondary-600 dark:text-secondary-400 bg-secondary-50 dark:bg-secondary-500/10 border-secondary-200 dark:border-secondary-500/20' },
+  { value: 'FILE', labelKey: 'matFile', icon: File, color: 'text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-500/10 border-gray-200 dark:border-gray-500/20' },
 ] as const;
 
 function getMaterialConfig(type: string) {
@@ -95,7 +95,7 @@ export default function TeacherLessonsPage() {
   const router = useRouter();
   const courseId = params.courseId as string;
   const { token } = useAuthStore();
-  const { t } = useLmsT();
+  const { t, tField } = useLmsT();
   const { caps } = useAiCapabilities();
   const { testModel, model, setModel } = useTestModel(caps);
 
@@ -337,13 +337,13 @@ export default function TeacherLessonsPage() {
         setQuizGenResult({
           title: data.data.title,
           questionCount: data.data.questions?.length || 0,
-          lessonTitle: lesson.titleEn,
+          lessonTitle: tField(lesson, 'title'),
         });
       } else {
-        setQuizGenError(data.message || 'Failed to generate quiz. Make sure AI materials are added.');
+        setQuizGenError(data.message || t('tlQuizGenFailed'));
       }
     } catch (err) {
-      setQuizGenError('Failed to generate quiz. Check AI materials.');
+      setQuizGenError(t('tlQuizGenFailed'));
     } finally {
       setGeneratingQuiz(null);
     }
@@ -359,16 +359,16 @@ export default function TeacherLessonsPage() {
         <div>
           <button
             onClick={() => router.push(`/lms/teacher/courses/${courseId}`)}
-            className="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors mb-2"
+            className="inline-flex items-center gap-1.5 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors mb-2"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to course
+            {t('backToCourse')}
           </button>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            Lessons & Materials
+            {t('lessonsAndMaterials')}
           </h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
-            {lessons.length} lesson{lessons.length !== 1 ? 's' : ''} &middot; {totalMaterials} material{totalMaterials !== 1 ? 's' : ''}
+            {t('nLessons', { count: lessons.length })} &middot; {t('nMaterials', { count: totalMaterials })}
           </p>
           {caps.offloadHeavy && <RunByManagementNote text={t('aiQuizRunByManagement')} className="mt-1" />}
         </div>
@@ -377,7 +377,7 @@ export default function TeacherLessonsPage() {
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white text-sm transition-all duration-200 bg-primary-600 hover:bg-primary-700 shadow-sm hover:shadow-md active:scale-[0.98]"
         >
           <Plus className="w-4 h-4" />
-          Add Lesson
+          {t('addLesson')}
         </button>
       </div>
 
@@ -402,16 +402,16 @@ export default function TeacherLessonsPage() {
       {!loading && lessons.length === 0 && (
         <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl py-20 text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800 mb-4">
-            <BookOpen className="w-7 h-7 text-gray-400 dark:text-gray-600" />
+            <BookOpen className="w-7 h-7 text-gray-500 dark:text-gray-600" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">No lessons yet</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Create your first lesson to start adding materials.</p>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">{t('noLessonsYet')}</h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">{t('createFirstLesson')}</p>
           <button
             onClick={() => setLessonModal({ open: true, lesson: null })}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white text-sm bg-primary-600 hover:bg-primary-700 transition-all shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            Add Lesson
+            {t('addLesson')}
           </button>
         </div>
       )}
@@ -432,18 +432,18 @@ export default function TeacherLessonsPage() {
                   onClick={() => toggleExpand(lesson.id)}
                 >
                   {/* Lesson number */}
-                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-500/10 border border-primary-200 dark:border-primary-500/20 text-primary-600 dark:text-primary-400 text-sm font-bold shrink-0">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-500/10 border border-primary-200 dark:border-primary-500/20 text-primary-600 dark:text-primary-300 text-sm font-bold shrink-0">
                     {index + 1}
                   </div>
 
                   {/* Title + desc */}
                   <div className="flex-1 min-w-0 basis-[calc(100%-2.75rem)] sm:basis-0">
                     <h3 className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-                      {lesson.titleEn}
+                      {tField(lesson, 'title')}
                     </h3>
-                    {lesson.descEn && (
+                    {(lesson.descAz || lesson.descRu || lesson.descEn) && (
                       <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                        {lesson.descEn}
+                        {tField(lesson, 'desc')}
                       </p>
                     )}
                   </div>
@@ -451,7 +451,7 @@ export default function TeacherLessonsPage() {
                   {/* Material count + publish badge */}
                   <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {lesson.materials.length} material{lesson.materials.length !== 1 ? 's' : ''}
+                      {t('nMaterials', { count: lesson.materials.length })}
                     </span>
                     <button
                       onClick={(e) => {
@@ -461,11 +461,11 @@ export default function TeacherLessonsPage() {
                       className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border transition-all ${
                         lesson.isPublished
                           ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20'
-                          : 'bg-gray-100 dark:bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-500/20'
+                          : 'bg-gray-100 dark:bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-500/20'
                       }`}
                     >
                       {lesson.isPublished ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-                      {lesson.isPublished ? 'Published' : 'Draft'}
+                      {lesson.isPublished ? t('statusPublished') : t('statusDraft')}
                     </button>
                   </div>
 
@@ -474,7 +474,7 @@ export default function TeacherLessonsPage() {
                     <Link
                       href={`/lms/teacher/courses/${courseId}/lessons/${lesson.id}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-primary-600 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
                       title={t('liveOpenLesson')}
                       data-testid="open-lesson-view"
                     >
@@ -488,8 +488,8 @@ export default function TeacherLessonsPage() {
                         setQuizGenModal({ lesson, questionCount: 8 });
                       }}
                       disabled={generatingQuiz === lesson.id}
-                      className="p-2.5 sm:p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-all disabled:opacity-50"
-                      title="Generate AI Quiz"
+                      className="p-2.5 sm:p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-all disabled:opacity-50"
+                      title={t('generateAiQuiz')}
                     >
                       {generatingQuiz === lesson.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Bot className="w-3.5 h-3.5" />}
                     </button>}
@@ -498,25 +498,25 @@ export default function TeacherLessonsPage() {
                         e.stopPropagation();
                         setLessonModal({ open: true, lesson });
                       }}
-                      className="p-2.5 sm:p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
-                      title="Edit lesson"
+                      className="p-2.5 sm:p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
+                      title={t('editLesson')}
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        setDeleteModal({ open: true, type: 'lesson', id: lesson.id, name: lesson.titleEn });
+                        setDeleteModal({ open: true, type: 'lesson', id: lesson.id, name: tField(lesson, 'title') });
                       }}
-                      className="p-2.5 sm:p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
-                      title="Delete lesson"
+                      className="p-2.5 sm:p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
+                      title={t('deleteLesson')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                     {isExpanded ? (
-                      <ChevronDown className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                      <ChevronDown className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     ) : (
-                      <ChevronRight className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                      <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     )}
                   </div>
                 </div>
@@ -533,12 +533,12 @@ export default function TeacherLessonsPage() {
                         >
                           <span className="pl-8 flex items-center gap-2 flex-1">
                             <NotebookText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                            Teacher guide
+                            {t('coTeacherGuide')}
                           </span>
                           {openGuides.has(lesson.id) ? (
-                            <ChevronDown className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                            <ChevronDown className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                           ) : (
-                            <ChevronRight className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                            <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                           )}
                         </button>
                         {openGuides.has(lesson.id) && (
@@ -569,10 +569,10 @@ export default function TeacherLessonsPage() {
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm text-gray-900 dark:text-gray-200 font-medium truncate">{material.title}</p>
-                                <p className="text-xs text-gray-500 dark:text-gray-500 truncate">{material.url}</p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{material.url}</p>
                               </div>
                               <span className={`hidden sm:inline-flex px-2 py-0.5 rounded text-[10px] font-medium border ${config.color}`}>
-                                {config.label}
+                                {t(config.labelKey)}
                               </span>
                               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                 <a
@@ -580,8 +580,8 @@ export default function TeacherLessonsPage() {
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
-                                  title="Open link"
+                                  className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
+                                  title={t('openLink')}
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" />
                                 </a>
@@ -589,8 +589,8 @@ export default function TeacherLessonsPage() {
                                   onClick={() =>
                                     setMaterialModal({ open: true, lessonId: lesson.id, material })
                                   }
-                                  className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
-                                  title="Edit material"
+                                  className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all"
+                                  title={t('editMaterial')}
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                 </button>
@@ -598,8 +598,8 @@ export default function TeacherLessonsPage() {
                                   onClick={() =>
                                     setDeleteModal({ open: true, type: 'material', id: material.id, lessonId: lesson.id, name: material.title })
                                   }
-                                  className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
-                                  title="Delete material"
+                                  className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
+                                  title={t('deleteMaterial')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -610,7 +610,7 @@ export default function TeacherLessonsPage() {
                       </div>
                     ) : (
                       <div className="px-5 py-6 text-center">
-                        <p className="text-sm text-gray-500 dark:text-gray-400">No materials added to this lesson yet.</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">{t('noMaterialsYet')}</p>
                       </div>
                     )}
 
@@ -620,10 +620,10 @@ export default function TeacherLessonsPage() {
                         onClick={() =>
                           setMaterialModal({ open: true, lessonId: lesson.id, material: null })
                         }
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 bg-primary-50 dark:bg-primary-500/5 hover:bg-primary-100 dark:hover:bg-primary-500/10 border border-primary-200 dark:border-primary-500/20 transition-all"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-primary-600 dark:text-primary-300 hover:text-primary-700 dark:hover:text-primary-300 bg-primary-50 dark:bg-primary-500/5 hover:bg-primary-100 dark:hover:bg-primary-500/10 border border-primary-200 dark:border-primary-500/20 transition-all"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        Add Material
+                        {t('addMaterial')}
                       </button>
                     </div>
                   </div>
@@ -648,25 +648,25 @@ export default function TeacherLessonsPage() {
       {quizGenModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => !generatingQuiz && setQuizGenModal(null)} />
-          <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6">
+          <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <Bot className="w-5 h-5 text-violet-600 dark:text-violet-400" />
-                Generate AI Quiz
+                {t('generateAiQuiz')}
               </h3>
               <button
                 onClick={() => setQuizGenModal(null)}
                 disabled={!!generatingQuiz}
-                className="p-2 rounded-lg text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all disabled:opacity-50"
+                className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-              Lesson: <span className="font-semibold text-gray-900 dark:text-white">{quizGenModal.lesson.titleEn}</span>
+              {t('tlLessonColon')} <span className="font-semibold text-gray-900 dark:text-white">{tField(quizGenModal.lesson, 'title')}</span>
             </p>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              Number of questions (3–15)
+              {t('tlQuestionCount')}
             </label>
             <input
               type="number"
@@ -681,7 +681,7 @@ export default function TeacherLessonsPage() {
               className="w-full px-4 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
             />
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-              The quiz is created as a draft linked to this lesson. Review it before publishing.
+              {t('tlQuizDraftHint')}
             </p>
             <div className="mt-2"><TestModelSelect caps={caps} value={model} onChange={setModel} /></div>
             {quizGenError && (
@@ -693,7 +693,7 @@ export default function TeacherLessonsPage() {
                 disabled={!!generatingQuiz}
                 className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all disabled:opacity-50"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 onClick={handleGenerateQuiz}
@@ -703,10 +703,10 @@ export default function TeacherLessonsPage() {
                 {generatingQuiz ? (
                   <span className="flex items-center gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Generating...
+                    {t('tlGenerating')}
                   </span>
                 ) : (
-                  'Generate'
+                  t('tlGenerate')
                 )}
               </button>
             </div>
@@ -718,20 +718,20 @@ export default function TeacherLessonsPage() {
       {quizGenResult && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => setQuizGenResult(null)} />
-          <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6">
+          <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center gap-4 mb-4">
               <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10">
                 <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Quiz generated</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Saved as a draft (not published)</p>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t('tlQuizGenerated')}</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('tlSavedAsDraft')}</p>
               </div>
             </div>
             <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-800 mb-6">
               <p className="text-sm font-semibold text-gray-900 dark:text-white">{quizGenResult.title}</p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                {quizGenResult.questionCount} question{quizGenResult.questionCount !== 1 ? 's' : ''} &middot; Lesson: {quizGenResult.lessonTitle}
+                {t('questionsN', { n: quizGenResult.questionCount })} &middot; {t('tlLessonColon')} {quizGenResult.lessonTitle}
               </p>
             </div>
             <div className="flex items-center justify-end gap-3">
@@ -739,13 +739,13 @@ export default function TeacherLessonsPage() {
                 onClick={() => setQuizGenResult(null)}
                 className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all"
               >
-                Close
+                {t('close')}
               </button>
               <Link
                 href={`/lms/teacher/courses/${courseId}/quizzes`}
                 className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 transition-all shadow-sm"
               >
-                Review in Quizzes
+                {t('tlReviewInQuizzes')}
               </Link>
             </div>
           </div>
@@ -769,24 +769,24 @@ export default function TeacherLessonsPage() {
             className="absolute inset-0 bg-black/50"
             onClick={() => !deleting && setDeleteModal({ open: false, type: 'lesson', id: '', name: '' })}
           />
-          <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6">
+          <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center gap-4 mb-4">
               <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10">
                 <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  {deleteModal.type === 'lesson' ? 'Delete Lesson' : 'Delete Material'}
+                  {deleteModal.type === 'lesson' ? t('deleteLesson') : t('deleteMaterial')}
                 </h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   {deleteModal.type === 'lesson'
-                    ? 'This will permanently delete the lesson and all its materials.'
-                    : 'This will permanently delete this material.'}
+                    ? t('deleteLessonConfirm')
+                    : t('deleteMaterialConfirm')}
                 </p>
               </div>
             </div>
             <p className="text-sm text-gray-700 dark:text-gray-300 mb-6">
-              Are you sure you want to delete <span className="font-semibold text-gray-900 dark:text-white">&quot;{deleteModal.name}&quot;</span>?
+              {t('confirmDeleteName')} <span className="font-semibold text-gray-900 dark:text-white">&quot;{deleteModal.name}&quot;</span>?
             </p>
             <div className="flex items-center justify-end gap-3">
               <button
@@ -794,7 +794,7 @@ export default function TeacherLessonsPage() {
                 disabled={deleting}
                 className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all disabled:opacity-50"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 onClick={handleDelete}
@@ -804,10 +804,10 @@ export default function TeacherLessonsPage() {
                 {deleting ? (
                   <span className="flex items-center gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Deleting...
+                    {t('deleting')}
                   </span>
                 ) : (
-                  'Delete'
+                  t('delete')
                 )}
               </button>
             </div>
@@ -841,6 +841,7 @@ function LessonFormModal({
   }) => void;
   onClose: () => void;
 }) {
+  const { t } = useLmsT();
   const [titleAz, setTitleAz] = useState(lesson?.titleAz || '');
   const [titleRu, setTitleRu] = useState(lesson?.titleRu || '');
   const [titleEn, setTitleEn] = useState(lesson?.titleEn || '');
@@ -861,11 +862,11 @@ function LessonFormModal({
       <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-lg w-full p-6 max-h-[90dvh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-            {lesson ? 'Edit Lesson' : 'Add Lesson'}
+            {lesson ? t('editLesson') : t('addLesson')}
           </h3>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all"
+            className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -875,7 +876,7 @@ function LessonFormModal({
           {/* Title AZ */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              Lesson Title (AZ) *
+              {t('lessonTitleAz')}
             </label>
             <input
               type="text"
@@ -888,7 +889,7 @@ function LessonFormModal({
           {/* Title RU */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              Lesson Title (RU) *
+              {t('lessonTitleRu')}
             </label>
             <input
               type="text"
@@ -901,7 +902,7 @@ function LessonFormModal({
           {/* Title EN */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              Lesson Title (EN) *
+              {t('lessonTitleEn')}
             </label>
             <input
               type="text"
@@ -915,7 +916,7 @@ function LessonFormModal({
           {/* Description AZ */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              Description (AZ)
+              {t('descriptionAz')}
             </label>
             <textarea
               value={descAz}
@@ -927,7 +928,7 @@ function LessonFormModal({
           {/* Description RU */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              Description (RU)
+              {t('descriptionRu')}
             </label>
             <textarea
               value={descRu}
@@ -939,7 +940,7 @@ function LessonFormModal({
           {/* Description EN */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              Description (EN)
+              {t('descriptionEn')}
             </label>
             <textarea
               value={descEn}
@@ -952,23 +953,23 @@ function LessonFormModal({
           {/* Teacher guide (Markdown) — visible only to teachers/admins */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              Teacher guide (Markdown)
+              {t('tlTeacherGuideMd')}
             </label>
             <textarea
               value={teacherGuide}
               onChange={(e) => setTeacherGuide(e.target.value)}
               rows={8}
               className={`${inputClassName} font-mono text-xs resize-y`}
-              placeholder={'## Lesson plan\n1. Warm-up (5 min)\n2. **Main topic**\n- Key points...'}
+              placeholder={t('tlGuidePlaceholder')}
             />
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Not visible to students.</p>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">{t('tlNotVisibleToStudents')}</p>
           </div>
 
           {/* Publish toggle */}
           <div className="flex items-center justify-between pt-2">
             <div>
-              <p className="text-sm font-medium text-gray-900 dark:text-white">Publish lesson</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Make this lesson visible to students</p>
+              <p className="text-sm font-medium text-gray-900 dark:text-white">{t('publishLesson')}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t('makeVisibleStudents')}</p>
             </div>
             <button
               type="button"
@@ -991,7 +992,7 @@ function LessonFormModal({
             onClick={onClose}
             className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all"
           >
-            Cancel
+            {t('cancel')}
           </button>
           <button
             disabled={!canSave || saving}
@@ -1012,10 +1013,10 @@ function LessonFormModal({
             {saving ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Saving...
+                {t('saving')}
               </span>
             ) : (
-              'Save'
+              t('save')
             )}
           </button>
         </div>
@@ -1038,6 +1039,7 @@ function MaterialFormModal({
   onSave: (data: { title: string; type: string; url: string }) => void;
   onClose: () => void;
 }) {
+  const { t } = useLmsT();
   const [title, setTitle] = useState(material?.title || '');
   const [url, setUrl] = useState(material?.url || '');
   const [type, setType] = useState<Material['type']>(material?.type || 'LINK');
@@ -1071,14 +1073,14 @@ function MaterialFormModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-lg w-full p-6">
+      <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-lg w-full p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-            {material ? 'Edit Material' : 'Add Material'}
+            {material ? t('editMaterial') : t('addMaterial')}
           </h3>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all"
+            className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -1088,7 +1090,7 @@ function MaterialFormModal({
           {/* URL first so type auto-detects */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              URL *
+              {t('materialUrl')}
             </label>
             <input
               type="url"
@@ -1103,7 +1105,7 @@ function MaterialFormModal({
           {/* Type selector */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              Type
+              {t('materialType')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {MATERIAL_TYPES.map((mt) => {
@@ -1121,7 +1123,7 @@ function MaterialFormModal({
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
-                    {mt.label}
+                    {t(mt.labelKey)}
                   </button>
                 );
               })}
@@ -1131,14 +1133,14 @@ function MaterialFormModal({
           {/* Title */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">
-              Title *
+              {t('materialTitle')}
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className={inputClassName}
-              placeholder="e.g. Intro to HTML - Google Slides"
+              placeholder={t('tlMaterialTitlePlaceholder')}
             />
           </div>
         </div>
@@ -1148,7 +1150,7 @@ function MaterialFormModal({
             onClick={onClose}
             className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all"
           >
-            Cancel
+            {t('cancel')}
           </button>
           <button
             disabled={!canSave || saving}
@@ -1164,10 +1166,10 @@ function MaterialFormModal({
             {saving ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Saving...
+                {t('saving')}
               </span>
             ) : (
-              'Save'
+              t('save')
             )}
           </button>
         </div>

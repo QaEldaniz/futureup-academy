@@ -158,7 +158,7 @@ export default function MarkdownRenderer({ content, className = '', onImageClick
                 href={href}
                 target={isExternal ? '_blank' : undefined}
                 rel={isExternal ? 'noopener noreferrer' : undefined}
-                className="text-primary-600 dark:text-primary-400 hover:underline inline-flex items-center gap-1"
+                className="text-primary-600 dark:text-primary-300 hover:underline inline-flex items-center gap-1"
               >
                 {children}
                 {isExternal && <ExternalLink className="w-3 h-3 inline flex-shrink-0" />}

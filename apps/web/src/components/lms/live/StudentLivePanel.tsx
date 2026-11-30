@@ -141,7 +141,7 @@ export default function StudentLivePanel({ lessonId, onSessionChange }: Props) {
             </button>
             <div className="text-center text-xs text-gray-600 dark:text-gray-300">
               <span data-testid="live-student-slide">{t('liveSlideOf', { n: page, total: max })}</span>
-              {!following && <span className="block text-[11px] text-red-500">{t('liveTeacherOnSlide', { n: teacherSlide })}</span>}
+              {!following && <span className="block text-[11px] text-red-600 dark:text-red-500">{t('liveTeacherOnSlide', { n: teacherSlide })}</span>}
             </div>
             <div className="flex items-center gap-1">
               <button onClick={toggleFull} aria-label={full ? t('liveExitFullscreen') : t('liveFullscreen')}
@@ -156,7 +156,7 @@ export default function StudentLivePanel({ lessonId, onSessionChange }: Props) {
           </div>
         </div>
       ) : (
-        <p className="p-4 text-sm text-gray-500">{t('liveNoDeck')}</p>
+        <p className="p-4 text-sm text-gray-500 dark:text-gray-400">{t('liveNoDeck')}</p>
       )}
       <div className="border-t border-gray-100 dark:border-gray-800">
         <StudentLiveTools session={session} snapshot={snapshot} page={page} on={on} />

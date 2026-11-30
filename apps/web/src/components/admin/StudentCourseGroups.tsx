@@ -58,13 +58,13 @@ export function StudentCourseGroups({ studentId }: { studentId: string }) {
     <div className="bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6 space-y-4">
       <div>
         <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2"><Users className="w-5 h-5 text-primary-500" /> {t.courseGroups}</h2>
-        <p className="text-xs text-gray-500 mt-1">{t.courseGroupsHint}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t.courseGroupsHint}</p>
       </div>
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
       {rows === null ? (
         <Loader2 className="w-5 h-5 animate-spin text-primary-500" />
       ) : rows.length === 0 ? (
-        <p className="text-sm text-gray-500">{t.noCourses}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t.noCourses}</p>
       ) : (
         <div className="divide-y divide-gray-100 dark:divide-gray-800">
           {rows.map((r) => (
@@ -73,7 +73,7 @@ export function StudentCourseGroups({ studentId }: { studentId: string }) {
                 <Link href={`/admin/courses/${r.course.id}/groups`} className="text-sm font-medium text-gray-900 dark:text-white hover:text-primary-500 truncate block">
                   {getLocalized(r.course, 'title', adminLocale)}
                 </Link>
-                {r.status !== 'ACTIVE' && <span className="text-xs text-gray-500">{r.status}</span>}
+                {r.status !== 'ACTIVE' && <span className="text-xs text-gray-500 dark:text-gray-400">{r.status}</span>}
               </div>
               <div className="flex items-center gap-2">
                 {!r.groupId && (
@@ -91,7 +91,7 @@ export function StudentCourseGroups({ studentId }: { studentId: string }) {
                   ))}
                 </select>
                 {busy === r.course.id && <Loader2 className="w-4 h-4 animate-spin text-primary-500" />}
-                {saved === r.course.id && <Check className="w-4 h-4 text-emerald-500" aria-label={t.saved} />}
+                {saved === r.course.id && <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-500" aria-label={t.saved} />}
               </div>
             </div>
           ))}

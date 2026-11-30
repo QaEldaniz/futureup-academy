@@ -37,7 +37,7 @@ export default function StudentLiveTools({ session, snapshot, page, on }: {
           }`}>
           <HelpCircle className="w-4 h-4" /> {isConfused ? t('liveConfusedOn') : t('liveConfused')}
         </button>
-        <span className="text-[11px] text-gray-500">{t('liveConfusedHint', { n: page })}</span>
+        <span className="text-[11px] text-gray-500 dark:text-gray-400">{t('liveConfusedHint', { n: page })}</span>
       </div>
       <StudentQuestions sessionId={session.id} page={page} snapshot={snapshot} on={on} />
     </div>

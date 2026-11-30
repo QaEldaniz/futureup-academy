@@ -110,7 +110,7 @@ export default function TeacherAiAnalyticsPage() {
         <div>
           <button
             onClick={() => router.push(`/lms/teacher/courses/${courseId}/ai-tutor`)}
-            className="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 transition-colors mb-2"
+            className="inline-flex items-center gap-1.5 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 transition-colors mb-2"
           >
             <ArrowLeft className="w-4 h-4" /> {t('backToAiTutor')}
           </button>
@@ -126,7 +126,7 @@ export default function TeacherAiAnalyticsPage() {
           <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
             {['lesson', 'week', 'month'].map(p => (
               <button key={p} onClick={() => setPeriod(p)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${period === p ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+                className={`px-3 py-2.5 sm:py-1.5 rounded-md text-xs font-medium transition-all ${period === p ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
                 {p.charAt(0).toUpperCase() + p.slice(1)}
               </button>
             ))}
@@ -166,7 +166,7 @@ export default function TeacherAiAnalyticsPage() {
                 {Object.entries(classOverview.engagementDistribution).map(([key, val]) => (
                   <div key={key} className="flex-1 text-center">
                     <p className="text-2xl font-bold text-gray-900 dark:text-white">{val as number}</p>
-                    <p className="text-xs text-gray-500 capitalize">{key}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">{key}</p>
                   </div>
                 ))}
               </div>
@@ -177,7 +177,7 @@ export default function TeacherAiAnalyticsPage() {
           {classOverview.topWeaknesses?.length > 0 && (
             <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-5">
               <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                <TrendingDown className="w-4 h-4 text-red-500" /> {t('commonWeakAreas')}
+                <TrendingDown className="w-4 h-4 text-red-600 dark:text-red-500" /> {t('commonWeakAreas')}
               </h3>
               <div className="space-y-2">
                 {classOverview.topWeaknesses.map((w: any, idx: number) => (
@@ -185,7 +185,7 @@ export default function TeacherAiAnalyticsPage() {
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-sm text-gray-700 dark:text-gray-300">{w.topic}</span>
-                        <span className="text-xs text-gray-500">{w.count} {t('students')}</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">{w.count} {t('students')}</span>
                       </div>
                       <div className="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
                         <div className="h-full bg-red-400 rounded-full" style={{ width: `${Math.min((w.count / classOverview.totalStudents) * 100, 100)}%` }} />
@@ -201,7 +201,7 @@ export default function TeacherAiAnalyticsPage() {
           {classOverview.atRisk?.length > 0 && (
             <div className="bg-white dark:bg-gray-900 border border-red-200 dark:border-red-500/20 rounded-xl p-5">
               <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-red-500" /> {t('studentsAtRisk')}
+                <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-500" /> {t('studentsAtRisk')}
               </h3>
               <div className="space-y-2">
                 {classOverview.atRisk.map((s: any) => (
@@ -213,10 +213,10 @@ export default function TeacherAiAnalyticsPage() {
                       </div>
                       <div>
                         <p className="text-sm font-medium text-gray-900 dark:text-white">{s.name}</p>
-                        <p className="text-xs text-red-500">{s.engagement} • {t('score')}: {s.score ?? 'N/A'}</p>
+                        <p className="text-xs text-red-600 dark:text-red-500">{s.engagement} • {t('score')}: {s.score ?? 'N/A'}</p>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
+                    <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                   </button>
                 ))}
               </div>
@@ -227,12 +227,12 @@ export default function TeacherAiAnalyticsPage() {
 
       {/* Student Snapshots */}
       <div>
-        <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Student Analytics</h2>
+        <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t('studentAnalytics')}</h2>
         {snapshots.length === 0 ? (
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl py-16 text-center">
             <Brain className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">No analytics yet</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Click &quot;Generate Analysis&quot; to create AI-powered insights for your students.</p>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">{t('noAnalyticsYet')}</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">{t('generateAnalysisDesc')}</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -245,7 +245,7 @@ export default function TeacherAiAnalyticsPage() {
                     {(snap.student?.name || 'S').charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-900 dark:text-white text-sm">{snap.student?.name || 'Student'}</p>
+                    <p className="font-semibold text-gray-900 dark:text-white text-sm">{snap.student?.name || t('student')}</p>
                     <div className="flex items-center gap-2 mt-1">
                       {snap.engagement && (
                         <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
@@ -256,11 +256,11 @@ export default function TeacherAiAnalyticsPage() {
                         }`}>{snap.engagement}</span>
                       )}
                       {snap.overallScore !== null && (
-                        <span className="text-xs text-gray-500">Score: {snap.overallScore}/100</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">{t('score')}: {snap.overallScore}/100</span>
                       )}
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-gray-400" />
+                  <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                 </div>
               </button>
             ))}
@@ -273,22 +273,22 @@ export default function TeacherAiAnalyticsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => { setSelectedStudent(null); setStudentDetail(null); }} />
           <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-lg w-full p-6 max-h-[90dvh] overflow-y-auto">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Student Detail</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">{t('studentDetail')}</h3>
 
             {/* Profile */}
             {studentDetail.profile && (
               <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <p className="text-xs text-gray-500 mb-1">AI Profile</p>
-                {studentDetail.profile.interests?.length > 0 && <p className="text-xs text-gray-700 dark:text-gray-300">Interests: {(studentDetail.profile.interests as string[]).join(', ')}</p>}
-                {studentDetail.profile.learningStyle && <p className="text-xs text-gray-700 dark:text-gray-300">Style: {studentDetail.profile.learningStyle}</p>}
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{t('aiProfile')}</p>
+                {studentDetail.profile.interests?.length > 0 && <p className="text-xs text-gray-700 dark:text-gray-300">{t('interests')} {(studentDetail.profile.interests as string[]).join(', ')}</p>}
+                {studentDetail.profile.learningStyle && <p className="text-xs text-gray-700 dark:text-gray-300">{t('style')} {studentDetail.profile.learningStyle}</p>}
               </div>
             )}
 
             {/* Chat activity */}
             {studentDetail.chatActivity && (
               <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-500/10 rounded-lg">
-                <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">Chat Activity</p>
-                <p className="text-sm text-gray-700 dark:text-gray-300">{studentDetail.chatActivity.questionCount ?? studentDetail.chatActivity.messageCount ?? 0} questions</p>
+                <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">{t('chatActivity')}</p>
+                <p className="text-sm text-gray-700 dark:text-gray-300">{t('questionsN', { n: studentDetail.chatActivity.questionCount ?? studentDetail.chatActivity.messageCount ?? 0 })}</p>
               </div>
             )}
 
@@ -296,20 +296,20 @@ export default function TeacherAiAnalyticsPage() {
             {studentDetail.snapshots?.map((snap: any, idx: number) => (
               <div key={snap.id || idx} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 mb-3">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs text-gray-500">{snap.period} — {snap.periodRef || ''}</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">{snap.period} — {snap.periodRef || ''}</span>
                   {snap.overallScore !== null && (
                     <span className="text-sm font-bold text-gray-900 dark:text-white">{snap.overallScore}/100</span>
                   )}
                 </div>
                 {(snap.strengths as string[])?.length > 0 && (
                   <div className="mb-2">
-                    <p className="text-[10px] text-green-600 font-medium mb-1 flex items-center gap-1"><TrendingUp className="w-3 h-3" /> Strengths</p>
+                    <p className="text-[10px] text-green-600 font-medium mb-1 flex items-center gap-1"><TrendingUp className="w-3 h-3" /> {t('strengths')}</p>
                     <div className="flex flex-wrap gap-1">{(snap.strengths as string[]).map((s: string, i: number) => <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-green-50 dark:bg-green-900/20 text-green-600">{s}</span>)}</div>
                   </div>
                 )}
                 {(snap.weaknesses as string[])?.length > 0 && (
                   <div className="mb-2">
-                    <p className="text-[10px] text-red-600 font-medium mb-1 flex items-center gap-1"><TrendingDown className="w-3 h-3" /> Weaknesses</p>
+                    <p className="text-[10px] text-red-600 font-medium mb-1 flex items-center gap-1"><TrendingDown className="w-3 h-3" /> {t('weaknesses')}</p>
                     <div className="flex flex-wrap gap-1">{(snap.weaknesses as string[]).map((w: string, i: number) => <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-900/20 text-red-600">{w}</span>)}</div>
                   </div>
                 )}
@@ -319,9 +319,9 @@ export default function TeacherAiAnalyticsPage() {
                     <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
                       {snap.chatActivity.confusingTopics.map((ct: any, i: number) => (
                         <li key={i}>
-                          • <span className="font-medium">{ct.topic}</span>{ct.lesson ? <span className="text-gray-400"> · {ct.lesson}</span> : null}
+                          • <span className="font-medium">{ct.topic}</span>{ct.lesson ? <span className="text-gray-500 dark:text-gray-400"> · {ct.lesson}</span> : null}
                           {/* example quotes are returned to SUPER_ADMIN only */}
-                          {Array.isArray(ct.examples) && ct.examples.map((ex: string, j: number) => <span key={j} className="block pl-3 italic text-gray-400">«{ex}»</span>)}
+                          {Array.isArray(ct.examples) && ct.examples.map((ex: string, j: number) => <span key={j} className="block pl-3 italic text-gray-500 dark:text-gray-400">«{ex}»</span>)}
                         </li>
                       ))}
                     </ul>
@@ -329,7 +329,7 @@ export default function TeacherAiAnalyticsPage() {
                 )}
                 {(snap.recommendations as string[])?.length > 0 && (
                   <div>
-                    <p className="text-[10px] text-blue-600 font-medium mb-1 flex items-center gap-1"><Target className="w-3 h-3" /> Recommendations</p>
+                    <p className="text-[10px] text-blue-600 font-medium mb-1 flex items-center gap-1"><Target className="w-3 h-3" /> {t('recommendations')}</p>
                     <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-0.5">{(snap.recommendations as string[]).map((r: string, i: number) => <li key={i}>• {r}</li>)}</ul>
                   </div>
                 )}
@@ -338,7 +338,7 @@ export default function TeacherAiAnalyticsPage() {
 
             <button onClick={() => { setSelectedStudent(null); setStudentDetail(null); }}
               className="w-full px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all mt-2">
-              Close
+              {t('close')}
             </button>
           </div>
         </div>

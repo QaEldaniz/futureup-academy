@@ -373,7 +373,7 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
             <button onClick={() => start('audio')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-300 text-red-600 text-sm font-semibold" data-testid="rec-start-audio">
               <Mic className="w-4 h-4" /> {t('liveRecModeAudio')}
             </button>
-            <button onClick={() => setChoosing(false)} className="text-xs text-gray-500">{t('cancel')}</button>
+            <button onClick={() => setChoosing(false)} className="text-xs text-gray-500 dark:text-gray-400">{t('cancel')}</button>
           </span>
         ) : (
           <button onClick={() => setChoosing(true)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-semibold" data-testid="rec-start">
@@ -381,10 +381,10 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
           </button>
         )
       )}
-      {phase === 'starting' && <Loader2 className="w-5 h-5 animate-spin text-gray-400" />}
+      {phase === 'starting' && <Loader2 className="w-5 h-5 animate-spin text-gray-500 dark:text-gray-400" />}
       {(phase === 'recording' || phase === 'paused') && (
         <>
-          <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${phase === 'recording' ? 'text-red-500' : 'text-amber-500'}`}>
+          <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${phase === 'recording' ? 'text-red-600 dark:text-red-500' : 'text-amber-700 dark:text-amber-500'}`}>
             <span className={`w-2.5 h-2.5 rounded-full ${phase === 'recording' ? 'bg-red-500 animate-pulse' : 'bg-amber-500'}`} />
             {mode === 'screen' && <MonitorPlay className="w-4 h-4" />}
             {phase === 'recording' ? t('liveRecOn') : t('liveRecPaused')}
@@ -408,17 +408,17 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
         </>
       )}
       {phase === 'saving' && (
-        <span className="inline-flex items-center gap-1.5 text-sm text-gray-500"><Loader2 className="w-4 h-4 animate-spin" /> {t('liveRecSaving')}</span>
+        <span className="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"><Loader2 className="w-4 h-4 animate-spin" /> {t('liveRecSaving')}</span>
       )}
       {phase === 'saved' && (
         <span className="inline-flex items-center gap-1.5 text-sm text-green-600" data-testid="rec-saved"><CheckCircle2 className="w-4 h-4" /> {t('liveRecSaved')}</span>
       )}
-      {pending > 1 && <span className="text-xs text-gray-500">{t('liveRecPending', { n: pending })}</span>}
+      {pending > 1 && <span className="text-xs text-gray-500 dark:text-gray-400">{t('liveRecPending', { n: pending })}</span>}
       {uploadTrouble && <span className="text-xs text-amber-600">{t('liveRecUploadError')}</span>}
       {error && (
         <span className="inline-flex items-center gap-1 text-xs text-red-600"><AlertTriangle className="w-3.5 h-3.5" /> {error}</span>
       )}
-      {active && <span className="w-full text-[11px] text-gray-400">{t('liveRecLeaveWarning')}</span>}
+      {active && <span className="w-full text-[11px] text-gray-500 dark:text-gray-400">{t('liveRecLeaveWarning')}</span>}
     </div>
   );
 }

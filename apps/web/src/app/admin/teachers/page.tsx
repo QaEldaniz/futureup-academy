@@ -118,11 +118,11 @@ export default function AdminTeachersPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
             <div className="p-2 rounded-xl bg-secondary-500/10">
-              <Users className="w-6 h-6 text-secondary-400" />
+              <Users className="w-6 h-6 text-secondary-600 dark:text-secondary-400" />
             </div>
             {t.title}
           </h1>
-          <p className="text-gray-400 mt-1">
+          <p className="text-gray-500 dark:text-gray-400 mt-1">
             {t.description}
           </p>
         </div>
@@ -137,18 +137,18 @@ export default function AdminTeachersPage() {
 
       {/* Search Bar */}
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
         <input
           type="text"
           placeholder={t.searchPlaceholder}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-11 pr-4 py-3 bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
+          className="w-full pl-11 pr-4 py-3 bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
         />
         {search && (
           <button
             onClick={() => setSearch('')}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
           >
             <X className="w-4 h-4" />
           </button>
@@ -180,13 +180,13 @@ export default function AdminTeachersPage() {
       ) : teachers.length === 0 ? (
         /* Empty State */
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-16 text-center">
-          <div className="inline-flex p-4 rounded-2xl bg-gray-800/50 mb-4">
-            <UserX className="w-8 h-8 text-gray-500" />
+          <div className="inline-flex p-4 rounded-2xl bg-gray-100 dark:bg-gray-800/50 mb-4">
+            <UserX className="w-8 h-8 text-gray-500 dark:text-gray-400" />
           </div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
             {t.noTeachers}
           </h3>
-          <p className="text-gray-400 text-sm mb-6 max-w-sm mx-auto">
+          <p className="text-gray-500 dark:text-gray-400 text-sm mb-6 max-w-sm mx-auto">
             {search
               ? `"${search}" ${t.noMatch}`
               : t.getStarted}
@@ -214,8 +214,8 @@ export default function AdminTeachersPage() {
                   className={cn(
                     'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium',
                     teacher.isActive
-                      ? 'bg-emerald-500/10 text-emerald-400'
-                      : 'bg-red-500/10 text-red-400'
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                      : 'bg-red-500/10 text-red-700 dark:text-red-400'
                   )}
                 >
                   <span
@@ -246,7 +246,7 @@ export default function AdminTeachersPage() {
                     {getLocalized(teacher, 'name', adminLocale)}
                   </h3>
                   {teacher.specialization && (
-                    <p className="text-sm text-gray-400 truncate mt-0.5">
+                    <p className="text-sm text-gray-500 dark:text-gray-400 truncate mt-0.5">
                       {teacher.specialization}
                     </p>
                   )}
@@ -256,13 +256,13 @@ export default function AdminTeachersPage() {
               {/* Details */}
               <div className="space-y-2 mb-5">
                 {teacher.email && (
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <Mail className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                  <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                    <Mail className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 shrink-0" />
                     <span className="truncate">{teacher.email}</span>
                   </div>
                 )}
-                <div className="flex items-center gap-2 text-xs text-gray-400">
-                  <BookOpen className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                  <BookOpen className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 shrink-0" />
                   <span>
                     {getCoursesCount(teacher)} {getCoursesCount(teacher) !== 1 ? t.coursesAssigned : t.courseAssigned}
                   </span>
@@ -274,7 +274,7 @@ export default function AdminTeachersPage() {
                         href={teacher.linkedin}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-gray-500 hover:text-primary-400 transition-colors"
+                        className="text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Linkedin className="w-3.5 h-3.5" />
@@ -285,7 +285,7 @@ export default function AdminTeachersPage() {
                         href={teacher.github}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-gray-500 hover:text-gray-300 transition-colors"
+                        className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Github className="w-3.5 h-3.5" />
@@ -299,14 +299,14 @@ export default function AdminTeachersPage() {
               <div className="flex items-center gap-2 pt-4 border-t border-gray-200 dark:border-gray-800/50">
                 <Link
                   href={`/admin/teachers/${teacher.id}/edit`}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-gray-800/50 text-gray-300 text-xs font-medium hover:bg-gray-200 dark:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white transition-all"
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-gray-100 text-gray-700 dark:text-gray-300 text-xs font-medium hover:bg-gray-200 dark:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white transition-all"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   {tCommon.edit}
                 </Link>
                 <button
                   onClick={() => setDeleteId(teacher.id)}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-red-500/5 text-red-400/80 text-xs font-medium hover:bg-red-500/10 hover:text-red-400 transition-all"
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-red-500/5 text-red-700 dark:text-red-400/80 text-xs font-medium hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-400 transition-all"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   {tCommon.delete}
@@ -327,35 +327,35 @@ export default function AdminTeachersPage() {
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => !deleting && setDeleteId(null)}
           />
-          <div className="relative bg-white dark:bg-[#1a2035] border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6 w-full max-w-md shadow-2xl">
+          <div className="relative bg-white dark:bg-[#1a2035] border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6 w-full max-w-md shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2.5 rounded-xl bg-red-500/10">
-                <AlertTriangle className="w-5 h-5 text-red-400" />
+                <AlertTriangle className="w-5 h-5 text-red-700 dark:text-red-400" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                   {t.deleteTitle}
                 </h3>
-                <p className="text-sm text-gray-400">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
                   {t.cannotUndo}
                 </p>
               </div>
             </div>
-            <p className="text-sm text-gray-300 mb-6">
+            <p className="text-sm text-gray-700 dark:text-gray-300 mb-6">
               {t.confirmDelete}
             </p>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setDeleteId(null)}
                 disabled={deleting}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-gray-800/50 text-gray-300 text-sm font-medium hover:bg-gray-200 dark:bg-gray-700/50 transition-colors disabled:opacity-50"
+                className="flex-1 px-4 py-2.5 rounded-xl bg-gray-800/50 text-gray-700 dark:text-gray-300 text-sm font-medium hover:bg-gray-200 dark:bg-gray-700/50 transition-colors disabled:opacity-50"
               >
                 {tCommon.cancel}
               </button>
               <button
                 onClick={handleDelete}
                 disabled={deleting}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-red-500/10 text-red-400 text-sm font-semibold hover:bg-red-500/20 transition-colors disabled:opacity-50"
+                className="flex-1 px-4 py-2.5 rounded-xl bg-red-500/10 text-red-700 dark:text-red-400 text-sm font-semibold hover:bg-red-500/20 transition-colors disabled:opacity-50"
               >
                 {deleting ? tCommon.deleting : t.yesDelete}
               </button>

@@ -161,14 +161,14 @@ function TeacherLive() {
     setDeckKey((k) => k + 1);
   };
 
-  if (readOnly) return <div className="py-20 text-center text-gray-500">Read-only role</div>;
+  if (readOnly) return <div className="py-20 text-center text-gray-500">{t('readOnlyRole')}</div>;
   if (!groupId) return <div className="py-20 text-center text-gray-500">groupId?</div>;
   if (error) {
     return (
       <div className="py-20 text-center space-y-3">
         <AlertTriangle className="w-8 h-8 mx-auto text-amber-500" />
-        <p className="text-gray-600">{error}</p>
-        <Link href={`/lms/teacher/courses/${courseId}/lessons/${lessonId}`} className="text-primary-600 text-sm hover:underline">{t('liveBackToLesson')}</Link>
+        <p className="text-gray-600 dark:text-gray-400">{error}</p>
+        <Link href={`/lms/teacher/courses/${courseId}/lessons/${lessonId}`} className="text-primary-600 dark:text-primary-300 text-sm hover:underline">{t('liveBackToLesson')}</Link>
       </div>
     );
   }
@@ -178,7 +178,7 @@ function TeacherLive() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href={`/lms/teacher/courses/${courseId}/lessons/${lessonId}?group=${encodeURIComponent(groupId)}`} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600">
+        <Link href={`/lms/teacher/courses/${courseId}/lessons/${lessonId}?group=${encodeURIComponent(groupId)}`} className="flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300">
           <ArrowLeft className="w-4 h-4" /> {t('liveBackToLesson')}
         </Link>
         <div className="flex items-center gap-3">

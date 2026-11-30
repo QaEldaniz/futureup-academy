@@ -56,18 +56,18 @@ export function TestPushDialog({ t, row, onClose, onSent }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-labelledby="test-push-title" className="relative w-full max-w-md bg-white dark:bg-[#111827] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="test-push-title" className="relative w-full max-w-md bg-white dark:bg-[#111827] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="min-w-0">
             <h2 id="test-push-title" className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
               <BellRing className="w-4 h-4 text-primary-500" /> {t.testPushTitle}
             </h2>
             <p className="text-sm text-gray-700 dark:text-gray-300 mt-1 truncate">{row.student.name} · {row.student.email}</p>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
               {row.devices.map((d) => `${PLATFORM_LABEL[d.platform] || d.platform} ${d.appVersion || t.unknownVersion}`).join(', ')}
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label={t.cancel} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800">
+          <button type="button" onClick={onClose} aria-label={t.cancel} className="p-2.5 sm:p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -81,16 +81,16 @@ export function TestPushDialog({ t, row, onClose, onSent }: {
             <label htmlFor="tp-message" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.pushMessage}</label>
             <textarea id="tp-message" value={message} maxLength={MAX_MESSAGE} rows={3} onChange={(e) => setMessage(e.target.value)} className={cn(input, 'resize-none')} />
           </div>
-          <p className="text-xs text-gray-500">{t.pushHint}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t.pushHint}</p>
         </div>
 
         {result && (
-          <div role="status" className="mt-4 text-sm rounded-xl px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
+          <div role="status" className="mt-4 text-sm rounded-xl px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-500">
             <p className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> {fill(t.pushSent, { n: result.devices })}</p>
-            {result.removed > 0 && <p className="text-amber-500 mt-1">{fill(t.pushRemoved, { n: result.removed })}</p>}
+            {result.removed > 0 && <p className="text-amber-700 dark:text-amber-500 mt-1">{fill(t.pushRemoved, { n: result.removed })}</p>}
           </div>
         )}
-        {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
+        {error && <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-500">{error}</p>}
 
         <div className="flex justify-end gap-2 mt-5">
           <button type="button" onClick={onClose} className={btnGhost}>{t.cancel}</button>

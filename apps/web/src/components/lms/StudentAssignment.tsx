@@ -137,7 +137,7 @@ export function AssignmentLessonLink({ a, courseId }: { a: StudentAssignment; co
     <Link
       href={`/lms/student/courses/${courseId}/lessons/${a.lesson.id}`}
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 hover:underline min-w-0"
+      className="inline-flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-300 hover:underline min-w-0"
     >
       <BookOpen className="w-3.5 h-3.5 shrink-0" />
       <span className="truncate">{t('lesson')} {a.lessonNumber ? `${a.lessonNumber}: ` : ''}{tField(a.lesson, 'title')}</span>
@@ -157,17 +157,17 @@ export function AssignmentTemplates({ description }: { description: string | nul
       {links.map((l, i) => (
         <div key={i} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/40">
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">{t(googleKindLabel[l.kind])}</p>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{t(googleKindLabel[l.kind])}</p>
             {l.name && <p className="text-sm font-medium text-gray-900 dark:text-white break-words">{l.name}</p>}
           </div>
           <div className="flex gap-2 shrink-0">
             <a href={l.openUrl} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-white dark:hover:bg-gray-800">
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-white dark:hover:bg-gray-800">
               <ExternalLink className="w-4 h-4" /> {t('materialOpen')}
             </a>
             {l.copyUrl && (
               <a href={l.copyUrl} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg bg-primary-600 text-white hover:bg-primary-700">
+                className="inline-flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-lg bg-primary-600 text-white hover:bg-primary-700">
                 <Copy className="w-4 h-4" /> {t('materialMakeCopy')}
               </a>
             )}
@@ -270,7 +270,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
             </div>
           </div>
           <button onClick={onClose} aria-label={t('close')} className="p-1.5 -m-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg shrink-0">
-            <X className="w-5 h-5 text-gray-500" />
+            <X className="w-5 h-5 text-gray-500 dark:text-gray-400" />
           </button>
         </div>
 
@@ -278,7 +278,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
         <div className="overflow-y-auto p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
             {a.dueDate && (
-              <span className={`flex items-center gap-1.5 ${a.isOverdue ? 'text-red-500 font-medium' : ''}`}>
+              <span className={`flex items-center gap-1.5 ${a.isOverdue ? 'text-red-600 dark:text-red-500 font-medium' : ''}`}>
                 <Calendar className="w-4 h-4" /> {t('due')} {new Date(a.dueDate).toLocaleString()} {a.isOverdue && t('overdueLabel')}
               </span>
             )}
@@ -323,7 +323,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
             <div className="border-t border-gray-200 dark:border-gray-800 pt-4 space-y-2">
               <h4 className="font-medium text-sm text-gray-900 dark:text-white">{t('yourSubmission')}</h4>
               {sub.submittedAt && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
                   {t('submitted')} {new Date(sub.submittedAt).toLocaleString()}{status === 'LATE' ? ` · ${t('asgLateSubmitted')}` : ''}
                 </p>
               )}
@@ -356,7 +356,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
                 </label>
                 <input id="asg-link" type="url" inputMode="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)}
                   placeholder="https://docs.google.com/..." className={inputCls(linkInvalid)} />
-                <p className={`text-xs mt-1 ${linkInvalid ? 'text-red-500' : 'text-gray-500 dark:text-gray-400'}`}>
+                <p className={`text-xs mt-1 ${linkInvalid ? 'text-red-600 dark:text-red-500' : 'text-gray-500 dark:text-gray-400'}`}>
                   {linkInvalid ? t('asgInvalidUrl') : t('asgLinkHint')}
                 </p>
               </div>
@@ -375,7 +375,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
                 </label>
                 <MarkdownEditor value={text} onChange={setText} label={t('textAnswer')} placeholder={t('writeAnswerHere')} minRows={6} />
               </div>
-              {a.isOverdue && <p className="text-xs text-red-500">{t('overdueLateMark')}</p>}
+              {a.isOverdue && <p className="text-xs text-red-600 dark:text-red-500">{t('overdueLateMark')}</p>}
             </div>
           )}
 

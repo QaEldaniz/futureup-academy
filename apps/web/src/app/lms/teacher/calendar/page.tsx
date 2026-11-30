@@ -3,17 +3,22 @@
 import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState, useMemo } from 'react';
 import { useAuthStore } from '@/stores/auth';
+import { useLmsT } from '@/hooks/useLmsT';
 import { ChevronLeft, ChevronRight, Calendar as CalIcon, X, Plus } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 interface CalEvent { id: string; title: string; date: string; time: string | null; endTime: string | null; type: 'lesson' | 'assignment' | 'quiz'; courseTitle: string; courseId: string; color: string; room?: string; }
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const TYPE_LABELS: Record<string, string> = { lesson: 'Lesson', assignment: 'Assignment Due', quiz: 'Quiz' };
+const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+const AZ_MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun', 'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'];
 
 export default function TeacherCalendarPage() {
   const { token } = useAuthStore();
+  const { t, locale } = useLmsT();
+  const DAYS = DAY_KEYS.map((k) => t(k));
+  const TYPE_LABELS: Record<string, string> = { lesson: t('lessonLabel'), assignment: t('assignmentDue'), quiz: t('quizLabel') };
+  const dateLocale = locale === 'ru' ? 'ru-RU' : locale === 'en' ? 'en-US' : 'az-AZ';
   const [events, setEvents] = useState<CalEvent[]>([]);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<'month' | 'week'>('month');
@@ -79,7 +84,7 @@ export default function TeacherCalendarPage() {
   const navigate = (dir: number) => setCurrentDate(new Date(year, month + dir, 1));
   const goToday = () => setCurrentDate(new Date());
 
-  const monthName = currentDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  const monthName = locale === 'az' ? `${AZ_MONTHS[month]} ${year}` : currentDate.toLocaleString(dateLocale, { month: 'long', year: 'numeric' });
   const dayEvents = selectedDay ? (eventsByDate[selectedDay] || []) : [];
 
   // Stats
@@ -100,18 +105,18 @@ export default function TeacherCalendarPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Teaching Calendar</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Your lessons, assignment deadlines, and quizzes</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('teachingCalendar')}</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t('lessonsAssignmentsQuizzes')}</p>
         </div>
       </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Events', value: stats.total, color: 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300' },
-          { label: 'Lessons', value: stats.lessons, color: 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400' },
-          { label: 'Assignments', value: stats.assignments, color: 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400' },
-          { label: 'Quizzes', value: stats.quizzes, color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400' },
+          { label: t('totalEvents'), value: stats.total, color: 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300' },
+          { label: t('calLessons'), value: stats.lessons, color: 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400' },
+          { label: t('navAssignments'), value: stats.assignments, color: 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400' },
+          { label: t('navQuizzes'), value: stats.quizzes, color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400' },
         ].map(s => (
           <div key={s.label} className={`rounded-xl p-4 ${s.color}`}>
             <p className="text-2xl font-bold">{s.value}</p>
@@ -129,11 +134,11 @@ export default function TeacherCalendarPage() {
             <button onClick={() => navigate(1)} className="p-2 sm:p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronRight className="w-5 h-5 text-gray-600 dark:text-gray-400" /></button>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={goToday} className="px-3 py-1.5 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700">Today</button>
+            <button onClick={goToday} className="px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700">{t('today')}</button>
             <div className="flex gap-1">
               {(['month', 'week'] as const).map(v => (
-                <button key={v} onClick={() => setView(v)} className={`px-3 py-1.5 text-sm font-medium rounded-lg ${view === v ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
-                  {v.charAt(0).toUpperCase() + v.slice(1)}
+                <button key={v} onClick={() => setView(v)} className={`px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-lg ${view === v ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
+                  {v === 'month' ? t('lbPeriodMonth') : t('lbPeriodWeek')}
                 </button>
               ))}
             </div>
@@ -143,14 +148,14 @@ export default function TeacherCalendarPage() {
         {/* Legend + Filter */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-2 border-b border-gray-50 dark:border-gray-800">
           <div className="flex items-center gap-4 text-xs">
-            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-green-500" /> Lessons</span>
-            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> Assignments</span>
-            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Quizzes</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-green-500" /> {t('calLessons')}</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> {t('navAssignments')}</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> {t('navQuizzes')}</span>
           </div>
           <div className="flex gap-1">
-            {[{ key: 'all', label: 'All' }, { key: 'lesson', label: 'Lessons' }, { key: 'assignment', label: 'Assignments' }, { key: 'quiz', label: 'Quizzes' }].map(f => (
+            {[{ key: 'all', label: t('all') }, { key: 'lesson', label: t('calLessons') }, { key: 'assignment', label: t('navAssignments') }, { key: 'quiz', label: t('navQuizzes') }].map(f => (
               <button key={f.key} onClick={() => setFilterType(f.key)}
-                className={`px-2 py-1 text-xs font-medium rounded-lg ${filterType === f.key ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'}`}>
+                className={`px-2.5 py-2.5 sm:px-2 sm:py-1 text-xs font-medium rounded-lg ${filterType === f.key ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'}`}>
                 {f.label}
               </button>
             ))}
@@ -162,7 +167,7 @@ export default function TeacherCalendarPage() {
         ) : (
           <div className="p-4">
             <div className="grid grid-cols-7 mb-2">
-              {DAYS.map(d => <div key={d} className="text-center text-xs font-semibold text-gray-400 dark:text-gray-500 py-2">{d}</div>)}
+              {DAYS.map(d => <div key={d} className="text-center text-xs font-semibold text-gray-500 dark:text-gray-400 py-2">{d}</div>)}
             </div>
             <div className="grid grid-cols-7 gap-1">
               {calDays.map((cd, i) => {
@@ -177,7 +182,7 @@ export default function TeacherCalendarPage() {
                       cd.isCurrentMonth ? 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50' :
                       'border-transparent opacity-40'
                     }`}>
-                    <span className={`text-xs font-medium ${isToday ? 'bg-primary-500 text-white w-6 h-6 rounded-full flex items-center justify-center' : cd.isCurrentMonth ? 'text-gray-900 dark:text-white' : 'text-gray-400'}`}>
+                    <span className={`text-xs font-medium ${isToday ? 'bg-primary-500 text-white w-6 h-6 rounded-full flex items-center justify-center' : cd.isCurrentMonth ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
                       {cd.day}
                     </span>
                     <div className="mt-1 space-y-0.5">
@@ -188,7 +193,7 @@ export default function TeacherCalendarPage() {
                           {e.time ? `${e.time} ` : ''}{e.title}
                         </div>
                       ))}
-                      {dayEvts.length > 3 && <div className="text-[10px] text-gray-400 pl-1">+{dayEvts.length - 3} more</div>}
+                      {dayEvts.length > 3 && <div className="text-[10px] text-gray-500 dark:text-gray-400 pl-1">+{dayEvts.length - 3} {t('more')}</div>}
                     </div>
                   </button>
                 );
@@ -202,8 +207,8 @@ export default function TeacherCalendarPage() {
       {selectedDay && dayEvents.length > 0 && (
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white">{new Date(selectedDay + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
-            <button onClick={() => setSelectedDay(null)} className="p-1 text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white">{new Date(selectedDay + 'T00:00:00').toLocaleDateString(dateLocale, { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
+            <button onClick={() => setSelectedDay(null)} className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
           </div>
           <div className="space-y-3">
             {dayEvents.sort((a, b) => (a.time || 'z').localeCompare(b.time || 'z')).map(e => (
@@ -211,11 +216,11 @@ export default function TeacherCalendarPage() {
                 <div className="w-1 h-12 rounded-full" style={{ backgroundColor: e.color }} />
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-gray-900 dark:text-white">{e.title}</p>
-                  <p className="text-xs text-gray-500">{e.courseTitle} {TYPE_LABELS[e.type] && `\u00b7 ${TYPE_LABELS[e.type]}`}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{e.courseTitle} {TYPE_LABELS[e.type] && `\u00b7 ${TYPE_LABELS[e.type]}`}</p>
                 </div>
                 <div className="text-right">
                   {e.time && <p className="text-sm font-medium text-gray-900 dark:text-white">{e.time}{e.endTime ? ` - ${e.endTime}` : ''}</p>}
-                  {e.room && <p className="text-xs text-gray-400">{e.room}</p>}
+                  {e.room && <p className="text-xs text-gray-500 dark:text-gray-400">{e.room}</p>}
                 </div>
               </div>
             ))}
@@ -226,17 +231,17 @@ export default function TeacherCalendarPage() {
       {/* Event Detail Modal */}
       {selectedEvent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setSelectedEvent(null)}>
-          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-sm p-6" onClick={e => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-sm p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <span className="px-2.5 py-1 text-xs font-medium rounded-full" style={{ backgroundColor: selectedEvent.color + '20', color: selectedEvent.color }}>{TYPE_LABELS[selectedEvent.type]}</span>
-              <button onClick={() => setSelectedEvent(null)} className="p-1 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setSelectedEvent(null)} className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
             </div>
             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{selectedEvent.title}</h3>
             <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-              <p><span className="font-medium">Course:</span> {selectedEvent.courseTitle}</p>
-              <p><span className="font-medium">Date:</span> {new Date(selectedEvent.date + 'T00:00:00').toLocaleDateString()}</p>
-              {selectedEvent.time && <p><span className="font-medium">Time:</span> {selectedEvent.time}{selectedEvent.endTime ? ` - ${selectedEvent.endTime}` : ''}</p>}
-              {selectedEvent.room && <p><span className="font-medium">Room:</span> {selectedEvent.room}</p>}
+              <p><span className="font-medium">{t('courseLabel')}</span> {selectedEvent.courseTitle}</p>
+              <p><span className="font-medium">{t('dateLabel')}</span> {new Date(selectedEvent.date + 'T00:00:00').toLocaleDateString()}</p>
+              {selectedEvent.time && <p><span className="font-medium">{t('timeLabel')}</span> {selectedEvent.time}{selectedEvent.endTime ? ` - ${selectedEvent.endTime}` : ''}</p>}
+              {selectedEvent.room && <p><span className="font-medium">{t('roomLabel')}</span> {selectedEvent.room}</p>}
             </div>
           </div>
         </div>

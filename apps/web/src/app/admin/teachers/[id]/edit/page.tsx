@@ -189,11 +189,11 @@ export default function AdminEditTeacherPage() {
           >
             <div className="w-40 h-4 bg-gray-200 dark:bg-gray-700/50 rounded" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="h-10 bg-gray-700/30 rounded-xl" />
-              <div className="h-10 bg-gray-700/30 rounded-xl" />
+              <div className="h-10 bg-gray-100 dark:bg-gray-700/30 rounded-xl" />
+              <div className="h-10 bg-gray-100 dark:bg-gray-700/30 rounded-xl" />
             </div>
             {block === 1 && (
-              <div className="h-24 bg-gray-700/30 rounded-xl" />
+              <div className="h-24 bg-gray-100 dark:bg-gray-700/30 rounded-xl" />
             )}
           </div>
         ))}
@@ -213,18 +213,18 @@ export default function AdminEditTeacherPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/teachers"
-          className="p-2 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:border-gray-700/50 transition-all"
+          className="p-2 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:border-gray-700/50 transition-all"
         >
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
             <div className="p-2 rounded-xl bg-secondary-500/10">
-              <Users className="w-5 h-5 text-secondary-400" />
+              <Users className="w-5 h-5 text-secondary-600 dark:text-secondary-400" />
             </div>
             Edit Teacher
           </h1>
-          <p className="text-gray-400 mt-0.5 text-sm">
+          <p className="text-gray-500 dark:text-gray-400 mt-0.5 text-sm">
             Update teacher profile and portal credentials
           </p>
         </div>
@@ -232,7 +232,7 @@ export default function AdminEditTeacherPage() {
 
       {/* Error Alert */}
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-sm text-red-400">
+        <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-sm text-red-700 dark:text-red-400">
           {error}
         </div>
       )}
@@ -242,7 +242,7 @@ export default function AdminEditTeacherPage() {
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
           <div className="px-6 pt-5 pb-0">
             <h2 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-4">
-              <Globe className="w-4 h-4 text-gray-400" />
+              <Globe className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               Localized Information
             </h2>
 
@@ -257,7 +257,7 @@ export default function AdminEditTeacherPage() {
                     'px-4 py-2 rounded-lg text-xs font-medium transition-all duration-200',
                     activeLang === tab.key
                       ? 'bg-gradient-to-r from-primary-500/20 to-secondary-600/20 text-white shadow-sm border border-gray-200 dark:border-gray-700/30'
-                      : 'text-gray-400 hover:text-gray-300'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                   )}
                 >
                   <span className="mr-1.5 text-[10px] font-bold opacity-60">
@@ -272,11 +272,11 @@ export default function AdminEditTeacherPage() {
           <div className="p-6 space-y-4">
             {/* Name field for active language */}
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                Full Name ({activeLang.toUpperCase()}) {activeLang === 'az' && <span className="text-red-400">*</span>}
+              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
+                Full Name ({activeLang.toUpperCase()}) {activeLang === 'az' && <span className="text-red-700 dark:text-red-400">*</span>}
               </label>
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <input
                   type="text"
                   value={form[`name${activeLang.charAt(0).toUpperCase() + activeLang.slice(1)}` as keyof FormData] as string}
@@ -287,18 +287,18 @@ export default function AdminEditTeacherPage() {
                     )
                   }
                   placeholder={`Teacher's full name in ${langTabs.find((t) => t.key === activeLang)?.label}`}
-                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
+                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
                 />
               </div>
             </div>
 
             {/* Bio field for active language */}
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
                 Biography ({activeLang.toUpperCase()})
               </label>
               <div className="relative">
-                <FileText className="absolute left-3.5 top-3 w-4 h-4 text-gray-500" />
+                <FileText className="absolute left-3.5 top-3 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <textarea
                   value={form[`bio${activeLang.charAt(0).toUpperCase() + activeLang.slice(1)}` as keyof FormData] as string}
                   onChange={(e) =>
@@ -309,7 +309,7 @@ export default function AdminEditTeacherPage() {
                   }
                   placeholder={`Teacher's biography in ${langTabs.find((t) => t.key === activeLang)?.label}`}
                   rows={4}
-                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all resize-none"
+                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all resize-none"
                 />
               </div>
             </div>
@@ -327,7 +327,7 @@ export default function AdminEditTeacherPage() {
                         filled ? 'bg-emerald-400' : 'bg-gray-600'
                       )}
                     />
-                    <span className={filled ? 'text-gray-300' : 'text-gray-600'}>
+                    <span className={filled ? 'text-gray-700 dark:text-gray-300' : 'text-gray-600 dark:text-gray-400'}>
                       {tab.flag}
                     </span>
                   </div>
@@ -340,14 +340,14 @@ export default function AdminEditTeacherPage() {
         {/* General Information */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6 space-y-4">
           <h2 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-2">
-            <Briefcase className="w-4 h-4 text-gray-400" />
+            <Briefcase className="w-4 h-4 text-gray-500 dark:text-gray-400" />
             General Information
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Specialization */}
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
                 Specialization
               </label>
               <input
@@ -355,23 +355,23 @@ export default function AdminEditTeacherPage() {
                 value={form.specialization}
                 onChange={(e) => updateField('specialization', e.target.value)}
                 placeholder="e.g. Frontend Development"
-                className="w-full px-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
+                className="w-full px-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
               />
             </div>
 
             {/* Photo URL */}
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
                 Photo URL
               </label>
               <div className="relative">
-                <Image className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <Image className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <input
                   type="url"
                   value={form.photo}
                   onChange={(e) => updateField('photo', e.target.value)}
                   placeholder="https://example.com/photo.jpg"
-                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
+                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
                 />
               </div>
             </div>
@@ -388,41 +388,41 @@ export default function AdminEditTeacherPage() {
                   (e.target as HTMLImageElement).style.display = 'none';
                 }}
               />
-              <span className="text-xs text-gray-400">Photo preview</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">Photo preview</span>
             </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* LinkedIn */}
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
                 LinkedIn URL
               </label>
               <div className="relative">
-                <Linkedin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <Linkedin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <input
                   type="url"
                   value={form.linkedin}
                   onChange={(e) => updateField('linkedin', e.target.value)}
                   placeholder="https://linkedin.com/in/username"
-                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
+                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
                 />
               </div>
             </div>
 
             {/* GitHub */}
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
                 GitHub URL
               </label>
               <div className="relative">
-                <Github className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <Github className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <input
                   type="url"
                   value={form.github}
                   onChange={(e) => updateField('github', e.target.value)}
                   placeholder="https://github.com/username"
-                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
+                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
                 />
               </div>
             </div>
@@ -432,7 +432,7 @@ export default function AdminEditTeacherPage() {
           <div className="flex items-center justify-between pt-2">
             <div>
               <p className="text-sm font-medium text-gray-900 dark:text-white">Active Status</p>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 Inactive teachers won&apos;t appear on the public website
               </p>
             </div>
@@ -442,9 +442,9 @@ export default function AdminEditTeacherPage() {
               className="relative"
             >
               {form.isActive ? (
-                <ToggleRight className="w-10 h-10 text-emerald-400" />
+                <ToggleRight className="w-10 h-10 text-emerald-700 dark:text-emerald-400" />
               ) : (
-                <ToggleLeft className="w-10 h-10 text-gray-600" />
+                <ToggleLeft className="w-10 h-10 text-gray-600 dark:text-gray-400" />
               )}
             </button>
           </div>
@@ -460,47 +460,47 @@ export default function AdminEditTeacherPage() {
         {/* Portal Credentials */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6 space-y-4">
           <h2 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-2">
-            <Lock className="w-4 h-4 text-gray-400" />
+            <Lock className="w-4 h-4 text-gray-500 dark:text-gray-400" />
             Teacher Portal Credentials
           </h2>
-          <p className="text-xs text-gray-500 -mt-2">
+          <p className="text-xs text-gray-500 dark:text-gray-400 -mt-2">
             Update login credentials for the Teacher Portal.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Email */}
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                Email <span className="text-red-400">*</span>
+              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
+                Email <span className="text-red-700 dark:text-red-400">*</span>
               </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) => updateField('email', e.target.value)}
                   placeholder="teacher@futureup.az"
-                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
+                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
                 />
               </div>
             </div>
 
             {/* Password */}
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
                 Password{' '}
-                <span className="text-gray-600 font-normal">
+                <span className="text-gray-600 dark:text-gray-400 font-normal">
                   (leave blank to keep current)
                 </span>
               </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <input
                   type="password"
                   value={form.password}
                   onChange={(e) => updateField('password', e.target.value)}
                   placeholder="Enter new password or leave blank"
-                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
+                  className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
                 />
               </div>
             </div>
@@ -518,7 +518,7 @@ export default function AdminEditTeacherPage() {
         <div className="flex items-center justify-end gap-3 pt-2">
           <Link
             href="/admin/teachers"
-            className="px-5 py-2.5 rounded-xl bg-gray-800/50 text-gray-300 text-sm font-medium hover:bg-gray-200 dark:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white transition-all"
+            className="px-5 py-2.5 rounded-xl bg-gray-800/50 text-gray-700 dark:text-gray-300 text-sm font-medium hover:bg-gray-200 dark:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white transition-all"
           >
             Cancel
           </Link>

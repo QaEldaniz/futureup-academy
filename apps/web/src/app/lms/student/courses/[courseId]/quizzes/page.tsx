@@ -443,7 +443,7 @@ export default function StudentQuizzesPage() {
                       ? 'bg-primary-600 text-white ring-2 ring-offset-2 ring-primary-300 ring-offset-white dark:bg-primary-400 dark:text-white dark:ring-primary-500 dark:ring-offset-gray-800'
                       : done
                         ? 'bg-green-500 text-white hover:bg-green-600 dark:bg-green-600'
-                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
                   }`}
                 >
                   {idx + 1}
@@ -524,7 +524,7 @@ export default function StudentQuizzesPage() {
                           <OptionContent text={opt.text} onImageClick={openImage} zoomLabel={t('quizZoomImage')} />
                         </div>
                         {isSelected && (
-                          <CheckCircle2 className="w-5 h-5 mt-1.5 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
+                          <CheckCircle2 className="w-5 h-5 mt-1.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
                         )}
                       </motion.div>
                     );
@@ -632,7 +632,7 @@ export default function StudentQuizzesPage() {
     const renderAnswerValue = (q: any, value: any, tone: string) => {
       const values: any[] = Array.isArray(value) ? value : value === null || value === undefined ? [] : [value];
       const given = values.filter((v) => (typeof v === 'string' ? v.trim() !== '' : v != null));
-      if (given.length === 0) return <span className="italic text-gray-400">{t('quizSkipped')}</span>;
+      if (given.length === 0) return <span className="italic text-gray-500 dark:text-gray-400">{t('quizSkipped')}</span>;
       if (q.options) {
         return (
           <div className="flex flex-col gap-1.5">
@@ -804,7 +804,7 @@ export default function StudentQuizzesPage() {
                       <span className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
                         a.isCorrect === true ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
                         a.isCorrect === false ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
-                        'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400'
+                        'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
                       }`}>
                         {idx + 1}
                       </span>
@@ -845,7 +845,7 @@ export default function StudentQuizzesPage() {
                         </div>
                       )}
                       {/* Points */}
-                      <div className="mt-2 text-[11px] text-gray-400">
+                      <div className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
                         {a.pointsEarned !== null ? `${a.pointsEarned}/${a.question.points} ${t('pts')}` : t('pendingGrading')}
                       </div>
                     </div>
@@ -895,15 +895,15 @@ export default function StudentQuizzesPage() {
         </div>
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
           <p className="text-xs text-gray-500 dark:text-gray-400">{t('statusCompleted')}</p>
-          <p className="text-2xl font-bold text-blue-600">{completedQuizzes}</p>
+          <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{completedQuizzes}</p>
         </div>
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
           <p className="text-xs text-gray-500 dark:text-gray-400">{t('statusPassed')}</p>
-          <p className="text-2xl font-bold text-green-600">{passedQuizzes}</p>
+          <p className="text-2xl font-bold text-green-700 dark:text-green-400">{passedQuizzes}</p>
         </div>
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
           <p className="text-xs text-gray-500 dark:text-gray-400">{t('avgScore')}</p>
-          <p className="text-2xl font-bold text-secondary-600">{completedQuizzes > 0 ? Math.round(avgScore) : '—'}%</p>
+          <p className="text-2xl font-bold text-secondary-600 dark:text-secondary-400">{completedQuizzes > 0 ? Math.round(avgScore) : '—'}%</p>
         </div>
       </div>
 
@@ -911,8 +911,8 @@ export default function StudentQuizzesPage() {
       {listQuizzes.length === 0 ? (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-12 text-center">
           <FileQuestion className="w-16 h-16 text-gray-200 dark:text-gray-700 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-400 dark:text-gray-500">{t('noQuizzesAvailable')}</h3>
-          <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">{t('noQuizzesPublished')}</p>
+          <h3 className="text-lg font-medium text-gray-500 dark:text-gray-400">{t('noQuizzesAvailable')}</h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('noQuizzesPublished')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -956,9 +956,9 @@ export default function StudentQuizzesPage() {
                 {/* Best Score */}
                 {quiz.bestAttempt && (
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg mb-3">
-                    <span className="text-xs text-gray-500">{t('bestScore')}</span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">{t('bestScore')}</span>
                     <span className={`font-bold text-sm ${
-                      (quiz.bestAttempt.score || 0) >= 70 ? 'text-green-600' : (quiz.bestAttempt.score || 0) >= 50 ? 'text-yellow-600' : 'text-red-600'
+                      (quiz.bestAttempt.score || 0) >= 70 ? 'text-green-700 dark:text-green-400' : (quiz.bestAttempt.score || 0) >= 50 ? 'text-yellow-700 dark:text-yellow-400' : 'text-red-600'
                     }`}>
                       {quiz.bestAttempt.score !== null ? `${quiz.bestAttempt.score}%` : t('statusPending')}
                     </span>
@@ -968,7 +968,7 @@ export default function StudentQuizzesPage() {
                 {/* Actions */}
                 <div className="flex gap-2">
                   {quiz.locked && !quiz.hasInProgress ? (
-                    <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-500 rounded-xl text-sm">
+                    <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-xl text-sm">
                       🔒 {t('testLockedShort')}
                     </div>
                   ) : quiz.hasInProgress ? (
@@ -990,7 +990,7 @@ export default function StudentQuizzesPage() {
                       <Play className="w-4 h-4" /> {quiz.attemptsUsed > 0 ? t('retake') : t('startQuiz')}
                     </button>
                   ) : (
-                    <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-500 rounded-xl text-sm">
+                    <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-xl text-sm">
                       {t('noAttemptsLeft')}
                     </div>
                   )}

@@ -56,7 +56,7 @@ export function TeacherTimer({ sessionId, snapshot, on }: { sessionId: string; s
   };
   return (
     <div className="space-y-2" data-testid="teacher-timer">
-      <div className="flex items-center gap-2"><Timer className="w-4 h-4 text-primary-500 dark:text-primary-400" /><span className="text-sm font-semibold text-gray-900 dark:text-white">{t('liveTimer')}</span></div>
+      <div className="flex items-center gap-2"><Timer className="w-4 h-4 text-primary-500 dark:text-primary-300" /><span className="text-sm font-semibold text-gray-900 dark:text-white">{t('liveTimer')}</span></div>
       <TimerBadge timer={timer} left={left} />
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <select value={kind} onChange={(e) => setKind(e.target.value as any)} className="px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800" data-testid="timer-kind">
@@ -65,7 +65,7 @@ export function TeacherTimer({ sessionId, snapshot, on }: { sessionId: string; s
         </select>
         <input type="number" min={1} max={180} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} data-testid="timer-minutes"
           className="w-20 px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800" />
-        <span className="text-gray-500">{t('liveTimerMin')}</span>
+        <span className="text-gray-500 dark:text-gray-400">{t('liveTimerMin')}</span>
         <button onClick={() => start()} data-testid="timer-start" className="px-3 py-1.5 rounded-lg bg-primary-500 text-white text-xs font-semibold">{t('liveTimerStart')}</button>
         {timer && <button onClick={() => start(true)} data-testid="timer-cancel" className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs"><X className="w-3.5 h-3.5" /> {t('cancel')}</button>}
       </div>

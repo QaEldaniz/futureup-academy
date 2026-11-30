@@ -59,6 +59,29 @@
   --font-accent: var(--font-playfair), 'Georgia', serif;
 }
 
+/* Chart colours (Recharts) for the light / dark app theme */
+:root {
+  --chart-grid: #e5e7eb;
+  --chart-tick: #6b7280;
+  --chart-tip-bg: #ffffff;
+  --chart-tip-border: #e5e7eb;
+  --chart-tip-text: #111827;
+  --chart-tip-muted: #4b5563;
+  --chart-accent: #6d28d9;
+}
+.dark {
+  --chart-grid: #374151;
+  --chart-tick: #9ca3af;
+  --chart-tip-bg: #111827;
+  --chart-tip-border: #374151;
+  --chart-tip-text: #f9fafb;
+  --chart-tip-muted: #9ca3af;
+  --chart-accent: #c4b5fd;
+}
+.recharts-cartesian-grid line { stroke: var(--chart-grid); }
+.recharts-cartesian-axis-tick-value { fill: var(--chart-tick); }
+.recharts-default-legend .recharts-legend-item-text { color: var(--chart-tip-muted) !important; }
+
 /* Global cursor-pointer for interactive elements — !important to override Tailwind v4 preflight */
 button,
 a,

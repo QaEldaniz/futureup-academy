@@ -180,7 +180,7 @@ export default function StudentSchedulePage() {
           <div className="min-w-[800px]">
             {/* Day headers */}
             <div className="grid grid-cols-[80px_repeat(6,1fr)] border-b border-gray-200 dark:border-gray-800">
-              <div className="p-3 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+              <div className="p-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 {t('time')}
               </div>
               {DAYS.map((day, idx) => {
@@ -197,7 +197,7 @@ export default function StudentSchedulePage() {
                   >
                     {day}
                     {isToday && (
-                      <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400">
+                      <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-300">
                         {t('today')}
                       </span>
                     )}
@@ -212,7 +212,7 @@ export default function StudentSchedulePage() {
                 key={hour}
                 className="grid grid-cols-[80px_repeat(6,1fr)] border-b border-gray-50 dark:border-gray-800/50 min-h-[64px]"
               >
-                <div className="p-2 text-xs text-gray-400 dark:text-gray-500 font-medium text-right pr-3 pt-3">
+                <div className="p-2 text-xs text-gray-500 dark:text-gray-400 font-medium text-right pr-3 pt-3">
                   {formatHour(hour)}
                 </div>
                 {DAYS.map((_, dayIdx) => {
@@ -254,7 +254,7 @@ export default function StudentSchedulePage() {
                                 <p className="text-gray-500 dark:text-gray-400 truncate mt-0.5">
                                   {tField(entry.teacher, 'name')}
                                 </p>
-                                <div className="flex items-center gap-2 mt-0.5 text-gray-400 dark:text-gray-500">
+                                <div className="flex items-center gap-2 mt-0.5 text-gray-500 dark:text-gray-400">
                                   <span className="flex items-center gap-0.5">
                                     <MapPin className="w-3 h-3" />
                                     {entry.room}
@@ -306,7 +306,7 @@ export default function StudentSchedulePage() {
                     {day}
                   </h3>
                   {isToday && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-300">
                       {t('today')}
                     </span>
                   )}
@@ -314,7 +314,7 @@ export default function StudentSchedulePage() {
               </div>
               <div className="p-3 space-y-2">
                 {dayEntries.length === 0 ? (
-                  <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-3">{t('noClasses')}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-3">{t('noClasses')}</p>
                 ) : (
                   dayEntries.map((entry) => {
                     const colors = courseColorMap[entry.course.id];
@@ -337,7 +337,7 @@ export default function StudentSchedulePage() {
                             {entry.startTime}-{entry.endTime}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 mt-1.5 text-xs text-gray-400 dark:text-gray-500">
+                        <div className="flex items-center gap-1 mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                           <MapPin className="w-3 h-3" />
                           {entry.room}
                         </div>

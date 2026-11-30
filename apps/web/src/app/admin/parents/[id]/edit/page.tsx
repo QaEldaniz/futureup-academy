@@ -102,42 +102,42 @@ export default function EditParentPage() {
     } catch (e) { console.error(e); }
   };
 
-  if (loading) return <div className="space-y-4"><div className="h-8 bg-surface-dark rounded w-1/3 animate-pulse" /><div className="h-64 bg-surface-dark rounded-xl animate-pulse" /></div>;
+  if (loading) return <div className="space-y-4"><div className="h-8 bg-white dark:bg-surface-dark rounded w-1/3 animate-pulse" /><div className="h-64 bg-white dark:bg-surface-dark rounded-xl animate-pulse" /></div>;
 
   return (
     <div className="max-w-2xl space-y-6">
-      <button onClick={() => router.push('/admin/parents')} className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors">
+      <button onClick={() => router.push('/admin/parents')} className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-white transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back to Parents
       </button>
-      <h1 className="text-2xl font-bold text-white">Edit Parent</h1>
+      <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Edit Parent</h1>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-surface-dark rounded-xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-white">Personal Info</h2>
+        <div className="bg-white dark:bg-surface-dark rounded-xl p-6 space-y-4">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Personal Info</h2>
           {['Az', 'Ru', 'En'].map((lang) => (
             <div key={lang}>
-              <label className="block text-sm text-gray-400 mb-1">Name ({lang})</label>
+              <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Name ({lang})</label>
               <input
                 value={(form as any)[`name${lang}`]}
                 onChange={(e) => setForm({ ...form, [`name${lang}`]: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full px-4 py-2.5 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
           ))}
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Email</label>
+            <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Email</label>
             <input
               type="email" value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full px-4 py-2.5 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">New Password (leave empty to keep)</label>
+            <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">New Password (leave empty to keep)</label>
             <input
               type="password" value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full px-4 py-2.5 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
             />
             <div className="mt-3">
               <AccountCheckbox
@@ -150,24 +150,24 @@ export default function EditParentPage() {
             </div>
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Phone</label>
+            <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Phone</label>
             <input
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full px-4 py-2.5 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
             />
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox" checked={form.isActive}
               onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-              className="rounded border-gray-600"
+              className="rounded border-gray-300 dark:border-gray-600"
             />
-            <span className="text-sm text-gray-300">Active</span>
+            <span className="text-sm text-gray-700 dark:text-gray-300">Active</span>
           </label>
         </div>
 
-        {error && <div className="bg-red-900/20 text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
+        {error && <div className="bg-red-900/20 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
 
         <button type="submit" disabled={saving} className="flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 transition-colors">
           <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Update Parent'}
@@ -175,35 +175,35 @@ export default function EditParentPage() {
       </form>
 
       {/* Linked children */}
-      <div className="bg-surface-dark rounded-xl p-6 space-y-4">
-        <h2 className="text-lg font-semibold text-white">Linked Children</h2>
+      <div className="bg-white dark:bg-surface-dark rounded-xl p-6 space-y-4">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Linked Children</h2>
         {parent?.children?.length > 0 ? (
           <div className="space-y-2">
             {parent.children.map((link: any) => (
-              <div key={link.id} className="flex items-center gap-3 bg-bg-dark rounded-lg p-3">
+              <div key={link.id} className="flex items-center gap-3 bg-white dark:bg-bg-dark rounded-lg p-3">
                 <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-xs font-bold">
                   {link.student?.name?.charAt(0) || 'S'}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white font-medium truncate">{link.student?.name}</p>
-                  <p className="text-xs text-gray-400">{link.student?.email} &bull; {link.relation}</p>
+                  <p className="text-sm text-gray-900 dark:text-white font-medium truncate">{link.student?.name}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{link.student?.email} &bull; {link.relation}</p>
                 </div>
-                <button onClick={() => unlinkChild(link.student.id)} className="p-1.5 rounded text-red-400 hover:bg-red-900/20 transition-colors" title="Unlink">
+                <button onClick={() => unlinkChild(link.student.id)} className="p-1.5 rounded text-red-700 dark:text-red-400 hover:bg-red-900/20 transition-colors" title="Unlink">
                   <Unlink className="w-4 h-4" />
                 </button>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-gray-400">No children linked</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">No children linked</p>
         )}
 
         {/* Link new child */}
-        <div className="flex gap-2 pt-2 border-t border-gray-700">
+        <div className="flex gap-2 pt-2 border-t border-gray-300 dark:border-gray-700">
           <select
             value={linkStudentId}
             onChange={(e) => setLinkStudentId(e.target.value)}
-            className="flex-1 px-3 py-2 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none"
+            className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none"
           >
             <option value="">Select student to link...</option>
             {students
@@ -213,7 +213,7 @@ export default function EditParentPage() {
           <select
             value={linkRelation}
             onChange={(e) => setLinkRelation(e.target.value)}
-            className="w-28 px-2 py-2 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm"
+            className="w-28 px-2 py-2 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm"
           >
             <option value="PARENT">Parent</option>
             <option value="MOTHER">Mother</option>

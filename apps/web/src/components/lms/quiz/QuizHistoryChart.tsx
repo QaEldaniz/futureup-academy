@@ -50,13 +50,13 @@ export default function QuizHistoryChart({ points, currentId, passMark, t }: Pro
                 if (!active || !payload?.length) return null;
                 const p = payload[0].payload as (typeof data)[number];
                 return (
-                  <div className="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 shadow-xl text-xs">
-                    <p className="text-gray-300 font-medium">
+                  <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 shadow-xl text-xs">
+                    <p className="text-gray-700 dark:text-gray-300 font-medium">
                       {t('quizHistoryAttempt', { n: p.n })}
-                      {p.id === currentId && <span className="text-primary-300"> · {t('quizHistoryThis')}</span>}
+                      {p.id === currentId && <span className="text-primary-500 dark:text-primary-300"> · {t('quizHistoryThis')}</span>}
                     </p>
-                    <p className="text-white font-bold text-sm">{p.score}%</p>
-                    {p.date && <p className="text-gray-400">{new Date(p.date).toLocaleDateString()}</p>}
+                    <p className="text-gray-900 dark:text-white font-bold text-sm">{p.score}%</p>
+                    {p.date && <p className="text-gray-500 dark:text-gray-400">{new Date(p.date).toLocaleDateString()}</p>}
                   </div>
                 );
               }}

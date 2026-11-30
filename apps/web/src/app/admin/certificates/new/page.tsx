@@ -26,9 +26,9 @@ interface SelectOption {
 }
 
 const GRADE_OPTIONS = [
-  { value: 'Excellent', label: 'Excellent', color: 'text-emerald-400' },
-  { value: 'Good', label: 'Good', color: 'text-blue-400' },
-  { value: 'Satisfactory', label: 'Satisfactory', color: 'text-amber-400' },
+  { value: 'Excellent', label: 'Excellent', color: 'text-emerald-700 dark:text-emerald-400' },
+  { value: 'Good', label: 'Good', color: 'text-blue-700 dark:text-blue-400' },
+  { value: 'Satisfactory', label: 'Satisfactory', color: 'text-amber-700 dark:text-amber-400' },
 ];
 
 export default function AdminCertificateNewPage() {
@@ -121,18 +121,18 @@ export default function AdminCertificateNewPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/certificates"
-          className="p-2 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:border-gray-700/50 transition-all"
+          className="p-2 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:border-gray-700/50 transition-all"
         >
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Generate Certificate</h1>
-          <p className="text-gray-400 mt-0.5">Create a new certificate for a student.</p>
+          <p className="text-gray-500 dark:text-gray-400 mt-0.5">Create a new certificate for a student.</p>
         </div>
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-sm">
           {error}
         </div>
       )}
@@ -140,18 +140,18 @@ export default function AdminCertificateNewPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Student, Course, Teacher */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
-          <h3 className="text-sm font-medium text-gray-300 mb-5 flex items-center gap-2">
-            <Award className="w-4 h-4 text-amber-400" />
+          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-5 flex items-center gap-2">
+            <Award className="w-4 h-4 text-amber-700 dark:text-amber-400" />
             Certificate Details
           </h3>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Student */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 <span className="flex items-center gap-1.5">
                   <GraduationCap className="w-3.5 h-3.5" />
-                  Student <span className="text-red-400">*</span>
+                  Student <span className="text-red-700 dark:text-red-400">*</span>
                 </span>
               </label>
               <div className="relative">
@@ -159,7 +159,7 @@ export default function AdminCertificateNewPage() {
                   value={form.studentId}
                   onChange={(e) => updateField('studentId', e.target.value)}
                   disabled={loadingOptions}
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer disabled:opacity-50"
                 >
                   <option value="" className="bg-white dark:bg-[#141927]">
                     {loadingOptions ? 'Loading...' : 'Select student'}
@@ -170,16 +170,16 @@ export default function AdminCertificateNewPage() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400 pointer-events-none" />
               </div>
             </div>
 
             {/* Course */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 <span className="flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5" />
-                  Course <span className="text-red-400">*</span>
+                  Course <span className="text-red-700 dark:text-red-400">*</span>
                 </span>
               </label>
               <div className="relative">
@@ -187,7 +187,7 @@ export default function AdminCertificateNewPage() {
                   value={form.courseId}
                   onChange={(e) => updateField('courseId', e.target.value)}
                   disabled={loadingOptions}
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer disabled:opacity-50"
                 >
                   <option value="" className="bg-white dark:bg-[#141927]">
                     {loadingOptions ? 'Loading...' : 'Select course'}
@@ -198,13 +198,13 @@ export default function AdminCertificateNewPage() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400 pointer-events-none" />
               </div>
             </div>
 
             {/* Teacher */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 <span className="flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5" />
                   Teacher
@@ -215,7 +215,7 @@ export default function AdminCertificateNewPage() {
                   value={form.teacherId}
                   onChange={(e) => updateField('teacherId', e.target.value)}
                   disabled={loadingOptions}
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer disabled:opacity-50"
                 >
                   <option value="" className="bg-white dark:bg-[#141927]">
                     {loadingOptions ? 'Loading...' : 'Select teacher'}
@@ -226,7 +226,7 @@ export default function AdminCertificateNewPage() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400 pointer-events-none" />
               </div>
             </div>
           </div>
@@ -236,8 +236,8 @@ export default function AdminCertificateNewPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Grade */}
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
-            <h3 className="text-sm font-medium text-gray-300 mb-4 flex items-center gap-2">
-              <Star className="w-4 h-4 text-gray-400" />
+            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4 flex items-center gap-2">
+              <Star className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               Grade
             </h3>
             <div className="space-y-2">
@@ -250,7 +250,7 @@ export default function AdminCertificateNewPage() {
                     'flex items-center gap-3 w-full px-4 py-3 rounded-xl border transition-all text-left',
                     form.grade === grade.value
                       ? 'bg-primary-500/10 border-primary-500/30 text-white'
-                      : 'bg-gray-900/30 border-gray-200 dark:border-gray-800/30 text-gray-400 hover:border-gray-200 dark:border-gray-700/50'
+                      : 'bg-gray-50 dark:bg-gray-900/30 border-gray-200 dark:border-gray-800/30 text-gray-500 dark:text-gray-400 hover:border-gray-200 dark:border-gray-700/50'
                   )}
                 >
                   <div
@@ -258,7 +258,7 @@ export default function AdminCertificateNewPage() {
                       'w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors',
                       form.grade === grade.value
                         ? 'border-primary-500'
-                        : 'border-gray-600'
+                        : 'border-gray-300 dark:border-gray-600'
                     )}
                   >
                     {form.grade === grade.value && (
@@ -275,23 +275,23 @@ export default function AdminCertificateNewPage() {
 
           {/* Date */}
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
-            <h3 className="text-sm font-medium text-gray-300 mb-4 flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-gray-400" />
+            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4 flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               Issue Date
             </h3>
             <input
               type="date"
               value={form.issueDate}
               onChange={(e) => updateField('issueDate', e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all [color-scheme:dark]"
+              className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all [color-scheme:dark]"
             />
           </div>
         </div>
 
         {/* Teacher Review */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
-          <h3 className="text-sm font-medium text-gray-300 mb-4 flex items-center gap-2">
-            <User className="w-4 h-4 text-gray-400" />
+          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4 flex items-center gap-2">
+            <User className="w-4 h-4 text-gray-500 dark:text-gray-400" />
             Teacher Review
           </h3>
           <textarea
@@ -299,7 +299,7 @@ export default function AdminCertificateNewPage() {
             onChange={(e) => updateField('teacherReview', e.target.value)}
             placeholder="Teacher's review of the student's performance..."
             rows={4}
-            className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-y transition-all"
+            className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-y transition-all"
           />
         </div>
 
@@ -315,7 +315,7 @@ export default function AdminCertificateNewPage() {
             type="submit"
             disabled={saving}
             className={cn(
-              'flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+              'flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-white text-sm transition-all duration-200',
               'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
               'shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/30',
               'active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed'

@@ -189,14 +189,14 @@ export default function CourseGroupsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <Link href="/admin/courses" className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-primary-400 transition-colors mb-2">
+          <Link href="/admin/courses" className="inline-flex items-center gap-1.5 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors mb-2">
             <ArrowLeft className="w-4 h-4" /> {tLessons.backToCourses}
           </Link>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
             {course ? getLocalized(course, 'title', adminLocale) : '...'} — {t.title}
           </h1>
-          <p className="text-sm text-gray-500 mt-1 max-w-3xl">{t.hint}</p>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-3xl">{t.hint}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
             {t.teachers}: {teachers.length ? teachers.map((x) => getLocalized(x, 'name', adminLocale)).join(', ') : t.noTeachers}
             {' · '}
             <Link href={`/admin/courses/${courseId}/lessons`} className="text-primary-500 hover:underline">{tLessons.title}</Link>
@@ -207,11 +207,11 @@ export default function CourseGroupsPage() {
             <Plus className="w-4 h-4" /> {t.create}
           </button>
         ) : (
-          <span className="text-xs text-gray-500">{t.readOnly}</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">{t.readOnly}</span>
         )}
       </div>
 
-      {error && <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-500">{error}</div>}
+      {error && <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-600 dark:text-red-500">{error}</div>}
 
       {groups.length === 0 && <div className={cn(card, 'p-4 text-sm text-amber-600')}>{t.noGroups}</div>}
 
@@ -226,16 +226,16 @@ export default function CourseGroupsPage() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="font-semibold text-gray-900 dark:text-white truncate">{groupLabel(g)}</h3>
-                <p className="text-xs text-gray-500 mt-0.5 inline-flex items-center gap-1">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 inline-flex items-center gap-1">
                   <CalendarDays className="w-3 h-3" /> {fmt(g.startDate)} — {fmt(g.endDate)}
                 </p>
               </div>
               {canWrite && (
                 <div className="flex gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                  <button title={t.editGroup} onClick={() => openModal(g)} className="p-1.5 rounded-lg text-gray-500 hover:text-primary-400 hover:bg-primary-500/10">
+                  <button title={t.editGroup} onClick={() => openModal(g)} className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-500/10">
                     <Edit3 className="w-4 h-4" />
                   </button>
-                  <button title={tCommon.delete} onClick={() => deleteGroup(g)} className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10">
+                  <button title={tCommon.delete} onClick={() => deleteGroup(g)} className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -243,7 +243,7 @@ export default function CourseGroupsPage() {
             </div>
             <div className="flex flex-wrap gap-2 mt-3 text-xs">
               <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary-500/10 text-primary-500"><Users className="w-3 h-3" /> {g.studentCount} {t.students}</span>
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-500"><Unlock className="w-3 h-3" /> {g.openLessons} {t.openLessons}</span>
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-500"><Unlock className="w-3 h-3" /> {g.openLessons} {t.openLessons}</span>
             </div>
           </div>
         ))}
@@ -266,20 +266,20 @@ export default function CourseGroupsPage() {
       {/* Students without a group: assign each one to a group */}
       {noneSelected && (
         <div className={cn(card, 'p-5 space-y-3')}>
-          <h2 className="font-bold text-gray-900 dark:text-white">{t.noGroupTitle} <span className="text-gray-500 font-normal">({ungrouped})</span></h2>
+          <h2 className="font-bold text-gray-900 dark:text-white">{t.noGroupTitle} <span className="text-gray-500 dark:text-gray-400 font-normal">({ungrouped})</span></h2>
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
             <input className={cn(input, 'pl-9')} placeholder={t.searchMembers} value={memberSearch} onChange={(e) => setMemberSearch(e.target.value)} />
           </div>
           {members.length === 0 ? (
-            <p className="text-sm text-gray-500 py-4 text-center">{t.noMembers}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 py-4 text-center">{t.noMembers}</p>
           ) : (
             <div className="divide-y divide-gray-100 dark:divide-gray-800 max-h-[480px] overflow-y-auto">
               {members.map((m) => (
                 <div key={m.id} className="flex items-center gap-3 py-2.5">
                   <div className="flex-1 min-w-0">
                     <Link href={`/admin/students/${m.id}/edit`} className="text-sm font-medium text-gray-900 dark:text-white hover:text-primary-500 truncate block">{m.name}</Link>
-                    <p className="text-xs text-gray-500 truncate">{m.email}{m.status !== 'ACTIVE' && <> · {m.status}</>}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{m.email}{m.status !== 'ACTIVE' && <> · {m.status}</>}</p>
                   </div>
                   {noGroupBadge}
                   {canWrite && groups.length > 0 && (
@@ -304,20 +304,20 @@ export default function CourseGroupsPage() {
       {sel && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className={cn(card, 'p-5 space-y-3')}>
-            <h2 className="font-bold text-gray-900 dark:text-white">{t.membersOf}: {groupLabel(sel)} <span className="text-gray-500 font-normal">({sel.studentCount})</span></h2>
+            <h2 className="font-bold text-gray-900 dark:text-white">{t.membersOf}: {groupLabel(sel)} <span className="text-gray-500 dark:text-gray-400 font-normal">({sel.studentCount})</span></h2>
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
               <input className={cn(input, 'pl-9')} placeholder={t.searchMembers} value={memberSearch} onChange={(e) => setMemberSearch(e.target.value)} />
             </div>
             {members.length === 0 ? (
-              <p className="text-sm text-gray-500 py-4 text-center">{t.noMembers}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400 py-4 text-center">{t.noMembers}</p>
             ) : (
               <div className="divide-y divide-gray-100 dark:divide-gray-800 max-h-[480px] overflow-y-auto">
                 {members.map((m) => (
                   <div key={m.id} className="flex items-center gap-3 py-2.5">
                     <div className="flex-1 min-w-0">
                       <Link href={`/admin/students/${m.id}/edit`} className="text-sm font-medium text-gray-900 dark:text-white hover:text-primary-500 truncate block">{m.name}</Link>
-                      <p className="text-xs text-gray-500 truncate">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                         {m.email}
                         {m.status !== 'ACTIVE' && <> · {m.status}</>}
                         {m.progress && <> · {t.progress}: {m.progress.percentage}% ({m.progress.completed}/{m.progress.open})</>}
@@ -334,7 +334,7 @@ export default function CourseGroupsPage() {
                           <option value="">{t.moveTo}</option>
                           {groups.filter((g) => g.id !== selected).map((g) => <option key={g.id} value={g.id}>{groupLabel(g)}</option>)}
                         </select>
-                        <button title={t.remove} disabled={busy} onClick={() => removeMember(m)} className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10">
+                        <button title={t.remove} disabled={busy} onClick={() => removeMember(m)} className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10">
                           <UserMinus className="w-4 h-4" />
                         </button>
                       </>
@@ -349,11 +349,11 @@ export default function CourseGroupsPage() {
             <div className={cn(card, 'p-5 space-y-3')}>
               <h2 className="font-bold text-gray-900 dark:text-white">{t.addFromCourse}</h2>
               <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
                 <input className={cn(input, 'pl-9')} placeholder={t.searchMembers} value={addSearch} onChange={(e) => setAddSearch(e.target.value)} />
               </div>
               {candidates.length === 0 ? (
-                <p className="text-sm text-gray-500 py-2 text-center">{t.nobodyToAdd}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 py-2 text-center">{t.nobodyToAdd}</p>
               ) : (
                 <div className="divide-y divide-gray-100 dark:divide-gray-800 max-h-[300px] overflow-y-auto">
                   {candidates.map((m) => (
@@ -365,7 +365,7 @@ export default function CourseGroupsPage() {
                       />
                       <span className="flex-1 min-w-0">
                         <span className="text-sm text-gray-900 dark:text-white block truncate">{m.name}</span>
-                        <span className="text-xs text-gray-500 block truncate">{m.email} · {t.currentGroup}: {groupName(m.groupId)}</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 block truncate">{m.email} · {t.currentGroup}: {groupName(m.groupId)}</span>
                       </span>
                     </label>
                   ))}
@@ -377,16 +377,16 @@ export default function CourseGroupsPage() {
 
               <div className="pt-4 mt-2 border-t border-gray-100 dark:border-gray-800 space-y-2">
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{t.enrollTitle}</h3>
-                <p className="text-xs text-gray-500">{t.enrollHint}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{t.enrollHint}</p>
                 <input className={input} placeholder={t.searchMembers} value={enrollSearch} onChange={(e) => setEnrollSearch(e.target.value)} />
                 {enrollResults.map((s) => (
                   <div key={s.id} className="flex items-center gap-3 py-1.5">
                     <span className="flex-1 min-w-0">
                       <span className="text-sm text-gray-900 dark:text-white block truncate">{s.name}</span>
-                      <span className="text-xs text-gray-500 block truncate">{s.email}</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400 block truncate">{s.email}</span>
                     </span>
                     {enrolledIds.has(s.id) ? (
-                      <span className="text-xs text-gray-500">{t.alreadyEnrolled}</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">{t.alreadyEnrolled}</span>
                     ) : (
                       <button className={btnGhost} disabled={busy} onClick={() => enrollAndAdd(s)}>
                         <UserPlus className="w-3.5 h-3.5" /> {t.enrollAndAdd}
@@ -406,23 +406,23 @@ export default function CourseGroupsPage() {
           <div className={cn(card, 'w-full max-w-md p-6 space-y-4 bg-white dark:bg-[#141927]')} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">{modal.group ? t.editGroup : t.create}</h2>
-              <button onClick={() => setModal({ open: false, group: null })} className="p-1 text-gray-500 hover:text-gray-300"><X className="w-5 h-5" /></button>
+              <button onClick={() => setModal({ open: false, group: null })} className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"><X className="w-5 h-5" /></button>
             </div>
             <label className="block">
-              <span className="block text-xs font-medium text-gray-500 mb-1">{t.name}</span>
+              <span className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{t.name}</span>
               <input className={input} maxLength={120} placeholder={t.namePlaceholder} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="block text-xs font-medium text-gray-500 mb-1">{t.startDate}</span>
+                <span className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{t.startDate}</span>
                 <input type="date" className={input} value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
               </label>
               <label className="block">
-                <span className="block text-xs font-medium text-gray-500 mb-1">{t.endDate}</span>
+                <span className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{t.endDate}</span>
                 <input type="date" className={input} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
               </label>
             </div>
-            {error && <p className="text-sm text-red-500">{error}</p>}
+            {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
             <div className="flex justify-end gap-2">
               <button className={btnGhost} onClick={() => setModal({ open: false, group: null })}>{tCommon.cancel}</button>
               <button className={btnPrimary} disabled={busy || !form.name.trim()} onClick={saveGroup}>

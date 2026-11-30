@@ -41,7 +41,7 @@ export default function TeacherStudentsPage() {
       <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('allStudents')}</h1>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 dark:text-gray-400" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -54,7 +54,7 @@ export default function TeacherStudentsPage() {
         <div className="space-y-2">{[1, 2, 3].map((i) => <div key={i} className="h-16 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse" />)}</div>
       ) : filtered.length === 0 ? (
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-12 text-center">
-          <Users className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+          <Users className="w-12 h-12 text-gray-700 dark:text-gray-300 mx-auto mb-4" />
           <h3 className="font-semibold text-gray-900 dark:text-white">{t('noStudentsFound')}</h3>
         </div>
       ) : (
@@ -70,13 +70,13 @@ export default function TeacherStudentsPage() {
               </div>
               <div className="hidden sm:block text-right text-xs text-gray-500 dark:text-gray-400" title={t('tsCol7')}>
                 <p className="flex items-center gap-1 justify-end"><Clock className="w-3 h-3" /> <ActivityCell activity={s.activity} /></p>
-                <p className="text-[11px] text-gray-400">{t('tsLastVisit')}: <LastSeenCell activity={s.activity} /></p>
+                <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('tsLastVisit')}: <LastSeenCell activity={s.activity} /></p>
               </div>
-              <span className="shrink-0 whitespace-nowrap text-xs text-gray-400">{s.courses?.length || 0} {t('courses')}</span>
+              <span className="shrink-0 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">{s.courses?.length || 0} {t('courses')}</span>
               {s.courses?.[0]?.course?.id && (
                 <button
                   onClick={() => router.push(`/lms/teacher/courses/${s.courses[0].course.id}/students/${s.id}`)}
-                  className="shrink-0 -my-2 py-3 px-1 text-xs text-primary-600 dark:text-primary-400 hover:underline"
+                  className="shrink-0 -my-2 py-3 px-1 text-xs text-primary-600 dark:text-primary-300 hover:underline"
                 >
                   {t('view')}
                 </button>

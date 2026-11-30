@@ -25,7 +25,7 @@ export function AccountCheckbox({
       <span>
         <span className="block text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
         <span className="block text-xs text-gray-500 dark:text-gray-400">{hint}</span>
-        {note && <span className="block text-xs text-amber-500 mt-0.5">{note}</span>}
+        {note && <span className="block text-xs text-amber-700 dark:text-amber-500 mt-0.5">{note}</span>}
       </span>
     </label>
   );

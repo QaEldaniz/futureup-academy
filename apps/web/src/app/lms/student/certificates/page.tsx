@@ -57,7 +57,7 @@ export default function StudentCertificatesPage() {
                   <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                     {tField(cert.teacher, 'name')}
                   </p>
-                  <div className="flex items-center gap-1 mt-2 text-xs text-gray-400">
+                  <div className="flex items-center gap-1 mt-2 text-xs text-gray-500 dark:text-gray-400">
                     <Calendar className="w-3 h-3" />
                     {new Date(cert.issueDate).toLocaleDateString()}
                   </div>
@@ -70,7 +70,7 @@ export default function StudentCertificatesPage() {
               </div>
               <div className="flex gap-2 mt-4">
                 {cert.pdfUrl && (
-                  <a href={cert.pdfUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-400 hover:bg-primary-100 transition-colors">
+                  <a href={cert.pdfUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 hover:bg-primary-100 transition-colors">
                     <Download className="w-3.5 h-3.5" /> {t('download')}
                   </a>
                 )}

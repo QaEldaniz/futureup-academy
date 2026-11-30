@@ -38,21 +38,21 @@ function getNotificationIcon(type: string) {
   }
 }
 
-function timeAgo(dateStr: string): string {
+function timeAgo(dateStr: string, t: (key: string, params?: Record<string, string | number>) => string): string {
   const now = new Date();
   const date = new Date(dateStr);
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
+  if (seconds < 60) return t('justNow');
+  if (seconds < 3600) return t('minutesAgo', { n: Math.floor(seconds / 60) });
+  if (seconds < 86400) return t('hoursAgo', { n: Math.floor(seconds / 3600) });
+  if (seconds < 604800) return t('daysAgo', { n: Math.floor(seconds / 86400) });
   return date.toLocaleDateString();
 }
 
 export default function NotificationBell() {
   const router = useRouter();
   const { token, isAuthenticated } = useAuthStore();
-  const { locale } = useLmsT();
+  const { t, locale } = useLmsT();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -153,13 +153,13 @@ export default function NotificationBell() {
     <div ref={dropdownRef} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        aria-label="Notifications"
+        aria-label={t('notifications')}
         aria-expanded={open}
         className="relative p-2.5 rounded-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 dark:text-gray-400 transition-colors"
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold bg-red-500 text-white rounded-full">
+          <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold bg-red-600 text-white rounded-full">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -170,11 +170,11 @@ export default function NotificationBell() {
         <div className="fixed inset-x-2 top-[4.5rem] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 mt-0 sm:mt-2 sm:w-96 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl z-50 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800">
-            <h3 className="font-semibold text-sm text-gray-900 dark:text-white">Notifications</h3>
+            <h3 className="font-semibold text-sm text-gray-900 dark:text-white">{t('notifications')}</h3>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
                 <button onClick={markAllRead} className="text-xs text-primary-600 hover:text-primary-700 font-medium flex items-center gap-1">
-                  <CheckCheck className="w-3.5 h-3.5" /> Mark all read
+                  <CheckCheck className="w-3.5 h-3.5" /> {t('markAllRead')}
                 </button>
               )}
             </div>
@@ -187,9 +187,9 @@ export default function NotificationBell() {
                 <Loader2 className="w-6 h-6 text-primary-500 animate-spin" />
               </div>
             ) : notifications.length === 0 ? (
-              <div className="flex flex-col items-center py-8 text-gray-400 dark:text-gray-600">
+              <div className="flex flex-col items-center py-8 text-gray-500 dark:text-gray-600">
                 <Bell className="w-8 h-8 mb-2" />
-                <p className="text-sm">No notifications</p>
+                <p className="text-sm">{t('noNotifications')}</p>
               </div>
             ) : (
               notifications.map((notif) => {
@@ -203,7 +203,7 @@ export default function NotificationBell() {
                     }`}
                   >
                     <div className={`flex-shrink-0 mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center ${
-                      !notif.isRead ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
+                      !notif.isRead ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-300' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
                     }`}>
                       <Icon className="w-4 h-4" />
                     </div>
@@ -215,7 +215,7 @@ export default function NotificationBell() {
                         {!notif.isRead && <span className="w-2 h-2 rounded-full bg-primary-500 flex-shrink-0" />}
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mt-0.5">{notif.message}</p>
-                      <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1">{timeAgo(notif.createdAt)}</p>
+                      <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">{timeAgo(notif.createdAt, t)}</p>
                     </div>
                   </div>
                 );

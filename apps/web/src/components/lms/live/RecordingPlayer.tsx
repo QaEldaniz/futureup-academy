@@ -110,7 +110,7 @@ export default function RecordingPlayer({ recording, lessonId, renderExtra, init
           data-testid="recording-audio"
         />
       )}
-      <div className="flex items-center gap-1 text-xs text-gray-500">
+      <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
         {t('liveSpeed')}:
         {[0.75, 1, 1.25, 1.5, 2].map((r) => (
           <button key={r} onClick={() => { setRate(r); if (audioRef.current) audioRef.current.playbackRate = r; }} data-testid="speed"
@@ -119,7 +119,7 @@ export default function RecordingPlayer({ recording, lessonId, renderExtra, init
       </div>
       {segs.length > 0 && (
         <div>
-          <p className="text-xs font-medium text-gray-500 mb-1.5">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
             {isVideo ? t('liveChapters') : t('liveSlidesByTime')} · <span data-testid="player-slide">{t('liveSlide')} {slide}</span>
           </p>
           <div className="flex gap-1.5 overflow-x-auto pb-1">

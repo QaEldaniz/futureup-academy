@@ -172,7 +172,7 @@ export function GroupLessonsManager({
         </div>
         <div className="flex flex-col xl:flex-row xl:items-end gap-3">
           <label className="flex-1 max-w-md">
-            <span className="block text-xs font-medium text-gray-500 mb-1">{t('glGroup')}</span>
+            <span className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{t('glGroup')}</span>
             <select
               value={groupId}
               onChange={(e) => setGroupId(e.target.value)}
@@ -221,7 +221,7 @@ export function GroupLessonsManager({
             </span>
             {readOnly
               ? <span className="text-amber-600 text-xs">{t('readOnlyRole')}</span>
-              : <span className="text-gray-400 text-xs">{t('glDragHint')}</span>}
+              : <span className="text-gray-500 dark:text-gray-400 text-xs">{t('glDragHint')}</span>}
             {busy && <Loader2 className="w-4 h-4 animate-spin text-primary-600" />}
           </div>
         )}
@@ -230,28 +230,28 @@ export function GroupLessonsManager({
           <button onClick={() => setShowMembers((v) => !v)} className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary-600">
             {showMembers ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
             <Users className="w-4 h-4" /> {t('glMembers')}
-            {(() => { const g = groups.find((x) => x.id === groupId); return g ? <span className="text-gray-400 font-normal">({g.studentCount})</span> : null; })()}
+            {(() => { const g = groups.find((x) => x.id === groupId); return g ? <span className="text-gray-500 dark:text-gray-400 font-normal">({g.studentCount})</span> : null; })()}
           </button>
           {showMembers && (
             <div className="mt-3 space-y-2">
-              <p className="text-xs text-gray-400">{t('glMembersHint')}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t('glMembersHint')}</p>
               {(() => {
                 const g = groups.find((x) => x.id === groupId);
                 return g && (g.startDate || g.endDate) ? (
-                  <p className="text-xs text-gray-500">{t('glGroupDates', { from: g.startDate ? fmt(g.startDate) : '—', to: g.endDate ? fmt(g.endDate) : '—' })}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{t('glGroupDates', { from: g.startDate ? fmt(g.startDate) : '—', to: g.endDate ? fmt(g.endDate) : '—' })}</p>
                 ) : null;
               })()}
               {members === null ? (
                 <Loader2 className="w-4 h-4 animate-spin text-primary-600" />
               ) : members.length === 0 ? (
-                <p className="text-sm text-gray-400">{t('glNoMembers')}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('glNoMembers')}</p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {members.map((m) => (
                     <div key={m.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-800/60">
                       <div className="min-w-0">
                         <p className="text-sm text-gray-900 dark:text-white truncate">{m.name}</p>
-                        <p className="text-xs text-gray-500 truncate">{m.email}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{m.email}</p>
                       </div>
                       <span className="text-xs font-semibold text-primary-600 shrink-0">{m.progress}%</span>
                     </div>
@@ -271,16 +271,16 @@ export function GroupLessonsManager({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
               <h2 className="font-bold text-gray-900 dark:text-white flex items-center gap-2"><GraduationCap className="w-5 h-5 text-secondary-600" /> {t('glExams')}</h2>
-              <p className="text-xs text-gray-500 mt-1 mb-3">{t('glExamsHint')}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-3">{t('glExamsHint')}</p>
               {state.exams.length === 0 ? (
-                <p className="text-sm text-gray-400">{t('glNoExams')}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('glNoExams')}</p>
               ) : (
                 <div className="space-y-2">
                   {state.exams.map((e) => (
                     <div key={e.quizId} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{e.title}</p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
                           {e.openedAt ? t('glOpenedSince', { date: fmt(e.openedAt) }) : t('glClosed')}
                           {!e.isPublished && <> · {t('glUnpublished')}</>}
                         </p>
@@ -307,7 +307,7 @@ export function GroupLessonsManager({
                   {state.trainers.map((tr) => (
                     <div key={tr.quizId} className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">{tr.title}</p>
-                      <p className="text-xs text-gray-500">{t('glTrainerAvailable', { n: tr.availableQuestions, total: tr.questions })}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{t('glTrainerAvailable', { n: tr.availableQuestions, total: tr.questions })}</p>
                     </div>
                   ))}
                 </div>
@@ -331,27 +331,27 @@ export function GroupLessonsManager({
                     overId === l.lessonId && dragId !== l.lessonId ? 'border-primary-400 ring-2 ring-primary-200 dark:ring-primary-900' : 'border-gray-200 dark:border-gray-800'
                   } ${dragId === l.lessonId ? 'opacity-50' : ''}`}
                 >
-                  <GripVertical className="w-4 h-4 text-gray-300 cursor-grab shrink-0 hidden sm:block" />
+                  <GripVertical className="w-4 h-4 text-gray-700 dark:text-gray-300 cursor-grab shrink-0 hidden sm:block" />
                   {!readOnly && <div className="flex flex-col shrink-0">
                     <button disabled={busy || idx === 0} onClick={() => move(idx, -1)} title={t('glMoveUp')} aria-label={t('glMoveUp')}
-                      className="p-0.5 text-gray-400 hover:text-primary-600 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
+                      className="p-0.5 text-gray-500 dark:text-gray-400 hover:text-primary-600 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
                     <button disabled={busy || idx === state.lessons.length - 1} onClick={() => move(idx, 1)} title={t('glMoveDown')} aria-label={t('glMoveDown')}
-                      className="p-0.5 text-gray-400 hover:text-primary-600 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
+                      className="p-0.5 text-gray-500 dark:text-gray-400 hover:text-primary-600 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
                   </div>}
-                  <span className="w-8 text-xs text-gray-400 text-right shrink-0">{idx + 1}.</span>
-                  <span className={`shrink-0 px-2 py-0.5 rounded-md text-xs font-mono font-semibold ${open ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'}`}>
+                  <span className="w-8 text-xs text-gray-500 dark:text-gray-400 text-right shrink-0">{idx + 1}.</span>
+                  <span className={`shrink-0 px-2 py-0.5 rounded-md text-xs font-mono font-semibold ${open ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'}`}>
                     {l.number}
                   </span>
                   <div className="flex-1 min-w-0">
                     {onLessonClick ? (
                       <button type="button" onClick={() => onLessonClick(l.lessonId)}
-                        className={`block max-w-full text-left text-sm font-medium truncate hover:underline ${selectedLessonId === l.lessonId ? 'text-primary-600 dark:text-primary-400' : 'text-gray-900 dark:text-white'}`}>
+                        className={`block max-w-full text-left text-sm font-medium truncate hover:underline ${selectedLessonId === l.lessonId ? 'text-primary-600 dark:text-primary-300' : 'text-gray-900 dark:text-white'}`}>
                         {tField(l, 'title')}
                       </button>
                     ) : (
                       <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{tField(l, 'title')}</p>
                     )}
-                    <p className="text-xs text-gray-500 flex flex-wrap items-center gap-x-2">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap items-center gap-x-2">
                       <span className={open ? 'text-green-600 dark:text-green-400' : ''}>
                         {open ? t('glOpenedSince', { date: fmt(l.openedAt!) }) : t('glClosed')}
                       </span>
@@ -360,9 +360,9 @@ export function GroupLessonsManager({
                           <EyeOff className="w-3 h-3" /> {t('glUnpublished')}
                         </span>
                       )}
-                      {l.index !== l.courseOrder && <span className="text-gray-400">{t('glCourseOrder', { n: l.courseOrder })}</span>}
+                      {l.index !== l.courseOrder && <span className="text-gray-500 dark:text-gray-400">{t('glCourseOrder', { n: l.courseOrder })}</span>}
                       <a href={`/lms/teacher/courses/${courseId}/lessons/${l.lessonId}?group=${encodeURIComponent(groupId)}`}
-                        className="text-primary-600 dark:text-primary-400 hover:underline" data-testid="gl-open-lesson-view">
+                        className="text-primary-600 dark:text-primary-300 hover:underline" data-testid="gl-open-lesson-view">
                         {t('liveOpenLesson')}
                       </a>
                     </p>

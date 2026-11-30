@@ -108,35 +108,35 @@ const SOCIAL_FIELDS = [
     key: 'facebook',
     label: 'Facebook',
     placeholder: 'https://facebook.com/futureup',
-    color: 'text-blue-400',
+    color: 'text-blue-700 dark:text-blue-400',
     bgColor: 'bg-blue-500/10',
   },
   {
     key: 'instagram',
     label: 'Instagram',
     placeholder: 'https://instagram.com/futureup',
-    color: 'text-pink-400',
+    color: 'text-pink-700 dark:text-pink-400',
     bgColor: 'bg-pink-500/10',
   },
   {
     key: 'linkedin',
     label: 'LinkedIn',
     placeholder: 'https://linkedin.com/company/futureup',
-    color: 'text-sky-400',
+    color: 'text-sky-700 dark:text-sky-400',
     bgColor: 'bg-sky-500/10',
   },
   {
     key: 'youtube',
     label: 'YouTube',
     placeholder: 'https://youtube.com/@futureup',
-    color: 'text-red-400',
+    color: 'text-red-700 dark:text-red-400',
     bgColor: 'bg-red-500/10',
   },
   {
     key: 'telegram',
     label: 'Telegram',
     placeholder: 'https://t.me/futureup',
-    color: 'text-cyan-400',
+    color: 'text-cyan-700 dark:text-cyan-400',
     bgColor: 'bg-cyan-500/10',
   },
 ];
@@ -243,17 +243,17 @@ export default function AdminSettingsPage() {
       {/* Page header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Settings</h1>
-        <p className="text-gray-400 mt-1">Manage site-wide configuration and contact details.</p>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">Manage site-wide configuration and contact details.</p>
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-sm">
           {error}
         </div>
       )}
 
       {saved && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-sm flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
           Settings saved successfully!
         </div>
@@ -263,10 +263,10 @@ export default function AdminSettingsPage() {
         {/* Contact Information */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
-            <Phone className="w-4 h-4 text-primary-400" />
+            <Phone className="w-4 h-4 text-primary-600 dark:text-primary-300" />
             Contact Information
           </h3>
-          <p className="text-xs text-gray-500 mb-6">
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
             Public contact details displayed on the website.
           </p>
 
@@ -275,9 +275,9 @@ export default function AdminSettingsPage() {
               const Icon = field.icon;
               return (
                 <div key={field.key}>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <span className="flex items-center gap-1.5">
-                      <Icon className="w-3.5 h-3.5 text-gray-400" />
+                      <Icon className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
                       {field.label}
                     </span>
                   </label>
@@ -286,10 +286,10 @@ export default function AdminSettingsPage() {
                     value={settings[field.key]}
                     onChange={(e) => updateField(field.key, e.target.value)}
                     placeholder={field.placeholder}
-                    className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                   {'hint' in field && field.hint && (
-                    <p className="text-[11px] text-gray-500 mt-1.5 ml-1">{field.hint}</p>
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 ml-1">{field.hint}</p>
                   )}
                 </div>
               );
@@ -300,17 +300,17 @@ export default function AdminSettingsPage() {
         {/* Address (multilingual) */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-accent-400" />
+            <MapPin className="w-4 h-4 text-accent-700 dark:text-accent-400" />
             Address (Multilingual)
           </h3>
-          <p className="text-xs text-gray-500 mb-6">
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
             Office address in all supported languages.
           </p>
 
           <div className="space-y-4">
             {ADDRESS_FIELDS.map((field) => (
               <div key={field.key}>
-                <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
                   {field.label}
                 </label>
                 <input
@@ -318,7 +318,7 @@ export default function AdminSettingsPage() {
                   value={settings[field.key]}
                   onChange={(e) => updateField(field.key, e.target.value)}
                   placeholder={field.placeholder}
-                  className="w-full px-4 py-2.5 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
             ))}
@@ -328,17 +328,17 @@ export default function AdminSettingsPage() {
         {/* Working Hours (multilingual) */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
-            <Clock className="w-4 h-4 text-orange-400" />
+            <Clock className="w-4 h-4 text-orange-700 dark:text-orange-400" />
             Working Hours (Multilingual)
           </h3>
-          <p className="text-xs text-gray-500 mb-6">
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
             Business working hours in all supported languages.
           </p>
 
           <div className="space-y-4">
             {HOURS_FIELDS.map((field) => (
               <div key={field.key}>
-                <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
                   {field.label}
                 </label>
                 <input
@@ -346,7 +346,7 @@ export default function AdminSettingsPage() {
                   value={settings[field.key]}
                   onChange={(e) => updateField(field.key, e.target.value)}
                   placeholder={field.placeholder}
-                  className="w-full px-4 py-2.5 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
             ))}
@@ -356,16 +356,16 @@ export default function AdminSettingsPage() {
         {/* Google Maps */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
-            <Map className="w-4 h-4 text-green-400" />
+            <Map className="w-4 h-4 text-green-700 dark:text-green-400" />
             Google Maps
           </h3>
-          <p className="text-xs text-gray-500 mb-6">
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
             Embedded map for the contact page. Get embed URL from Google Maps &rarr; Share &rarr; Embed a map.
           </p>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
                 Google Maps Embed URL
               </label>
               <input
@@ -373,15 +373,15 @@ export default function AdminSettingsPage() {
                 value={settings.googleMapsEmbed}
                 onChange={(e) => updateField('googleMapsEmbed', e.target.value)}
                 placeholder="https://www.google.com/maps/embed?pb=..."
-                className="w-full px-4 py-2.5 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
-              <p className="text-[11px] text-gray-500 mt-1.5 ml-1">
+              <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 ml-1">
                 Go to Google Maps &rarr; Find your location &rarr; Share &rarr; Embed a map &rarr; Copy the src URL from iframe code
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
                 Google Maps Link (optional)
               </label>
               <input
@@ -389,9 +389,9 @@ export default function AdminSettingsPage() {
                 value={settings.googleMapsLink}
                 onChange={(e) => updateField('googleMapsLink', e.target.value)}
                 placeholder="https://maps.google.com/?q=..."
-                className="w-full px-4 py-2.5 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
-              <p className="text-[11px] text-gray-500 mt-1.5 ml-1">
+              <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 ml-1">
                 Direct link to open in Google Maps app (for the address card click)
               </p>
             </div>
@@ -399,7 +399,7 @@ export default function AdminSettingsPage() {
             {/* Map preview */}
             {settings.googleMapsEmbed && (
               <div className="mt-4">
-                <label className="block text-xs font-medium text-gray-400 mb-2">
+                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">
                   Preview
                 </label>
                 <div className="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700/50 h-48">
@@ -421,10 +421,10 @@ export default function AdminSettingsPage() {
         {/* Social Media */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
-            <Globe className="w-4 h-4 text-secondary-400" />
+            <Globe className="w-4 h-4 text-secondary-600 dark:text-secondary-400" />
             Social Media
           </h3>
-          <p className="text-xs text-gray-500 mb-6">
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
             Links to your social media profiles.
           </p>
 
@@ -442,7 +442,7 @@ export default function AdminSettingsPage() {
                   </span>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-gray-400 mb-1">
+                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
                     {field.label}
                   </label>
                   <input
@@ -450,7 +450,7 @@ export default function AdminSettingsPage() {
                     value={settings[field.key]}
                     onChange={(e) => updateField(field.key, e.target.value)}
                     placeholder={field.placeholder}
-                    className="w-full px-4 py-2.5 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                    className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
               </div>
@@ -464,7 +464,7 @@ export default function AdminSettingsPage() {
             type="submit"
             disabled={saving}
             className={cn(
-              'flex items-center gap-2 px-8 py-3 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+              'flex items-center gap-2 px-8 py-3 rounded-xl font-semibold text-white text-sm transition-all duration-200',
               'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
               'shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/30',
               'active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed'
