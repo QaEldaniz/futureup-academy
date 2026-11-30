@@ -106,12 +106,12 @@ export default function AdminNewsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">News Articles</h1>
-          <p className="text-gray-400 mt-1">Manage news and blog content.</p>
+          <p className="text-gray-500 dark:text-gray-400 mt-1">Manage news and blog content.</p>
         </div>
         <Link
           href="/admin/news/new"
           className={cn(
-            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white text-sm transition-all duration-200',
             'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
             'shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/30',
             'active:scale-[0.98]'
@@ -124,20 +124,20 @@ export default function AdminNewsPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search articles..."
-          className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+          className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
         />
       </div>
 
       {/* Articles list */}
       <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
         {loading ? (
-          <div className="divide-y divide-gray-800/30">
+          <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="px-6 py-5 flex items-center gap-4">
                 <div className="w-16 h-16 rounded-xl bg-gray-200 dark:bg-gray-700/50 animate-pulse shrink-0" />
@@ -150,21 +150,21 @@ export default function AdminNewsPage() {
           </div>
         ) : filteredArticles.length === 0 ? (
           <div className="py-16 text-center">
-            <Inbox className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-            <p className="text-gray-400 font-medium">No articles found</p>
-            <p className="text-gray-500 text-sm mt-1">
+            <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
+            <p className="text-gray-500 dark:text-gray-400 font-medium">No articles found</p>
+            <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
               {searchQuery ? 'Try a different search' : 'Create your first article to get started'}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-800/30">
+          <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
             {filteredArticles.map((article) => (
               <div
                 key={article.id}
                 className="px-6 py-5 flex items-center gap-4 hover:bg-gray-50 dark:hover:bg-gray-800/40 dark:bg-gray-800/20 transition-colors group"
               >
                 {/* Image thumbnail */}
-                <div className="w-16 h-16 rounded-xl bg-gray-800/50 border border-gray-200 dark:border-gray-700/30 overflow-hidden shrink-0 flex items-center justify-center">
+                <div className="w-16 h-16 rounded-xl bg-gray-100 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700/30 overflow-hidden shrink-0 flex items-center justify-center">
                   {article.image ? (
                     <img
                       src={article.image}
@@ -172,7 +172,7 @@ export default function AdminNewsPage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <ImageIcon className="w-6 h-6 text-gray-600" />
+                    <ImageIcon className="w-6 h-6 text-gray-600 dark:text-gray-400" />
                   )}
                 </div>
 
@@ -182,7 +182,7 @@ export default function AdminNewsPage() {
                     {article.titleAz}
                   </h3>
                   {article.titleEn && (
-                    <p className="text-xs text-gray-500 truncate mt-0.5">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
                       EN: {article.titleEn}
                     </p>
                   )}
@@ -191,8 +191,8 @@ export default function AdminNewsPage() {
                       className={cn(
                         'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium',
                         article.isPublished
-                          ? 'bg-emerald-500/10 text-emerald-400'
-                          : 'bg-gray-500/10 text-gray-400'
+                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                          : 'bg-gray-500/10 text-gray-500 dark:text-gray-400'
                       )}
                     >
                       {article.isPublished ? (
@@ -202,7 +202,7 @@ export default function AdminNewsPage() {
                       )}
                       {article.isPublished ? 'Published' : 'Draft'}
                     </span>
-                    <span className="flex items-center gap-1 text-[10px] text-gray-500">
+                    <span className="flex items-center gap-1 text-[10px] text-gray-500 dark:text-gray-400">
                       <Calendar className="w-3 h-3" />
                       {new Date(article.createdAt).toLocaleDateString('en-US', {
                         month: 'short',
@@ -220,8 +220,8 @@ export default function AdminNewsPage() {
                     className={cn(
                       'p-2 rounded-lg transition-colors',
                       article.isPublished
-                        ? 'text-emerald-400 hover:bg-emerald-500/10'
-                        : 'text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50'
+                        ? 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10'
+                        : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50'
                     )}
                     title={article.isPublished ? 'Unpublish' : 'Publish'}
                   >
@@ -233,7 +233,7 @@ export default function AdminNewsPage() {
                   </button>
                   <Link
                     href={`/admin/news/${article.id}/edit`}
-                    className="p-2 rounded-lg text-gray-400 hover:text-primary-400 hover:bg-primary-500/10 transition-colors"
+                    className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-500/10 transition-colors"
                     title="Edit"
                   >
                     <Pencil className="w-4 h-4" />
@@ -241,7 +241,7 @@ export default function AdminNewsPage() {
                   <button
                     onClick={() => handleDelete(article.id)}
                     disabled={deletingId === article.id}
-                    className="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                    className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
                     title="Delete"
                   >
                     <Trash2 className="w-4 h-4" />

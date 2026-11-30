@@ -100,10 +100,10 @@ export default function StudentCalendarPage() {
             <button onClick={() => navigate(1)} className="p-2 sm:p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronRight className="w-5 h-5 text-gray-600 dark:text-gray-400" /></button>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={goToday} className="px-3 py-1.5 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700">{t('today')}</button>
+            <button onClick={goToday} className="px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700">{t('today')}</button>
             <div className="flex gap-1">
               {(['month', 'week'] as const).map(v => (
-                <button key={v} onClick={() => setView(v)} className={`px-3 py-1.5 text-sm font-medium rounded-lg ${view === v ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
+                <button key={v} onClick={() => setView(v)} className={`px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-lg ${view === v ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
                   {v.charAt(0).toUpperCase() + v.slice(1)}
                 </button>
               ))}
@@ -124,7 +124,7 @@ export default function StudentCalendarPage() {
           /* Month Grid */
           <div className="p-4">
             <div className="grid grid-cols-7 mb-2">
-              {DAYS.map(d => <div key={d} className="text-center text-xs font-semibold text-gray-400 dark:text-gray-500 py-2">{d}</div>)}
+              {DAYS.map(d => <div key={d} className="text-center text-xs font-semibold text-gray-500 dark:text-gray-400 py-2">{d}</div>)}
             </div>
             <div className="grid grid-cols-7 gap-1">
               {calDays.map((cd, i) => {
@@ -139,7 +139,7 @@ export default function StudentCalendarPage() {
                       cd.isCurrentMonth ? 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50' :
                       'border-transparent opacity-40'
                     }`}>
-                    <span className={`text-xs font-medium ${isToday ? 'bg-primary-500 text-white w-6 h-6 rounded-full flex items-center justify-center' : cd.isCurrentMonth ? 'text-gray-900 dark:text-white' : 'text-gray-400'}`}>
+                    <span className={`text-xs font-medium ${isToday ? 'bg-primary-500 text-white w-6 h-6 rounded-full flex items-center justify-center' : cd.isCurrentMonth ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
                       {cd.day}
                     </span>
                     <div className="mt-1 space-y-0.5">
@@ -150,7 +150,7 @@ export default function StudentCalendarPage() {
                           {e.time ? `${e.time} ` : ''}{e.title}
                         </div>
                       ))}
-                      {dayEvts.length > 3 && <div className="text-[10px] text-gray-400 pl-1">+{dayEvts.length - 3} {t('more')}</div>}
+                      {dayEvts.length > 3 && <div className="text-[10px] text-gray-500 dark:text-gray-400 pl-1">+{dayEvts.length - 3} {t('more')}</div>}
                     </div>
                   </button>
                 );
@@ -165,7 +165,7 @@ export default function StudentCalendarPage() {
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-bold text-gray-900 dark:text-white">{new Date(selectedDay + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
-            <button onClick={() => setSelectedDay(null)} className="p-1 text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+            <button onClick={() => setSelectedDay(null)} className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
           </div>
           <div className="space-y-3">
             {dayEvents.sort((a, b) => (a.time || 'z').localeCompare(b.time || 'z')).map(e => (
@@ -173,11 +173,11 @@ export default function StudentCalendarPage() {
                 <div className="w-1 h-12 rounded-full" style={{ backgroundColor: e.color }} />
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-gray-900 dark:text-white">{e.title}</p>
-                  <p className="text-xs text-gray-500">{e.courseTitle} {TYPE_LABELS[e.type] && `· ${TYPE_LABELS[e.type]}`}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{e.courseTitle} {TYPE_LABELS[e.type] && `· ${TYPE_LABELS[e.type]}`}</p>
                 </div>
                 <div className="text-right">
                   {e.time && <p className="text-sm font-medium text-gray-900 dark:text-white">{e.time}{e.endTime ? ` - ${e.endTime}` : ''}</p>}
-                  {e.room && <p className="text-xs text-gray-400">{e.room}</p>}
+                  {e.room && <p className="text-xs text-gray-500 dark:text-gray-400">{e.room}</p>}
                 </div>
               </div>
             ))}
@@ -188,10 +188,10 @@ export default function StudentCalendarPage() {
       {/* Event Detail Modal */}
       {selectedEvent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setSelectedEvent(null)}>
-          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-sm p-6" onClick={e => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-sm p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <span className="px-2.5 py-1 text-xs font-medium rounded-full" style={{ backgroundColor: selectedEvent.color + '20', color: selectedEvent.color }}>{TYPE_LABELS[selectedEvent.type]}</span>
-              <button onClick={() => setSelectedEvent(null)} className="p-1 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setSelectedEvent(null)} className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
             </div>
             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{selectedEvent.title}</h3>
             <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">

@@ -39,10 +39,10 @@ interface Certificate {
 }
 
 const GRADE_CONFIG: Record<string, { label: string; className: string }> = {
-  Excellent: { label: 'Excellent', className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
-  'Very Good': { label: 'Very Good', className: 'bg-teal-500/10 text-teal-400 border-teal-500/20' },
-  Good: { label: 'Good', className: 'bg-primary-500/10 text-primary-400 border-primary-500/20' },
-  Satisfactory: { label: 'Satisfactory', className: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
+  Excellent: { label: 'Excellent', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
+  'Very Good': { label: 'Very Good', className: 'bg-teal-500/10 text-teal-700 dark:text-teal-400 border-teal-500/20' },
+  Good: { label: 'Good', className: 'bg-primary-500/10 text-primary-600 dark:text-primary-300 border-primary-500/20' },
+  Satisfactory: { label: 'Satisfactory', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
 };
 
 export default function AdminCertificatesPage() {
@@ -110,14 +110,14 @@ export default function AdminCertificatesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Certificates</h1>
-          <p className="text-gray-400 mt-1">
+          <p className="text-gray-500 dark:text-gray-400 mt-1">
             {total} certificate{total !== 1 ? 's' : ''} generated
           </p>
         </div>
         <Link
           href="/admin/certificates/new"
           className={cn(
-            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white text-sm transition-all duration-200',
             'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
             'shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/30',
             'active:scale-[0.98]'
@@ -130,20 +130,20 @@ export default function AdminCertificatesPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by student, course, or code..."
-          className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+          className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
         />
       </div>
 
       {/* Certificates list */}
       <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
         {loading ? (
-          <div className="divide-y divide-gray-800/30">
+          <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="px-6 py-4 flex items-center gap-4">
                 <div className="w-10 h-10 rounded-xl bg-gray-200 dark:bg-gray-700/50 animate-pulse" />
@@ -156,9 +156,9 @@ export default function AdminCertificatesPage() {
           </div>
         ) : filteredCertificates.length === 0 ? (
           <div className="py-16 text-center">
-            <Inbox className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-            <p className="text-gray-400 font-medium">No certificates found</p>
-            <p className="text-gray-500 text-sm mt-1">
+            <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
+            <p className="text-gray-500 dark:text-gray-400 font-medium">No certificates found</p>
+            <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
               {searchQuery
                 ? 'Try adjusting your search'
                 : 'Generate your first certificate to get started'}
@@ -170,7 +170,7 @@ export default function AdminCertificatesPage() {
             <div className="hidden xl:block">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-800/50 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <tr className="border-b border-gray-200 dark:border-gray-800/50 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     <th className="text-left px-6 py-3 w-[22%]">Student</th>
                     <th className="text-left px-4 py-3 w-[24%]">Course</th>
                     <th className="text-left px-4 py-3 w-[14%]">Grade</th>
@@ -179,7 +179,7 @@ export default function AdminCertificatesPage() {
                     <th className="text-right px-6 py-3 w-[12%]">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-800/30">
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800/30">
                   {filteredCertificates.map((cert) => (
                     <tr
                       key={cert.id}
@@ -192,10 +192,10 @@ export default function AdminCertificatesPage() {
                             <GraduationCap className="w-4 h-4" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm text-white font-medium truncate">
+                            <p className="text-sm text-gray-900 dark:text-white font-medium truncate">
                               {getStudentName(cert)}
                             </p>
-                            <p className="text-[11px] text-gray-500 truncate">
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
                               {getTeacherName(cert)}
                             </p>
                           </div>
@@ -204,7 +204,7 @@ export default function AdminCertificatesPage() {
 
                       {/* Course */}
                       <td className="px-4 py-4">
-                        <p className="text-sm text-gray-300 truncate max-w-[200px]">
+                        <p className="text-sm text-gray-700 dark:text-gray-300 truncate max-w-[200px]">
                           {getCourseName(cert)}
                         </p>
                       </td>
@@ -215,19 +215,19 @@ export default function AdminCertificatesPage() {
                           <span
                             className={cn(
                               'inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium border',
-                              GRADE_CONFIG[cert.grade]?.className || 'bg-gray-500/10 text-gray-400 border-gray-500/20'
+                              GRADE_CONFIG[cert.grade]?.className || 'bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-500/20'
                             )}
                           >
                             {GRADE_CONFIG[cert.grade]?.label || cert.grade}
                           </span>
                         ) : (
-                          <span className="text-xs text-gray-500">—</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">—</span>
                         )}
                       </td>
 
                       {/* Date */}
                       <td className="px-4 py-4">
-                        <span className="text-sm text-gray-400 whitespace-nowrap">
+                        <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                           {new Date(cert.issueDate).toLocaleDateString('en-US', {
                             month: 'short',
                             day: 'numeric',
@@ -242,8 +242,8 @@ export default function AdminCertificatesPage() {
                           className={cn(
                             'inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium',
                             cert.status === 'ACTIVE'
-                              ? 'bg-emerald-500/10 text-emerald-400'
-                              : 'bg-red-500/10 text-red-400'
+                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-red-500/10 text-red-700 dark:text-red-400'
                           )}
                         >
                           {cert.status === 'ACTIVE' ? 'Active' : 'Revoked'}
@@ -255,11 +255,11 @@ export default function AdminCertificatesPage() {
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => copyCode(cert.uniqueCode)}
-                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 hover:text-amber-400 transition-colors"
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-amber-700 dark:hover:text-amber-400 transition-colors"
                             title={`Copy code: ${cert.uniqueCode}`}
                           >
                             {copiedCode === cert.uniqueCode ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
@@ -271,7 +271,7 @@ export default function AdminCertificatesPage() {
                             href={`${adminLocale && adminLocale !== 'az' ? `/${adminLocale}` : ''}/certificate/${cert.uniqueCode}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 hover:text-primary-400 transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
                             title="View public certificate"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -285,7 +285,7 @@ export default function AdminCertificatesPage() {
             </div>
 
             {/* Card layout — mobile & tablet */}
-            <div className="xl:hidden divide-y divide-gray-800/30">
+            <div className="xl:hidden divide-y divide-gray-100 dark:divide-gray-800/30">
               {filteredCertificates.map((cert) => (
                 <div
                   key={cert.id}
@@ -297,10 +297,10 @@ export default function AdminCertificatesPage() {
                         <GraduationCap className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm text-white font-semibold truncate">
+                        <p className="text-sm text-gray-900 dark:text-white font-semibold truncate">
                           {getStudentName(cert)}
                         </p>
-                        <p className="text-xs text-gray-400 truncate mt-0.5">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
                           {getCourseName(cert)}
                         </p>
                       </div>
@@ -308,11 +308,11 @@ export default function AdminCertificatesPage() {
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() => copyCode(cert.uniqueCode)}
-                        className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 hover:text-amber-400 transition-colors"
+                        className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-amber-700 dark:hover:text-amber-400 transition-colors"
                         title="Copy code"
                       >
                         {copiedCode === cert.uniqueCode ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                          <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                         ) : (
                           <Copy className="w-4 h-4" />
                         )}
@@ -321,7 +321,7 @@ export default function AdminCertificatesPage() {
                         href={`${adminLocale && adminLocale !== 'az' ? `/${adminLocale}` : ''}/certificate/${cert.uniqueCode}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 hover:text-primary-400 transition-colors"
+                        className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
                         title="View"
                       >
                         <ExternalLink className="w-4 h-4" />
@@ -333,7 +333,7 @@ export default function AdminCertificatesPage() {
                       <span
                         className={cn(
                           'px-2 py-0.5 rounded-full text-[10px] font-medium border',
-                          GRADE_CONFIG[cert.grade]?.className || 'bg-gray-500/10 text-gray-400 border-gray-500/20'
+                          GRADE_CONFIG[cert.grade]?.className || 'bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-500/20'
                         )}
                       >
                         {GRADE_CONFIG[cert.grade]?.label || cert.grade}
@@ -343,13 +343,13 @@ export default function AdminCertificatesPage() {
                       className={cn(
                         'px-2 py-0.5 rounded-full text-[10px] font-medium',
                         cert.status === 'ACTIVE'
-                          ? 'bg-emerald-500/10 text-emerald-400'
-                          : 'bg-red-500/10 text-red-400'
+                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                          : 'bg-red-500/10 text-red-700 dark:text-red-400'
                       )}
                     >
                       {cert.status === 'ACTIVE' ? 'Active' : 'Revoked'}
                     </span>
-                    <span className="text-[11px] text-gray-500 flex items-center gap-1">
+                    <span className="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
                       {new Date(cert.issueDate).toLocaleDateString('en-US', {
                         month: 'short',
@@ -368,14 +368,14 @@ export default function AdminCertificatesPage() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
             Page {page} of {totalPages} ({total} total)
           </p>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setPage(Math.max(1, page - 1))}
               disabled={page <= 1}
-              className="flex items-center gap-1 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-600/50 text-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+              className="flex items-center gap-1 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-600/50 text-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <ChevronLeft className="w-4 h-4" />
               Prev
@@ -383,7 +383,7 @@ export default function AdminCertificatesPage() {
             <button
               onClick={() => setPage(Math.min(totalPages, page + 1))}
               disabled={page >= totalPages}
-              className="flex items-center gap-1 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-600/50 text-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+              className="flex items-center gap-1 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-600/50 text-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             >
               Next
               <ChevronRight className="w-4 h-4" />

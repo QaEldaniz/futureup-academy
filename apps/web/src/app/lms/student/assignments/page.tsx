@@ -80,7 +80,7 @@ export default function StudentAllAssignmentsPage() {
                   <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900 dark:text-white">
                     <BookOpen className="w-5 h-5 text-primary-600 shrink-0" /> {tField(s.course, 'title')}
                   </h2>
-                  <Link href={`/lms/student/courses/${s.courseId}/assignments`} className="text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+                  <Link href={`/lms/student/courses/${s.courseId}/assignments`} className="text-sm font-medium text-primary-600 dark:text-primary-300 hover:underline">
                     {t('asgAllOfCourse')} →
                   </Link>
                 </div>
@@ -92,7 +92,7 @@ export default function StudentAllAssignmentsPage() {
                     className="flex items-center gap-3 p-3 rounded-xl border border-primary-200 dark:border-primary-800/50 bg-primary-50 dark:bg-primary-900/10 hover:border-primary-400 transition-colors"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-primary-600 dark:text-primary-400">{t('asgNext')}</p>
+                      <p className="text-xs font-medium text-primary-600 dark:text-primary-300">{t('asgNext')}</p>
                       <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{next.title}</p>
                     </div>
                     <ArrowRight className="w-5 h-5 text-primary-600 shrink-0" />
@@ -113,13 +113,13 @@ export default function StudentAllAssignmentsPage() {
                           <AssignmentStatusBadge a={a} />
                         </div>
                         {a.lesson && (
-                          <p className="text-xs text-primary-600 dark:text-primary-400 mb-1.5 truncate">
+                          <p className="text-xs text-primary-600 dark:text-primary-300 mb-1.5 truncate">
                             {t('lesson')} {a.lessonNumber ? `${a.lessonNumber}: ` : ''}{tField(a.lesson, 'title')}
                           </p>
                         )}
                         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
                           {a.dueDate && (
-                            <span className={`flex items-center gap-1 ${a.isOverdue ? 'text-red-500 font-medium' : ''}`}>
+                            <span className={`flex items-center gap-1 ${a.isOverdue ? 'text-red-600 dark:text-red-500 font-medium' : ''}`}>
                               <Calendar className="w-3 h-3" />
                               {new Date(a.dueDate).toLocaleDateString()}
                             </span>
@@ -130,7 +130,7 @@ export default function StudentAllAssignmentsPage() {
                           )}
                         </div>
                       </div>
-                      <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-primary-600 transition-colors flex-shrink-0 mt-1" />
+                      <ArrowRight className="w-5 h-5 text-gray-500 dark:text-gray-400 group-hover:text-primary-600 transition-colors flex-shrink-0 mt-1" />
                     </div>
                   </Link>
                 ))}

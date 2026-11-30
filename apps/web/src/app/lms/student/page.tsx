@@ -99,7 +99,7 @@ export default function StudentDashboard() {
           <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t('myCourses')}</h2>
           <button
             onClick={() => router.push('/lms/student/courses')}
-            className="text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline flex items-center gap-1"
+            className="text-sm font-medium text-primary-600 dark:text-primary-300 hover:underline flex items-center gap-1 py-2.5 -my-2.5"
           >
             {t('viewAll')} <ArrowRight className="w-4 h-4" />
           </button>
@@ -144,7 +144,7 @@ export default function StudentDashboard() {
                 <div className="mt-3">
                   <div className="flex items-center justify-between text-xs mb-1">
                     <span className="text-gray-500 dark:text-gray-400">{t('progress')}</span>
-                    <span className="font-semibold text-primary-600 dark:text-primary-400">{enrollment.progress.percentage}%</span>
+                    <span className="font-semibold text-primary-600 dark:text-primary-300">{enrollment.progress.percentage}%</span>
                   </div>
                   <div className="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
                     <div
@@ -159,10 +159,10 @@ export default function StudentDashboard() {
                     {t('nextLessonLabel')}: <span className="font-medium text-gray-700 dark:text-gray-300">{tField(enrollment.nextLesson, 'title')}</span>
                   </p>
                 ) : enrollment.openLessons === 0 ? (
-                  <p className="mt-4 text-xs text-gray-400">🔒 {t('noOpenLessonsYet')}</p>
+                  <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">🔒 {t('noOpenLessonsYet')}</p>
                 ) : null}
                 {/* Continue button */}
-                <div className="flex items-center gap-2 mt-2 text-sm font-semibold text-primary-600 dark:text-primary-400">
+                <div className="flex items-center gap-2 mt-2 text-sm font-semibold text-primary-600 dark:text-primary-300">
                   <Play className="w-4 h-4" />
                   {t('continueLearning')}
                 </div>

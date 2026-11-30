@@ -341,7 +341,7 @@ export default function TeacherAssignmentsPage() {
             <div className="text-center py-12 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800">
               <FileText className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-700 mb-3" />
               <p className="text-gray-500 dark:text-gray-400">{t('noAssignmentsYetTeacher')}</p>
-              <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">{t('createFirstAssignment')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('createFirstAssignment')}</p>
             </div>
           ) : (
             filteredAssignments.map((a) => (
@@ -364,11 +364,11 @@ export default function TeacherAssignmentsPage() {
                         {t('asgToGrade', { count: a.stats.toGrade })}
                       </span>
                     )}
-                    {!a.isActive && <span className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-500 rounded-full">{t('statusInactive')}</span>}
+                    {!a.isActive && <span className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-full">{t('statusInactive')}</span>}
                   </div>
                 </div>
                 {a.lesson && (
-                  <div className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 mb-2">
+                  <div className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-300 mb-2">
                     <BookOpen className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">{t('lesson')} {lessonLabel(a.lesson, a.lessonNumber)}</span>
                   </div>
@@ -378,7 +378,7 @@ export default function TeacherAssignmentsPage() {
                     <Clock className="w-3.5 h-3.5" />
                     <span>{t('due')} {new Date(a.dueDate).toLocaleDateString()}</span>
                     {new Date(a.dueDate) < new Date() && (
-                      <span className="text-red-500 font-medium ml-1">{t('overdue')}</span>
+                      <span className="text-red-600 dark:text-red-500 font-medium ml-1">{t('overdue')}</span>
                     )}
                   </div>
                 )}
@@ -408,14 +408,14 @@ export default function TeacherAssignmentsPage() {
                     <button
                       onClick={() => { setFormError(null); setFormModal({ open: true, assignment: selectedAssignment as any }); }}
                       aria-label={t('editAssignment')}
-                      className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500"
+                      className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => setDeleteModal({ open: true, id: selectedAssignment.id, name: selectedAssignment.title })}
                       aria-label={t('deleteAssignment')}
-                      className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500"
+                      className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-500"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -481,7 +481,7 @@ export default function TeacherAssignmentsPage() {
                           {sub.grade !== null && sub.status !== 'RETURNED' && (
                             <div className="mt-1 text-xs">
                               <span className="font-semibold text-green-600 dark:text-green-400">{sub.grade}/{selectedAssignment.maxScore}</span>
-                              {sub.grade !== null && sub.feedback && <span className="ml-2 text-gray-500">— {sub.feedback}</span>}
+                              {sub.grade !== null && sub.feedback && <span className="ml-2 text-gray-500 dark:text-gray-400">— {sub.feedback}</span>}
                             </div>
                           )}
                         </div>
@@ -536,7 +536,7 @@ export default function TeacherAssignmentsPage() {
       {/* ---- Delete Modal ---- */}
       {deleteModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 w-full max-w-md mx-4">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 w-full max-w-md mx-4 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg">
                 <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
@@ -592,7 +592,7 @@ function AssignmentFormModal({ assignment, lessons, saving, error, onSave, onClo
             {assignment ? t('editAssignment') : t('newAssignment')}
           </h3>
           <button onClick={onClose} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
-            <X className="w-5 h-5 text-gray-500" />
+            <X className="w-5 h-5 text-gray-500 dark:text-gray-400" />
           </button>
         </div>
 
@@ -695,7 +695,7 @@ function GradeModal({ submission, maxScore, saving, error, onSave, onClose }: {
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t('gradeSubmission')}</h3>
           <button onClick={onClose} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
-            <X className="w-5 h-5 text-gray-500" />
+            <X className="w-5 h-5 text-gray-500 dark:text-gray-400" />
           </button>
         </div>
 
@@ -706,7 +706,7 @@ function GradeModal({ submission, maxScore, saving, error, onSave, onClose }: {
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-medium text-sm text-gray-900 dark:text-white">{submission.student.name}</p>
-            <p className="text-xs text-gray-500 truncate">{submission.student.email}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{submission.student.email}</p>
           </div>
           <StatusBadge status={submission.status} />
         </div>
@@ -746,7 +746,7 @@ function GradeModal({ submission, maxScore, saving, error, onSave, onClose }: {
               data-testid="teacher-grade-input"
               className={`w-full px-4 py-2.5 border ${grade.trim() && !gradeValid ? 'border-red-400' : 'border-gray-300 dark:border-gray-700'} rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm`}
             />
-            {grade.trim() !== '' && !gradeValid && <p className="text-xs text-red-500 mt-1">{t('asgGradeInvalid', { max: maxScore })}</p>}
+            {grade.trim() !== '' && !gradeValid && <p className="text-xs text-red-600 dark:text-red-500 mt-1">{t('asgGradeInvalid', { max: maxScore })}</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('feedback')}</label>

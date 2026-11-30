@@ -85,20 +85,20 @@ interface ServiceForm {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const SERVICE_TYPES = [
-  { value: 'TRAINING', label: 'Training', icon: GraduationCap, color: 'text-primary-400 bg-primary-500/10 border-primary-500/20' },
-  { value: 'UPSKILLING', label: 'Upskilling', icon: TrendingUp, color: 'text-secondary-400 bg-secondary-500/10 border-secondary-500/20' },
-  { value: 'IT_SOLUTION', label: 'IT Solution', icon: Wrench, color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+  { value: 'TRAINING', label: 'Training', icon: GraduationCap, color: 'text-primary-600 dark:text-primary-300 bg-primary-500/10 border-primary-500/20' },
+  { value: 'UPSKILLING', label: 'Upskilling', icon: TrendingUp, color: 'text-secondary-600 dark:text-secondary-400 bg-secondary-500/10 border-secondary-500/20' },
+  { value: 'IT_SOLUTION', label: 'IT Solution', icon: Wrench, color: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
 ] as const;
 
 const INQ_STATUS_OPTIONS = ['NEW', 'CONTACTED', 'PROPOSAL_SENT', 'NEGOTIATION', 'CLOSED_WON', 'CLOSED_LOST'] as const;
 
 const INQ_STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  NEW: { label: 'New', className: 'bg-primary-500/10 text-primary-400 border-primary-500/20' },
-  CONTACTED: { label: 'Contacted', className: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
-  PROPOSAL_SENT: { label: 'Proposal Sent', className: 'bg-secondary-500/10 text-secondary-400 border-secondary-500/20' },
-  NEGOTIATION: { label: 'Negotiation', className: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' },
-  CLOSED_WON: { label: 'Won', className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
-  CLOSED_LOST: { label: 'Lost', className: 'bg-red-500/10 text-red-400 border-red-500/20' },
+  NEW: { label: 'New', className: 'bg-primary-500/10 text-primary-600 dark:text-primary-300 border-primary-500/20' },
+  CONTACTED: { label: 'Contacted', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
+  PROPOSAL_SENT: { label: 'Proposal Sent', className: 'bg-secondary-500/10 text-secondary-600 dark:text-secondary-400 border-secondary-500/20' },
+  NEGOTIATION: { label: 'Negotiation', className: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20' },
+  CLOSED_WON: { label: 'Won', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
+  CLOSED_LOST: { label: 'Lost', className: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20' },
 };
 
 const emptyForm: ServiceForm = {
@@ -359,7 +359,7 @@ export default function AdminCorporatePage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Corporate</h1>
-          <p className="text-gray-400 mt-1">
+          <p className="text-gray-500 dark:text-gray-400 mt-1">
             Manage B2B services, training programs, and client inquiries.
           </p>
         </div>
@@ -367,7 +367,7 @@ export default function AdminCorporatePage() {
           <button
             onClick={openAddModal}
             className={cn(
-              'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+              'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white text-sm transition-all duration-200',
               'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
               'shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/30',
               'active:scale-[0.98]'
@@ -394,8 +394,8 @@ export default function AdminCorporatePage() {
           className={cn(
             'px-5 py-2 rounded-lg text-sm font-medium transition-all',
             activeTab === 'services'
-              ? 'bg-primary-500/20 text-primary-400 shadow-sm'
-              : 'text-gray-400 hover:text-gray-300'
+              ? 'bg-primary-500/20 text-primary-600 dark:text-primary-300 shadow-sm'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
           )}
         >
           <span className="flex items-center gap-2">
@@ -408,8 +408,8 @@ export default function AdminCorporatePage() {
           className={cn(
             'px-5 py-2 rounded-lg text-sm font-medium transition-all',
             activeTab === 'inquiries'
-              ? 'bg-primary-500/20 text-primary-400 shadow-sm'
-              : 'text-gray-400 hover:text-gray-300'
+              ? 'bg-primary-500/20 text-primary-600 dark:text-primary-300 shadow-sm'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
           )}
         >
           <span className="flex items-center gap-2">
@@ -431,8 +431,8 @@ export default function AdminCorporatePage() {
               className={cn(
                 'px-4 py-2 rounded-xl text-sm font-medium border transition-all',
                 filterType === 'ALL'
-                  ? 'bg-primary-500/10 text-primary-400 border-primary-500/20'
-                  : 'bg-white dark:bg-[#141927]/60 text-gray-400 border-gray-200 dark:border-gray-800/50 hover:border-gray-200 dark:border-gray-700/50'
+                  ? 'bg-primary-500/10 text-primary-600 dark:text-primary-300 border-primary-500/20'
+                  : 'bg-white dark:bg-[#141927]/60 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-800/50 hover:border-gray-200 dark:border-gray-700/50'
               )}
             >
               All ({services.length})
@@ -448,7 +448,7 @@ export default function AdminCorporatePage() {
                     'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition-all',
                     filterType === type.value
                       ? type.color
-                      : 'bg-white dark:bg-[#141927]/60 text-gray-400 border-gray-200 dark:border-gray-800/50 hover:border-gray-200 dark:border-gray-700/50'
+                      : 'bg-white dark:bg-[#141927]/60 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-800/50 hover:border-gray-200 dark:border-gray-700/50'
                   )}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -469,9 +469,9 @@ export default function AdminCorporatePage() {
             </div>
           ) : filteredServices.length === 0 ? (
             <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl py-16 text-center">
-              <Inbox className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-              <p className="text-gray-400 font-medium">No services yet</p>
-              <p className="text-gray-500 text-sm mt-1">Add your first corporate service to get started.</p>
+              <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
+              <p className="text-gray-500 dark:text-gray-400 font-medium">No services yet</p>
+              <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Add your first corporate service to get started.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -486,7 +486,7 @@ export default function AdminCorporatePage() {
                     {/* Header */}
                     <div className="flex items-start justify-between mb-3">
                       <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center shrink-0">
-                        <TypeIcon className="w-5 h-5 text-primary-400" />
+                        <TypeIcon className="w-5 h-5 text-primary-600 dark:text-primary-300" />
                       </div>
                       <div className="flex items-center gap-2">
                         <span className={cn('px-2.5 py-0.5 rounded-full text-[10px] font-medium border', typeConfig.color)}>
@@ -496,8 +496,8 @@ export default function AdminCorporatePage() {
                           className={cn(
                             'px-2.5 py-0.5 rounded-full text-[10px] font-medium border',
                             service.isActive
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                              : 'bg-gray-500/10 text-gray-400 border-gray-500/20'
+                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                              : 'bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-500/20'
                           )}
                         >
                           {service.isActive ? 'Active' : 'Inactive'}
@@ -509,25 +509,25 @@ export default function AdminCorporatePage() {
                     <h3 className="text-sm font-semibold text-gray-900 dark:text-white truncate mb-1">
                       {service.titleAz}
                     </h3>
-                    <p className="text-xs text-gray-500 line-clamp-2 mb-3">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-3">
                       {service.descAz}
                     </p>
 
                     {/* Meta */}
-                    <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                    <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                       <Users className="w-3 h-3" />
                       <span>{service._count?.inquiries ?? 0} inquiries</span>
                     </div>
 
                     {/* Actions */}
                     <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-200 dark:border-gray-800/30">
-                      <span className="text-[10px] text-gray-500 bg-gray-800/50 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/50 px-2 py-0.5 rounded-full">
                         #{service.order}
                       </span>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button
                           onClick={() => openEditModal(service)}
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-primary-400 hover:bg-primary-500/10 transition-colors"
+                          className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-500/10 transition-colors"
                           title="Edit"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -535,7 +535,7 @@ export default function AdminCorporatePage() {
                         <button
                           onClick={() => handleDelete(service.id)}
                           disabled={deletingId === service.id}
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                          className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
                           title="Delete"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -558,21 +558,21 @@ export default function AdminCorporatePage() {
           {/* Filters */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by company, contact, or email..."
-                className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
             </div>
             <div className="relative">
-              <Filter className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Filter className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <select
                 value={filterInqStatus}
                 onChange={(e) => setFilterInqStatus(e.target.value)}
-                className="pl-11 pr-10 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer"
+                className="pl-11 pr-10 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer"
               >
                 <option value="ALL">All Statuses</option>
                 {INQ_STATUS_OPTIONS.map((status) => (
@@ -581,7 +581,7 @@ export default function AdminCorporatePage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400 pointer-events-none" />
             </div>
           </div>
 
@@ -601,7 +601,7 @@ export default function AdminCorporatePage() {
                   )}
                 >
                   <p className="text-xl font-bold text-gray-900 dark:text-white">{count}</p>
-                  <p className="text-[10px] text-gray-400">{INQ_STATUS_CONFIG[status].label}</p>
+                  <p className="text-[10px] text-gray-500 dark:text-gray-400">{INQ_STATUS_CONFIG[status].label}</p>
                 </button>
               );
             })}
@@ -610,7 +610,7 @@ export default function AdminCorporatePage() {
           {/* Table */}
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
             {loadingInqs ? (
-              <div className="divide-y divide-gray-800/30">
+              <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <div key={i} className="px-6 py-4 flex items-center gap-4">
                     <div className="w-10 h-10 rounded-xl bg-gray-200 dark:bg-gray-700/50 animate-pulse" />
@@ -624,9 +624,9 @@ export default function AdminCorporatePage() {
               </div>
             ) : filteredInquiries.length === 0 ? (
               <div className="py-16 text-center">
-                <Inbox className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-                <p className="text-gray-400 font-medium">No inquiries found</p>
-                <p className="text-gray-500 text-sm mt-1">
+                <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
+                <p className="text-gray-500 dark:text-gray-400 font-medium">No inquiries found</p>
+                <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
                   {searchQuery || filterInqStatus !== 'ALL'
                     ? 'Try adjusting your filters'
                     : 'Corporate inquiries will appear here'}
@@ -635,7 +635,7 @@ export default function AdminCorporatePage() {
             ) : (
               <>
                 {/* Desktop table header */}
-                <div className="hidden lg:grid grid-cols-12 gap-4 px-6 py-3 border-b border-gray-200 dark:border-gray-800/50 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <div className="hidden lg:grid grid-cols-12 gap-4 px-6 py-3 border-b border-gray-200 dark:border-gray-800/50 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   <div className="col-span-2">Company</div>
                   <div className="col-span-2">Contact</div>
                   <div className="col-span-2">Service</div>
@@ -645,7 +645,7 @@ export default function AdminCorporatePage() {
                   <div className="col-span-2">Actions</div>
                 </div>
 
-                <div className="divide-y divide-gray-800/30">
+                <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
                   {filteredInquiries.map((inq) => (
                     <div key={inq.id}>
                       <div className="px-6 py-4 lg:grid lg:grid-cols-12 lg:gap-4 lg:items-center space-y-3 lg:space-y-0 hover:bg-gray-50 dark:hover:bg-gray-800/40 dark:bg-gray-800/20 transition-colors">
@@ -656,19 +656,19 @@ export default function AdminCorporatePage() {
                           </div>
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{inq.companyName}</p>
-                            <p className="text-xs text-gray-500 truncate lg:hidden">{inq.contactName}</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 truncate lg:hidden">{inq.contactName}</p>
                           </div>
                         </div>
 
                         {/* Contact */}
                         <div className="col-span-2 hidden lg:block space-y-1">
-                          <p className="text-sm text-gray-300 truncate">{inq.contactName}</p>
-                          <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                          <p className="text-sm text-gray-700 dark:text-gray-300 truncate">{inq.contactName}</p>
+                          <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                             <Mail className="w-3 h-3" />
                             <span className="truncate">{inq.email}</span>
                           </div>
                           {inq.phone && (
-                            <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                            <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                               <Phone className="w-3 h-3" />
                               <span>{inq.phone}</span>
                             </div>
@@ -677,17 +677,17 @@ export default function AdminCorporatePage() {
 
                         {/* Service */}
                         <div className="col-span-2">
-                          <span className="text-sm text-gray-300">
+                          <span className="text-sm text-gray-700 dark:text-gray-300">
                             {inq.service?.titleAz || 'General'}
                           </span>
                           {inq.service?.type && (
-                            <p className="text-[10px] text-gray-500 mt-0.5">{inq.service.type.replace('_', ' ')}</p>
+                            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{inq.service.type.replace('_', ' ')}</p>
                           )}
                         </div>
 
                         {/* Employee count */}
                         <div className="col-span-1">
-                          <span className="text-sm text-gray-400">{inq.employeeCount || '-'}</span>
+                          <span className="text-sm text-gray-500 dark:text-gray-400">{inq.employeeCount || '-'}</span>
                         </div>
 
                         {/* Status */}
@@ -711,7 +711,7 @@ export default function AdminCorporatePage() {
                         </div>
 
                         {/* Date */}
-                        <div className="col-span-1 flex items-center gap-1.5 text-xs text-gray-400">
+                        <div className="col-span-1 flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                           <Calendar className="w-3 h-3 hidden lg:block" />
                           <span>
                             {new Date(inq.createdAt).toLocaleDateString('en-US', {
@@ -728,8 +728,8 @@ export default function AdminCorporatePage() {
                             className={cn(
                               'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
                               expandedNotes.has(inq.id)
-                                ? 'bg-primary-500/10 text-primary-400'
-                                : 'bg-gray-800/50 text-gray-400 hover:text-gray-300'
+                                ? 'bg-primary-500/10 text-primary-600 dark:text-primary-300'
+                                : 'bg-gray-100 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                             )}
                           >
                             <StickyNote className="w-3 h-3" />
@@ -745,7 +745,7 @@ export default function AdminCorporatePage() {
 
                       {/* Expanded notes */}
                       {expandedNotes.has(inq.id) && (
-                        <div className="px-6 pb-4 bg-gray-800/10">
+                        <div className="px-6 pb-4 bg-gray-50 dark:bg-gray-800/10">
                           <div className="ml-0 lg:ml-[calc(16.666%+0.75rem)]">
                             {editingNotes?.id === inq.id ? (
                               <div className="space-y-2">
@@ -756,20 +756,20 @@ export default function AdminCorporatePage() {
                                   }
                                   placeholder="Add notes about this inquiry..."
                                   rows={3}
-                                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
+                                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                                 />
                                 <div className="flex items-center gap-2">
                                   <button
                                     onClick={() =>
                                       handleSaveNotes(editingNotes.id, editingNotes.notes)
                                     }
-                                    className="px-4 py-1.5 rounded-lg bg-primary-500/20 text-primary-400 text-xs font-medium hover:bg-primary-500/30 transition-colors"
+                                    className="px-4 py-1.5 rounded-lg bg-primary-500/20 text-primary-600 dark:text-primary-300 text-xs font-medium hover:bg-primary-500/30 transition-colors"
                                   >
                                     Save
                                   </button>
                                   <button
                                     onClick={() => setEditingNotes(null)}
-                                    className="px-4 py-1.5 rounded-lg bg-gray-800/50 text-gray-400 text-xs font-medium hover:bg-gray-800/70 transition-colors"
+                                    className="px-4 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 text-xs font-medium hover:bg-gray-100 dark:hover:bg-gray-800/70 transition-colors"
                                   >
                                     Cancel
                                   </button>
@@ -780,17 +780,17 @@ export default function AdminCorporatePage() {
                                 onClick={() =>
                                   setEditingNotes({ id: inq.id, notes: inq.notes || '' })
                                 }
-                                className="px-4 py-3 rounded-xl bg-gray-900/30 border border-gray-200 dark:border-gray-800/30 text-sm text-gray-400 cursor-pointer hover:border-gray-200 dark:border-gray-700/50 transition-all min-h-[60px]"
+                                className="px-4 py-3 rounded-xl bg-gray-50 dark:bg-gray-900/30 border border-gray-200 dark:border-gray-800/30 text-sm text-gray-500 dark:text-gray-400 cursor-pointer hover:border-gray-200 dark:border-gray-700/50 transition-all min-h-[60px]"
                               >
                                 {inq.notes || (
-                                  <span className="text-gray-600 italic">
+                                  <span className="text-gray-600 dark:text-gray-400 italic">
                                     Click to add notes...
                                   </span>
                                 )}
                                 {inq.message && !inq.notes && (
                                   <div className="mt-2 pt-2 border-t border-gray-200 dark:border-gray-800/30">
-                                    <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">Client Message:</p>
-                                    <p className="text-gray-400">{inq.message}</p>
+                                    <p className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Client Message:</p>
+                                    <p className="text-gray-500 dark:text-gray-400">{inq.message}</p>
                                   </div>
                                 )}
                               </div>
@@ -815,27 +815,27 @@ export default function AdminCorporatePage() {
           <div className="bg-white dark:bg-[#141927] border border-gray-200 dark:border-gray-800/50 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800/50 sticky top-0 bg-white dark:bg-[#141927] z-10">
               <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-primary-400" />
+                <Building2 className="w-5 h-5 text-primary-600 dark:text-primary-300" />
                 {modal.mode === 'add' ? 'Add Service' : 'Edit Service'}
               </h3>
               <button
                 onClick={() => setModal(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors"
+                className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-6 space-y-4">
               {formError && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-sm">
                   {formError}
                 </div>
               )}
 
               {/* Service Type */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Type <span className="text-red-400">*</span>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Type <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {SERVICE_TYPES.map((type) => {
@@ -849,7 +849,7 @@ export default function AdminCorporatePage() {
                           'flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition-all',
                           modal.form.type === type.value
                             ? type.color
-                            : 'bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-400'
+                            : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 dark:text-gray-400'
                         )}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -862,8 +862,8 @@ export default function AdminCorporatePage() {
 
               {/* Title AZ */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Title (AZ) <span className="text-red-400">*</span>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Title (AZ) <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -872,13 +872,13 @@ export default function AdminCorporatePage() {
                     setModal({ ...modal, form: { ...modal.form, titleAz: e.target.value } })
                   }
                   placeholder="Service title in Azerbaijani"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               {/* Title RU */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Title (RU)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Title (RU)</label>
                 <input
                   type="text"
                   value={modal.form.titleRu}
@@ -886,13 +886,13 @@ export default function AdminCorporatePage() {
                     setModal({ ...modal, form: { ...modal.form, titleRu: e.target.value } })
                   }
                   placeholder="Service title in Russian"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               {/* Title EN */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Title (EN)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Title (EN)</label>
                 <input
                   type="text"
                   value={modal.form.titleEn}
@@ -900,13 +900,13 @@ export default function AdminCorporatePage() {
                     setModal({ ...modal, form: { ...modal.form, titleEn: e.target.value } })
                   }
                   placeholder="Service title in English"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               {/* Description AZ */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Description (AZ)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Description (AZ)</label>
                 <textarea
                   value={modal.form.descAz}
                   onChange={(e) =>
@@ -914,13 +914,13 @@ export default function AdminCorporatePage() {
                   }
                   placeholder="Service description in Azerbaijani"
                   rows={3}
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                 />
               </div>
 
               {/* Description RU */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Description (RU)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Description (RU)</label>
                 <textarea
                   value={modal.form.descRu}
                   onChange={(e) =>
@@ -928,13 +928,13 @@ export default function AdminCorporatePage() {
                   }
                   placeholder="Service description in Russian"
                   rows={3}
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                 />
               </div>
 
               {/* Description EN */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Description (EN)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Description (EN)</label>
                 <textarea
                   value={modal.form.descEn}
                   onChange={(e) =>
@@ -942,13 +942,13 @@ export default function AdminCorporatePage() {
                   }
                   placeholder="Service description in English"
                   rows={3}
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                 />
               </div>
 
               {/* Short Description AZ */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Short Description (AZ)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Short Description (AZ)</label>
                 <input
                   type="text"
                   value={modal.form.shortDescAz}
@@ -956,13 +956,13 @@ export default function AdminCorporatePage() {
                     setModal({ ...modal, form: { ...modal.form, shortDescAz: e.target.value } })
                   }
                   placeholder="Brief tagline in Azerbaijani"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               {/* Short Description RU */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Short Description (RU)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Short Description (RU)</label>
                 <input
                   type="text"
                   value={modal.form.shortDescRu}
@@ -970,13 +970,13 @@ export default function AdminCorporatePage() {
                     setModal({ ...modal, form: { ...modal.form, shortDescRu: e.target.value } })
                   }
                   placeholder="Brief tagline in Russian"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               {/* Short Description EN */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Short Description (EN)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Short Description (EN)</label>
                 <input
                   type="text"
                   value={modal.form.shortDescEn}
@@ -984,14 +984,14 @@ export default function AdminCorporatePage() {
                     setModal({ ...modal, form: { ...modal.form, shortDescEn: e.target.value } })
                   }
                   placeholder="Brief tagline in English"
-                  className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
 
               {/* Icon & Order */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">Icon Name</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Icon Name</label>
                   <input
                     type="text"
                     value={modal.form.icon}
@@ -999,11 +999,11 @@ export default function AdminCorporatePage() {
                       setModal({ ...modal, form: { ...modal.form, icon: e.target.value } })
                     }
                     placeholder="e.g. Shield"
-                    className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">Order</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Order</label>
                   <input
                     type="number"
                     value={modal.form.order}
@@ -1014,14 +1014,14 @@ export default function AdminCorporatePage() {
                       })
                     }
                     min={0}
-                    className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
               </div>
 
               {/* Active toggle */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Status</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
                 <button
                   type="button"
                   onClick={() =>
@@ -1033,8 +1033,8 @@ export default function AdminCorporatePage() {
                   className={cn(
                     'w-full px-4 py-3 rounded-xl border text-sm font-medium transition-all text-left',
                     modal.form.isActive
-                      ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                      : 'bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-400'
+                      ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400'
+                      : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 dark:text-gray-400'
                   )}
                 >
                   {modal.form.isActive ? 'Active' : 'Inactive'}
@@ -1052,7 +1052,7 @@ export default function AdminCorporatePage() {
                 onClick={handleSave}
                 disabled={saving}
                 className={cn(
-                  'flex items-center gap-2 px-5 py-2 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+                  'flex items-center gap-2 px-5 py-2 rounded-xl font-semibold text-white text-sm transition-all duration-200',
                   'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
                   'shadow-lg shadow-primary-500/25',
                   'disabled:opacity-50 disabled:cursor-not-allowed'

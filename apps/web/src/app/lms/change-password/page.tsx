@@ -34,7 +34,7 @@ function PasswordField({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-gray-300 mb-1.5">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{label}</label>
       <div className="relative">
         <input
           id={id}
@@ -43,14 +43,14 @@ function PasswordField({
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
           required
-          className="w-full px-4 py-3 pr-12 rounded-xl border border-gray-700 bg-gray-800 text-white placeholder-gray-500 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+          className="w-full px-4 py-3 pr-12 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
         />
         <button
           type="button"
           onClick={onToggle}
           aria-label={show ? hideLabel : showLabel}
           title={show ? hideLabel : showLabel}
-          className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-200"
+          className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
         >
           {show ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
         </button>
@@ -119,20 +119,20 @@ export default function ChangePasswordPage() {
       {!forced && (
         <button
           onClick={() => router.push(dashboardFor(user?.type, user?.role))}
-          className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-primary-400 mb-4"
+          className="inline-flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           {t('cpBackToDashboard')}
         </button>
       )}
-      <div className="bg-gray-900 rounded-2xl border border-gray-800 p-6 sm:p-8">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8">
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2 rounded-xl bg-primary-500/10">
-            <KeyRound className="w-6 h-6 text-primary-400" />
+            <KeyRound className="w-6 h-6 text-primary-500 dark:text-primary-300" />
           </div>
-          <h1 className="text-xl font-bold text-white">{forced ? t('cpForcedTitle') : t('cpTitle')}</h1>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-white">{forced ? t('cpForcedTitle') : t('cpTitle')}</h1>
         </div>
-        {forced && <p className="text-sm text-gray-400 mb-6">{t('cpForcedHint')}</p>}
+        {forced && <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">{t('cpForcedHint')}</p>}
 
         <form onSubmit={handleSubmit} className={`space-y-4 ${forced ? '' : 'mt-6'}`} noValidate>
           <PasswordField
@@ -151,11 +151,11 @@ export default function ChangePasswordPage() {
             autoComplete="new-password" showLabel={t('cpShow')} hideLabel={t('cpHide')}
           />
 
-          <div className="rounded-xl bg-gray-800/60 p-3">
-            <p className="text-xs font-medium text-gray-400 mb-2">{t('cpRequirements')}</p>
+          <div className="rounded-xl bg-gray-100 dark:bg-gray-800/60 p-3">
+            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">{t('cpRequirements')}</p>
             <ul className="space-y-1">
               {rules.map((r) => (
-                <li key={r.key} className={`flex items-center gap-2 text-xs ${r.ok ? 'text-green-400' : 'text-gray-500'}`}>
+                <li key={r.key} className={`flex items-center gap-2 text-xs ${r.ok ? 'text-green-700 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'}`}>
                   {r.ok ? <Check className="w-3.5 h-3.5" /> : <X className="w-3.5 h-3.5" />}
                   {t(r.key)}
                 </li>
@@ -164,10 +164,10 @@ export default function ChangePasswordPage() {
           </div>
 
           {error && (
-            <p role="alert" className="text-sm text-red-400 bg-red-900/20 border border-red-900/40 rounded-xl px-3 py-2">{error}</p>
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/40 rounded-xl px-3 py-2">{error}</p>
           )}
           {success && (
-            <p role="status" className="text-sm text-green-400 bg-green-900/20 border border-green-900/40 rounded-xl px-3 py-2">{t('cpSuccess')}</p>
+            <p role="status" className="text-sm text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-900/40 rounded-xl px-3 py-2">{t('cpSuccess')}</p>
           )}
 
           <button

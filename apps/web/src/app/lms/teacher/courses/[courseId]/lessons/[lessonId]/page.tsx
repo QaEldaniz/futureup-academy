@@ -60,7 +60,7 @@ function TeacherLessonView() {
   const group = useMemo(() => (lesson?.groups as GroupRow[] | undefined)?.find((g) => g.id === groupId), [lesson, groupId]);
 
   if (status && status !== 200) {
-    return <div className="text-center py-20 text-gray-500">{status === 403 ? 'Access denied' : t('lessonNotFound')}</div>;
+    return <div className="text-center py-20 text-gray-500 dark:text-gray-400">{status === 403 ? t('accessDenied') : t('lessonNotFound')}</div>;
   }
   if (!lesson) {
     return <div className="animate-pulse space-y-4"><div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3" /><div className="h-96 bg-gray-200 dark:bg-gray-700 rounded-2xl" /></div>;
@@ -72,27 +72,27 @@ function TeacherLessonView() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-2">
-        <button onClick={() => router.push(`/lms/teacher/courses/${courseId}/lessons`)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors">
+        <button onClick={() => router.push(`/lms/teacher/courses/${courseId}/lessons`)} className="flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 transition-colors">
           <ArrowLeft className="w-4 h-4" /> {t('backToCourse')}
         </button>
-        <span className="text-sm text-gray-400">{t('lesson')} {nav.current} {t('of')} {nav.total}</span>
+        <span className="text-sm text-gray-500 dark:text-gray-400">{t('lesson')} {nav.current} {t('of')} {nav.total}</span>
       </div>
 
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 space-y-4">
         <div>
           <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-white" data-testid="teacher-lesson-title">
-            <span className="text-gray-400 font-mono mr-2">{lesson.number}</span>{tField(lesson, 'title')}
+            <span className="text-gray-500 dark:text-gray-400 font-mono mr-2">{lesson.number}</span>{tField(lesson, 'title')}
           </h1>
           {(lesson.descEn || lesson.descAz || lesson.descRu) && <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">{tField(lesson, 'desc')}</p>}
-          <p className="text-xs text-gray-400 mt-2">{tField(lesson.course, 'title')} · {t('liveStaffViewHint')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{tField(lesson.course, 'title')} · {t('liveStaffViewHint')}</p>
         </div>
 
         {/* Live launcher */}
         <div className="flex flex-wrap items-end gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
           {!(lesson.groups as GroupRow[]).some((g) => !g.isDefault) ? (
-            <p className="text-sm text-amber-600" data-testid="live-no-groups">{t('glNoGroupsInCourse')}</p>
+            <p className="text-sm text-amber-700 dark:text-amber-400" data-testid="live-no-groups">{t('glNoGroupsInCourse')}</p>
           ) : (<>
-          <label className="flex flex-col gap-1 text-xs text-gray-500 min-w-[14rem]">
+          <label className="flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400 min-w-[14rem]">
             {t('liveGroup')}
             <select value={groupId} onChange={(e) => setGroupId(e.target.value)} data-testid="live-group-select"
               className="px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white">

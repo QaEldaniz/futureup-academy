@@ -66,10 +66,10 @@ export function dateLabel(iso: string | null | undefined, locale: string): strin
 
 /** 0-100 score colour (green / amber / red). */
 export function scoreClass(v: number | null): string {
-  if (v === null) return 'text-gray-400';
-  if (v >= 80) return 'text-emerald-500';
-  if (v >= 60) return 'text-amber-500';
-  return 'text-red-500';
+  if (v === null) return 'text-gray-500 dark:text-gray-400';
+  if (v >= 80) return 'text-emerald-700 dark:text-emerald-400';
+  if (v >= 60) return 'text-amber-700 dark:text-amber-400';
+  return 'text-red-600 dark:text-red-400';
 }
 
 export const isFullAdmin = (u: { type?: string; role?: string } | null | undefined) =>

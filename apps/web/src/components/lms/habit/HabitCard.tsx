@@ -51,14 +51,14 @@ export function HabitCard() {
         {/* Streak */}
         <div className="flex items-center gap-3 min-w-0" data-testid="habit-streak">
           <div className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center ${habit.streak > 0 ? 'bg-gradient-to-br from-accent-400 to-secondary-500 shadow-lg shadow-accent-500/20' : 'bg-gray-100 dark:bg-gray-800'}`}>
-            <Flame className={`w-6 h-6 ${habit.streak > 0 ? 'text-white' : 'text-gray-400'}`} aria-hidden="true" />
+            <Flame className={`w-6 h-6 ${habit.streak > 0 ? 'text-white' : 'text-gray-500 dark:text-gray-400'}`} aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <p className="text-xs text-gray-500 dark:text-gray-400">{t('habStreak')}</p>
             <p className="text-xl font-bold text-gray-900 dark:text-white whitespace-nowrap">{dayCount(t, locale, habit.streak)}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{t('habBest', { n: habit.bestStreak })}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400 inline-flex items-center gap-1" title={t('habFreezesHint')} data-testid="habit-freezes">
-              <Snowflake className="w-3.5 h-3.5 shrink-0 text-sky-400" aria-hidden="true" />
+              <Snowflake className="w-3.5 h-3.5 shrink-0 text-sky-700 dark:text-sky-400" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('habFreezes', { n: habit.freezes, max: MAX_FREEZES })}</span>
               <span className="sr-only">. {t('habFreezesHint')}</span>
             </p>
@@ -69,7 +69,7 @@ export function HabitCard() {
         <div className="flex items-center gap-3 min-w-0" data-testid="habit-goal">
           <GoalRing ratio={g.ratio} met={g.met} size={60} stroke={7}>
             {g.met ? (
-              <Check className="w-6 h-6 text-green-500" aria-hidden="true" />
+              <Check className="w-6 h-6 text-green-700 dark:text-green-500" aria-hidden="true" />
             ) : (
               <>
                 <span className="text-sm font-bold text-gray-900 dark:text-white">{g.done}/{g.target}</span>
@@ -121,8 +121,8 @@ function Last7({ habit }: { habit: HabitView }) {
                   d.goalMet
                     ? 'bg-accent-500 text-white'
                     : d.frozen
-                    ? 'bg-sky-500/20 text-sky-400'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-400'
+                    ? 'bg-sky-500/20 text-sky-700 dark:text-sky-400'
+                    : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
                 } ${isToday ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-gray-900 ring-accent-400' : ''}`}
               >
                 {d.goalMet ? <Flame className="w-4 h-4" aria-hidden="true" /> : d.frozen ? <Snowflake className="w-4 h-4" aria-hidden="true" /> : null}

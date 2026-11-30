@@ -20,7 +20,7 @@ export function QuizStatsPanel({ courseId, quizId }: { courseId: string; quizId:
       .catch((e) => setError(e.message));
   }, [courseId, quizId]);
 
-  if (error) return <p className="p-5 text-sm text-red-500">{error}</p>;
+  if (error) return <p className="p-5 text-sm text-red-600 dark:text-red-500">{error}</p>;
   if (!data) return <div className="p-5"><div className="h-40 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" /></div>;
 
   const a = data.aggregates;
@@ -70,7 +70,7 @@ export function QuizStatsPanel({ courseId, quizId }: { courseId: string; quizId:
           <div key={c.label} className="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
             <div className="flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400"><c.icon className="w-3 h-3" />{c.label}</div>
             <div className="text-xl font-bold text-gray-900 dark:text-white mt-1">{c.value}</div>
-            {c.sub && <div className="text-[11px] text-gray-400">{c.sub}</div>}
+            {c.sub && <div className="text-[11px] text-gray-500 dark:text-gray-400">{c.sub}</div>}
           </div>
         ))}
       </div>
@@ -112,14 +112,14 @@ export function QuizStatsPanel({ courseId, quizId }: { courseId: string; quizId:
                   <td className={`py-2 text-xs font-semibold ${scoreColor(s.firstScore)}`}>{pct(s.firstScore)}</td>
                   <td className={`py-2 text-xs font-semibold ${scoreColor(s.bestScore)}`}>{pct(s.bestScore)}</td>
                   <td className={`py-2 text-xs font-semibold ${scoreColor(s.lastScore)}`}>{pct(s.lastScore)}</td>
-                  <td className="py-2 text-xs text-gray-500">{s.attemptsCount}{s.inProgressCount ? ` (${s.inProgressCount} ${t('qsInProgress')})` : ''}</td>
-                  <td className="py-2 text-xs text-gray-500">{s.totalTimeSec ? dur(s.totalTimeSec) : '—'}</td>
+                  <td className="py-2 text-xs text-gray-500 dark:text-gray-400">{s.attemptsCount}{s.inProgressCount ? ` (${s.inProgressCount} ${t('qsInProgress')})` : ''}</td>
+                  <td className="py-2 text-xs text-gray-500 dark:text-gray-400">{s.totalTimeSec ? dur(s.totalTimeSec) : '—'}</td>
                   <td className="py-2 text-xs">
-                    {s.passed === null ? <span className="text-gray-400">—</span> : s.passed
+                    {s.passed === null ? <span className="text-gray-500 dark:text-gray-400">—</span> : s.passed
                       ? <span className="text-green-600 dark:text-green-400 font-medium">{t('qsYes')}</span>
-                      : <span className="text-red-500 font-medium">{t('qsNo')}</span>}
+                      : <span className="text-red-600 dark:text-red-500 font-medium">{t('qsNo')}</span>}
                   </td>
-                  <td className="py-2 text-xs text-gray-500">{s.lastAttemptAt ? fmtDateTime(s.lastAttemptAt) : '—'}</td>
+                  <td className="py-2 text-xs text-gray-500 dark:text-gray-400">{s.lastAttemptAt ? fmtDateTime(s.lastAttemptAt) : '—'}</td>
                 </tr>
                 {open === s.student.id && (
                   <tr>

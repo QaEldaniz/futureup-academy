@@ -44,34 +44,34 @@ function RequestCard({ t, locale, r, onProcessed }: { t: MobileT; locale: string
             <span className="text-sm font-semibold text-gray-900 dark:text-white">{r.student.name}</span>
             <span className={cn(
               'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full',
-              pending ? 'bg-amber-500/15 text-amber-500' : 'bg-emerald-500/15 text-emerald-500',
+              pending ? 'bg-amber-500/15 text-amber-700 dark:text-amber-500' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-500',
             )}>
               {pending ? <Clock className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
               {pending ? t.statusPending : t.statusProcessed}
             </span>
           </div>
-          <p className="text-xs text-gray-500 truncate">{r.student.email}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{r.student.email}</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mt-2 text-xs">
-            <dt className="text-gray-500">{t.requestedAt}</dt>
+            <dt className="text-gray-500 dark:text-gray-400">{t.requestedAt}</dt>
             <dd className="text-gray-800 dark:text-gray-200">{dateTime(r.requestedAt, locale)}</dd>
-            <dt className="text-gray-500">{t.reason}</dt>
-            <dd className={cn('whitespace-pre-wrap break-words', r.reason ? 'text-gray-800 dark:text-gray-200' : 'text-gray-500 italic')}>{r.reason || t.noReason}</dd>
-            <dt className="text-gray-500">{t.account}</dt>
-            <dd className={cn(!r.student.exists ? 'text-gray-500' : r.student.isActive ? 'text-emerald-500' : 'text-red-500')}>
+            <dt className="text-gray-500 dark:text-gray-400">{t.reason}</dt>
+            <dd className={cn('whitespace-pre-wrap break-words', r.reason ? 'text-gray-800 dark:text-gray-200' : 'text-gray-500 dark:text-gray-400 italic')}>{r.reason || t.noReason}</dd>
+            <dt className="text-gray-500 dark:text-gray-400">{t.account}</dt>
+            <dd className={cn(!r.student.exists ? 'text-gray-500 dark:text-gray-400' : r.student.isActive ? 'text-emerald-700 dark:text-emerald-500' : 'text-red-600 dark:text-red-500')}>
               {account}
               {r.student.exists && (
-                <Link href={`/admin/students/${r.student.id}/edit`} className="ml-2 text-primary-600 dark:text-primary-400 hover:underline inline-flex items-center gap-1">
+                <Link href={`/admin/students/${r.student.id}/edit`} className="ml-2 text-primary-600 dark:text-primary-300 hover:underline inline-flex items-center gap-1">
                   {t.openStudent} <ExternalLink className="w-3 h-3" />
                 </Link>
               )}
             </dd>
             {!pending && (
               <>
-                <dt className="text-gray-500">{t.processedBy}</dt>
+                <dt className="text-gray-500 dark:text-gray-400">{t.processedBy}</dt>
                 <dd className="text-gray-800 dark:text-gray-200">
                   {r.processedBy ? `${r.processedBy.name} (${r.processedBy.email})` : '—'} · {dateTime(r.processedAt, locale)}
                 </dd>
-                <dt className="text-gray-500">{t.note}</dt>
+                <dt className="text-gray-500 dark:text-gray-400">{t.note}</dt>
                 <dd className="text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words">{r.note}</dd>
               </>
             )}
@@ -95,7 +95,7 @@ function RequestCard({ t, locale, r, onProcessed }: { t: MobileT; locale: string
             aria-label={t.notePlaceholder}
             className={cn(input, 'resize-y')}
           />
-          {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600 dark:text-red-500">{error}</p>}
           <div className="flex gap-2 justify-end">
             <button type="button" onClick={() => { setOpen(false); setError(''); }} className={btnGhost}>{t.cancel}</button>
             <button type="button" onClick={submit} disabled={busy || !note.trim()} className={btnPrimary}>
@@ -144,7 +144,7 @@ export function DeleteRequestsPanel({ t, locale, onCounts }: { t: MobileT; local
     <div className="space-y-4">
       <div className={card}>
         <h2 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2"><UserX className="w-4 h-4 text-primary-500" /> {t.delTitle}</h2>
-        <p className="text-xs text-gray-500 mt-1">{t.delHint}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t.delHint}</p>
         <div className="flex flex-wrap gap-2 mt-4" role="tablist" aria-label={t.delTitle}>
           {filters.map(([f, label, n]) => (
             <button
@@ -155,7 +155,7 @@ export function DeleteRequestsPanel({ t, locale, onCounts }: { t: MobileT; local
               onClick={() => setFilter(f)}
               className={cn(
                 'px-3 py-1.5 rounded-xl text-sm font-medium transition-colors',
-                filter === f ? 'bg-primary-500/15 text-primary-600 dark:text-primary-400' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800/50',
+                filter === f ? 'bg-primary-500/15 text-primary-600 dark:text-primary-300' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50',
               )}
             >
               {label}{n !== null && <span className="ml-1.5 text-xs opacity-70">{n}</span>}
@@ -164,9 +164,9 @@ export function DeleteRequestsPanel({ t, locale, onCounts }: { t: MobileT; local
         </div>
       </div>
 
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
       {!list && !error && <Loader2 className="w-6 h-6 animate-spin text-primary-500" />}
-      {list && list.data.length === 0 && <p className="text-sm text-gray-500 text-center py-8">{t.noRequests}</p>}
+      {list && list.data.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-8">{t.noRequests}</p>}
       {list && list.data.length > 0 && (
         <ul className="space-y-3">
           {list.data.map((r) => <RequestCard key={r.id} t={t} locale={locale} r={r} onProcessed={load} />)}

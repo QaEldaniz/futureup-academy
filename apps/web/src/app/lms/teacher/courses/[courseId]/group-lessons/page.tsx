@@ -17,7 +17,7 @@ export default function GroupLessonsPage() {
 
   return (
     <div className="space-y-6">
-      <button onClick={() => router.push(`/lms/teacher/courses/${courseId}`)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors">
+      <button onClick={() => router.push(`/lms/teacher/courses/${courseId}`)} className="flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 transition-colors">
         <ArrowLeft className="w-4 h-4" /> {t('backToCourse')}
       </button>
       <GroupLessonsManager courseId={courseId} readOnly={isEditor} canViewAs={!isEditor} />

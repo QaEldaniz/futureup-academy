@@ -89,7 +89,7 @@ export default function FutureMartStudentBlock({ courseId, lessonId, readOnly }:
   return (
     <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6 space-y-4" data-testid="futuremart-block">
       <div className="flex items-start gap-3">
-        <Store className="w-6 h-6 text-orange-500 shrink-0" />
+        <Store className="w-6 h-6 text-orange-700 dark:text-orange-500 shrink-0" />
         <div>
           <h2 className="text-lg font-bold text-gray-900 dark:text-white">{tx.blockTitle}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400">{tx.blockHint}</p>
@@ -127,45 +127,45 @@ export default function FutureMartStudentBlock({ courseId, lessonId, readOnly }:
 
       {formOpen && (
         <form onSubmit={onSubmit} className="space-y-3 border-t border-gray-100 dark:border-gray-800 pt-4" data-testid="futuremart-report-form">
-          <label className="block text-xs text-gray-500">{tx.fTitle}
+          <label className="block text-xs text-gray-500 dark:text-gray-400">{tx.fTitle}
             <input className={input} maxLength={300} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} name="title" required />
           </label>
-          <label className="block text-xs text-gray-500">{tx.fSteps}
+          <label className="block text-xs text-gray-500 dark:text-gray-400">{tx.fSteps}
             <textarea className={input} rows={4} maxLength={5000} value={form.steps} onChange={(e) => setForm({ ...form, steps: e.target.value })} name="steps" required />
           </label>
           <div className="grid sm:grid-cols-2 gap-3">
-            <label className="block text-xs text-gray-500">{tx.fExpected}
+            <label className="block text-xs text-gray-500 dark:text-gray-400">{tx.fExpected}
               <textarea className={input} rows={3} maxLength={3000} value={form.expected} onChange={(e) => setForm({ ...form, expected: e.target.value })} name="expected" required />
             </label>
-            <label className="block text-xs text-gray-500">{tx.fActual}
+            <label className="block text-xs text-gray-500 dark:text-gray-400">{tx.fActual}
               <textarea className={input} rows={3} maxLength={3000} value={form.actual} onChange={(e) => setForm({ ...form, actual: e.target.value })} name="actual" required />
             </label>
           </div>
-          <label className="block text-xs text-gray-500">{tx.fEnv}
+          <label className="block text-xs text-gray-500 dark:text-gray-400">{tx.fEnv}
             <input className={input} maxLength={300} value={form.environment} onChange={(e) => setForm({ ...form, environment: e.target.value })} name="environment" />
           </label>
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-xs text-gray-500">{tx.fSeverity}
+            <label className="block text-xs text-gray-500 dark:text-gray-400">{tx.fSeverity}
               <select className={input} value={form.severity} onChange={(e) => setForm({ ...form, severity: e.target.value })} name="severity">
                 <option value="">—</option>
                 {SEVERITIES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
-            <label className="block text-xs text-gray-500">{tx.fPriority}
+            <label className="block text-xs text-gray-500 dark:text-gray-400">{tx.fPriority}
               <select className={input} value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} name="priority">
                 <option value="">—</option>
                 {PRIORITIES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
           </div>
-          <label className="block text-xs text-gray-500">{tx.fAttach}
+          <label className="block text-xs text-gray-500 dark:text-gray-400">{tx.fAttach}
             <input className={input} type="url" maxLength={1000} value={form.attachments} onChange={(e) => setForm({ ...form, attachments: e.target.value })} name="attachments" placeholder="https://" />
           </label>
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className={`${btn} bg-orange-500 hover:bg-orange-600 text-white`} data-testid="futuremart-report-submit">
               {busy ? tx.sending : tx.submit}
             </button>
-            <button type="button" onClick={() => setFormOpen(false)} className={`${btn} text-gray-500`}>{tx.cancel}</button>
+            <button type="button" onClick={() => setFormOpen(false)} className={`${btn} text-gray-500 dark:text-gray-400`}>{tx.cancel}</button>
           </div>
         </form>
       )}
@@ -190,7 +190,7 @@ function ReportCard({ r, tx, highlight }: { r: MyReport; tx: (typeof fmTexts)['r
       <button onClick={() => setOpen((v) => !v)} className="w-full flex flex-wrap items-center justify-between gap-2 text-left">
         <span className="text-sm font-medium text-gray-900 dark:text-white min-w-0 [overflow-wrap:anywhere]">{r.title}</span>
         <span className="flex items-center gap-2">
-          {r.qualityScore !== null && <span className="text-xs text-gray-500">{tx.quality}: {r.qualityScore}/100</span>}
+          {r.qualityScore !== null && <span className="text-xs text-gray-500 dark:text-gray-400">{tx.quality}: {r.qualityScore}/100</span>}
           <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${verdictCls[r.verdict] || verdictCls.unknown}`} data-testid="futuremart-verdict">
             {tx.verdict[r.verdict] || r.verdict}{r.reviewedByTeacher ? ` (${tx.byTeacher})` : ''}
           </span>

@@ -35,7 +35,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       >
         <div className="flex items-center justify-between gap-3 mb-5">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white">{title}</h2>
-          <button type="button" onClick={onClose} aria-label={t('close')} className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">
+          <button type="button" onClick={onClose} aria-label={t('close')} className="rounded-lg p-1.5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
             <X className="w-5 h-5" />
           </button>
         </div>

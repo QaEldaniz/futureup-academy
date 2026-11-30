@@ -48,13 +48,13 @@ export default function ParentChildAiChats() {
 
   return (
     <div className="space-y-6">
-      <button onClick={() => router.push(`/lms/parent/children/${studentId}`)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors">
+      <button onClick={() => router.push(`/lms/parent/children/${studentId}`)} className="flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 transition-colors">
         <ArrowLeft className="w-4 h-4" /> {t('back')}
       </button>
       <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Bot className="w-6 h-6" /> {t('aiConvTitle')}</h1>
 
       {denied ? (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-8 text-center text-sm text-gray-500">{t('aiConvNoAccess')}</div>
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-8 text-center text-sm text-gray-500 dark:text-gray-400">{t('aiConvNoAccess')}</div>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
@@ -62,11 +62,11 @@ export default function ParentChildAiChats() {
               <option value="">{t('aiConvAllCourses')}</option>
               {courses.map((c) => <option key={c.id} value={c.id}>{tField(c, 'title')}</option>)}
             </select>
-            <label className="text-xs text-gray-500">{t('aiConvFrom')} <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={input} /></label>
-            <label className="text-xs text-gray-500">{t('aiConvTo')} <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={input} /></label>
+            <label className="text-xs text-gray-500 dark:text-gray-400">{t('aiConvFrom')} <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={input} /></label>
+            <label className="text-xs text-gray-500 dark:text-gray-400">{t('aiConvTo')} <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={input} /></label>
           </div>
           {page < totalPages && (
-            <button onClick={() => load(page + 1)} className="text-xs text-primary-600 dark:text-primary-400 hover:underline">{t('evMore')}</button>
+            <button onClick={() => load(page + 1)} className="text-xs text-primary-600 dark:text-primary-300 hover:underline">{t('evMore')}</button>
           )}
           {messages === null ? <div className="h-32 rounded-2xl bg-gray-100 dark:bg-gray-800 animate-pulse" /> : <AiMessageList messages={messages} />}
         </>

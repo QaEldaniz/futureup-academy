@@ -311,13 +311,13 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
       <div className="flex items-center gap-4">
         <Link
           href="/admin/courses"
-          className="p-2 rounded-xl text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
+          className="p-2 rounded-xl text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
         >
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Edit Course</h1>
-          <p className="text-gray-400 mt-0.5 text-sm">
+          <p className="text-gray-500 dark:text-gray-400 mt-0.5 text-sm">
             Update course information
           </p>
         </div>
@@ -325,7 +325,7 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
 
       {/* Error Banner */}
       {error && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-sm">
           {error}
         </div>
       )}
@@ -334,7 +334,7 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
         {/* Language Tabs + Localized Fields */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
           <div className="flex items-center gap-1 px-6 pt-5 pb-0">
-            <Globe className="w-4 h-4 text-gray-500 mr-2" />
+            <Globe className="w-4 h-4 text-gray-500 dark:text-gray-400 mr-2" />
             {langTabs.map((tab) => (
               <button
                 key={tab.key}
@@ -343,7 +343,7 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                 className={cn(
                   'px-4 py-2 rounded-t-xl text-sm font-medium transition-all border-b-2',
                   activeTab === tab.key
-                    ? 'text-primary-400 border-primary-500 bg-primary-500/5'
+                    ? 'text-primary-600 dark:text-primary-300 border-primary-500 bg-primary-500/5'
                     : 'text-gray-500 border-transparent hover:text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:bg-gray-800/30'
                 )}
               >
@@ -356,11 +356,11 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
           <div className="p-6 space-y-5 border-t border-gray-200 dark:border-gray-800/30">
             {/* Title */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Title ({activeTab.toUpperCase()})
               </label>
               <div className="relative">
-                <BookOpen className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <BookOpen className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <input
                   type="text"
                   value={form[`title${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}` as keyof CourseFormData] as string}
@@ -371,15 +371,15 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                     )
                   }
                   placeholder={`Course title in ${langTabs.find((t) => t.key === activeTab)?.label}`}
-                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
             </div>
 
             {/* Short Description */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                Short Description ({activeTab.toUpperCase()}) <span className="text-gray-500 text-xs">max 300 chars</span>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Short Description ({activeTab.toUpperCase()}) <span className="text-gray-500 dark:text-gray-400 text-xs">max 300 chars</span>
               </label>
               <input
                 type="text"
@@ -392,13 +392,13 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                   )
                 }
                 placeholder={`Short description for cards (${langTabs.find((t) => t.key === activeTab)?.label})`}
-                className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
             </div>
 
             {/* Description */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Description ({activeTab.toUpperCase()})
               </label>
               <textarea
@@ -411,7 +411,7 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                 }
                 placeholder={`Course description in ${langTabs.find((t) => t.key === activeTab)?.label}`}
                 rows={5}
-                className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all resize-none"
+                className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all resize-none"
               />
             </div>
 
@@ -427,8 +427,8 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                     className={cn(
                       'flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full',
                       filled
-                        ? 'bg-emerald-500/10 text-emerald-400'
-                        : 'bg-gray-800/50 text-gray-500'
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                        : 'bg-gray-100 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400'
                     )}
                   >
                     <span
@@ -451,33 +451,33 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
 
           {/* Slug */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">Slug</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Slug</label>
             <div className="relative">
-              <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <input
                 type="text"
                 value={form.slug}
                 onChange={(e) => updateField('slug', e.target.value)}
                 placeholder="course-slug"
-                className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
             </div>
-            <p className="text-xs text-gray-500 mt-1.5">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5">
               {autoSlug ? 'Auto-generated from English title.' : 'Edit the slug or type in English title to auto-generate.'}
             </p>
           </div>
 
           {/* Image URL */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">Image URL</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Image URL</label>
             <div className="relative">
-              <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <input
                 type="text"
                 value={form.image}
                 onChange={(e) => updateField('image', e.target.value)}
                 placeholder="https://example.com/image.jpg"
-                className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
             </div>
           </div>
@@ -486,24 +486,24 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             {/* Duration */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Duration</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Duration</label>
               <div className="relative">
-                <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <input
                   type="text"
                   value={form.duration}
                   onChange={(e) => updateField('duration', e.target.value)}
                   placeholder="e.g. 3 months"
-                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
             </div>
 
             {/* Price */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Price (AZN)</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Price (AZN)</label>
               <div className="relative">
-                <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <input
                   type="number"
                   step="0.01"
@@ -511,20 +511,20 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                   value={form.price}
                   onChange={(e) => updateField('price', e.target.value)}
                   placeholder="0.00"
-                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
             </div>
 
             {/* Level */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Level</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Level</label>
               <div className="relative">
-                <BarChart3 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <BarChart3 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <select
                   value={form.level}
                   onChange={(e) => updateField('level', e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all appearance-none cursor-pointer"
+                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all appearance-none cursor-pointer"
                 >
                   <option value="BEGINNER">Beginner</option>
                   <option value="INTERMEDIATE">Intermediate</option>
@@ -535,7 +535,7 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
 
             {/* Audience */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Audience</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Audience</label>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -543,8 +543,8 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                   className={cn(
                     'flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium border transition-all',
                     form.audience === 'ADULTS'
-                      ? 'bg-primary-500/15 border-primary-500/40 text-primary-400'
-                      : 'bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-400 hover:text-gray-700 dark:text-gray-300 hover:border-gray-600/50'
+                      ? 'bg-primary-500/15 border-primary-500/40 text-primary-600 dark:text-primary-300'
+                      : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 hover:text-gray-700 dark:text-gray-300 hover:border-gray-600/50'
                   )}
                 >
                   <Users className="w-4 h-4" />
@@ -556,8 +556,8 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                   className={cn(
                     'flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium border transition-all',
                     form.audience === 'KIDS'
-                      ? 'bg-orange-500/15 border-orange-500/40 text-orange-400'
-                      : 'bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-400 hover:text-gray-700 dark:text-gray-300 hover:border-gray-600/50'
+                      ? 'bg-orange-500/15 border-orange-500/40 text-orange-700 dark:text-orange-400'
+                      : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 hover:text-gray-700 dark:text-gray-300 hover:border-gray-600/50'
                   )}
                 >
                   <Baby className="w-4 h-4" />
@@ -569,7 +569,7 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
             {/* Age Group (only for KIDS) */}
             {form.audience === 'KIDS' && (
               <div className="sm:col-span-2">
-                <label className="block text-sm font-medium text-gray-300 mb-2">Age Group</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Age Group</label>
                 <div className="grid grid-cols-2 gap-2">
                   {AGE_GROUPS.map((ag) => (
                     <button
@@ -579,8 +579,8 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                       className={cn(
                         'flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium border transition-all',
                         form.ageGroup === ag.value
-                          ? 'bg-orange-500/15 border-orange-500/40 text-orange-400'
-                          : 'bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-400 hover:text-gray-700 dark:text-gray-300 hover:border-gray-600/50'
+                          ? 'bg-orange-500/15 border-orange-500/40 text-orange-700 dark:text-orange-400'
+                          : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 hover:text-gray-700 dark:text-gray-300 hover:border-gray-600/50'
                       )}
                     >
                       <span>{ag.emoji}</span>
@@ -593,13 +593,13 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
 
             {/* Category */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Category</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Category</label>
               <div className="relative">
-                <FolderOpen className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <FolderOpen className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <select
                   value={form.categoryId}
                   onChange={(e) => updateField('categoryId', e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all appearance-none cursor-pointer"
+                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all appearance-none cursor-pointer"
                 >
                   <option value="">Select a category</option>
                   {categories.map((cat) => (
@@ -614,8 +614,8 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
 
           {/* Assign Teachers */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              <Users className="inline w-4 h-4 mr-1.5 text-gray-500" />
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <Users className="inline w-4 h-4 mr-1.5 text-gray-500 dark:text-gray-400" />
               Assigned Teachers
             </label>
             <div className="space-y-2">
@@ -638,8 +638,8 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                         className={cn(
                           'flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium border transition-all text-left',
                           selected
-                            ? 'bg-primary-500/15 border-primary-500/40 text-primary-400'
-                            : 'bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-400 hover:text-gray-700 dark:text-gray-300 hover:border-gray-600/50'
+                            ? 'bg-primary-500/15 border-primary-500/40 text-primary-600 dark:text-primary-300'
+                            : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 hover:text-gray-700 dark:text-gray-300 hover:border-gray-600/50'
                         )}
                       >
                         <span className={cn('w-2 h-2 rounded-full', selected ? 'bg-primary-400' : 'bg-gray-600')} />
@@ -649,16 +649,16 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-gray-500">No teachers available</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">No teachers available</p>
               )}
-              <p className="text-xs text-gray-500">{form.teacherIds.length} teacher(s) assigned</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{form.teacherIds.length} teacher(s) assigned</p>
             </div>
           </div>
 
           {/* Enroll Students */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              <GraduationCap className="inline w-4 h-4 mr-1.5 text-gray-500" />
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <GraduationCap className="inline w-4 h-4 mr-1.5 text-gray-500 dark:text-gray-400" />
               Enrolled Students
             </label>
             <div className="space-y-2">
@@ -681,41 +681,41 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
                         className={cn(
                           'flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm border transition-all',
                           selected
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                            : 'bg-gray-900/30 border-gray-200 dark:border-gray-800/50 text-gray-400 hover:text-gray-700 dark:text-gray-300 hover:border-gray-200 dark:border-gray-700/50'
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-gray-50 dark:bg-gray-900/30 border-gray-200 dark:border-gray-800/50 text-gray-500 hover:text-gray-700 dark:text-gray-300 hover:border-gray-200 dark:border-gray-700/50'
                         )}
                       >
                         <span className="flex items-center gap-2">
                           <span className={cn('w-2 h-2 rounded-full', selected ? 'bg-emerald-400' : 'bg-gray-600')} />
                           {student.name}
                         </span>
-                        <span className="text-xs text-gray-500">{student.email}</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">{student.email}</span>
                       </button>
                     );
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-gray-500">No students available</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">No students available</p>
               )}
-              <p className="text-xs text-gray-500">{form.studentIds.length} student(s) enrolled</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{form.studentIds.length} student(s) enrolled</p>
             </div>
           </div>
 
           {/* Active Toggle */}
           <div className="flex items-center justify-between pt-2">
             <div>
-              <p className="text-sm font-medium text-gray-300">Active Status</p>
-              <p className="text-xs text-gray-500 mt-0.5">Make this course visible to students</p>
+              <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Active Status</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Make this course visible to students</p>
             </div>
             <button
               type="button"
               onClick={() => updateField('isActive', !form.isActive)}
-              className="text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+              className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
             >
               {form.isActive ? (
                 <ToggleRight className="w-10 h-10 text-primary-500" />
               ) : (
-                <ToggleLeft className="w-10 h-10 text-gray-600" />
+                <ToggleLeft className="w-10 h-10 text-gray-600 dark:text-gray-400" />
               )}
             </button>
           </div>
@@ -733,7 +733,7 @@ export default function AdminEditCoursePage({ params }: { params: Promise<{ id: 
             type="submit"
             disabled={saving}
             className={cn(
-              'inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+              'inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-white text-sm transition-all duration-200',
               'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
               'shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/30',
               'active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100'

@@ -123,7 +123,7 @@ export default function AdminDashboardPage() {
       icon: BookOpen,
       color: 'from-primary-500 to-primary-600',
       bgColor: 'bg-primary-500/10',
-      textColor: 'text-primary-400',
+      textColor: 'text-primary-600 dark:text-primary-300',
       href: '/admin/courses',
       change: '+2',
       up: true,
@@ -134,7 +134,7 @@ export default function AdminDashboardPage() {
       icon: Users,
       color: 'from-secondary-500 to-secondary-600',
       bgColor: 'bg-secondary-500/10',
-      textColor: 'text-secondary-400',
+      textColor: 'text-secondary-600 dark:text-secondary-400',
       href: '/admin/teachers',
       change: '+1',
       up: true,
@@ -145,7 +145,7 @@ export default function AdminDashboardPage() {
       icon: GraduationCap,
       color: 'from-accent-500 to-accent-600',
       bgColor: 'bg-accent-500/10',
-      textColor: 'text-accent-400',
+      textColor: 'text-accent-700 dark:text-accent-400',
       href: '/admin/students',
       change: '+12',
       up: true,
@@ -156,7 +156,7 @@ export default function AdminDashboardPage() {
       icon: FileText,
       color: 'from-emerald-500 to-emerald-600',
       bgColor: 'bg-emerald-500/10',
-      textColor: 'text-emerald-400',
+      textColor: 'text-emerald-700 dark:text-emerald-400',
       href: '/admin/applications',
       change: stats.pendingApplications > 0 ? `${stats.pendingApplications} new` : '0',
       up: stats.pendingApplications > 0,
@@ -167,7 +167,7 @@ export default function AdminDashboardPage() {
       icon: Award,
       color: 'from-amber-500 to-amber-600',
       bgColor: 'bg-amber-500/10',
-      textColor: 'text-amber-400',
+      textColor: 'text-amber-700 dark:text-amber-400',
       href: '/admin/certificates',
       change: '+5',
       up: true,
@@ -178,7 +178,7 @@ export default function AdminDashboardPage() {
       icon: Newspaper,
       color: 'from-rose-500 to-rose-600',
       bgColor: 'bg-rose-500/10',
-      textColor: 'text-rose-400',
+      textColor: 'text-rose-700 dark:text-rose-400',
       href: '/admin/news',
       change: '+1',
       up: true,
@@ -190,7 +190,7 @@ export default function AdminDashboardPage() {
       {/* Page header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-        <p className="text-gray-400 mt-1">Welcome back! Here&apos;s what&apos;s happening at FutureUp Academy.</p>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">Welcome back! Here&apos;s what&apos;s happening at FutureUp Academy.</p>
       </div>
 
       {/* Stats grid */}
@@ -211,8 +211,8 @@ export default function AdminDashboardPage() {
                   className={cn(
                     'flex items-center gap-0.5 text-xs font-medium px-2 py-1 rounded-full',
                     card.up
-                      ? 'bg-emerald-500/10 text-emerald-400'
-                      : 'bg-gray-500/10 text-gray-400'
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                      : 'bg-gray-500/10 text-gray-500 dark:text-gray-400'
                   )}
                 >
                   {card.up ? (
@@ -231,7 +231,7 @@ export default function AdminDashboardPage() {
                     card.value
                   )}
                 </p>
-                <p className="text-sm text-gray-400">{card.label}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{card.label}</p>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r opacity-0 group-hover:opacity-100 transition-opacity rounded-b-2xl" style={{ backgroundImage: `linear-gradient(to right, var(--tw-gradient-stops))` }} />
             </Link>
@@ -242,11 +242,11 @@ export default function AdminDashboardPage() {
       {/* Enrollment Trend Chart */}
       <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
         <div className="flex items-center gap-2 mb-4">
-          <TrendingUp className="w-4 h-4 text-gray-400" />
+          <TrendingUp className="w-4 h-4 text-gray-500 dark:text-gray-400" />
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Enrollment Trend</h2>
         </div>
         {enrollmentData.length === 0 ? (
-          <div className="flex items-center justify-center h-[250px] text-sm text-gray-500">
+          <div className="flex items-center justify-center h-[250px] text-sm text-gray-500 dark:text-gray-400">
             No enrollment data available
           </div>
         ) : (
@@ -262,9 +262,9 @@ export default function AdminDashboardPage() {
               <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} dy={8} />
               <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} dx={-4} allowDecimals={false} />
               <RechartsTooltip
-                contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '0.5rem' }}
-                labelStyle={{ color: '#9ca3af', fontSize: 12 }}
-                itemStyle={{ color: '#c4b5fd', fontSize: 13 }}
+                contentStyle={{ backgroundColor: 'var(--chart-tip-bg)', border: '1px solid var(--chart-tip-border)', borderRadius: '0.5rem' }}
+                labelStyle={{ color: 'var(--chart-tip-muted)', fontSize: 12 }}
+                itemStyle={{ color: 'var(--chart-accent)', fontSize: 13 }}
               />
               <Area
                 type="monotone"
@@ -287,17 +287,17 @@ export default function AdminDashboardPage() {
         <div className="lg:col-span-3 bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800/50">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-gray-400" />
+              <Clock className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               <h2 className="text-base font-semibold text-gray-900 dark:text-white">Recent Applications</h2>
             </div>
             <Link
               href="/admin/applications"
-              className="text-xs text-primary-400 hover:text-primary-300 font-medium transition-colors"
+              className="text-xs text-primary-600 dark:text-primary-300 hover:text-primary-600 dark:hover:text-primary-300 font-medium transition-colors"
             >
               View All →
             </Link>
           </div>
-          <div className="divide-y divide-gray-800/30">
+          <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="px-6 py-4 flex items-center gap-4">
@@ -316,7 +316,7 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{app.name}</p>
-                    <p className="text-xs text-gray-500 truncate">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                       {app.email} {app.courseName ? `· ${app.courseName}` : ''}
                     </p>
                   </div>
@@ -325,8 +325,8 @@ export default function AdminDashboardPage() {
               ))
             ) : (
               <div className="px-6 py-12 text-center">
-                <FileText className="w-8 h-8 text-gray-600 mx-auto mb-2" />
-                <p className="text-sm text-gray-500">No applications yet</p>
+                <FileText className="w-8 h-8 text-gray-600 dark:text-gray-400 mx-auto mb-2" />
+                <p className="text-sm text-gray-500 dark:text-gray-400">No applications yet</p>
               </div>
             )}
           </div>
@@ -337,12 +337,12 @@ export default function AdminDashboardPage() {
           {/* Pending Reviews */}
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
             <div className="flex items-center gap-2 mb-4">
-              <MessageSquare className="w-4 h-4 text-gray-400" />
+              <MessageSquare className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               <h2 className="text-base font-semibold text-gray-900 dark:text-white">Pending Reviews</h2>
             </div>
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-amber-500/10 flex items-center justify-center">
-                <Star className="w-6 h-6 text-amber-400" />
+                <Star className="w-6 h-6 text-amber-700 dark:text-amber-400" />
               </div>
               <div>
                 <p className="text-3xl font-bold text-gray-900 dark:text-white">
@@ -352,13 +352,13 @@ export default function AdminDashboardPage() {
                     stats.pendingReviews
                   )}
                 </p>
-                <p className="text-sm text-gray-400">Awaiting moderation</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Awaiting moderation</p>
               </div>
             </div>
             {stats.pendingReviews > 0 && (
               <Link
                 href="/admin/reviews"
-                className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 text-sm font-medium transition-colors"
+                className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 text-sm font-medium transition-colors"
               >
                 Review Now
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -369,15 +369,15 @@ export default function AdminDashboardPage() {
           {/* Quick Actions */}
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
             <div className="flex items-center gap-2 mb-4">
-              <TrendingUp className="w-4 h-4 text-gray-400" />
+              <TrendingUp className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               <h2 className="text-base font-semibold text-gray-900 dark:text-white">Quick Actions</h2>
             </div>
             <div className="space-y-2">
               {[
-                { label: 'Add New Course', href: '/admin/courses/new', icon: BookOpen, color: 'text-primary-400' },
-                { label: 'Add Teacher', href: '/admin/teachers/new', icon: Users, color: 'text-secondary-400' },
-                { label: 'Add News Article', href: '/admin/news/new', icon: Newspaper, color: 'text-rose-400' },
-                { label: 'Generate Certificate', href: '/admin/certificates/new', icon: Award, color: 'text-amber-400' },
+                { label: 'Add New Course', href: '/admin/courses/new', icon: BookOpen, color: 'text-primary-600 dark:text-primary-300' },
+                { label: 'Add Teacher', href: '/admin/teachers/new', icon: Users, color: 'text-secondary-600 dark:text-secondary-400' },
+                { label: 'Add News Article', href: '/admin/news/new', icon: Newspaper, color: 'text-rose-700 dark:text-rose-400' },
+                { label: 'Generate Certificate', href: '/admin/certificates/new', icon: Award, color: 'text-amber-700 dark:text-amber-400' },
               ].map((action) => {
                 const ActionIcon = action.icon;
                 return (
@@ -390,7 +390,7 @@ export default function AdminDashboardPage() {
                     <span className="text-sm text-gray-700 dark:text-gray-300 group-hover:text-gray-900 dark:hover:text-white transition-colors">
                       {action.label}
                     </span>
-                    <ArrowUpRight className="w-3 h-3 text-gray-600 group-hover:text-gray-400 ml-auto transition-colors" />
+                    <ArrowUpRight className="w-3 h-3 text-gray-600 dark:text-gray-400 group-hover:text-gray-500 dark:group-hover:text-gray-400 ml-auto transition-colors" />
                   </Link>
                 );
               })}
@@ -404,11 +404,11 @@ export default function AdminDashboardPage() {
 
 function StatusBadge({ status }: { status: string }) {
   const config = {
-    NEW: { label: 'New', className: 'bg-primary-500/10 text-primary-400' },
-    CONTACTED: { label: 'Contacted', className: 'bg-amber-500/10 text-amber-400' },
-    ENROLLED: { label: 'Enrolled', className: 'bg-emerald-500/10 text-emerald-400' },
-    REJECTED: { label: 'Rejected', className: 'bg-red-500/10 text-red-400' },
-  }[status] || { label: status, className: 'bg-gray-500/10 text-gray-400' };
+    NEW: { label: 'New', className: 'bg-primary-500/10 text-primary-600 dark:text-primary-300' },
+    CONTACTED: { label: 'Contacted', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
+    ENROLLED: { label: 'Enrolled', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
+    REJECTED: { label: 'Rejected', className: 'bg-red-500/10 text-red-700 dark:text-red-400' },
+  }[status] || { label: status, className: 'bg-gray-500/10 text-gray-500 dark:text-gray-400' };
 
   return (
     <span className={cn('px-2.5 py-1 rounded-full text-[11px] font-medium', config.className)}>

@@ -44,6 +44,10 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   of: { en: 'of', az: '/', ru: 'из' },
   hello: { en: 'Hello,', az: 'Salam,', ru: 'Привет,' },
   signOut: { en: 'Sign Out', az: 'Çıxış', ru: 'Выйти' },
+  theme: { en: 'Theme', az: 'Mövzu', ru: 'Тема' },
+  themeLight: { en: 'Light', az: 'İşıqlı', ru: 'Светлая' },
+  themeDark: { en: 'Dark', az: 'Qaranlıq', ru: 'Тёмная' },
+  themeSystem: { en: 'System', az: 'Sistem', ru: 'Системная' },
   confirm: { en: 'Are you sure?', az: 'Əminsiniz?', ru: 'Вы уверены?' },
 
   // ─── Navigation ────────────────────────────────────────
@@ -1456,6 +1460,123 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   liveQuizPublished: { en: 'published', az: 'dərc olunub', ru: 'опубликован' },
   liveQuizReview: { en: 'Review & publish', az: 'Yoxla və dərc et', ru: 'Проверить и опубликовать' },
   liveAiNothingFound: { en: 'Nothing found', az: 'Heç nə tapılmadı', ru: 'Ничего не найдено' },
+
+  // ─── Teacher quizzes page (/lms/teacher/courses/[id]/quizzes) ───
+  tqLbPractice: { en: 'Practice leaderboard', az: 'Trenajor reytinqi', ru: 'Рейтинг тренажёра' },
+  tqLbRankedBy: {
+    en: 'Ranked by practice tests passed, then average best score, then fewer attempts',
+    az: 'Sıralama: keçilmiş trenajor testləri, sonra orta ən yaxşı bal, sonra daha az cəhd',
+    ru: 'Сортировка: по сданным тестам тренажёра, затем по среднему лучшему баллу, затем по меньшему числу попыток',
+  },
+  tqLast30: { en: 'Last 30 days', az: 'Son 30 gün', ru: 'Последние 30 дней' },
+  tqLbEmpty: { en: 'No completed practice attempts in this period', az: 'Bu dövrdə tamamlanmış trenajor cəhdi yoxdur', ru: 'За этот период нет завершённых попыток в тренажёре' },
+  tqTestsPassed: { en: 'Tests passed', az: 'Keçilmiş testlər', ru: 'Сдано тестов' },
+  tqAvgBestScore: { en: 'Avg best score', az: 'Orta ən yaxşı bal', ru: 'Ср. лучший балл' },
+  tqNoneForLesson: { en: 'No quizzes for this lesson', az: 'Bu dərs üçün test yoxdur', ru: 'Для этого урока тестов нет' },
+  tqNQ: { en: '{n} Q', az: '{n} sual', ru: 'вопросов: {n}' },
+  tqNAttempts: { en: '{n} attempts', az: '{n} cəhd', ru: 'попыток: {n}' },
+  tqNMin: { en: '{n} min', az: '{n} dəq', ru: '{n} мин' },
+  tqRandomPerAttempt: { en: '{n} random Q per attempt', az: 'Hər cəhddə {n} təsadüfi sual', ru: 'Случайных вопросов за попытку: {n}' },
+  tqMaxAttemptsN: { en: 'Max attempts: {n}', az: 'Maks. cəhd: {n}', ru: 'Макс. попыток: {n}' },
+  tqNPts: { en: '{n} pt(s)', az: '{n} bal', ru: 'баллов: {n}' },
+  tqGradeBtn: { en: 'Grade', az: 'Qiymətləndir', ru: 'Оценить' },
+  tqTitlePlaceholder: { en: 'e.g. JavaScript Basics Quiz', az: 'məs. JavaScript əsasları testi', ru: 'напр. Тест по основам JavaScript' },
+  tqCategory: { en: 'Category', az: 'Kateqoriya', ru: 'Категория' },
+  tqDescPlaceholder: { en: 'Quiz description (supports Markdown)...', az: 'Testin təsviri (Markdown dəstəklənir)...', ru: 'Описание теста (поддерживается Markdown)...' },
+  tqUnlimited: { en: 'Unlimited', az: 'Limitsiz', ru: 'Без ограничений' },
+  tqQuestionsPerAttempt: { en: 'Questions per attempt', az: 'Hər cəhddə sual sayı', ru: 'Вопросов за попытку' },
+  tqAllQuestions: { en: 'All questions', az: 'Bütün suallar', ru: 'Все вопросы' },
+  tqQuestionsPerAttemptHint: {
+    en: 'If smaller than the number of questions, each attempt draws a random subset from the question bank.',
+    az: 'Sualların ümumi sayından azdırsa, hər cəhddə sual bazasından təsadüfi suallar seçilir.',
+    ru: 'Если меньше общего числа вопросов, в каждой попытке из банка вопросов выбирается случайный набор.',
+  },
+  tqSaveFailed: { en: 'Failed to save quiz', az: 'Testi saxlamaq alınmadı', ru: 'Не удалось сохранить тест' },
+  tqDeleteFailed: { en: 'Failed to delete quiz', az: 'Testi silmək alınmadı', ru: 'Не удалось удалить тест' },
+  tqDeleteQuestionFailed: { en: 'Failed to delete question', az: 'Sualı silmək alınmadı', ru: 'Не удалось удалить вопрос' },
+  tqQuestionPlaceholder: {
+    en: 'Enter your question (supports Markdown, code blocks, images)...',
+    az: 'Sualınızı daxil edin (Markdown, kod blokları və şəkillər dəstəklənir)...',
+    ru: 'Введите вопрос (поддерживаются Markdown, блоки кода, изображения)...',
+  },
+  tqDeleteQuizConfirm: {
+    en: 'This will permanently delete the quiz and its questions. A quiz that students have already taken cannot be deleted (their results are kept) — unpublish it instead.',
+    az: 'Bu, testi və onun suallarını həmişəlik siləcək. Tələbələrin artıq keçdiyi testi silmək olmaz (nəticələri saxlanılır) — əvəzində onu dərcdən çıxarın.',
+    ru: 'Тест и его вопросы будут безвозвратно удалены. Тест, который студенты уже проходили, удалить нельзя (их результаты сохраняются) — вместо этого снимите его с публикации.',
+  },
+
+  // ─── Teacher lessons page (/lms/teacher/courses/[id]/lessons) ───
+  tlTeacherGuideMd: { en: 'Teacher guide (Markdown)', az: 'Müəllim üçün metodika (Markdown)', ru: 'Методичка для преподавателя (Markdown)' },
+  tlGuidePlaceholder: {
+    en: '## Lesson plan\n1. Warm-up (5 min)\n2. **Main topic**\n- Key points...',
+    az: '## Dərs planı\n1. İsinmə (5 dəq)\n2. **Əsas mövzu**\n- Əsas məqamlar...',
+    ru: '## План урока\n1. Разминка (5 мин)\n2. **Основная тема**\n- Ключевые моменты...',
+  },
+  tlNotVisibleToStudents: { en: 'Not visible to students.', az: 'Tələbələrə görünmür.', ru: 'Студенты это не видят.' },
+  tlLessonColon: { en: 'Lesson:', az: 'Dərs:', ru: 'Урок:' },
+  tlQuestionCount: { en: 'Number of questions (3–15)', az: 'Sualların sayı (3–15)', ru: 'Количество вопросов (3–15)' },
+  tlQuizDraftHint: {
+    en: 'The quiz is created as a draft linked to this lesson. Review it before publishing.',
+    az: 'Test bu dərsə bağlı qaralama kimi yaradılır. Dərc etməzdən əvvəl onu yoxlayın.',
+    ru: 'Тест создаётся как черновик, привязанный к этому уроку. Проверьте его перед публикацией.',
+  },
+  tlGenerating: { en: 'Generating...', az: 'Yaradılır...', ru: 'Генерация...' },
+  tlGenerate: { en: 'Generate', az: 'Yarat', ru: 'Сгенерировать' },
+  tlQuizGenFailed: {
+    en: 'Failed to generate quiz. Make sure AI materials are added.',
+    az: 'Test yaratmaq alınmadı. AI materiallarının əlavə olunduğundan əmin olun.',
+    ru: 'Не удалось сгенерировать тест. Убедитесь, что материалы для ИИ добавлены.',
+  },
+  tlQuizGenerated: { en: 'Quiz generated', az: 'Test yaradıldı', ru: 'Тест сгенерирован' },
+  tlSavedAsDraft: { en: 'Saved as a draft (not published)', az: 'Qaralama kimi saxlanıldı (dərc olunmayıb)', ru: 'Сохранён как черновик (не опубликован)' },
+  tlReviewInQuizzes: { en: 'Review in Quizzes', az: 'Testlərdə yoxla', ru: 'Проверить в тестах' },
+  tlMaterialTitlePlaceholder: { en: 'e.g. Intro to HTML - Google Slides', az: 'məs. HTML-ə giriş - Google Slides', ru: 'напр. Введение в HTML — Google Slides' },
+  questionsN: { en: '{n} question(s)', az: '{n} sual', ru: 'вопросов: {n}' },
+
+  // ─── Teacher calendar / attendance / grades / misc LMS UI ───
+  calLessons: { en: 'Lessons', az: 'Dərslər', ru: 'Уроки' },
+  attendanceSavedN: { en: 'Attendance saved for {count} students!', az: 'Davamiyyət saxlanıldı (tələbə sayı: {count})!', ru: 'Посещаемость сохранена (студентов: {count})!' },
+  attendanceSaveError: { en: 'Error saving attendance', az: 'Davamiyyəti saxlamaq alınmadı', ru: 'Ошибка при сохранении посещаемости' },
+  networkError: { en: 'Network error', az: 'Şəbəkə xətası', ru: 'Ошибка сети' },
+  errorGeneric: { en: 'Error', az: 'Xəta', ru: 'Ошибка' },
+  chatFallback: { en: 'Chat', az: 'Söhbət', ru: 'Чат' },
+  accessDenied: { en: 'Access denied', az: 'Giriş qadağandır', ru: 'Доступ запрещён' },
+  aiTestModelDefault: { en: 'default', az: 'standart', ru: 'по умолчанию' },
+  notifications: { en: 'Notifications', az: 'Bildirişlər', ru: 'Уведомления' },
+  markAllRead: { en: 'Mark all read', az: 'Hamısını oxunmuş et', ru: 'Прочитать все' },
+  noNotifications: { en: 'No notifications', az: 'Bildiriş yoxdur', ru: 'Уведомлений нет' },
+  justNow: { en: 'just now', az: 'indicə', ru: 'только что' },
+  minutesAgo: { en: '{n}m ago', az: '{n} dəq əvvəl', ru: '{n} мин назад' },
+  hoursAgo: { en: '{n}h ago', az: '{n} saat əvvəl', ru: '{n} ч назад' },
+  daysAgo: { en: '{n}d ago', az: '{n} gün əvvəl', ru: '{n} дн. назад' },
+  aiConvErrN: { en: '{n} err', az: '{n} xəta', ru: 'ошибок: {n}' },
+  periodLabel: { en: 'Period', az: 'Dövr', ru: 'Период' },
+
+  // ─── Teacher AI tutor materials (placeholders, errors) ───
+  aitInstrPlaceholder: {
+    en: 'e.g. Focus on practical examples, always provide code snippets when explaining programming concepts...',
+    az: 'məs. Praktik nümunələrə üstünlük verin, proqramlaşdırma anlayışlarını izah edərkən həmişə kod nümunələri göstərin...',
+    ru: 'напр. Делайте упор на практические примеры, объясняя концепции программирования, всегда приводите фрагменты кода...',
+  },
+  aitTitlePlaceholder: { en: 'e.g. Introduction to Variables', az: 'məs. Dəyişənlərə giriş', ru: 'напр. Введение в переменные' },
+  aitUrlPlaceholder: { en: 'https://docs.google.com/document/d/... or any URL', az: 'https://docs.google.com/document/d/... və ya istənilən URL', ru: 'https://docs.google.com/document/d/... или любой URL' },
+  aitContentPlaceholder: {
+    en: 'Paste the full text content of the lesson material here, or extract from a URL above. This will be used as AI context to help students...',
+    az: 'Dərs materialının tam mətnini buraya yapışdırın və ya yuxarıdakı URL-dən çıxarın. Bu mətn tələbələrə kömək üçün AI konteksti kimi istifadə olunacaq...',
+    ru: 'Вставьте сюда полный текст материала урока или извлеките его по URL выше. Он будет использоваться как контекст ИИ для помощи студентам...',
+  },
+  aitNotesPlaceholder: {
+    en: 'e.g. Students often confuse this with X. Emphasize the difference between A and B.',
+    az: 'məs. Tələbələr bunu tez-tez X ilə qarışdırırlar. A ilə B arasındakı fərqi vurğulayın.',
+    ru: 'напр. Студенты часто путают это с X. Подчеркните разницу между A и B.',
+  },
+  aitExtractFailed: { en: 'Failed to extract content from URL', az: 'URL-dən məzmunu çıxarmaq alınmadı', ru: 'Не удалось извлечь содержимое по URL' },
+
+  // ─── Grade / attendance charts (student & parent dashboards) ───
+  avgGrade: { en: 'Avg Grade', az: 'Orta qiymət', ru: 'Средняя оценка' },
+  gradesN: { en: '{n} grade(s)', az: '{n} qiymət', ru: 'оценок: {n}' },
+  noGradeData: { en: 'No grade data yet', az: 'Hələ qiymət məlumatı yoxdur', ru: 'Данных об оценках пока нет' },
+  noAttendanceData: { en: 'No attendance data yet', az: 'Hələ davamiyyət məlumatı yoxdur', ru: 'Данных о посещаемости пока нет' },
 };
 
 export default translations;

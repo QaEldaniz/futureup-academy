@@ -36,13 +36,13 @@ export function StudentPayments({ studentId }: { studentId: string }) {
     <div className="bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6 space-y-2">
       <div>
         <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2"><Banknote className="w-5 h-5 text-primary-500" /> {t.paymentsTitle}</h2>
-        <p className="text-xs text-gray-500 mt-1">{t.paymentsHint}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t.paymentsHint}</p>
       </div>
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
       {row === undefined ? (
         <Loader2 className="w-5 h-5 animate-spin text-primary-500" />
       ) : !row || row.enrollments.length === 0 ? (
-        <p className="text-sm text-gray-500">{tg.noCourses}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{tg.noCourses}</p>
       ) : (
         <div className="divide-y divide-gray-100 dark:divide-gray-800">
           {row.enrollments.map((e) => (

@@ -170,8 +170,8 @@ export default function TeacherSchedulePage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">Teaching Schedule</h1>
-        <p className="text-gray-500 dark:text-gray-400 mt-1">Your weekly teaching timetable</p>
+        <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">{t('teachingSchedule')}</h1>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">{t('weeklyTeachingTimetable')}</p>
       </div>
 
       {/* Desktop: Weekly timetable grid */}
@@ -180,7 +180,7 @@ export default function TeacherSchedulePage() {
           <div className="min-w-[800px]">
             {/* Day headers */}
             <div className="grid grid-cols-[80px_repeat(6,1fr)] border-b border-gray-200 dark:border-gray-800">
-              <div className="p-3 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+              <div className="p-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 {t('time')}
               </div>
               {DAYS_T.map((day, idx) => {
@@ -197,7 +197,7 @@ export default function TeacherSchedulePage() {
                   >
                     {day}
                     {isToday && (
-                      <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400">
+                      <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-300">
                         {t('today')}
                       </span>
                     )}
@@ -212,7 +212,7 @@ export default function TeacherSchedulePage() {
                 key={hour}
                 className="grid grid-cols-[80px_repeat(6,1fr)] border-b border-gray-50 dark:border-gray-800/50 min-h-[64px]"
               >
-                <div className="p-2 text-xs text-gray-400 dark:text-gray-500 font-medium text-right pr-3 pt-3">
+                <div className="p-2 text-xs text-gray-500 dark:text-gray-400 font-medium text-right pr-3 pt-3">
                   {formatHour(hour)}
                 </div>
                 {DAYS.map((_, dayIdx) => {
@@ -244,17 +244,17 @@ export default function TeacherSchedulePage() {
                               top: `${(offsetMin / 60) * 64 + 4}px`,
                               height: `${Math.max(duration * 64 - 8, 24)}px`,
                             }}
-                            title={`${entry.course.titleEn} - ${entry.startTime} to ${entry.endTime}`}
+                            title={`${tField(entry.course, 'title')} - ${entry.startTime}–${entry.endTime}`}
                           >
                             <p className={`font-semibold ${colors.text} truncate leading-tight`}>
-                              {entry.course.titleEn}
+                              {tField(entry.course, 'title')}
                             </p>
                             {duration >= 1 && (
                               <>
                                 <p className="text-gray-500 dark:text-gray-400 truncate mt-0.5">
                                   {entry.teacher?.nameEn}
                                 </p>
-                                <div className="flex items-center gap-2 mt-0.5 text-gray-400 dark:text-gray-500">
+                                <div className="flex items-center gap-2 mt-0.5 text-gray-500 dark:text-gray-400">
                                   <span className="flex items-center gap-0.5">
                                     <MapPin className="w-3 h-3" />
                                     {entry.room}
@@ -303,18 +303,18 @@ export default function TeacherSchedulePage() {
               >
                 <div className="flex items-center justify-between">
                   <h3 className={`font-semibold text-sm ${isToday ? 'text-primary-700 dark:text-primary-300' : 'text-gray-700 dark:text-gray-300'}`}>
-                    {day}
+                    {DAYS_T[idx]}
                   </h3>
                   {isToday && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400">
-                      Today
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-300">
+                      {t('today')}
                     </span>
                   )}
                 </div>
               </div>
               <div className="p-3 space-y-2">
                 {dayEntries.length === 0 ? (
-                  <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-3">No classes</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-3">{t('noClasses')}</p>
                 ) : (
                   dayEntries.map((entry) => {
                     const colors = courseColorMap[entry.course.id];
@@ -326,7 +326,7 @@ export default function TeacherSchedulePage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <p className={`font-semibold text-sm ${colors.text} truncate`}>
-                              {entry.course.titleEn}
+                              {tField(entry.course, 'title')}
                             </p>
                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                               {entry.teacher?.nameEn}
@@ -337,7 +337,7 @@ export default function TeacherSchedulePage() {
                             {entry.startTime}-{entry.endTime}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 mt-1.5 text-xs text-gray-400 dark:text-gray-500">
+                        <div className="flex items-center gap-1 mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                           <MapPin className="w-3 h-3" />
                           {entry.room}
                         </div>
@@ -355,7 +355,7 @@ export default function TeacherSchedulePage() {
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4">
         <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
           <BookOpen className="w-4 h-4" />
-          Courses
+          {t('courses')}
         </h3>
         <div className="flex flex-wrap gap-3">
           {Object.entries(courseColorMap).map(([courseId, colors]) => {
@@ -364,7 +364,7 @@ export default function TeacherSchedulePage() {
             return (
               <div key={courseId} className="flex items-center gap-2 text-sm">
                 <span className={`w-3 h-3 rounded-full ${colors.dot}`} />
-                <span className="text-gray-600 dark:text-gray-400">{entry.course.titleEn}</span>
+                <span className="text-gray-600 dark:text-gray-400">{tField(entry.course, 'title')}</span>
               </div>
             );
           })}

@@ -79,17 +79,17 @@ export const ATTENDANCE_COLORS: Record<string, string> = {
 };
 
 export const RISK_BADGE: Record<RiskLevel, string> = {
-  ok: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  medium: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  high: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  ok: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  medium: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  high: 'bg-red-500/10 text-red-700 dark:text-red-400',
 };
 
 /** Attendance % colour: ≥ 85 green, ≥ 70 amber, else red. */
 export function attendanceClass(v: number | null): string {
-  if (v === null) return 'text-gray-400';
-  if (v >= 85) return 'text-emerald-500';
-  if (v >= 70) return 'text-amber-500';
-  return 'text-red-500';
+  if (v === null) return 'text-gray-500 dark:text-gray-400';
+  if (v >= 85) return 'text-emerald-700 dark:text-emerald-400';
+  if (v >= 70) return 'text-amber-700 dark:text-amber-400';
+  return 'text-red-600 dark:text-red-400';
 }
 
 const csvCell = (v: unknown) => {

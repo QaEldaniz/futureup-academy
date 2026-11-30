@@ -58,7 +58,7 @@ export default function StudentCourseDetail() {
   return (
     <div className="space-y-6">
       {/* Back */}
-      <button onClick={() => router.push('/lms/student/courses')} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-400 transition-colors">
+      <button onClick={() => router.push('/lms/student/courses')} className="flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-300 transition-colors">
         <ArrowLeft className="w-4 h-4" /> {t('backToCourses')}
       </button>
 
@@ -84,7 +84,7 @@ export default function StudentCourseDetail() {
             <div>
               <div className="flex items-center justify-between text-sm mb-2">
                 <span className="text-gray-500 dark:text-gray-400">{t('courseProgress')}</span>
-                <span className="font-bold text-primary-600 dark:text-primary-400">{course.courseProgress?.percentage || 0}%</span>
+                <span className="font-bold text-primary-600 dark:text-primary-300">{course.courseProgress?.percentage || 0}%</span>
               </div>
               <div className="h-3 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
                 <div
@@ -112,7 +112,7 @@ export default function StudentCourseDetail() {
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('getPersonalizedHelp')}</p>
             </div>
           </div>
-          <ArrowLeft className="w-5 h-5 text-gray-400 rotate-180" />
+          <ArrowLeft className="w-5 h-5 text-gray-500 dark:text-gray-400 rotate-180" />
         </button>
         <button
           onClick={() => router.push(`/lms/student/courses/${courseId}/assignments`)}
@@ -127,7 +127,7 @@ export default function StudentCourseDetail() {
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('viewSubmitAssignments')}</p>
             </div>
           </div>
-          <ArrowLeft className="w-5 h-5 text-gray-400 rotate-180" />
+          <ArrowLeft className="w-5 h-5 text-gray-500 dark:text-gray-400 rotate-180" />
         </button>
         <button
           onClick={() => router.push(`/lms/student/courses/${courseId}/quizzes`)}
@@ -142,14 +142,14 @@ export default function StudentCourseDetail() {
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('takeQuizzesTests')}</p>
             </div>
           </div>
-          <ArrowLeft className="w-5 h-5 text-gray-400 rotate-180" />
+          <ArrowLeft className="w-5 h-5 text-gray-500 dark:text-gray-400 rotate-180" />
         </button>
       </div>
 
       {/* Not in a group of this course yet: nothing is open — say so instead of a wall of locked lessons */}
       {course.noGroup && (
         <div role="status" className="text-center bg-amber-50 dark:bg-amber-900/20 rounded-2xl border border-amber-200 dark:border-amber-800 px-6 py-10">
-          <UsersIcon className="w-10 h-10 text-amber-500 mx-auto mb-3" />
+          <UsersIcon className="w-10 h-10 text-amber-700 dark:text-amber-500 mx-auto mb-3" />
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{t('noGroupYetTitle')}</h2>
           <p className="text-sm text-gray-600 dark:text-gray-300">{t('noGroupYet')}</p>
         </div>
@@ -175,17 +175,17 @@ export default function StudentCourseDetail() {
                 >
                   <Lock className="w-5 h-5 flex-shrink-0 text-gray-300 dark:text-gray-600" />
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-medium text-gray-400 dark:text-gray-500 text-sm truncate">
+                    <h3 className="font-medium text-gray-500 dark:text-gray-400 text-sm truncate">
                       {lesson.number || index + 1}. {tField(lesson, 'title')}
                     </h3>
-                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">🔒 {t('lessonLockedShort')}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">🔒 {t('lessonLockedShort')}</p>
                   </div>
                 </div>
               );
             }
             const status = lesson.progress?.status || 'NOT_STARTED';
             const StatusIcon = status === 'COMPLETED' ? CheckCircle2 : status === 'IN_PROGRESS' ? PlayCircle : Circle;
-            const statusColor = status === 'COMPLETED' ? 'text-green-500' : status === 'IN_PROGRESS' ? 'text-primary-500' : 'text-gray-300 dark:text-gray-600';
+            const statusColor = status === 'COMPLETED' ? 'text-green-700 dark:text-green-500' : status === 'IN_PROGRESS' ? 'text-primary-500' : 'text-gray-300 dark:text-gray-600';
 
             return (
               <button
@@ -202,7 +202,7 @@ export default function StudentCourseDetail() {
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{tField(lesson, 'desc')}</p>
                   )}
                 </div>
-                <div className="flex items-center gap-2 text-xs text-gray-400 flex-shrink-0">
+                <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
                   <FileText className="w-3.5 h-3.5" />
                   {lesson._count?.materials || 0}
                 </div>

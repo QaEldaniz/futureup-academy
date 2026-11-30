@@ -26,7 +26,7 @@ export function PollBars({ poll, results, correct }: { poll: Poll; results: Poll
               <span className={`truncate ${isCorrect ? 'font-semibold text-green-600 dark:text-green-400' : 'text-gray-700 dark:text-gray-200'}`}>
                 {isCorrect && '✓ '}{o.text}
               </span>
-              <span className="shrink-0 text-xs text-gray-500">{n} · {pct}%</span>
+              <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{n} · {pct}%</span>
             </div>
             <div className="h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
               <div className={`h-full ${isCorrect ? 'bg-green-500' : 'bg-primary-500'}`} style={{ width: `${pct}%` }} />
@@ -82,7 +82,7 @@ export function TeacherPoll({ sessionId, slide, snapshot, on }: { sessionId: str
   return (
     <div className="space-y-3" data-testid="teacher-poll">
       <div className="flex items-center gap-2">
-        <BarChart3 className="w-4 h-4 text-primary-500 dark:text-primary-400" />
+        <BarChart3 className="w-4 h-4 text-primary-500 dark:text-primary-300" />
         <span className="text-sm font-semibold text-gray-900 dark:text-white">{t('livePoll')}</span>
         {!form && (
           <button onClick={() => setForm(true)} data-testid="poll-new"
@@ -105,14 +105,14 @@ export function TeacherPoll({ sessionId, slide, snapshot, on }: { sessionId: str
                 className="flex-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
               {options.length > 2 && (
                 <button onClick={() => { setOptions(options.filter((_, j) => j !== i)); setCorrect(correct.filter((c) => c !== i).map((c) => (c > i ? c - 1 : c))); }}
-                  className="p-1 text-gray-400 hover:text-red-500"><X className="w-4 h-4" /></button>
+                  className="p-1 text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-500"><X className="w-4 h-4" /></button>
               )}
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            {options.length < 10 && <button onClick={() => setOptions([...options, ''])} className="text-primary-600 dark:text-primary-400" data-testid="poll-add-option">+ {t('livePollOption')}</button>}
+            {options.length < 10 && <button onClick={() => setOptions([...options, ''])} className="text-primary-600 dark:text-primary-300" data-testid="poll-add-option">+ {t('livePollOption')}</button>}
             <label className="inline-flex items-center gap-1"><input type="checkbox" checked={multiple} onChange={(e) => { setMultiple(e.target.checked); setCorrect([]); }} /> {t('livePollMultiple')}</label>
-            <span className="text-gray-400">{t('livePollCorrectHint')}</span>
+            <span className="text-gray-500 dark:text-gray-400">{t('livePollCorrectHint')}</span>
           </div>
           {error && <p className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
@@ -127,7 +127,7 @@ export function TeacherPoll({ sessionId, slide, snapshot, on }: { sessionId: str
         <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-3 space-y-2">
           <p className="text-sm font-medium text-gray-900 dark:text-white">{poll.question}</p>
           <PollBars poll={poll} results={results} correct={poll.status === 'CLOSED' || poll.correct ? poll.correct : null} />
-          <div className="flex items-center justify-between text-xs text-gray-500">
+          <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
             <span data-testid="poll-total">{t('livePollAnswered', { n: results?.total || 0, of: connected ?? '—' })}</span>
             {poll.status === 'OPEN'
               ? <button onClick={close} data-testid="poll-close" className="px-2.5 py-1 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-semibold">{t('livePollClose')}</button>
@@ -165,7 +165,7 @@ export function StudentPoll({ snapshot, on }: { snapshot: any; on: LiveOn }) {
 
   return (
     <div className="rounded-xl border-2 border-primary-200 dark:border-primary-900/50 p-3 space-y-2" data-testid="student-poll">
-      <p className="text-xs font-semibold text-primary-600 dark:text-primary-400 uppercase tracking-wide">{t('livePoll')}</p>
+      <p className="text-xs font-semibold text-primary-600 dark:text-primary-300 uppercase tracking-wide">{t('livePoll')}</p>
       <p className="text-sm font-medium text-gray-900 dark:text-white">{poll.question}</p>
       {closed ? (
         <>

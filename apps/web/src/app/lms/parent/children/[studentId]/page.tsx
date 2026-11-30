@@ -56,7 +56,7 @@ export default function ParentChildDetail() {
 
   return (
     <div className="space-y-6">
-      <button onClick={() => router.push('/lms/parent')} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors">
+      <button onClick={() => router.push('/lms/parent')} className="flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 transition-colors">
         <ArrowLeft className="w-4 h-4" /> {t('backToDashboard')}
       </button>
 
@@ -66,10 +66,10 @@ export default function ParentChildDetail() {
           <div className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white"><Clock className="w-4 h-4 text-primary-500" /> {t('tsParent7')}</div>
           <div className="text-sm text-gray-700 dark:text-gray-300">
             {fmtDuration(activity.last7.total, t('tsH'), t('tsM'))}
-            <span className="text-xs text-gray-500"> ({t('tsActive').toLowerCase()} {fmtDuration(activity.last7.active, t('tsH'), t('tsM'))})</span>
+            <span className="text-xs text-gray-500 dark:text-gray-400"> ({t('tsActive').toLowerCase()} {fmtDuration(activity.last7.active, t('tsH'), t('tsM'))})</span>
           </div>
-          <div className="text-xs text-gray-500">{t('tsToday')}: {fmtDuration(activity.today.total, t('tsH'), t('tsM'))}</div>
-          <div className="text-xs text-gray-500">{t('tsLastVisit')}: {activity.lastSeenAt ? new Date(activity.lastSeenAt).toLocaleString() : t('tsNever')}</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400">{t('tsToday')}: {fmtDuration(activity.today.total, t('tsH'), t('tsM'))}</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400">{t('tsLastVisit')}: {activity.lastSeenAt ? new Date(activity.lastSeenAt).toLocaleString() : t('tsNever')}</div>
         </div>
       )}
 
@@ -80,7 +80,7 @@ export default function ParentChildDetail() {
           className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 text-left hover:shadow-md transition-all flex items-center gap-3"
         >
           <div className="p-2.5 rounded-xl bg-green-50 dark:bg-green-900/20">
-            <ClipboardCheck className="w-5 h-5 text-green-500" />
+            <ClipboardCheck className="w-5 h-5 text-green-700 dark:text-green-500" />
           </div>
           <div>
             <p className="text-sm font-semibold text-gray-900 dark:text-white">{t('attendance')}</p>
@@ -92,7 +92,7 @@ export default function ParentChildDetail() {
           className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 text-left hover:shadow-md transition-all flex items-center gap-3"
         >
           <div className="p-2.5 rounded-xl bg-yellow-50 dark:bg-yellow-900/20">
-            <Star className="w-5 h-5 text-yellow-500" />
+            <Star className="w-5 h-5 text-yellow-700 dark:text-yellow-500" />
           </div>
           <div>
             <p className="text-sm font-semibold text-gray-900 dark:text-white">{t('navGrades')}</p>
@@ -105,7 +105,7 @@ export default function ParentChildDetail() {
             className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 text-left hover:shadow-md transition-all flex items-center gap-3"
           >
             <div className="p-2.5 rounded-xl bg-violet-50 dark:bg-violet-900/20">
-              <Bot className="w-5 h-5 text-violet-500" />
+              <Bot className="w-5 h-5 text-violet-600 dark:text-violet-500" />
             </div>
             <div>
               <p className="text-sm font-semibold text-gray-900 dark:text-white">{t('aiConvTitle')}</p>
@@ -135,7 +135,7 @@ export default function ParentChildDetail() {
                   </p>
                   <div className="mt-2">
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-gray-400">{t('lessonsOpenOf', { open: enrollment.openLessons ?? 0, total: enrollment.course?._count?.lessons || 0 })}</span>
+                      <span className="text-gray-500 dark:text-gray-400">{t('lessonsOpenOf', { open: enrollment.openLessons ?? 0, total: enrollment.course?._count?.lessons || 0 })}</span>
                       <span className="font-semibold text-primary-600">{enrollment.progress?.percentage || 0}%</span>
                     </div>
                     <div className="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
@@ -164,8 +164,8 @@ export default function ParentChildDetail() {
         </div>
         {comments.length === 0 ? (
           <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-8 text-center">
-            <MessageSquare className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-500 text-sm">{t('noTeacherCommentsYet')}</p>
+            <MessageSquare className="w-10 h-10 text-gray-700 dark:text-gray-300 mx-auto mb-3" />
+            <p className="text-gray-500 dark:text-gray-400 text-sm">{t('noTeacherCommentsYet')}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -177,11 +177,11 @@ export default function ParentChildDetail() {
                     c.type === 'BEHAVIOR' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400' :
                     'bg-blue-100 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400'
                   }`}>{c.type}</span>
-                  <span className="text-xs text-gray-400">{tField(c.course, 'title')}</span>
-                  <span className="text-xs text-gray-400 ml-auto">{new Date(c.createdAt).toLocaleDateString()}</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">{tField(c.course, 'title')}</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400 ml-auto">{new Date(c.createdAt).toLocaleDateString()}</span>
                 </div>
                 <p className="text-sm text-gray-700 dark:text-gray-300">{c.comment}</p>
-                <p className="text-xs text-gray-400 mt-1">— {tField(c.teacher, 'name')}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">— {tField(c.teacher, 'name')}</p>
               </div>
             ))}
           </div>

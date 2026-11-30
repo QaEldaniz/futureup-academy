@@ -43,7 +43,7 @@ function Toggle({ on, onChange, labelOn, labelOff, id }: { on: boolean; onChange
       <span className={cn('relative w-9 h-5 rounded-full transition-colors', on ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-700')}>
         <span className={cn('absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform', on && 'translate-x-4')} />
       </span>
-      <span className={cn('w-10 text-left', on ? 'text-emerald-500' : 'text-gray-500')}>{on ? labelOn : labelOff}</span>
+      <span className={cn('w-10 text-left', on ? 'text-emerald-700 dark:text-emerald-500' : 'text-gray-500 dark:text-gray-400')}>{on ? labelOn : labelOff}</span>
     </button>
   );
 }
@@ -155,7 +155,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
     }
   };
 
-  if (loadError) return <p className="text-sm text-red-500">{loadError}</p>;
+  if (loadError) return <p className="text-sm text-red-600 dark:text-red-500">{loadError}</p>;
   if (!draft || !view || !defaults) return <Loader2 className="w-6 h-6 animate-spin text-primary-500" />;
 
   const liveMatches = live && current ? sameConfig(live, current) : null;
@@ -185,13 +185,13 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
                   className={cn(input, 'font-mono', errors[k] && inputError)}
                 />
                 {errors[k]
-                  ? <p className="text-xs text-red-500 mt-1.5">{errors[k]}</p>
-                  : <p className="text-xs text-gray-500 mt-1.5">{k === 'minVersion' ? t.minVersionHint : t.latestVersionHint}</p>}
+                  ? <p className="text-xs text-red-600 dark:text-red-500 mt-1.5">{errors[k]}</p>
+                  : <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5">{k === 'minVersion' ? t.minVersionHint : t.latestVersionHint}</p>}
               </div>
             ))}
           </div>
           {forced.devices > 0 && (
-            <p className="mt-4 flex items-start gap-2 text-sm text-amber-500 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
+            <p className="mt-4 flex items-start gap-2 text-sm text-amber-700 dark:text-amber-500 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /> {fill(t.forceUpdateWarning, forced)}
             </p>
           )}
@@ -202,7 +202,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
           <h2 id="cfg-stores" className="font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-1">
             <Link2 className="w-4 h-4 text-primary-500" /> {t.storeUrlsTitle}
           </h2>
-          <p className="text-xs text-gray-500 mb-4">{t.storeUrlHint}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">{t.storeUrlHint}</p>
           <div className="space-y-4">
             {(['ios', 'android'] as const).map((p) => (
               <div key={p}>
@@ -219,8 +219,8 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
                   aria-invalid={!!errors[p]}
                   className={cn(input, errors[p] && inputError)}
                 />
-                {errors[p] && <p className="text-xs text-red-500 mt-1.5">{errors[p]}</p>}
-                {hostHint(p) && <p className="text-xs text-amber-500 mt-1.5">{hostHint(p)}</p>}
+                {errors[p] && <p className="text-xs text-red-600 dark:text-red-500 mt-1.5">{errors[p]}</p>}
+                {hostHint(p) && <p className="text-xs text-amber-700 dark:text-amber-500 mt-1.5">{hostHint(p)}</p>}
               </div>
             ))}
           </div>
@@ -231,7 +231,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
           <h2 id="cfg-flags" className="font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-1">
             <Flag className="w-4 h-4 text-primary-500" /> {t.featuresTitle}
           </h2>
-          <p className="text-xs text-gray-500 mb-4">{t.featuresHint}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">{t.featuresHint}</p>
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">
             {flagKeys.map((k) => {
               const builtIn = k in defaults.features;
@@ -240,7 +240,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
                 <li key={k} className="flex items-center gap-3 py-2.5">
                   <span id={`flag-${k}`} className="font-mono text-sm text-gray-900 dark:text-white break-all min-w-0">{k}</span>
                   {builtIn && (
-                    <span title={t.defaultFlagHint} className="shrink-0 whitespace-nowrap text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500">{t.defaultFlag}</span>
+                    <span title={t.defaultFlagHint} className="shrink-0 whitespace-nowrap text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">{t.defaultFlag}</span>
                   )}
                   <span className="ml-auto" />
                   <Toggle
@@ -260,7 +260,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
                       delete features[k];
                       return { ...c, features };
                     })}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-500/10 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-400"
+                    className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-500 hover:bg-red-500/10 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-400"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -280,7 +280,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
                 aria-invalid={!!newFlagError}
                 className={cn(input, 'font-mono', newFlagError && inputError)}
               />
-              {newFlagError && <p className="text-xs text-red-500 mt-1.5">{newFlagError}</p>}
+              {newFlagError && <p className="text-xs text-red-600 dark:text-red-500 mt-1.5">{newFlagError}</p>}
             </div>
             <button type="button" onClick={addFlag} disabled={!newFlagKey || !!newFlagError} className={btnGhost}>
               <Plus className="w-4 h-4" /> {t.addFlag}
@@ -299,13 +299,13 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
               <Undo2 className="w-4 h-4" /> {t.discard}
             </button>
           )}
-          {dirty && !saving && <span className="text-xs text-amber-500">{t.unsaved}</span>}
+          {dirty && !saving && <span className="text-xs text-amber-700 dark:text-amber-500">{t.unsaved}</span>}
           {saved && !dirty && (
-            <span role="status" className="text-sm text-emerald-500 inline-flex items-center gap-1.5">
+            <span role="status" className="text-sm text-emerald-700 dark:text-emerald-500 inline-flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" /> {t.saved}
             </span>
           )}
-          {saveError && <span role="alert" className="text-sm text-red-500">{saveError}</span>}
+          {saveError && <span role="alert" className="text-sm text-red-600 dark:text-red-500">{saveError}</span>}
         </div>
       </div>
 
@@ -318,9 +318,9 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
               <RefreshCw className="w-4 h-4" />
             </button>
           </div>
-          <p className="text-xs text-gray-500 mb-3">{t.liveHint}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{t.liveHint}</p>
           {liveMatches !== null && (
-            <p className={cn('text-xs mb-2', liveMatches ? 'text-emerald-500' : 'text-amber-500')}>
+            <p className={cn('text-xs mb-2', liveMatches ? 'text-emerald-700 dark:text-emerald-500' : 'text-amber-700 dark:text-amber-500')}>
               {liveMatches ? t.liveMatches : t.liveDiffers}
             </p>
           )}
@@ -329,10 +329,10 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
           </pre>
         </section>
         <section className={cn(card, 'text-sm')}>
-          <p className="text-gray-500 text-xs mb-1">{t.lastChange}</p>
+          <p className="text-gray-500 dark:text-gray-400 text-xs mb-1">{t.lastChange}</p>
           {view.lastChange
             ? <p className="text-gray-900 dark:text-white">{dateTime(view.lastChange.at, locale)}{view.lastChange.by ? ` · ${view.lastChange.by}` : ''}</p>
-            : <p className="text-gray-500">{t.neverChanged}</p>}
+            : <p className="text-gray-500 dark:text-gray-400">{t.neverChanged}</p>}
         </section>
       </aside>
     </div>

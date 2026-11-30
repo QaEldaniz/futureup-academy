@@ -106,7 +106,7 @@ export default function AdminTestimonialsPage() {
             key={i}
             className={cn(
               'w-3.5 h-3.5',
-              i < rating ? 'fill-amber-400 text-amber-400' : 'text-gray-600'
+              i < rating ? 'fill-amber-400 text-amber-700 dark:text-amber-400' : 'text-gray-600 dark:text-gray-400'
             )}
           />
         ))}
@@ -120,12 +120,12 @@ export default function AdminTestimonialsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Testimonials</h1>
-          <p className="text-gray-400 mt-1">Manage student testimonials and reviews.</p>
+          <p className="text-gray-500 dark:text-gray-400 mt-1">Manage student testimonials and reviews.</p>
         </div>
         <Link
           href="/admin/testimonials/new"
           className={cn(
-            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white text-sm transition-all duration-200',
             'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
             'shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/30',
             'active:scale-[0.98]'
@@ -138,13 +138,13 @@ export default function AdminTestimonialsPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by name or course..."
-          className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+          className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
         />
       </div>
 
@@ -169,9 +169,9 @@ export default function AdminTestimonialsPage() {
         </div>
       ) : filteredTestimonials.length === 0 ? (
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl py-16 text-center">
-          <Inbox className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-          <p className="text-gray-400 font-medium">No testimonials found</p>
-          <p className="text-gray-500 text-sm mt-1">
+          <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
+          <p className="text-gray-500 dark:text-gray-400 font-medium">No testimonials found</p>
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
             {searchQuery ? 'Try a different search' : 'Add your first testimonial'}
           </p>
         </div>
@@ -193,13 +193,13 @@ export default function AdminTestimonialsPage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <User className="w-5 h-5 text-primary-400" />
+                      <User className="w-5 h-5 text-primary-600 dark:text-primary-300" />
                     )}
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{testimonial.name}</h3>
                     {testimonial.courseAz && (
-                      <p className="text-xs text-gray-500 mt-0.5">{testimonial.courseAz}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{testimonial.courseAz}</p>
                     )}
                   </div>
                 </div>
@@ -209,9 +209,9 @@ export default function AdminTestimonialsPage() {
                   title={testimonial.isActive ? 'Deactivate' : 'Activate'}
                 >
                   {testimonial.isActive ? (
-                    <ToggleRight className="w-8 h-8 text-emerald-400" />
+                    <ToggleRight className="w-8 h-8 text-emerald-700 dark:text-emerald-400" />
                   ) : (
-                    <ToggleLeft className="w-8 h-8 text-gray-600" />
+                    <ToggleLeft className="w-8 h-8 text-gray-600 dark:text-gray-400" />
                   )}
                 </button>
               </div>
@@ -220,7 +220,7 @@ export default function AdminTestimonialsPage() {
               <div className="mb-3">{renderStars(testimonial.rating)}</div>
 
               {/* Text */}
-              <p className="text-sm text-gray-400 line-clamp-3 mb-4">
+              <p className="text-sm text-gray-500 dark:text-gray-400 line-clamp-3 mb-4">
                 {testimonial.textAz}
               </p>
 
@@ -230,8 +230,8 @@ export default function AdminTestimonialsPage() {
                   className={cn(
                     'text-[10px] font-medium px-2 py-0.5 rounded-full',
                     testimonial.isActive
-                      ? 'bg-emerald-500/10 text-emerald-400'
-                      : 'bg-gray-500/10 text-gray-500'
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                      : 'bg-gray-500/10 text-gray-500 dark:text-gray-400'
                   )}
                 >
                   {testimonial.isActive ? 'Active' : 'Inactive'}
@@ -239,14 +239,14 @@ export default function AdminTestimonialsPage() {
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <Link
                     href={`/admin/testimonials/${testimonial.id}/edit`}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-primary-400 hover:bg-primary-500/10 transition-colors"
+                    className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-500/10 transition-colors"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </Link>
                   <button
                     onClick={() => handleDelete(testimonial.id)}
                     disabled={deletingId === testimonial.id}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                    className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

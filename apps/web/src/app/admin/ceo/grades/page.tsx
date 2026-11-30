@@ -33,7 +33,7 @@ function Score({ v, sub, big }: { v: number | null; sub?: string; big?: boolean 
   return (
     <div>
       <span className={cn('font-semibold', big ? 'text-lg' : 'text-sm', scoreClass(v))}>{pct(v)}</span>
-      {sub && <span className="block text-[11px] text-gray-500">{sub}</span>}
+      {sub && <span className="block text-[11px] text-gray-500 dark:text-gray-400">{sub}</span>}
     </div>
   );
 }
@@ -79,17 +79,17 @@ export default function CeoGradesPage() {
         </select>
       </CeoPageHeader>
       <CeoFiltersBar value={filter} onChange={setFilter} />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
       {sorted === null ? (
         <Loader2 className="w-6 h-6 animate-spin text-primary-500" />
       ) : sorted.length === 0 ? (
-        <p className="text-sm text-gray-500">{t.noStudents}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t.noStudents}</p>
       ) : (
         <>
           {/* Desktop: table */}
           <div className="hidden md:block bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 dark:bg-gray-900/60 text-xs text-gray-500 text-left">
+              <thead className="bg-gray-50 dark:bg-gray-900/60 text-xs text-gray-500 dark:text-gray-400 text-left">
                 <tr>
                   <th className="px-4 py-3 font-medium">{t.student}</th>
                   <th className="px-4 py-3 font-medium">{t.course}</th>
@@ -105,7 +105,7 @@ export default function CeoGradesPage() {
                     <td className="px-4 py-3 text-gray-900 dark:text-white">{r.student.name}</td>
                     <td className="px-4 py-3">
                       <span className="text-gray-700 dark:text-gray-300">{getLocalized(r.course, 'title', adminLocale)}</span>
-                      <span className="block text-[11px] text-gray-500">{r.group?.name || t.noGroup}</span>
+                      <span className="block text-[11px] text-gray-500 dark:text-gray-400">{r.group?.name || t.noGroup}</span>
                     </td>
                     <td className="px-4 py-3"><Score v={r.quizAvg} sub={quizSub(r)} /></td>
                     <td className="px-4 py-3"><Score v={r.assignmentAvg} sub={asgSub(r)} /></td>
@@ -124,11 +124,11 @@ export default function CeoGradesPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-gray-900 dark:text-white">{r.student.name}</p>
-                    <p className="text-xs text-gray-500">{getLocalized(r.course, 'title', adminLocale)} · {r.group?.name || t.noGroup}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{getLocalized(r.course, 'title', adminLocale)} · {r.group?.name || t.noGroup}</p>
                   </div>
                   <Score v={r.overall} big />
                 </div>
-                <div className="grid grid-cols-3 gap-2 mt-3 text-xs text-gray-500">
+                <div className="grid grid-cols-3 gap-2 mt-3 text-xs text-gray-500 dark:text-gray-400">
                   <div>{t.quizzes}<Score v={r.quizAvg} sub={quizSub(r)} /></div>
                   <div>{t.assignments}<Score v={r.assignmentAvg} sub={asgSub(r)} /></div>
                   <div>{t.journal}<Score v={r.journalAvg} sub={journalSub(r)} /></div>

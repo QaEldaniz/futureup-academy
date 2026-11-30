@@ -682,7 +682,7 @@ export function CourseAdvisor() {
                                           </span>
                                         )}
                                         {course.level && (
-                                          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400">
+                                          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-300">
                                             {course.level === 'BEGINNER'
                                               ? t('levelBeginner')
                                               : course.level === 'INTERMEDIATE'
@@ -728,7 +728,7 @@ export function CourseAdvisor() {
                           'text-gray-600 dark:text-gray-300',
                           'hover:border-primary-300 dark:hover:border-primary-600',
                           'hover:bg-primary-50 dark:hover:bg-primary-900/20',
-                          'hover:text-primary-600 dark:hover:text-primary-400',
+                          'hover:text-primary-600 dark:hover:text-primary-300',
                           'active:scale-95'
                         )}
                       >

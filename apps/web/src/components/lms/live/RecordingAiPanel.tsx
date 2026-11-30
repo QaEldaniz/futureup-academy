@@ -76,9 +76,9 @@ export default function RecordingAiPanel({ rec, staff, canEdit, seek, currentMs,
   return (
     <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 space-y-3" data-testid="recording-ai">
       <div className="flex flex-wrap items-center gap-2">
-        <Sparkles className="w-4 h-4 text-violet-500" />
+        <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-500" />
         <span className="text-sm font-semibold text-gray-900 dark:text-white">{t('liveAiConspect')}</span>
-        {running && <span className="inline-flex items-center gap-1 text-xs text-gray-500"><Loader2 className="w-3 h-3 animate-spin" /> {t(status === 'TRANSCRIBING' ? 'liveAiTranscribing' : 'liveAiSummarizing')}</span>}
+        {running && <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><Loader2 className="w-3 h-3 animate-spin" /> {t(status === 'TRANSCRIBING' ? 'liveAiTranscribing' : 'liveAiSummarizing')}</span>}
         {status === 'AWAITING_LOCAL' && <span className="text-xs text-amber-600">{t('liveAiAwaitingLocal')}</span>}
         {status === 'FAILED' && <span className="inline-flex items-center gap-1 text-xs text-red-600"><AlertTriangle className="w-3 h-3" /> {t('liveAiFailed')}</span>}
         {staff && canEdit && !running && (
@@ -88,16 +88,16 @@ export default function RecordingAiPanel({ rec, staff, canEdit, seek, currentMs,
           </button>
         )}
       </div>
-      {staff && aiError && <p className="text-[11px] text-red-500 break-words">{aiError}</p>}
+      {staff && aiError && <p className="text-[11px] text-red-600 dark:text-red-500 break-words">{aiError}</p>}
       {staff && status === 'READY' && (
         <div className="flex flex-wrap items-center gap-2 text-xs rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-2" data-testid="catchup-quiz-staff">
           <span className="font-medium text-gray-700 dark:text-gray-200">{t('liveCatchUpQuiz')}:</span>
           {quizStatus === 'READY' ? (
             <>
               <span className={rec.catchUpQuizPublished ? 'text-green-600' : 'text-amber-600'}>{rec.catchUpQuizPublished ? t('liveQuizPublished') : t('liveQuizDraft')}</span>
-              <a href={`/lms/teacher/courses/${rec.courseId}/quizzes`} className="text-primary-600 dark:text-primary-400 hover:underline">{t('liveQuizReview')}</a>
+              <a href={`/lms/teacher/courses/${rec.courseId}/quizzes`} className="text-primary-600 dark:text-primary-300 hover:underline">{t('liveQuizReview')}</a>
             </>
-          ) : quizStatus === 'GENERATING' ? <span className="text-gray-500">{t('liveAiSummarizing')}</span>
+          ) : quizStatus === 'GENERATING' ? <span className="text-gray-500 dark:text-gray-400">{t('liveAiSummarizing')}</span>
             : quizStatus === 'AWAITING_LOCAL' ? <span className="text-amber-600">{t('liveAiAwaitingLocal')}</span>
             : quizStatus === 'FAILED' ? <span className="text-red-600">{t('liveAiFailed')}</span> : null}
           {canEdit && quizStatus !== 'GENERATING' && !rec.catchUpQuizPublished && (
@@ -145,19 +145,19 @@ export default function RecordingAiPanel({ rec, staff, canEdit, seek, currentMs,
       {tab === 'transcript' && (
         <div className="space-y-2" data-testid="ai-transcript">
           <label className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700">
-            <Search className="w-4 h-4 text-gray-400" />
+            <Search className="w-4 h-4 text-gray-500 dark:text-gray-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('liveAiSearch')} data-testid="ai-search"
               className="flex-1 bg-transparent text-sm outline-none text-gray-900 dark:text-white" />
           </label>
-          {segments === null ? <Loader2 className="w-4 h-4 animate-spin text-gray-400" /> : (
+          {segments === null ? <Loader2 className="w-4 h-4 animate-spin text-gray-500 dark:text-gray-400" /> : (
             <div className="max-h-80 overflow-y-auto space-y-1 text-sm">
-              {filtered.length === 0 && <p className="text-xs text-gray-500">{t('liveAiNothingFound')}</p>}
+              {filtered.length === 0 && <p className="text-xs text-gray-500 dark:text-gray-400">{t('liveAiNothingFound')}</p>}
               {filtered.map((s, i) => {
                 const active = nowSec >= s.start && nowSec < s.end;
                 return (
                   <button key={i} onClick={() => seek(s.start * 1000)} data-testid="ai-segment"
                     className={`w-full text-left flex gap-2 px-2 py-1 rounded-lg ${active ? 'bg-violet-50 dark:bg-violet-500/10' : 'hover:bg-gray-50 dark:hover:bg-gray-800'}`}>
-                    <span className="shrink-0 text-[11px] font-mono text-gray-400 pt-0.5">{fmtDuration(s.start)} · {s.slide}</span>
+                    <span className="shrink-0 text-[11px] font-mono text-gray-500 dark:text-gray-400 pt-0.5">{fmtDuration(s.start)} · {s.slide}</span>
                     <span className="text-gray-700 dark:text-gray-200">{s.text}</span>
                   </button>
                 );

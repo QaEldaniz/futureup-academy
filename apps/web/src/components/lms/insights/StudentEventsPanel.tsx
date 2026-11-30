@@ -60,7 +60,7 @@ export function StudentEventsPanel({
           <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={select} aria-label={t('evPeriod')}>
             {[1, 7, 30, 90, 365].map((d) => <option key={d} value={d}>{t('evDays', { n: d })}</option>)}
           </select>
-          <select value={type} onChange={(e) => setType(e.target.value)} className={select} aria-label="type">
+          <select value={type} onChange={(e) => setType(e.target.value)} className={select} aria-label={t('type')}>
             <option value="">{t('evAllTypes')}</option>
             {TYPES.map((x) => <option key={x} value={x}>{x}</option>)}
           </select>
@@ -72,7 +72,7 @@ export function StudentEventsPanel({
         </div>
       </div>
 
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
 
       {summary && (
         <>
@@ -95,18 +95,18 @@ export function StudentEventsPanel({
               <p className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-2">{t('evTopPages')}</p>
               <ul className="space-y-1">
                 {summary.topPages.map((p: any) => (
-                  <li key={p.path} className="flex justify-between gap-2 text-xs"><span className="truncate text-gray-700 dark:text-gray-300">{p.path}</span><span className="text-gray-500">{p.count}</span></li>
+                  <li key={p.path} className="flex justify-between gap-2 text-xs"><span className="truncate text-gray-700 dark:text-gray-300">{p.path}</span><span className="text-gray-500 dark:text-gray-400">{p.count}</span></li>
                 ))}
-                {summary.topPages.length === 0 && <li className="text-xs text-gray-400">{t('noData')}</li>}
+                {summary.topPages.length === 0 && <li className="text-xs text-gray-500 dark:text-gray-400">{t('noData')}</li>}
               </ul>
             </div>
             <div>
               <p className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-2">{t('evTopLessons')}</p>
               <ul className="space-y-1">
                 {summary.topLessons.map((l: any) => (
-                  <li key={l.lessonId} className="flex justify-between gap-2 text-xs"><span className="truncate text-gray-700 dark:text-gray-300">{l.lesson ? tField(l.lesson, 'title') : l.lessonId}</span><span className="text-gray-500">{l.count}</span></li>
+                  <li key={l.lessonId} className="flex justify-between gap-2 text-xs"><span className="truncate text-gray-700 dark:text-gray-300">{l.lesson ? tField(l.lesson, 'title') : l.lessonId}</span><span className="text-gray-500 dark:text-gray-400">{l.count}</span></li>
                 ))}
-                {summary.topLessons.length === 0 && <li className="text-xs text-gray-400">{t('noData')}</li>}
+                {summary.topLessons.length === 0 && <li className="text-xs text-gray-500 dark:text-gray-400">{t('noData')}</li>}
               </ul>
             </div>
           </div>
@@ -116,7 +116,7 @@ export function StudentEventsPanel({
               <p className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-2">{t('evErrors')}</p>
               <ul className="space-y-1">
                 {summary.errors.slice(0, 5).map((e: any, i: number) => (
-                  <li key={i} className="text-xs text-red-500 truncate">{fmtDateTime(e.at)} · {e.path} · {e.target}</li>
+                  <li key={i} className="text-xs text-red-600 dark:text-red-500 truncate">{fmtDateTime(e.at)} · {e.path} · {e.target}</li>
                 ))}
               </ul>
             </div>
@@ -124,7 +124,7 @@ export function StudentEventsPanel({
 
           <div>
             <p className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-2">{t('evTimeline')}</p>
-            {summary.days.length === 0 ? <p className="text-xs text-gray-400">{t('evNone')}</p> : (
+            {summary.days.length === 0 ? <p className="text-xs text-gray-500 dark:text-gray-400">{t('evNone')}</p> : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -138,7 +138,7 @@ export function StudentEventsPanel({
                         <td className="py-1.5 pr-3">{d.lessons} {t('evLessons')}</td>
                         <td className="py-1.5 pr-3">{d.quiz} {t('evQuiz')}</td>
                         <td className="py-1.5 pr-3">{d.ai} {t('evAi')}</td>
-                        <td className={`py-1.5 ${d.errors ? 'text-red-500' : ''}`}>{d.errors ? `${d.errors} err` : ''}</td>
+                        <td className={`py-1.5 ${d.errors ? 'text-red-600 dark:text-red-500' : ''}`}>{d.errors ? `${d.errors} err` : ''}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -151,7 +151,7 @@ export function StudentEventsPanel({
 
       <div>
         <p className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-2">{t('evFeed')}</p>
-        {events.length === 0 ? <p className="text-xs text-gray-400">{t('evNone')}</p> : (
+        {events.length === 0 ? <p className="text-xs text-gray-500 dark:text-gray-400">{t('evNone')}</p> : (
           <div className="max-h-96 overflow-y-auto">
             <table className="w-full text-xs">
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -161,7 +161,7 @@ export function StudentEventsPanel({
                     <td className="py-1 pr-3"><span className="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-[10px]">{e.type}</span></td>
                     <td className="py-1 pr-3 max-w-[240px] truncate">{e.path}</td>
                     <td className="py-1 max-w-[260px] truncate text-gray-900 dark:text-gray-200">
-                      {e.target}{e.meta ? <span className="text-gray-400"> {Object.entries(e.meta).map(([k, v]) => `${k}=${v}`).join(' ').slice(0, 80)}</span> : null}
+                      {e.target}{e.meta ? <span className="text-gray-500 dark:text-gray-400"> {Object.entries(e.meta).map(([k, v]) => `${k}=${v}`).join(' ').slice(0, 80)}</span> : null}
                     </td>
                   </tr>
                 ))}
@@ -170,7 +170,7 @@ export function StudentEventsPanel({
           </div>
         )}
         {page < totalPages && (
-          <button onClick={() => loadEvents(page + 1)} className="mt-2 text-xs text-primary-600 dark:text-primary-400 hover:underline">{t('evMore')}</button>
+          <button onClick={() => loadEvents(page + 1)} className="mt-2 text-xs text-primary-600 dark:text-primary-300 hover:underline">{t('evMore')}</button>
         )}
       </div>
     </div>

@@ -121,13 +121,13 @@ export default function AdminNewStudentPage() {
       <div>
         <Link
           href="/admin/students"
-          className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors mb-4"
+          className="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Students
         </Link>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Add New Student</h1>
-        <p className="text-gray-400 mt-1">Fill in the details to register a new student.</p>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">Fill in the details to register a new student.</p>
       </div>
 
       {/* Form card */}
@@ -139,25 +139,25 @@ export default function AdminNewStudentPage() {
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {/* API error */}
           {apiError && (
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-sm">
               {apiError}
             </div>
           )}
 
           {/* Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Full Name <span className="text-red-400">*</span>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Full Name <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <div className="relative">
-              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <input
                 type="text"
                 value={formData.name}
                 onChange={(e) => handleChange('name', e.target.value)}
                 placeholder="John Doe"
                 className={cn(
-                  'w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm',
+                  'w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm',
                   errors.name
                     ? 'border-red-500/50 focus:ring-red-500/50 focus:border-red-500/50'
                     : 'border-gray-200 dark:border-gray-700/50 focus:ring-primary-500/50 focus:border-primary-500/50'
@@ -165,24 +165,24 @@ export default function AdminNewStudentPage() {
               />
             </div>
             {errors.name && (
-              <p className="mt-1.5 text-xs text-red-400">{errors.name}</p>
+              <p className="mt-1.5 text-xs text-red-700 dark:text-red-400">{errors.name}</p>
             )}
           </div>
 
           {/* Email */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Email Address <span className="text-red-400">*</span>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Email Address <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <div className="relative">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <input
                 type="email"
                 value={formData.email}
                 onChange={(e) => handleChange('email', e.target.value)}
                 placeholder="student@example.com"
                 className={cn(
-                  'w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm',
+                  'w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm',
                   errors.email
                     ? 'border-red-500/50 focus:ring-red-500/50 focus:border-red-500/50'
                     : 'border-gray-200 dark:border-gray-700/50 focus:ring-primary-500/50 focus:border-primary-500/50'
@@ -190,24 +190,24 @@ export default function AdminNewStudentPage() {
               />
             </div>
             {errors.email && (
-              <p className="mt-1.5 text-xs text-red-400">{errors.email}</p>
+              <p className="mt-1.5 text-xs text-red-700 dark:text-red-400">{errors.email}</p>
             )}
           </div>
 
           {/* Phone */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Phone Number
             </label>
             <div className="relative">
-              <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <input
                 type="tel"
                 value={formData.phone}
                 onChange={(e) => handleChange('phone', e.target.value)}
                 placeholder="+994 50 123 45 67"
                 className={cn(
-                  'w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm',
+                  'w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm',
                   errors.phone
                     ? 'border-red-500/50 focus:ring-red-500/50 focus:border-red-500/50'
                     : 'border-gray-200 dark:border-gray-700/50 focus:ring-primary-500/50 focus:border-primary-500/50'
@@ -215,24 +215,24 @@ export default function AdminNewStudentPage() {
               />
             </div>
             {errors.phone && (
-              <p className="mt-1.5 text-xs text-red-400">{errors.phone}</p>
+              <p className="mt-1.5 text-xs text-red-700 dark:text-red-400">{errors.phone}</p>
             )}
           </div>
 
           {/* Photo URL */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Photo URL
             </label>
             <div className="relative">
-              <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <input
                 type="url"
                 value={formData.photo}
                 onChange={(e) => handleChange('photo', e.target.value)}
                 placeholder="https://example.com/photo.jpg"
                 className={cn(
-                  'w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm',
+                  'w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm',
                   errors.photo
                     ? 'border-red-500/50 focus:ring-red-500/50 focus:border-red-500/50'
                     : 'border-gray-200 dark:border-gray-700/50 focus:ring-primary-500/50 focus:border-primary-500/50'
@@ -240,11 +240,11 @@ export default function AdminNewStudentPage() {
               />
             </div>
             {errors.photo && (
-              <p className="mt-1.5 text-xs text-red-400">{errors.photo}</p>
+              <p className="mt-1.5 text-xs text-red-700 dark:text-red-400">{errors.photo}</p>
             )}
             {formData.photo && !errors.photo && (
               <div className="mt-3 flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gray-800/50 border border-gray-200 dark:border-gray-700/50 overflow-hidden">
+                <div className="w-12 h-12 rounded-xl bg-gray-100 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700/50 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={formData.photo}
@@ -255,25 +255,25 @@ export default function AdminNewStudentPage() {
                     }}
                   />
                 </div>
-                <span className="text-xs text-gray-500">Photo preview</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">Photo preview</span>
               </div>
             )}
           </div>
 
           {/* Password (optional) */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              LMS Password <span className="text-gray-500 text-xs">(optional, for student portal login)</span>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              LMS Password <span className="text-gray-500 dark:text-gray-400 text-xs">(optional, for student portal login)</span>
             </label>
             <div className="relative">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
               <input
                 type="password"
                 value={formData.password}
                 onChange={(e) => handleChange('password', e.target.value)}
                 placeholder="Min 6 characters"
                 minLength={6}
-                className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all text-sm"
+                className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all text-sm"
               />
             </div>
             <div className="mt-3">

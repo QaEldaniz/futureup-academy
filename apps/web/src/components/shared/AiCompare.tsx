@@ -283,7 +283,7 @@ function CompareForm({ courses, config, t, tf, onDone, onError }: {
             </button>
           ))}
         </div>
-        <span className="ml-auto text-xs text-gray-400">{t('aicLimit', { n: config.runsToday, max: config.dailyRunLimit })}</span>
+        <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">{t('aicLimit', { n: config.runsToday, max: config.dailyRunLimit })}</span>
       </div>
       <label className="block space-y-1">
         <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('aicQuestion')}</span>
@@ -291,7 +291,7 @@ function CompareForm({ courses, config, t, tf, onDone, onError }: {
           onChange={(e) => setQuestion(e.target.value)} placeholder={t('aicQuestionPh')} />
       </label>
       <div className="flex flex-wrap gap-2 items-center">
-        <span className="text-xs text-gray-400">{t('aicSuggested')}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400">{t('aicSuggested')}</span>
         {SUGGESTED[locale].map((s) => (
           <button key={s} onClick={() => setQuestion(s)}
             className="text-xs px-3 py-1 rounded-full bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-500/20 text-left">
@@ -372,7 +372,7 @@ function AnswerCard({ runId, answer, revealed, source, onUpdate, t }: {
           <span className="font-semibold text-violet-700 dark:text-violet-300 inline-flex items-center gap-1"><Sparkles className="w-3.5 h-3.5" />{modelName(answer.model)}</span>
           <span className="text-gray-600 dark:text-gray-300">
             {t('aicCost')}: {source === 'subscription' ? t('aicSubscription') : usd(answer.costUsd)}
-            {source === 'subscription' && answer.estCostUsd != null && <span className="text-gray-400"> · {t('aicApprox', { v: usd(answer.estCostUsd) })}</span>}
+            {source === 'subscription' && answer.estCostUsd != null && <span className="text-gray-500 dark:text-gray-400"> · {t('aicApprox', { v: usd(answer.estCostUsd) })}</span>}
           </span>
           {answer.avgScore != null && (
             <span className="text-gray-600 dark:text-gray-300">{t('aicAvgScore')}: <b>{answer.avgScore}</b> ({answer.ratingsCount})</span>
@@ -406,7 +406,7 @@ function AnswerCard({ runId, answer, revealed, source, onUpdate, t }: {
             {answer.ratings.filter((r) => !r.isMe).map((r, i) => (
               <div key={i} className="text-xs text-gray-600 dark:text-gray-300">
                 <span className="text-amber-500">{'★'.repeat(r.score)}</span> <b>{r.raterName}</b>
-                <span className="text-gray-400"> · {t(`aicRole${r.raterRole}`)}</span>
+                <span className="text-gray-500 dark:text-gray-400"> · {t(`aicRole${r.raterRole}`)}</span>
                 {r.comment && <div className="text-gray-500 dark:text-gray-400 whitespace-pre-wrap">{r.comment}</div>}
               </div>
             ))}
@@ -527,7 +527,7 @@ function RunsList({ t, tf, personName, onOpen, defaultUnrated }: {
           <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg disabled:opacity-40 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">
             <ChevronLeft className="w-4 h-4" />{t('aicPrev')}
           </button>
-          <span className="text-gray-500">{page} / {pages}</span>
+          <span className="text-gray-500 dark:text-gray-400">{page} / {pages}</span>
           <button disabled={page >= pages} onClick={() => setPage(page + 1)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg disabled:opacity-40 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">
             {t('aicNext')}<ChevronRight className="w-4 h-4" />
           </button>
@@ -592,13 +592,13 @@ function SummaryView({ t }: { t: T }) {
                 </td>
                 {roles.map((r) => (
                   <td key={r} className={cn(cell, 'text-right')}>
-                    {m.byRole[r] ? <>{m.byRole[r].avgScore}<span className="text-xs text-gray-400"> ({m.byRole[r].count})</span></> : '—'}
+                    {m.byRole[r] ? <>{m.byRole[r].avgScore}<span className="text-xs text-gray-500 dark:text-gray-400"> ({m.byRole[r].count})</span></> : '—'}
                   </td>
                 ))}
                 {(['az', 'ru'] as const).map((l) => (
                   <td key={l} className={cn(cell, 'text-right')}>
                     {m.byLocale[l]?.avgScore != null
-                      ? <>{m.byLocale[l].avgScore}<span className="text-xs text-gray-400"> ({m.byLocale[l].count} · {t('aicWins').toLowerCase()} {m.byLocale[l].wins})</span></>
+                      ? <>{m.byLocale[l].avgScore}<span className="text-xs text-gray-500 dark:text-gray-400"> ({m.byLocale[l].count} · {t('aicWins').toLowerCase()} {m.byLocale[l].wins})</span></>
                       : '—'}
                   </td>
                 ))}

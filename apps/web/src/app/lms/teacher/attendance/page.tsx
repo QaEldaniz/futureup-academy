@@ -12,10 +12,10 @@ import {
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 const STATUS_OPTIONS = [
-  { value: 'PRESENT', label: 'Present', icon: CheckCircle2, color: 'text-green-500', bg: 'bg-green-50 dark:bg-green-900/20', short: 'P' },
-  { value: 'ABSENT', label: 'Absent', icon: XCircle, color: 'text-red-500', bg: 'bg-red-50 dark:bg-red-900/20', short: 'A' },
-  { value: 'LATE', label: 'Late', icon: Clock, color: 'text-yellow-500', bg: 'bg-yellow-50 dark:bg-yellow-900/20', short: 'L' },
-  { value: 'EXCUSED', label: 'Excused', icon: AlertCircle, color: 'text-gray-500', bg: 'bg-gray-50 dark:bg-gray-900/20', short: 'E' },
+  { value: 'PRESENT', label: 'Present', icon: CheckCircle2, color: 'text-green-700 dark:text-green-500', bg: 'bg-green-50 dark:bg-green-900/20', short: 'P' },
+  { value: 'ABSENT', label: 'Absent', icon: XCircle, color: 'text-red-600 dark:text-red-500', bg: 'bg-red-50 dark:bg-red-900/20', short: 'A' },
+  { value: 'LATE', label: 'Late', icon: Clock, color: 'text-yellow-700 dark:text-yellow-500', bg: 'bg-yellow-50 dark:bg-yellow-900/20', short: 'L' },
+  { value: 'EXCUSED', label: 'Excused', icon: AlertCircle, color: 'text-gray-500 dark:text-gray-400', bg: 'bg-gray-50 dark:bg-gray-900/20', short: 'E' },
 ];
 
 const STATUS_CELL: Record<string, { icon: string; color: string; bg: string; label: string }> = {
@@ -42,7 +42,9 @@ export default function TeacherAttendancePage() {
   const [students, setStudents] = useState<any[]>([]);
   const [records, setRecords] = useState<Record<string, { status: string; note: string }>>({});
   const [saving, setSaving] = useState(false);
+  // message = status marker ('saved' | 'error' | ''), messageText = translated text shown to the user
   const [message, setMessage] = useState('');
+  const [messageText, setMessageText] = useState('');
 
   // History tab state
   const [historyMonth, setHistoryMonth] = useState(() => {
@@ -127,12 +129,15 @@ export default function TeacherAttendancePage() {
       });
       const d = await res.json();
       if (d.success) {
-        setMessage(`Attendance saved for ${d.count} students!`);
+        setMessage('saved');
+        setMessageText(t('attendanceSavedN', { count: d.count }));
       } else {
-        setMessage(d.message || 'Error saving attendance');
+        setMessage('error');
+        setMessageText(d.message || t('attendanceSaveError'));
       }
     } catch {
-      setMessage('Network error');
+      setMessage('error');
+      setMessageText(t('networkError'));
     }
     setSaving(false);
   };
@@ -285,7 +290,7 @@ export default function TeacherAttendancePage() {
           {/* Student attendance table */}
           {students.length === 0 ? (
             <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-12 text-center">
-              <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+              <Calendar className="w-12 h-12 text-gray-500 dark:text-gray-400 mx-auto mb-3" />
               <p className="text-gray-500 dark:text-gray-400">{t('noStudentsEnrolled')}</p>
             </div>
           ) : (
@@ -366,8 +371,8 @@ export default function TeacherAttendancePage() {
                 {saving ? t('saving') : t('saveAttendance')}
               </button>
               {message && (
-                <p className={`text-sm font-medium ${message.includes('saved') ? 'text-green-500' : 'text-red-500'}`}>
-                  {message}
+                <p className={`text-sm font-medium ${message.includes('saved') ? 'text-green-700 dark:text-green-500' : 'text-red-600 dark:text-red-500'}`}>
+                  {messageText}
                 </p>
               )}
             </div>
@@ -380,13 +385,13 @@ export default function TeacherAttendancePage() {
         <div className="space-y-6">
           {/* Month navigation */}
           <div className="flex items-center gap-4">
-            <button onClick={() => changeMonth(-1)} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 transition-colors">
+            <button onClick={() => changeMonth(-1)} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 transition-colors">
               <ChevronLeft className="w-5 h-5" />
             </button>
             <span className="text-sm font-semibold text-gray-900 dark:text-white min-w-[160px] text-center">
               {monthLabel}
             </span>
-            <button onClick={() => changeMonth(1)} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 transition-colors">
+            <button onClick={() => changeMonth(1)} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 transition-colors">
               <ChevronRight className="w-5 h-5" />
             </button>
           </div>
@@ -397,7 +402,7 @@ export default function TeacherAttendancePage() {
             </div>
           ) : historyGrid.students.length === 0 ? (
             <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-12 text-center">
-              <BarChart3 className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+              <BarChart3 className="w-12 h-12 text-gray-500 dark:text-gray-400 mx-auto mb-3" />
               <p className="text-gray-500 dark:text-gray-400">{t('noAttendanceMonth')}</p>
             </div>
           ) : (
@@ -433,7 +438,7 @@ export default function TeacherAttendancePage() {
                           const weekday = d.toLocaleDateString('en-US', { weekday: 'short' });
                           return (
                             <th key={date} className="text-center px-1 py-2 min-w-[40px]">
-                              <div className="text-[10px] text-gray-400 dark:text-gray-500">{weekday}</div>
+                              <div className="text-[10px] text-gray-500 dark:text-gray-400">{weekday}</div>
                               <div className="text-xs font-semibold text-gray-700 dark:text-gray-300">{day}</div>
                             </th>
                           );

@@ -56,39 +56,39 @@ export default function NewParentPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <button onClick={() => router.push('/admin/parents')} className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors">
+      <button onClick={() => router.push('/admin/parents')} className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-white transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back to Parents
       </button>
-      <h1 className="text-2xl font-bold text-white">New Parent</h1>
+      <h1 className="text-2xl font-bold text-gray-900 dark:text-white">New Parent</h1>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-surface-dark rounded-xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-white">Personal Info</h2>
+        <div className="bg-white dark:bg-surface-dark rounded-xl p-6 space-y-4">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Personal Info</h2>
           {['Az', 'Ru', 'En'].map((lang) => (
             <div key={lang}>
-              <label className="block text-sm text-gray-400 mb-1">Name ({lang}){lang === 'Az' ? ' *' : ''}</label>
+              <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Name ({lang}){lang === 'Az' ? ' *' : ''}</label>
               <input
                 value={(form as any)[`name${lang}`]}
                 onChange={(e) => setForm({ ...form, [`name${lang}`]: e.target.value })}
                 required={lang === 'Az'}
-                className="w-full px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full px-4 py-2.5 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
           ))}
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Email *</label>
+            <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Email *</label>
             <input
               type="email" required value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full px-4 py-2.5 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Password *</label>
+            <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Password *</label>
             <input
               type="password" required value={form.password} minLength={6}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full px-4 py-2.5 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
             />
             <div className="mt-3">
               <AccountCheckbox
@@ -99,20 +99,20 @@ export default function NewParentPage() {
             </div>
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Phone</label>
+            <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Phone</label>
             <input
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full px-4 py-2.5 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
             />
           </div>
         </div>
 
         {/* Children linking */}
-        <div className="bg-surface-dark rounded-xl p-6 space-y-4">
+        <div className="bg-white dark:bg-surface-dark rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-white">Link Children</h2>
-            <button type="button" onClick={addChild} className="flex items-center gap-1 text-sm text-primary-400 hover:text-primary-300">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Link Children</h2>
+            <button type="button" onClick={addChild} className="flex items-center gap-1 text-sm text-primary-600 dark:text-primary-300 hover:text-primary-600 dark:hover:text-primary-300">
               <Plus className="w-4 h-4" /> Add Child
             </button>
           </div>
@@ -125,7 +125,7 @@ export default function NewParentPage() {
                   updated[i] = { ...updated[i], studentId: e.target.value };
                   setForm({ ...form, childrenIds: updated });
                 }}
-                className="flex-1 px-4 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
+                className="flex-1 px-4 py-2.5 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
               >
                 <option value="">Select student...</option>
                 {students.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.email})</option>)}
@@ -137,21 +137,21 @@ export default function NewParentPage() {
                   updated[i] = { ...updated[i], relation: e.target.value };
                   setForm({ ...form, childrenIds: updated });
                 }}
-                className="w-32 px-3 py-2.5 rounded-lg bg-bg-dark border border-gray-700 text-white text-sm outline-none"
+                className="w-32 px-3 py-2.5 rounded-lg bg-white dark:bg-bg-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none"
               >
                 <option value="PARENT">Parent</option>
                 <option value="MOTHER">Mother</option>
                 <option value="FATHER">Father</option>
                 <option value="GUARDIAN">Guardian</option>
               </select>
-              <button type="button" onClick={() => removeChild(i)} className="p-2 text-red-400 hover:text-red-300">
+              <button type="button" onClick={() => removeChild(i)} className="p-2 text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300">
                 <X className="w-4 h-4" />
               </button>
             </div>
           ))}
         </div>
 
-        {error && <div className="bg-red-900/20 text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
+        {error && <div className="bg-red-900/20 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
 
         <button type="submit" disabled={saving} className="flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 transition-colors">
           <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Create Parent'}

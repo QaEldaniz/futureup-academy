@@ -43,7 +43,7 @@ export default function ParentDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3 bg-primary-100 dark:bg-primary-900/20">
-            <Baby className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+            <Baby className="w-5 h-5 text-primary-600 dark:text-primary-300" />
           </div>
           <p className="text-2xl font-bold text-gray-900 dark:text-white">{children.length}</p>
           <p className="text-sm text-gray-500 dark:text-gray-400">{t('children')}</p>
@@ -104,8 +104,8 @@ export default function ParentDashboard() {
                     )}
                   </div>
                   <div className="text-right">
-                    <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">{child.overallProgress}%</p>
-                    <p className="text-xs text-gray-400">{t('progress')}</p>
+                    <p className="text-2xl font-bold text-primary-600 dark:text-primary-300">{child.overallProgress}%</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{t('progress')}</p>
                   </div>
                 </div>
                 {/* Course progress bars */}
@@ -113,14 +113,14 @@ export default function ParentDashboard() {
                   <div key={course.id} className="mb-2 last:mb-0">
                     <div className="flex justify-between text-xs mb-1">
                       <span className="text-gray-600 dark:text-gray-400 truncate">{tField(course, 'title')}</span>
-                      <span className="font-semibold text-primary-600 dark:text-primary-400 ml-2">{course.progress}%</span>
+                      <span className="font-semibold text-primary-600 dark:text-primary-300 ml-2">{course.progress}%</span>
                     </div>
                     <div className="h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
                       <div className="h-full bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full" style={{ width: `${course.progress}%` }} />
                     </div>
                   </div>
                 ))}
-                <div className="flex items-center gap-1 mt-3 text-sm font-semibold text-primary-600 dark:text-primary-400">
+                <div className="flex items-center gap-1 mt-3 text-sm font-semibold text-primary-600 dark:text-primary-300">
                   {t('viewDetails')} <ArrowRight className="w-4 h-4" />
                 </div>
               </button>

@@ -352,7 +352,7 @@ function StudentAiTutorContent() {
       {/* Chat Header */}
       <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-800">
         <div className="flex items-center gap-3">
-          <button onClick={() => router.back()} className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all">
+          <button onClick={() => router.back()} className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
@@ -369,7 +369,7 @@ function StudentAiTutorContent() {
           <button
             onClick={() => setShowSurvey(true)}
             disabled={readOnly}
-            className="p-2 rounded-lg text-gray-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-all"
+            className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-all"
             title={t('updateAiProfile')}
           >
             <Brain className="w-5 h-5" />
@@ -378,7 +378,7 @@ function StudentAiTutorContent() {
             <button
               onClick={handleClear}
               disabled={readOnly}
-              className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
+              className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
               title={t('clearChat')}
             >
               <Trash2 className="w-5 h-5" />
@@ -456,7 +456,7 @@ function StudentAiTutorContent() {
                   <button
                     onClick={() => handleFeedback(idx, 1)}
                     className={`p-2 sm:p-1 rounded transition-all ${
-                      feedbackMap.get(idx) === 1 ? 'text-green-500' : 'text-gray-300 hover:text-green-500'
+                      feedbackMap.get(idx) === 1 ? 'text-green-700 dark:text-green-500' : 'text-gray-700 dark:text-gray-300 hover:text-green-700 dark:hover:text-green-500'
                     }`}
                   >
                     <ThumbsUp className="w-3.5 h-3.5" />
@@ -464,7 +464,7 @@ function StudentAiTutorContent() {
                   <button
                     onClick={() => handleFeedback(idx, -1)}
                     className={`p-2 sm:p-1 rounded transition-all ${
-                      feedbackMap.get(idx) === -1 ? 'text-red-500' : 'text-gray-300 hover:text-red-500'
+                      feedbackMap.get(idx) === -1 ? 'text-red-600 dark:text-red-500' : 'text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-500'
                     }`}
                   >
                     <ThumbsDown className="w-3.5 h-3.5" />
@@ -501,10 +501,10 @@ function StudentAiTutorContent() {
             {isStreaming ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
           </button>
         </div>
-        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5 text-center">
+        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1.5 text-center">
           {t('aiDisclaimer')}
         </p>
-        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 text-center">
+        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 text-center">
           {t('aiSavedNote')}
         </p>
       </div>
@@ -542,7 +542,7 @@ function SurveyScreen({ token, courseId, onComplete, onSkip }: {
             return (
               <button key={i.value} onClick={() => setInterests(prev => selected ? prev.filter(x => x !== i.value) : [...prev, i.value])}
                 className={`flex items-center gap-3 p-4 rounded-xl border-2 transition-all ${selected ? 'border-violet-500 bg-violet-50 dark:bg-violet-500/10' : 'border-gray-200 dark:border-gray-700 hover:border-gray-300'}`}>
-                <Icon className={`w-5 h-5 ${selected ? 'text-violet-600' : 'text-gray-400'}`} />
+                <Icon className={`w-5 h-5 ${selected ? 'text-violet-600' : 'text-gray-500 dark:text-gray-400'}`} />
                 <span className={`text-sm font-medium ${selected ? 'text-violet-600 dark:text-violet-400' : 'text-gray-700 dark:text-gray-300'}`}>{t(i.key)}</span>
               </button>
             );
@@ -563,7 +563,7 @@ function SurveyScreen({ token, courseId, onComplete, onSkip }: {
               </div>
               <div>
                 <p className={`text-sm font-semibold ${learningStyle === s.value ? 'text-violet-600 dark:text-violet-400' : 'text-gray-900 dark:text-white'}`}>{t(s.key)}</p>
-                <p className="text-xs text-gray-500">{t(s.descKey)}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{t(s.descKey)}</p>
               </div>
             </button>
           ))}
@@ -583,7 +583,7 @@ function SurveyScreen({ token, courseId, onComplete, onSkip }: {
               </div>
               <div>
                 <p className={`text-sm font-semibold ${personality === p.value ? 'text-violet-600 dark:text-violet-400' : 'text-gray-900 dark:text-white'}`}>{t(p.key)}</p>
-                <p className="text-xs text-gray-500">{t(p.descKey)}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{t(p.descKey)}</p>
               </div>
             </button>
           ))}
@@ -665,7 +665,7 @@ function SurveyScreen({ token, courseId, onComplete, onSkip }: {
             {t('back')}
           </button>
         ) : (
-          <button onClick={onSkip} className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-gray-600 transition-all">
+          <button onClick={onSkip} className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-600 transition-all">
             {t('skipForNow')}
           </button>
         )}

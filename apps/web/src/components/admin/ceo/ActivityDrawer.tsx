@@ -62,7 +62,7 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-4 sm:px-6 py-4 bg-white/95 dark:bg-[#0f1420]/95 backdrop-blur border-b border-gray-200 dark:border-gray-800">
           <div className="min-w-0">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white truncate">{row.student.name}</h2>
-            <p className="text-xs text-gray-500 truncate">{row.student.email}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{row.student.email}</p>
             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
               <span className={cn('text-[11px] font-medium px-2 py-0.5 rounded-full', RISK_BADGE[row.risk.level])}>{riskLabel}</span>
               {row.risk.reasons.map((r) => (
@@ -70,7 +70,7 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
               ))}
             </div>
           </div>
-          <button type="button" onClick={onClose} className="p-2 -m-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500" aria-label={t.close}>
+          <button type="button" onClick={onClose} className="p-2 -m-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400" aria-label={t.close}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -88,7 +88,7 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
             />
           </div>
 
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
           {!data ? (
             !error && <Loader2 className="w-6 h-6 animate-spin text-primary-500" />
           ) : (
@@ -103,7 +103,7 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
                       <YAxis tick={{ fontSize: 10, fill: '#9ca3af' }} allowDecimals={false} />
                       <Tooltip
                         cursor={{ fill: 'rgba(148,163,184,0.12)' }}
-                        contentStyle={{ background: '#111827', border: '1px solid #374151', borderRadius: 8, fontSize: 12, color: '#f9fafb' }}
+                        contentStyle={{ background: 'var(--chart-tip-bg)', border: '1px solid var(--chart-tip-border)', borderRadius: 8, fontSize: 12, color: 'var(--chart-tip-text)' }}
                         formatter={(v) => `${v} ${t.minutes}`}
                       />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -112,13 +112,13 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                {row.time.unsplitSeconds > 0 && <p className="text-[11px] text-gray-500 mt-1">{t.splitNote}</p>}
+                {row.time.unsplitSeconds > 0 && <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">{t.splitNote}</p>}
               </div>
 
               <div>
                 <p className={section}>{t.attendanceTimeline}</p>
                 {data.attendance.length === 0 ? (
-                  <p className="text-xs text-gray-500">{t.noMarks}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{t.noMarks}</p>
                 ) : (
                   <>
                     <div className="flex flex-wrap gap-1">
@@ -130,7 +130,7 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
                         />
                       ))}
                     </div>
-                    <div className="flex flex-wrap gap-3 mt-2 text-[11px] text-gray-500">
+                    <div className="flex flex-wrap gap-3 mt-2 text-[11px] text-gray-500 dark:text-gray-400">
                       {(['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'] as const).map((s) => (
                         <span key={s} className="inline-flex items-center gap-1">
                           <span className={cn('w-2.5 h-2.5 rounded-sm', ATTENDANCE_COLORS[s])} /> {attLabel[s]} {row.attendance[s.toLowerCase() as 'present']}
@@ -149,9 +149,9 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
                       <li key={c.course.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-gray-900 dark:text-white">
                           {getLocalized(c.course, 'title', adminLocale)}
-                          <span className="block text-[11px] text-gray-500">{c.group?.name || t.noGroup}</span>
+                          <span className="block text-[11px] text-gray-500 dark:text-gray-400">{c.group?.name || t.noGroup}</span>
                         </span>
-                        <span className="text-xs text-gray-500 flex gap-3">
+                        <span className="text-xs text-gray-500 dark:text-gray-400 flex gap-3">
                           <span>{t.lessons} {c.lessons.completed}/{c.lessons.opened}</span>
                           <span className={attendanceClass(c.attendance.percent)}>{c.attendance.percent === null ? '—' : `${Math.round(c.attendance.percent)}%`}</span>
                           <span className={cn('font-semibold', scoreClass(c.overall))}>{c.overall === null ? '—' : Math.round(c.overall)}</span>
@@ -164,18 +164,18 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
 
               <div>
                 <p className={section}>{t.quizzes}</p>
-                {data.quizzes.length === 0 ? <p className="text-xs text-gray-500">—</p> : (
+                {data.quizzes.length === 0 ? <p className="text-xs text-gray-500 dark:text-gray-400">—</p> : (
                   <ul className="divide-y divide-gray-100 dark:divide-gray-800">
                     {data.quizzes.map((q) => (
                       <li key={q.id} className="py-2 flex items-center justify-between gap-3 text-sm">
                         <div className="min-w-0">
                           <p className="text-gray-900 dark:text-white truncate">{q.title}</p>
-                          <p className="text-[11px] text-gray-500">
+                          <p className="text-[11px] text-gray-500 dark:text-gray-400">
                             {multiCourse ? `${courseTitle(q.courseId)} · ` : ''}
                             {q.attempts ? `${q.attempts} ${t.attempts}${q.lastAt ? ` · ${shortDate(q.lastAt)}` : ''}` : t.notAttempted}
                           </p>
                         </div>
-                        <span className={cn('font-semibold shrink-0', q.best === null ? 'text-gray-400' : q.passed ? 'text-emerald-500' : 'text-red-500')}>
+                        <span className={cn('font-semibold shrink-0', q.best === null ? 'text-gray-500 dark:text-gray-400' : q.passed ? 'text-emerald-700 dark:text-emerald-500' : 'text-red-600 dark:text-red-500')}>
                           {q.best === null ? '—' : `${Math.round(q.best)}%`}
                         </span>
                       </li>
@@ -186,16 +186,16 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
 
               <div>
                 <p className={section}>{t.assignments}</p>
-                {data.assignments.length === 0 ? <p className="text-xs text-gray-500">—</p> : (
+                {data.assignments.length === 0 ? <p className="text-xs text-gray-500 dark:text-gray-400">—</p> : (
                   <ul className="divide-y divide-gray-100 dark:divide-gray-800">
                     {data.assignments.map((a) => (
                       <li key={a.id} className="py-2 flex items-center justify-between gap-3 text-sm">
                         <div className="min-w-0">
                           <p className="text-gray-900 dark:text-white truncate">{a.title}</p>
-                          <p className="text-[11px] text-gray-500">
+                          <p className="text-[11px] text-gray-500 dark:text-gray-400">
                             {multiCourse ? `${courseTitle(a.courseId)} · ` : ''}
                             {a.dueDate ? `${t.due}: ${shortDate(a.dueDate)} · ` : ''}
-                            <span className={a.overdue ? 'text-red-500 font-medium' : ''}>
+                            <span className={a.overdue ? 'text-red-600 dark:text-red-500 font-medium' : ''}>
                               {a.status === 'NOT_SUBMITTED' ? (a.overdue ? t.overdue : t.notSubmitted) : t.submitted}
                             </span>
                           </p>
@@ -219,9 +219,9 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
 function Stat({ label, value, sub, icon, valueClass }: { label: string; value: string; sub?: string; icon?: React.ReactNode; valueClass?: string }) {
   return (
     <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-3">
-      <div className="text-[11px] text-gray-500 flex items-center gap-1">{icon}{label}</div>
+      <div className="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1">{icon}{label}</div>
       <div className={cn('text-base font-bold text-gray-900 dark:text-white', valueClass)}>{value}</div>
-      {sub && <div className="text-[11px] text-gray-500">{sub}</div>}
+      {sub && <div className="text-[11px] text-gray-500 dark:text-gray-400">{sub}</div>}
     </div>
   );
 }

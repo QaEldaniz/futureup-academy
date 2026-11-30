@@ -92,22 +92,22 @@ export function EnrollmentPayments({
           {t.group}: {e.group?.name || t.noGroup}
         </span>
         {e.status !== 'ACTIVE' && (
-          <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
             {e.status === 'COMPLETED' ? t.statusCompleted : t.statusDropped}
           </span>
         )}
-        <span className="text-xs text-gray-500">
+        <span className="text-xs text-gray-500 dark:text-gray-400">
           {t.monthlyFee}:{' '}
           {feeEdit === null ? (
             <>
               <b className="text-gray-900 dark:text-white">{azn(e.monthlyFee)}</b>
-              {e.feeSource === 'course' && <span className="text-gray-400"> ({t.feeFromCourse})</span>}
-              {e.feeSource === 'none' && <span className="text-amber-500"> ({t.feeNotSet})</span>}
+              {e.feeSource === 'course' && <span className="text-gray-500 dark:text-gray-400"> ({t.feeFromCourse})</span>}
+              {e.feeSource === 'none' && <span className="text-amber-700 dark:text-amber-500"> ({t.feeNotSet})</span>}
               {canWrite && (
                 <button
                   type="button"
                   onClick={() => setFeeEdit(e.feeSource === 'enrollment' && e.monthlyFee !== null ? String(e.monthlyFee) : '')}
-                  className="ml-1 inline-flex align-middle p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-500"
+                  className="ml-1 inline-flex align-middle p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 hover:text-primary-500"
                   aria-label={t.edit}
                   title={t.edit}
                 >
@@ -125,17 +125,17 @@ export function EnrollmentPayments({
                 className="w-24 text-sm px-2 py-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
               />
               <span>₼</span>
-              <button type="button" disabled={busy} onClick={saveFee} className="p-1 rounded text-emerald-500 hover:bg-emerald-500/10" aria-label={t.save}><Check className="w-4 h-4" /></button>
-              <button type="button" onClick={() => setFeeEdit(null)} className="p-1 rounded text-gray-400 hover:bg-gray-500/10" aria-label={t.cancel}><X className="w-4 h-4" /></button>
+              <button type="button" disabled={busy} onClick={saveFee} className="p-1 rounded text-emerald-700 dark:text-emerald-500 hover:bg-emerald-500/10" aria-label={t.save}><Check className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setFeeEdit(null)} className="p-1 rounded text-gray-500 dark:text-gray-400 hover:bg-gray-500/10" aria-label={t.cancel}><X className="w-4 h-4" /></button>
             </span>
           )}
         </span>
-        <span className={cn('text-xs font-semibold ml-auto', e.debtMonths.length ? 'text-red-500' : 'text-emerald-500')}>
+        <span className={cn('text-xs font-semibold ml-auto', e.debtMonths.length ? 'text-red-600 dark:text-red-500' : 'text-emerald-700 dark:text-emerald-500')}>
           {e.debtMonths.length ? `${t.debt}: ${azn(e.debtAmount)} · ${e.debtMonths.length} ${t.months}` : t.noDebt}
         </span>
       </div>
 
-      {e.startUnknown && <p className="text-[11px] text-amber-500">{t.startUnknown}</p>}
+      {e.startUnknown && <p className="text-[11px] text-amber-700 dark:text-amber-500">{t.startUnknown}</p>}
 
       <div className="flex flex-wrap gap-1.5">
         {e.months.map((m) => {
@@ -152,9 +152,9 @@ export function EnrollmentPayments({
               onClick={() => openMonth(m)}
               className={cn(
                 'px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors',
-                m.paid && 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400',
-                debt && 'bg-red-500/15 border-red-500/40 text-red-600 dark:text-red-400',
-                !m.paid && !m.due && 'bg-gray-100 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 text-gray-400',
+                m.paid && 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-400',
+                debt && 'bg-red-500/15 border-red-500/40 text-red-700 dark:text-red-400',
+                !m.paid && !m.due && 'bg-gray-100 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400',
                 clickable ? 'cursor-pointer hover:brightness-110' : 'cursor-default',
                 open?.month === m.month && 'ring-2 ring-primary-500/60',
               )}
@@ -165,7 +165,7 @@ export function EnrollmentPayments({
         })}
       </div>
 
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-red-600 dark:text-red-500">{error}</p>}
 
       {open && !canWrite && open.paid && (
         <div className="text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-800 rounded-xl p-3 space-y-0.5">
@@ -181,21 +181,21 @@ export function EnrollmentPayments({
             {monthLabel(open.month, adminLocale)} — {open.paid ? t.paid : t.unpaid}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-            <label className="text-xs text-gray-500 space-y-1">
+            <label className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
               <span>{t.amount}, ₼</span>
               <input type="number" min="0" step="0.01" inputMode="decimal" value={form.amount} onChange={(ev) => setForm({ ...form, amount: ev.target.value })} className={inputCls} />
             </label>
-            <label className="text-xs text-gray-500 space-y-1">
+            <label className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
               <span>{t.paidAt}</span>
               <input type="date" value={form.paidAt} onChange={(ev) => setForm({ ...form, paidAt: ev.target.value })} className={inputCls} />
             </label>
-            <label className="text-xs text-gray-500 space-y-1">
+            <label className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
               <span>{t.method}</span>
               <select value={form.method} onChange={(ev) => setForm({ ...form, method: ev.target.value })} className={inputCls}>
                 {METHODS.map((m) => <option key={m} value={m}>{methodLabel(m)}</option>)}
               </select>
             </label>
-            <label className="text-xs text-gray-500 space-y-1">
+            <label className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
               <span>{t.note}</span>
               <input type="text" maxLength={500} value={form.note} onChange={(ev) => setForm({ ...form, note: ev.target.value })} className={inputCls} />
             </label>
@@ -205,11 +205,11 @@ export function EnrollmentPayments({
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} {open.paid ? t.save : t.markPaid}
             </button>
             {open.paid && (
-              <button type="button" disabled={busy} onClick={removePayment} className="px-3 py-2 rounded-xl text-sm font-medium border border-red-500/40 text-red-500 hover:bg-red-500/10 disabled:opacity-50">
+              <button type="button" disabled={busy} onClick={removePayment} className="px-3 py-2 rounded-xl text-sm font-medium border border-red-500/40 text-red-600 dark:text-red-500 hover:bg-red-500/10 disabled:opacity-50">
                 {t.markUnpaid}
               </button>
             )}
-            <button type="button" onClick={() => setOpen(null)} className="px-3 py-2 rounded-xl text-sm text-gray-500 hover:bg-gray-500/10">{t.cancel}</button>
+            <button type="button" onClick={() => setOpen(null)} className="px-3 py-2 rounded-xl text-sm text-gray-500 dark:text-gray-400 hover:bg-gray-500/10">{t.cancel}</button>
           </div>
         </div>
       )}

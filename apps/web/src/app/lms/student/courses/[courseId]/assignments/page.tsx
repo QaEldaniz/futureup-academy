@@ -184,7 +184,7 @@ export default function StudentCourseAssignmentsPage() {
           className="w-full flex items-center gap-3 p-4 rounded-xl border border-primary-200 dark:border-primary-800/50 bg-primary-50 dark:bg-primary-900/10 text-left hover:border-primary-400 transition-colors"
         >
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-primary-600 dark:text-primary-400">{t('asgNext')}</p>
+            <p className="text-xs font-medium text-primary-600 dark:text-primary-300">{t('asgNext')}</p>
             <p className="font-semibold text-gray-900 dark:text-white truncate">{next.title}</p>
           </div>
           <ArrowRight className="w-5 h-5 text-primary-600 shrink-0" />
@@ -231,14 +231,14 @@ export default function StudentCourseAssignmentsPage() {
                 {subStatus(a) === 'GRADED' && (
                   <div className="text-right shrink-0">
                     <p className="text-lg font-bold text-green-600 dark:text-green-400">{a.submission?.grade}/{a.maxScore}</p>
-                    <p className="text-xs text-gray-500">{t('grade')}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{t('grade')}</p>
                   </div>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400 mb-3">
                 {a.dueDate && (
-                  <span className={`flex items-center gap-1 ${a.isOverdue ? 'text-red-500 font-medium' : ''}`}>
+                  <span className={`flex items-center gap-1 ${a.isOverdue ? 'text-red-600 dark:text-red-500 font-medium' : ''}`}>
                     <Calendar className="w-3.5 h-3.5" />
                     {t('due')} {new Date(a.dueDate).toLocaleString()}
                     {a.isOverdue && ` ${t('overdueLabel')}`}

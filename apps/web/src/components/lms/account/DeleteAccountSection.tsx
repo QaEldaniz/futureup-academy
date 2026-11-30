@@ -65,7 +65,7 @@ export function DeleteAccountSection() {
   return (
     <section aria-labelledby="delete-account-title" className="rounded-2xl border border-red-200 dark:border-red-900/50 bg-white dark:bg-gray-900 p-4 sm:p-6" data-testid="delete-account">
       <h2 id="delete-account-title" className="flex items-center gap-2 text-lg font-bold text-gray-900 dark:text-white">
-        <Trash2 className="w-5 h-5 text-red-500" aria-hidden="true" />
+        <Trash2 className="w-5 h-5 text-red-600 dark:text-red-500" aria-hidden="true" />
         {t('delTitle')}
       </h2>
       <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{t('delIntro')}</p>
@@ -121,7 +121,7 @@ export function DeleteAccountSection() {
                 onChange={(e) => setReason(e.target.value)}
                 className="mt-2 w-full resize-y rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-400"
               />
-              <p className="mt-1 text-right text-xs text-gray-400">{reason.length}/{MAX_REASON}</p>
+              <p className="mt-1 text-right text-xs text-gray-500 dark:text-gray-400">{reason.length}/{MAX_REASON}</p>
             </div>
             {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t('delError')}</p>}
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">

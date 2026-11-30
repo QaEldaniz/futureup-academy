@@ -47,7 +47,7 @@ export default function TeacherCourseDetail() {
 
   return (
     <div className="space-y-6">
-      <button onClick={() => router.push('/lms/teacher/courses')} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors">
+      <button onClick={() => router.push('/lms/teacher/courses')} className="flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 transition-colors">
         <ArrowLeft className="w-4 h-4" /> {t('backToCourses')}
       </button>
 
@@ -97,7 +97,7 @@ export default function TeacherCourseDetail() {
             </button>
             <button
               onClick={() => router.push(`/lms/teacher/courses/${courseId}/group-lessons`)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-green-700 hover:bg-green-800 text-white rounded-xl text-sm font-semibold transition-colors"
             >
               <ListOrdered className="w-4 h-4" />
               {t('groupLessons')}
@@ -118,8 +118,8 @@ export default function TeacherCourseDetail() {
         <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t('navStudents')}</h2>
         {students.length === 0 ? (
           <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-8 text-center">
-            <Users className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-500">{t('noStudentsEnrolledYet')}</p>
+            <Users className="w-10 h-10 text-gray-700 dark:text-gray-300 mx-auto mb-3" />
+            <p className="text-gray-500 dark:text-gray-400">{t('noStudentsEnrolledYet')}</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -137,8 +137,8 @@ export default function TeacherCourseDetail() {
                   <p className="text-xs text-gray-500 dark:text-gray-400">{s.student?.email}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-bold text-primary-600 dark:text-primary-400">{s.progress || 0}%</p>
-                  <p className="text-xs text-gray-400">{t('progress')}</p>
+                  <p className="text-sm font-bold text-primary-600 dark:text-primary-300">{s.progress || 0}%</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{t('progress')}</p>
                 </div>
               </button>
             ))}

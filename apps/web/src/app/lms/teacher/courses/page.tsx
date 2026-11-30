@@ -66,7 +66,7 @@ export default function TeacherCoursesPage() {
                     {course.isActive === false && <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-xs">{t('courseInactive')}</span>}
                   </div>
                 </div>
-                <ArrowRight className="w-5 h-5 text-gray-400" />
+                <ArrowRight className="w-5 h-5 text-gray-500 dark:text-gray-400" />
               </button>
             );
           })}

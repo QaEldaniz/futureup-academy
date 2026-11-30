@@ -63,7 +63,7 @@ export default function TeacherDashboard() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t('myCourses')}</h2>
-          <button onClick={() => router.push('/lms/teacher/courses')} className="text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline flex items-center gap-1">
+          <button onClick={() => router.push('/lms/teacher/courses')} className="text-sm font-medium text-primary-600 dark:text-primary-300 hover:underline flex items-center gap-1 py-2.5 -my-2.5">
             {t('viewAll')} <ArrowRight className="w-4 h-4" />
           </button>
         </div>

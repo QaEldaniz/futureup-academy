@@ -194,7 +194,7 @@ export default function TeacherAiTutorPage() {
         <div>
           <button
             onClick={() => router.push(`/lms/teacher/courses/${courseId}`)}
-            className="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors mb-2"
+            className="inline-flex items-center gap-1.5 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors mb-2"
           >
             <ArrowLeft className="w-4 h-4" /> {t('backToCourse')}
           </button>
@@ -322,7 +322,7 @@ export default function TeacherAiTutorPage() {
               onChange={(e) => setConfig(c => ({ ...c, systemPromptExtra: e.target.value }))}
               rows={3}
               className="w-full px-4 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white text-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 transition-all resize-none"
-              placeholder="e.g. Focus on practical examples, always provide code snippets when explaining programming concepts..."
+              placeholder={t('aitInstrPlaceholder')}
             />
           </div>
 
@@ -399,13 +399,13 @@ export default function TeacherAiTutorPage() {
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                       <button
                         onClick={() => setMaterialModal({ open: true, material: mat })}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-all"
+                        className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-all"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => setDeleteModal({ open: true, id: mat.id, name: mat.title })}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
+                        className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -441,14 +441,14 @@ export default function TeacherAiTutorPage() {
             <h3 className="font-semibold text-gray-900 dark:text-white mb-3">{t('feedbackBreakdown')}</h3>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <ThumbsUp className="w-5 h-5 text-green-500" />
+                <ThumbsUp className="w-5 h-5 text-green-700 dark:text-green-500" />
                 <span className="text-lg font-bold text-gray-900 dark:text-white">{feedback.thumbsUp}</span>
-                <span className="text-sm text-gray-500">{t('positive')}</span>
+                <span className="text-sm text-gray-500 dark:text-gray-400">{t('positive')}</span>
               </div>
               <div className="flex items-center gap-2">
-                <ThumbsDown className="w-5 h-5 text-red-500" />
+                <ThumbsDown className="w-5 h-5 text-red-600 dark:text-red-500" />
                 <span className="text-lg font-bold text-gray-900 dark:text-white">{feedback.thumbsDown}</span>
-                <span className="text-sm text-gray-500">{t('negative')}</span>
+                <span className="text-sm text-gray-500 dark:text-gray-400">{t('negative')}</span>
               </div>
             </div>
             {feedback.totalFeedback > 0 && (
@@ -478,7 +478,7 @@ export default function TeacherAiTutorPage() {
       {deleteModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => !deleting && setDeleteModal({ open: false, id: '', name: '' })} />
-          <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6">
+          <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center gap-4 mb-4">
               <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10">
                 <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
@@ -548,7 +548,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Failed to extract content');
+        throw new Error(data.message || t('aitExtractFailed'));
       }
 
       setContent(data.data.content);
@@ -558,7 +558,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
       setExtractSuccess(true);
       setTimeout(() => setExtractSuccess(false), 3000);
     } catch (err: any) {
-      setExtractError(err.message || 'Failed to extract content from URL');
+      setExtractError(err.message || t('aitExtractFailed'));
     } finally {
       setIsExtracting(false);
     }
@@ -574,7 +574,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
             {material ? t('editMaterial') : t('addMaterial')}
           </h3>
-          <button onClick={onClose} className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all">
+          <button onClick={onClose} className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800/30 transition-all">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -583,7 +583,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
           {/* Title */}
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">{t('materialTitle')}</label>
-            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClassName} placeholder="e.g. Introduction to Variables" />
+            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClassName} placeholder={t('aitTitlePlaceholder')} />
           </div>
 
           {/* Linked lesson */}
@@ -591,7 +591,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1.5">{t('linkToLesson')}</label>
             <select value={lessonId} onChange={(e) => setLessonId(e.target.value)} className={inputClassName}>
               <option value="">{t('courseWide')}</option>
-              {lessons.map(l => <option key={l.id} value={l.id}>{l.order + 1}. {l.titleEn}</option>)}
+              {lessons.map(l => <option key={l.id} value={l.id}>{l.order + 1}. {tField(l, 'title')}</option>)}
             </select>
           </div>
 
@@ -606,7 +606,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
                 value={sourceUrl}
                 onChange={(e) => { setSourceUrl(e.target.value); setExtractError(null); setExtractSuccess(false); }}
                 className={`flex-1 ${inputClassName}`}
-                placeholder="https://docs.google.com/document/d/... or any URL"
+                placeholder={t('aitUrlPlaceholder')}
               />
               <button
                 type="button"
@@ -617,13 +617,13 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
                 {isExtracting ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('extracting')}</> : <><Download className="w-4 h-4" /> {t('extract')}</>}
               </button>
             </div>
-            {extractError && <p className="text-xs text-red-500 mt-1.5">{extractError}</p>}
-            {extractSuccess && <p className="text-xs text-green-500 mt-1.5">{t('contentExtracted')}</p>}
+            {extractError && <p className="text-xs text-red-600 dark:text-red-500 mt-1.5">{extractError}</p>}
+            {extractSuccess && <p className="text-xs text-green-700 dark:text-green-500 mt-1.5">{t('contentExtracted')}</p>}
             {sourceUrl && !extractError && !extractSuccess && !isExtracting && (
-              <p className="text-[10px] text-gray-400 mt-1">{t('supportsGoogleDocs')}</p>
+              <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">{t('supportsGoogleDocs')}</p>
             )}
             {material?.sourceUrl && (
-              <a href={material.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-violet-500 hover:text-violet-600 mt-1">
+              <a href={material.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-violet-600 dark:text-violet-500 hover:text-violet-600 mt-1">
                 <ExternalLink className="w-3 h-3" /> {t('viewOriginalSource')}
               </a>
             )}
@@ -637,9 +637,9 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
               onChange={(e) => setContent(e.target.value)}
               rows={10}
               className={`${inputClassName} resize-y font-mono text-xs`}
-              placeholder="Paste the full text content of the lesson material here, or extract from a URL above. This will be used as AI context to help students..."
+              placeholder={t('aitContentPlaceholder')}
             />
-            <p className="text-[10px] text-gray-400 mt-1">{content.length} {t('characters')}</p>
+            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">{content.length} {t('characters')}</p>
           </div>
 
           {/* Tags */}
@@ -671,7 +671,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
               className={`${inputClassName} resize-none`}
-              placeholder="e.g. Students often confuse this with X. Emphasize the difference between A and B."
+              placeholder={t('aitNotesPlaceholder')}
             />
           </div>
         </div>

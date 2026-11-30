@@ -80,10 +80,10 @@ export default function TeacherGradesPage() {
         setShowModal(false);
         setGradeForm({ studentId: '', value: '', maxValue: '100', type: 'ASSIGNMENT', comment: '' });
       } else {
-        setSaveError(d.message || 'Error');
+        setSaveError(d.message || t('errorGeneric'));
       }
     } catch {
-      setSaveError('Network error');
+      setSaveError(t('networkError'));
     }
     setSaving(false);
   };
@@ -167,7 +167,7 @@ export default function TeacherGradesPage() {
                   <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{tField(s.student, 'name')}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">{count} {t('grades')}</p>
                 </div>
-                <div className={`text-lg font-bold ${avg >= 80 ? 'text-green-500' : avg >= 60 ? 'text-yellow-500' : avg > 0 ? 'text-red-500' : 'text-gray-400'}`}>
+                <div className={`text-lg font-bold ${avg >= 80 ? 'text-green-700 dark:text-green-500' : avg >= 60 ? 'text-yellow-700 dark:text-yellow-500' : avg > 0 ? 'text-red-600 dark:text-red-500' : 'text-gray-500 dark:text-gray-400'}`}>
                   {avg > 0 ? `${avg}%` : '—'}
                 </div>
               </div>
@@ -179,7 +179,7 @@ export default function TeacherGradesPage() {
       {/* Grades list */}
       {grades.length === 0 ? (
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-12 text-center">
-          <Award className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+          <Award className="w-12 h-12 text-gray-500 dark:text-gray-400 mx-auto mb-3" />
           <p className="text-gray-500 dark:text-gray-400">{t('noGradesYet')}</p>
         </div>
       ) : (
@@ -203,8 +203,8 @@ export default function TeacherGradesPage() {
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span className={`text-sm font-bold ${
-                        (g.value / g.maxValue) * 100 >= 80 ? 'text-green-500' :
-                        (g.value / g.maxValue) * 100 >= 60 ? 'text-yellow-500' : 'text-red-500'
+                        (g.value / g.maxValue) * 100 >= 80 ? 'text-green-700 dark:text-green-500' :
+                        (g.value / g.maxValue) * 100 >= 60 ? 'text-yellow-700 dark:text-yellow-500' : 'text-red-600 dark:text-red-500'
                       }`}>
                         {g.value}/{g.maxValue}
                       </span>
@@ -219,7 +219,7 @@ export default function TeacherGradesPage() {
                       <p className="text-sm text-gray-600 dark:text-gray-400 truncate max-w-[200px]">{g.comment || (g.title ? '' : '—')}</p>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <p className="text-xs text-gray-500">{new Date(g.createdAt).toLocaleDateString()}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{new Date(g.createdAt).toLocaleDateString()}</p>
                     </td>
                   </tr>
                 ))}
@@ -232,10 +232,10 @@ export default function TeacherGradesPage() {
       {/* Add Grade Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowModal(false)}>
-          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 w-full max-w-md space-y-4" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 w-full max-w-md space-y-4 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t('addGrade')}</h3>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+              <button onClick={() => setShowModal(false)} className="text-gray-500 dark:text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
             </div>
 
             <div>

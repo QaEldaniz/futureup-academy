@@ -56,8 +56,8 @@ const STATUS_OPTIONS = [
 ];
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  active: { label: 'Active', className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
-  inactive: { label: 'Pending', className: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
+  active: { label: 'Active', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
+  inactive: { label: 'Pending', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
 };
 
 export default function AdminStudentsPage() {
@@ -160,9 +160,9 @@ export default function AdminStudentsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Students</h1>
-          <p className="text-gray-400 mt-1">
+          <p className="text-gray-500 dark:text-gray-400 mt-1">
             Manage all enrolled students
-            {!loading && <span className="text-gray-500"> &middot; {total} total</span>}
+            {!loading && <span className="text-gray-500 dark:text-gray-400"> &middot; {total} total</span>}
           </p>
         </div>
         <Link
@@ -184,18 +184,18 @@ export default function AdminStudentsPage() {
         <div className="flex flex-col sm:flex-row gap-3">
           {/* Search */}
           <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
             <input
               type="text"
               placeholder="Search by name, email, or phone..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all text-sm"
+              className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all text-sm"
             />
             {search && (
               <button
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -208,14 +208,14 @@ export default function AdminStudentsPage() {
             className={cn(
               'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all',
               showFilters || activeFiltersCount > 0
-                ? 'bg-primary-500/10 border-primary-500/30 text-primary-400'
-                : 'bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-400 hover:text-gray-700 dark:text-gray-300 hover:border-gray-600/50'
+                ? 'bg-primary-500/10 border-primary-500/30 text-primary-600 dark:text-primary-300'
+                : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 hover:text-gray-700 dark:text-gray-300 hover:border-gray-600/50'
             )}
           >
             <Filter className="w-4 h-4" />
             Filters
             {activeFiltersCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary-500/20 text-primary-300 text-[10px] font-bold">
+              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary-500/20 text-primary-600 dark:text-primary-300 text-[10px] font-bold">
                 {activeFiltersCount}
               </span>
             )}
@@ -228,7 +228,7 @@ export default function AdminStudentsPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2.5 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+              className="px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
             >
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -242,7 +242,7 @@ export default function AdminStudentsPage() {
               placeholder="Filter by course name..."
               value={courseFilter}
               onChange={(e) => setCourseFilter(e.target.value)}
-              className="px-4 py-2.5 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+              className="px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
             />
 
             {activeFiltersCount > 0 && (
@@ -251,7 +251,7 @@ export default function AdminStudentsPage() {
                   setStatusFilter('');
                   setCourseFilter('');
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
               >
                 <X className="w-3.5 h-3.5" />
                 Clear filters
@@ -267,33 +267,33 @@ export default function AdminStudentsPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-800/50">
-                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Student
                 </th>
-                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden md:table-cell">
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden md:table-cell">
                   Email
                 </th>
-                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden lg:table-cell">
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell">
                   Phone
                 </th>
-                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden sm:table-cell">
+                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden sm:table-cell">
                   Courses
                 </th>
-                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden xl:table-cell" title="Active / total time in the LMS over the last 7 days">
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden xl:table-cell" title="Active / total time in the LMS over the last 7 days">
                   Time 7d (active / total)
                 </th>
-                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden xl:table-cell">
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden xl:table-cell">
                   Last visit
                 </th>
-                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Status
                 </th>
-                <th className="text-right px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                <th className="text-right px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-800/30">
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-800/30">
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i}>
@@ -327,7 +327,7 @@ export default function AdminStudentsPage() {
                   const statusKey = student.isActive !== false ? 'active' : 'inactive';
                   const statusCfg = STATUS_CONFIG[statusKey] || {
                     label: 'Unknown',
-                    className: 'bg-gray-500/10 text-gray-400 border-gray-500/20',
+                    className: 'bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-500/20',
                   };
 
                   return (
@@ -355,12 +355,12 @@ export default function AdminStudentsPage() {
                             <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
                               {student.name}
                               {student.isTest && (
-                                <span className="ml-2 inline-block px-1.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-500 border border-amber-500/30 align-middle">
+                                <span className="ml-2 inline-block px-1.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-700 dark:text-amber-500 border border-amber-500/30 align-middle">
                                   {commonT.testBadge}
                                 </span>
                               )}
                             </p>
-                            <p className="text-xs text-gray-500 md:hidden truncate">
+                            <p className="text-xs text-gray-500 dark:text-gray-400 md:hidden truncate">
                               {student.email}
                             </p>
                           </div>
@@ -369,29 +369,29 @@ export default function AdminStudentsPage() {
 
                       {/* Email */}
                       <td className="px-6 py-4 hidden md:table-cell">
-                        <span className="text-sm text-gray-300">{student.email}</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300">{student.email}</span>
                       </td>
 
                       {/* Phone */}
                       <td className="px-6 py-4 hidden lg:table-cell">
-                        <span className="text-sm text-gray-400">
+                        <span className="text-sm text-gray-500 dark:text-gray-400">
                           {student.phone || '-'}
                         </span>
                       </td>
 
                       {/* Enrolled courses */}
                       <td className="px-6 py-4 text-center hidden sm:table-cell">
-                        <span className="inline-flex items-center gap-1 text-sm text-gray-300">
-                          <GraduationCap className="w-3.5 h-3.5 text-gray-500" />
+                        <span className="inline-flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
+                          <GraduationCap className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
                           {student.courses?.length ?? student.enrolledCourses ?? 0}
                         </span>
                       </td>
 
                       {/* Time on site (7 days) + last visit */}
-                      <td className="px-6 py-4 hidden xl:table-cell text-sm text-gray-300 whitespace-nowrap">
+                      <td className="px-6 py-4 hidden xl:table-cell text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
                         <ActivityCell activity={student.activity} />
                       </td>
-                      <td className="px-6 py-4 hidden xl:table-cell text-xs text-gray-400 whitespace-nowrap">
+                      <td className="px-6 py-4 hidden xl:table-cell text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
                         <LastSeenCell activity={student.activity} />
                       </td>
 
@@ -415,7 +415,7 @@ export default function AdminStudentsPage() {
                             <button
                               onClick={() => handleToggleActive(student.id, false)}
                               disabled={togglingId === student.id}
-                              className="p-2 rounded-lg text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 transition-all disabled:opacity-50"
+                              className="p-2 rounded-lg text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-500/10 transition-all disabled:opacity-50"
                               title="Approve student"
                             >
                               <CheckCircle className="w-4 h-4" />
@@ -424,7 +424,7 @@ export default function AdminStudentsPage() {
                             <button
                               onClick={() => handleToggleActive(student.id, true)}
                               disabled={togglingId === student.id}
-                              className="p-2 rounded-lg text-gray-400 hover:text-amber-400 hover:bg-amber-500/10 transition-all disabled:opacity-50"
+                              className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-amber-700 dark:hover:text-amber-400 hover:bg-amber-500/10 transition-all disabled:opacity-50"
                               title="Deactivate student"
                             >
                               <Ban className="w-4 h-4" />
@@ -432,14 +432,14 @@ export default function AdminStudentsPage() {
                           )}
                           <Link
                             href={`/admin/students/${student.id}/edit`}
-                            className="p-2 rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
+                            className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
                             title="Edit student"
                           >
                             <Edit3 className="w-4 h-4" />
                           </Link>
                           <button
                             onClick={() => setDeleteId(student.id)}
-                            className="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                            className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-all"
                             title="Delete student"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -453,11 +453,11 @@ export default function AdminStudentsPage() {
                 <tr>
                   <td colSpan={8}>
                     <div className="flex flex-col items-center justify-center py-16 px-6">
-                      <div className="w-16 h-16 rounded-2xl bg-gray-800/50 flex items-center justify-center mb-4">
-                        <Users className="w-7 h-7 text-gray-600" />
+                      <div className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800/50 flex items-center justify-center mb-4">
+                        <Users className="w-7 h-7 text-gray-600 dark:text-gray-400" />
                       </div>
-                      <p className="text-gray-400 font-medium mb-1">No students found</p>
-                      <p className="text-sm text-gray-500 text-center max-w-sm">
+                      <p className="text-gray-500 dark:text-gray-400 font-medium mb-1">No students found</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 text-center max-w-sm">
                         {search || statusFilter || courseFilter
                           ? 'Try adjusting your search or filters to find what you are looking for.'
                           : 'Get started by adding your first student.'}
@@ -465,7 +465,7 @@ export default function AdminStudentsPage() {
                       {!search && !statusFilter && !courseFilter && (
                         <Link
                           href="/admin/students/new"
-                          className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-500/10 text-primary-400 hover:bg-primary-500/20 text-sm font-medium transition-colors"
+                          className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-300 hover:bg-primary-500/20 text-sm font-medium transition-colors"
                         >
                           <Plus className="w-4 h-4" />
                           Add Student
@@ -482,7 +482,7 @@ export default function AdminStudentsPage() {
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800/50">
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-500 dark:text-gray-400">
               Page {page} of {totalPages}
             </p>
             <div className="flex items-center gap-2">
@@ -492,7 +492,7 @@ export default function AdminStudentsPage() {
                 className={cn(
                   'p-2 rounded-lg border transition-all text-sm',
                   page === 1
-                    ? 'border-gray-200 dark:border-gray-800/30 text-gray-600 cursor-not-allowed'
+                    ? 'border-gray-200 dark:border-gray-800/30 text-gray-600 dark:text-gray-400 cursor-not-allowed'
                     : 'border-gray-200 dark:border-gray-700/50 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50'
                 )}
               >
@@ -519,8 +519,8 @@ export default function AdminStudentsPage() {
                       className={cn(
                         'w-9 h-9 rounded-lg text-sm font-medium transition-all',
                         page === pageNum
-                          ? 'bg-primary-500/20 text-primary-400 border border-primary-500/30'
-                          : 'text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50'
+                          ? 'bg-primary-500/20 text-primary-600 dark:text-primary-300 border border-primary-500/30'
+                          : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50'
                       )}
                     >
                       {pageNum}
@@ -535,7 +535,7 @@ export default function AdminStudentsPage() {
                 className={cn(
                   'p-2 rounded-lg border transition-all text-sm',
                   page === totalPages
-                    ? 'border-gray-200 dark:border-gray-800/30 text-gray-600 cursor-not-allowed'
+                    ? 'border-gray-200 dark:border-gray-800/30 text-gray-600 dark:text-gray-400 cursor-not-allowed'
                     : 'border-gray-200 dark:border-gray-700/50 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50'
                 )}
               >
@@ -553,17 +553,17 @@ export default function AdminStudentsPage() {
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => !deleting && setDeleteId(null)}
           />
-          <div className="relative bg-white dark:bg-[#1a2035] border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6 w-full max-w-md shadow-2xl">
+          <div className="relative bg-white dark:bg-[#1a2035] border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6 w-full max-w-md shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
-                <AlertCircle className="w-5 h-5 text-red-400" />
+                <AlertCircle className="w-5 h-5 text-red-700 dark:text-red-400" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Delete Student</h3>
-                <p className="text-sm text-gray-400">This action cannot be undone.</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">This action cannot be undone.</p>
               </div>
             </div>
-            <p className="text-sm text-gray-300 mb-6">
+            <p className="text-sm text-gray-700 dark:text-gray-300 mb-6">
               Are you sure you want to delete this student? All associated data including
               enrollments and certificates will be permanently removed.
             </p>

@@ -61,9 +61,9 @@ export default function RecordingsList({ lessonId, staff, canEdit, groupId, refr
   return (
     <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6" data-testid="recordings">
       <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-        <Mic className="w-5 h-5 text-primary-500 dark:text-primary-400" /> {staff ? t('liveRecordings') : t('liveRecordingTitle')}
+        <Mic className="w-5 h-5 text-primary-500 dark:text-primary-300" /> {staff ? t('liveRecordings') : t('liveRecordingTitle')}
       </h2>
-      {rows.length === 0 && <p className="text-sm text-gray-500">{t('liveNoRecordings')}</p>}
+      {rows.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">{t('liveNoRecordings')}</p>}
       <div className="space-y-2">
         {rows.map((rec) => {
           const open = openId === rec.id;
@@ -76,11 +76,11 @@ export default function RecordingsList({ lessonId, staff, canEdit, groupId, refr
                   className="flex items-center gap-2 flex-1 min-w-0 text-left disabled:cursor-default"
                   data-testid="recording-row"
                 >
-                  {open ? <ChevronDown className="w-4 h-4 shrink-0 text-gray-400" /> : <ChevronRight className="w-4 h-4 shrink-0 text-gray-400" />}
-                  {rec.mime.startsWith('video/') ? <MonitorPlay className="w-4 h-4 shrink-0 text-primary-500 dark:text-primary-400" aria-label={t('liveRecModeScreen')} /> : <Mic className="w-4 h-4 shrink-0 text-gray-400" aria-label={t('liveRecModeAudio')} />}
+                  {open ? <ChevronDown className="w-4 h-4 shrink-0 text-gray-500 dark:text-gray-400" /> : <ChevronRight className="w-4 h-4 shrink-0 text-gray-500 dark:text-gray-400" />}
+                  {rec.mime.startsWith('video/') ? <MonitorPlay className="w-4 h-4 shrink-0 text-primary-500 dark:text-primary-300" aria-label={t('liveRecModeScreen')} /> : <Mic className="w-4 h-4 shrink-0 text-gray-500 dark:text-gray-400" aria-label={t('liveRecModeAudio')} />}
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-gray-900 dark:text-white truncate">{rec.title}</span>
-                    <span className="block text-xs text-gray-500">
+                    <span className="block text-xs text-gray-500 dark:text-gray-400">
                       {new Date(rec.createdAt).toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' })}
                       {' · '}{fmtDuration(rec.durationSec)}
                       {staff && <> · {fmtBytes(rec.sizeBytes)}{rec.group ? ` · ${rec.group.name}` : ''}</>}
@@ -100,11 +100,11 @@ export default function RecordingsList({ lessonId, staff, canEdit, groupId, refr
                 {staff && canEdit && (
                   <div className="flex items-center gap-1 shrink-0">
                     <button onClick={() => rename(rec)} disabled={busy === rec.id} title={t('liveRename')} aria-label={t('liveRename')}
-                      className="p-1.5 rounded-lg text-gray-400 hover:text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10">
+                      className="p-1.5 rounded-lg text-gray-500 hover:text-primary-600 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-500/10">
                       <Pencil className="w-4 h-4" />
                     </button>
                     <button onClick={() => remove(rec)} disabled={busy === rec.id} title={t('delete')} aria-label={t('delete')}
-                      className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10">
+                      className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>

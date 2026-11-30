@@ -36,14 +36,14 @@ export default function LessonMaterialsView({ materials }: { materials: Material
               <button
                 key={mat.id}
                 onClick={() => setActiveMaterial(idx)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
+                className={`flex items-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all shrink-0 max-w-[85%] sm:max-w-sm ${
                   idx === activeMaterial
                     ? 'bg-primary-500 text-white shadow-md'
                     : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-800'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                {mat.title}
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate" title={mat.title}>{mat.title}</span>
               </button>
             );
           })}
@@ -66,7 +66,7 @@ export default function LessonMaterialsView({ materials }: { materials: Material
                 {(() => { const Icon = materialIcons[currentMaterial.type] || File; return <Icon className="w-7 h-7 text-primary-500" />; })()}
               </div>
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{t(googleKindLabel[googleCard.kind])}</p>
+                <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{t(googleKindLabel[googleCard.kind])}</p>
                 <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{currentMaterial.title}</p>
                 <p className="mt-2 max-w-md text-sm text-gray-500 dark:text-gray-400">
                   {t(googleCard.copyUrl ? 'materialExternalHint' : 'materialExternalHintNoCopy')}

@@ -148,7 +148,7 @@ export default function LessonViewPage() {
         <div className="text-4xl">🔒</div>
         <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t('lessonLockedTitle')}</h2>
         <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto">{t('lessonLockedText')}</p>
-        <button onClick={() => router.push(`/lms/student/courses/${courseId}`)} className="text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+        <button onClick={() => router.push(`/lms/student/courses/${courseId}`)} className="text-sm font-medium text-primary-600 dark:text-primary-300 hover:underline">
           {t('backToCourse')}
         </button>
       </div>
@@ -156,7 +156,7 @@ export default function LessonViewPage() {
   }
 
   if (!lesson) {
-    return <div className="text-center py-20"><p className="text-gray-500">{t('lessonNotFound')}</p></div>;
+    return <div className="text-center py-20"><p className="text-gray-500 dark:text-gray-400">{t('lessonNotFound')}</p></div>;
   }
 
   const materials = lesson.materials || [];
@@ -205,10 +205,10 @@ export default function LessonViewPage() {
 
       {/* Navigation */}
       <div className="flex items-center justify-between">
-        <button onClick={() => router.push(`/lms/student/courses/${courseId}`)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-400 transition-colors">
+        <button onClick={() => router.push(`/lms/student/courses/${courseId}`)} className="flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-300 transition-colors">
           <ArrowLeft className="w-4 h-4" /> {t('backToCourse')}
         </button>
-        <span className="text-sm text-gray-400">
+        <span className="text-sm text-gray-500 dark:text-gray-400">
           {t('lesson')} {lesson.navigation?.current} {t('of')} {lesson.navigation?.total}
         </span>
       </div>
@@ -219,7 +219,7 @@ export default function LessonViewPage() {
           <div className="min-w-0 [overflow-wrap:anywhere]">
             <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-white">{tField(lesson, 'title')}</h1>
             {(lesson.descEn || lesson.descAz || lesson.descRu) && <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">{tField(lesson, 'desc')}</p>}
-            <p className="text-xs text-gray-400 mt-2">{tField(lesson.course, 'title')}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{tField(lesson.course, 'title')}</p>
           </div>
           {isCompleted ? (
             <span className="self-start shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 text-xs font-semibold">
@@ -230,7 +230,7 @@ export default function LessonViewPage() {
               onClick={markComplete}
               disabled={readOnly}
               title={readOnly ? t('vaDisabledHint') : undefined}
-              className="shrink-0 flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-green-500"
+              className="shrink-0 flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-green-700 hover:bg-green-800 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-green-700"
             >
               <CheckCircle2 className="w-4 h-4" /> {t('markComplete')}
             </button>
@@ -271,7 +271,7 @@ export default function LessonViewPage() {
                   <div className="flex items-start gap-3 min-w-0">
                     <ClipboardList className="w-5 h-5 text-primary-500 shrink-0 mt-0.5" />
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-400">{lt.assignment}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{lt.assignment}</p>
                       <p className="font-medium text-gray-900 dark:text-white truncate">{a.title}</p>
                       {a.dueDate && (
                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -298,7 +298,7 @@ export default function LessonViewPage() {
                   <div className="flex items-start gap-3 min-w-0">
                     <HelpCircle className="w-5 h-5 text-primary-500 shrink-0 mt-0.5" />
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-400">{lt.quiz}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{lt.quiz}</p>
                       <p className="font-medium text-gray-900 dark:text-white truncate">{q.title}</p>
                       <p className="flex flex-wrap items-center gap-x-3 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                         <span>{q._count?.questions ?? 0} {lt.questions}</span>

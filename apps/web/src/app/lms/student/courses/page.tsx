@@ -90,7 +90,7 @@ export default function StudentCoursesPage() {
                     {tField(enrollment.course, 'title')}
                   </h3>
                   {enrollment.status === 'COMPLETED' && (
-                    <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-green-700 dark:text-green-500 flex-shrink-0" />
                   )}
                 </div>
                 <div className="flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400 mb-3">
@@ -101,8 +101,8 @@ export default function StudentCoursesPage() {
                 {/* Progress */}
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="text-gray-400">{enrollment.course._count?.lessons || 0} {t('lessons')}</span>
-                    <span className="font-semibold text-primary-600 dark:text-primary-400">{enrollment.progress.percentage}%</span>
+                    <span className="text-gray-500 dark:text-gray-400">{enrollment.course._count?.lessons || 0} {t('lessons')}</span>
+                    <span className="font-semibold text-primary-600 dark:text-primary-300">{enrollment.progress.percentage}%</span>
                   </div>
                   <div className="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
                     <div

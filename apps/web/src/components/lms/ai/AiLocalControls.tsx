@@ -22,7 +22,7 @@ export function TestModelSelect({ caps, value, onChange }: { caps: AiCapabilitie
         onChange={(e) => onChange(e.target.value)}
         className="px-1.5 py-1 rounded-md border border-amber-300 dark:border-amber-700 bg-white dark:bg-gray-800 text-[11px] text-gray-700 dark:text-gray-200"
       >
-        <option value="">default</option>
+        <option value="">{t('aiTestModelDefault')}</option>
         {caps.testModels.map((m) => <option key={m} value={m}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
       </select>
     </label>
@@ -38,7 +38,7 @@ export function RunByManagementNote({ text, updatedAt, className = '' }: { text?
       <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
       <span>
         {text || t('aiRunByManagement')}
-        {updatedAt !== undefined && <span className="block text-[11px] text-gray-400">{when ? t('aiLastUpdated', { date: when }) : t('aiNotUpdatedYet')}</span>}
+        {updatedAt !== undefined && <span className="block text-[11px] text-gray-500 dark:text-gray-400">{when ? t('aiLastUpdated', { date: when }) : t('aiNotUpdatedYet')}</span>}
       </span>
     </p>
   );

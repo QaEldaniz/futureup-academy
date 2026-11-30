@@ -38,7 +38,7 @@ interface Viewer { role: string; canWrite: boolean; canViewAs: boolean; isSuperA
 
 const btn = 'inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800';
 const viewAsBtn = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/20 text-xs font-medium';
-const th = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500';
+const th = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
 const td = 'px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 align-middle';
 
 export default function AdminCourseOverviewPage() {
@@ -71,7 +71,7 @@ export default function AdminCourseOverviewPage() {
 
   const viewer: Viewer = info?.viewer || { role: 'EDITOR', canWrite: false, canViewAs: false, isSuperAdmin: false };
 
-  if (error) return <div className={`${card} p-6 text-red-500`}>{t('coLoadError')}: {error}</div>;
+  if (error) return <div className={`${card} p-6 text-red-600 dark:text-red-500`}>{t('coLoadError')}: {error}</div>;
   if (!info) return <div className="space-y-4 animate-pulse"><div className="h-8 w-1/3 rounded bg-gray-200 dark:bg-gray-800" /><div className="h-64 rounded-2xl bg-gray-200 dark:bg-gray-800" /></div>;
 
   const c = info.course;
@@ -79,7 +79,7 @@ export default function AdminCourseOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <button onClick={() => router.push('/admin/courses')} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-500">
+      <button onClick={() => router.push('/admin/courses')} className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-500">
         <ArrowLeft className="w-4 h-4" /> {t('coBackToCourses')}
       </button>
 
@@ -90,13 +90,13 @@ export default function AdminCourseOverviewPage() {
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{tField(c, 'title')}</h1>
-              {!c.isActive && <span className="px-2 py-0.5 rounded-full text-xs bg-gray-100 dark:bg-gray-800 text-gray-500">{t('courseInactive')}</span>}
+              {!c.isActive && <span className="px-2 py-0.5 rounded-full text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">{t('courseInactive')}</span>}
               {!viewer.canWrite && <span className="px-2 py-0.5 rounded-full text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">{t('readOnlyRole')}</span>}
             </div>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {t('coTeachers')}: {c.teachers.length ? c.teachers.map((x: any) => tField(x, 'name')).join(', ') : t('coNoTeachers')}
             </p>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-500">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-500 dark:text-gray-400">
               <span>{t('coCountStudents', { n: n.students, active: n.activeStudents })}</span>
               <span>{t('coCountLessons', { n: n.lessons, pub: n.publishedLessons })}</span>
               <span>{t('coCountQuizzes', { n: n.quizzes })}</span>
@@ -118,7 +118,7 @@ export default function AdminCourseOverviewPage() {
           <button
             key={key}
             onClick={() => selectTab(key)}
-            className={`shrink-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === key ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+            className={`shrink-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === key ? 'border-primary-500 text-primary-600 dark:text-primary-300' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'}`}
           >
             <Icon className="w-4 h-4" /> {t(label)}
           </button>
@@ -161,10 +161,10 @@ function StudentsTab({ courseId, viewer }: { courseId: string; viewer: Viewer })
   if (!rows) return <Spinner />;
   return (
     <div className="space-y-3">
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
       <div className="flex flex-col sm:flex-row gap-2">
         <label className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('coSearchStudent')}
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white" />
         </label>
@@ -175,7 +175,7 @@ function StudentsTab({ courseId, viewer }: { courseId: string; viewer: Viewer })
         </select>
       </div>
       {shown.length === 0 ? (
-        <div className={`${card} p-8 text-center text-gray-500`}>{t('coNoStudents')}</div>
+        <div className={`${card} p-8 text-center text-gray-500 dark:text-gray-400`}>{t('coNoStudents')}</div>
       ) : (
         <div className={`${card} overflow-x-auto`}>
           <table className="w-full min-w-[860px]">
@@ -196,26 +196,26 @@ function StudentsTab({ courseId, viewer }: { courseId: string; viewer: Viewer })
                   onClick={() => router.push(`/lms/teacher/courses/${courseId}/students/${r.student.id}`)}>
                   <td className={td}>
                     <p className="font-medium text-gray-900 dark:text-white">{r.student.name}</p>
-                    <p className="text-xs text-gray-500">{r.student.email}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{r.student.email}</p>
                     {r.status !== 'ACTIVE' && <span className="text-[11px] text-amber-600">{r.status}</span>}
                   </td>
                   <td className={td}>{r.group?.name || (
                     <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">{t('glNoGroup')}</span>
                   )}</td>
                   <td className={td}>
-                    <span className="font-semibold text-primary-600 dark:text-primary-400">{r.progress}%</span>
-                    <span className="block text-[11px] text-gray-400">{t('progressOfOpen', { done: r.completedLessons, open: r.openLessons })}</span>
+                    <span className="font-semibold text-primary-600 dark:text-primary-300">{r.progress}%</span>
+                    <span className="block text-[11px] text-gray-500 dark:text-gray-400">{t('progressOfOpen', { done: r.completedLessons, open: r.openLessons })}</span>
                   </td>
                   <td className={td}><ActivityCell activity={r.activity} /></td>
                   <td className={td}><LastSeenCell activity={r.activity} /></td>
                   <td className={td}>
                     {r.lastQuiz && (
-                      <p className="text-xs"><span className={`font-semibold ${scoreColor(r.lastQuiz.score)}`}>{r.lastQuiz.score != null ? `${Math.round(r.lastQuiz.score)}%` : '—'}</span> <span className="text-gray-500">{r.lastQuiz.title}</span></p>
+                      <p className="text-xs"><span className={`font-semibold ${scoreColor(r.lastQuiz.score)}`}>{r.lastQuiz.score != null ? `${Math.round(r.lastQuiz.score)}%` : '—'}</span> <span className="text-gray-500 dark:text-gray-400">{r.lastQuiz.title}</span></p>
                     )}
                     {r.lastGrade && (
-                      <p className="text-xs text-gray-500">{r.lastGrade.type}: <b className="text-gray-800 dark:text-gray-200">{r.lastGrade.value}/{r.lastGrade.maxValue}</b></p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{r.lastGrade.type}: <b className="text-gray-800 dark:text-gray-200">{r.lastGrade.value}/{r.lastGrade.maxValue}</b></p>
                     )}
-                    {!r.lastQuiz && !r.lastGrade && <span className="text-gray-400">—</span>}
+                    {!r.lastQuiz && !r.lastGrade && <span className="text-gray-500 dark:text-gray-400">—</span>}
                   </td>
                   <td className={`${td} text-right whitespace-nowrap`} onClick={(e) => e.stopPropagation()}>
                     {viewer.canViewAs && (
@@ -256,25 +256,25 @@ function LessonsTab({ courseId, viewer }: { courseId: string; viewer: Viewer }) 
     return (
       <div className={`${card} p-4 space-y-4`}>
         <div>
-          <p className="text-xs font-semibold text-gray-500 uppercase mb-2">{t('coMaterials')}</p>
+          <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-2">{t('coMaterials')}</p>
           {l.materials?.length ? (
             <ul className="space-y-1">
               {l.materials.map((m: any) => {
                 const Icon = materialIcon(m.type);
                 return (
                   <li key={m.id}>
-                    <a href={m.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-primary-600 dark:text-primary-400 hover:underline">
-                      <Icon className="w-4 h-4" /> {m.title} <span className="text-[11px] text-gray-400">{m.type}</span>
+                    <a href={m.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-primary-600 dark:text-primary-300 hover:underline">
+                      <Icon className="w-4 h-4" /> {m.title} <span className="text-[11px] text-gray-500 dark:text-gray-400">{m.type}</span>
                     </a>
                   </li>
                 );
               })}
             </ul>
-          ) : <p className="text-sm text-gray-400">{t('coNoMaterials')}</p>}
+          ) : <p className="text-sm text-gray-500 dark:text-gray-400">{t('coNoMaterials')}</p>}
         </div>
         <div>
-          <p className="text-xs font-semibold text-gray-500 uppercase mb-2">{t('coTeacherGuide')}</p>
-          {l.teacherGuide ? <TeacherGuideMarkdown content={l.teacherGuide} /> : <p className="text-sm text-gray-400">{t('coNoGuide')}</p>}
+          <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-2">{t('coTeacherGuide')}</p>
+          {l.teacherGuide ? <TeacherGuideMarkdown content={l.teacherGuide} /> : <p className="text-sm text-gray-500 dark:text-gray-400">{t('coNoGuide')}</p>}
         </div>
       </div>
     );
@@ -282,7 +282,7 @@ function LessonsTab({ courseId, viewer }: { courseId: string; viewer: Viewer }) 
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-500">{t('coSelectLesson')}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{t('coSelectLesson')}</p>
       <GroupLessonsManager
         courseId={courseId}
         readOnly={!viewer.canWrite}
@@ -307,13 +307,13 @@ function QuizzesTab({ courseId }: { courseId: string }) {
   if (open) {
     return (
       <div className="space-y-3">
-        <button onClick={() => setOpen(null)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-500"><ArrowLeft className="w-4 h-4" /> {t('coBackToList')}</button>
+        <button onClick={() => setOpen(null)} className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-500"><ArrowLeft className="w-4 h-4" /> {t('coBackToList')}</button>
         <QuizStatsPanel courseId={courseId} quizId={open} />
       </div>
     );
   }
   if (!rows) return <Spinner />;
-  if (!rows.length) return <div className={`${card} p-8 text-center text-gray-500`}>{t('coNoQuizzes')}</div>;
+  if (!rows.length) return <div className={`${card} p-8 text-center text-gray-500 dark:text-gray-400`}>{t('coNoQuizzes')}</div>;
   return (
     <div className={`${card} overflow-x-auto`}>
       <table className="w-full min-w-[720px]">
@@ -335,9 +335,9 @@ function QuizzesTab({ courseId }: { courseId: string }) {
                 {!(q.isPublished && q.isActive) && <span className="text-[11px] text-amber-600">{t('coQuizUnpublished')}</span>}
               </td>
               <td className={td}>{t(`coKind${q.kind}`)}</td>
-              <td className={td}>{q.lesson ? <>{q.lessonNumber && <span className="font-mono text-xs text-gray-400 mr-1">{q.lessonNumber}</span>}{tField(q.lesson, 'title')}</> : '—'}</td>
+              <td className={td}>{q.lesson ? <>{q.lessonNumber && <span className="font-mono text-xs text-gray-500 dark:text-gray-400 mr-1">{q.lessonNumber}</span>}{tField(q.lesson, 'title')}</> : '—'}</td>
               <td className={td}>{q.questions}</td>
-              <td className={td}>{q.attempts} <span className="text-gray-400">({q.students})</span></td>
+              <td className={td}>{q.attempts} <span className="text-gray-500 dark:text-gray-400">({q.students})</span></td>
               <td className={`${td} font-semibold ${scoreColor(q.avgScore)}`}>{q.avgScore != null ? `${Math.round(q.avgScore)}%` : '—'}</td>
             </tr>
           ))}
@@ -368,14 +368,14 @@ function AssignmentsTab({ courseId }: { courseId: string }) {
     return (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <button onClick={() => setOpen(null)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-500"><ArrowLeft className="w-4 h-4" /> {t('coBackToList')}</button>
+          <button onClick={() => setOpen(null)} className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-500"><ArrowLeft className="w-4 h-4" /> {t('coBackToList')}</button>
           {grading}
         </div>
         <div className={`${card} p-4`}>
           <h3 className="font-bold text-gray-900 dark:text-white">{open.title}</h3>
-          <p className="text-xs text-gray-500 mt-1">{t('coSubmissions')}: {open.submitted} · {t('coColUnchecked')}: {open.unchecked} · {t('coColGraded')}: {open.graded}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('coSubmissions')}: {open.submitted} · {t('coColUnchecked')}: {open.unchecked} · {t('coColGraded')}: {open.graded}</p>
         </div>
-        {!subs ? <Spinner /> : subs.length === 0 ? <div className={`${card} p-6 text-center text-gray-500`}>{t('coNoSubmissions')}</div> : (
+        {!subs ? <Spinner /> : subs.length === 0 ? <div className={`${card} p-6 text-center text-gray-500 dark:text-gray-400`}>{t('coNoSubmissions')}</div> : (
           <div className={`${card} overflow-x-auto`}>
             <table className="w-full min-w-[560px]">
               <thead className="border-b border-gray-200 dark:border-gray-800">
@@ -384,7 +384,7 @@ function AssignmentsTab({ courseId }: { courseId: string }) {
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {subs.map((s) => (
                   <tr key={s.id}>
-                    <td className={td}><p className="font-medium text-gray-900 dark:text-white">{s.student?.name}</p><p className="text-xs text-gray-500">{s.student?.email}</p></td>
+                    <td className={td}><p className="font-medium text-gray-900 dark:text-white">{s.student?.name}</p><p className="text-xs text-gray-500 dark:text-gray-400">{s.student?.email}</p></td>
                     <td className={td}>{s.status}</td>
                     <td className={td}>{s.grade != null ? `${s.grade}/${open.maxScore}` : '—'}</td>
                     <td className={td}>{fmtDateTime(s.submittedAt || s.updatedAt)}</td>
@@ -401,7 +401,7 @@ function AssignmentsTab({ courseId }: { courseId: string }) {
   return (
     <div className="space-y-3">
       <div className="flex justify-end">{grading}</div>
-      {!rows.length ? <div className={`${card} p-8 text-center text-gray-500`}>{t('coNoAssignments')}</div> : (
+      {!rows.length ? <div className={`${card} p-8 text-center text-gray-500 dark:text-gray-400`}>{t('coNoAssignments')}</div> : (
         <div className={`${card} overflow-x-auto`}>
           <table className="w-full min-w-[720px]">
             <thead className="border-b border-gray-200 dark:border-gray-800">
@@ -439,7 +439,7 @@ function GroupsTab({ courseId }: { courseId: string }) {
   return (
     <div className="space-y-3">
       <div className={`${card} p-4 flex flex-wrap items-center justify-between gap-3`}>
-        <p className="text-sm text-gray-500">{t('coGroupsHint')}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t('coGroupsHint')}</p>
         <Link href={`/admin/courses/${courseId}/groups`} className={btn}><UsersRound className="w-4 h-4" /> {t('coManageGroups')}</Link>
       </div>
       {!groups ? <Spinner /> : groups.length === 0 ? (
@@ -449,9 +449,9 @@ function GroupsTab({ courseId }: { courseId: string }) {
           {groups.map((g) => (
             <div key={g.id} className={`${card} p-4`}>
               <p className="font-medium text-gray-900 dark:text-white">{g.name}</p>
-              <p className="text-xs text-gray-500 mt-1">{t('glStudentsCount', { n: g.studentCount })}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('glStudentsCount', { n: g.studentCount })}</p>
               {(g.startDate || g.endDate) && (
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   {g.startDate ? new Date(g.startDate).toLocaleDateString() : '—'} – {g.endDate ? new Date(g.endDate).toLocaleDateString() : '—'}
                 </p>
               )}
@@ -500,12 +500,12 @@ function ActivityTab({ courseId, viewer }: { courseId: string; viewer: Viewer })
         <div className="grid lg:grid-cols-3 gap-4">
           <div className={`${card} p-5 lg:col-span-2`}>
             <p className="text-sm font-semibold text-gray-900 dark:text-white">{t('coActTotal')}</p>
-            <p className="text-2xl font-bold text-primary-600 dark:text-primary-400 mt-1">{fmtDuration(data.totals.total)}</p>
-            <p className="text-xs text-gray-500">
+            <p className="text-2xl font-bold text-primary-600 dark:text-primary-300 mt-1">{fmtDuration(data.totals.total)}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               {t('coActActive')} {fmtDuration(data.totals.active)} · {t('coActPassive')} {fmtDuration(data.totals.passive)} · {t('coActStudents', { n: data.students })}
             </p>
-            <p className="text-xs font-semibold text-gray-500 uppercase mt-4 mb-2">{t('coActByDay')}</p>
-            {data.totals.total === 0 ? <p className="text-sm text-gray-400">{t('coActNoData')}</p> : (
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mt-4 mb-2">{t('coActByDay')}</p>
+            {data.totals.total === 0 ? <p className="text-sm text-gray-500 dark:text-gray-400">{t('coActNoData')}</p> : (
               <div className="flex items-end gap-1 h-40" role="img" aria-label={t('coActByDay')}>
                 {data.daily.map((d: any) => (
                   <div key={d.date} className="flex-1 flex flex-col justify-end h-full group relative"
@@ -517,22 +517,22 @@ function ActivityTab({ courseId, viewer }: { courseId: string; viewer: Viewer })
               </div>
             )}
             {data.daily.length > 0 && data.totals.total > 0 && (
-              <div className="flex justify-between text-[10px] text-gray-400 mt-1">
+              <div className="flex justify-between text-[10px] text-gray-500 dark:text-gray-400 mt-1">
                 <span>{data.daily[0].date}</span><span>{data.daily[data.daily.length - 1].date}</span>
               </div>
             )}
           </div>
           <div className={`${card} p-5`}>
             <p className="text-sm font-semibold text-gray-900 dark:text-white mb-3">{t('coActTopLessons')}</p>
-            {data.topLessons.length === 0 ? <p className="text-sm text-gray-400">{t('coActNoData')}</p> : (
+            {data.topLessons.length === 0 ? <p className="text-sm text-gray-500 dark:text-gray-400">{t('coActNoData')}</p> : (
               <ol className="space-y-2">
                 {data.topLessons.map((l: any) => (
                   <li key={l.lessonId} className="flex items-center justify-between gap-2 text-sm">
                     <span className="min-w-0 truncate text-gray-800 dark:text-gray-200">
-                      {l.number && <span className="font-mono text-xs text-gray-400 mr-1">{l.number}</span>}
+                      {l.number && <span className="font-mono text-xs text-gray-500 dark:text-gray-400 mr-1">{l.number}</span>}
                       {l.lesson ? tField(l.lesson, 'title') : l.lessonId}
                     </span>
-                    <span className="shrink-0 text-xs text-gray-500">{t('coActViews', { n: l.views })}</span>
+                    <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{t('coActViews', { n: l.views })}</span>
                   </li>
                 ))}
               </ol>

@@ -96,18 +96,18 @@ export default function AdminNewsNewPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/news"
-          className="p-2 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:border-gray-700/50 transition-all"
+          className="p-2 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:border-gray-700/50 transition-all"
         >
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">New Article</h1>
-          <p className="text-gray-400 mt-0.5">Create a new news article.</p>
+          <p className="text-gray-500 dark:text-gray-400 mt-0.5">Create a new news article.</p>
         </div>
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-sm">
           {error}
         </div>
       )}
@@ -124,8 +124,8 @@ export default function AdminNewsNewPage() {
                 className={cn(
                   'flex items-center gap-2 px-6 py-3.5 text-sm font-medium transition-all border-b-2 -mb-px',
                   activeTab === tab.key
-                    ? 'text-primary-400 border-primary-500'
-                    : 'text-gray-400 border-transparent hover:text-gray-700 dark:text-gray-300 hover:border-gray-700'
+                    ? 'text-primary-600 dark:text-primary-300 border-primary-500'
+                    : 'text-gray-500 border-transparent hover:text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-700'
                 )}
               >
                 <Globe className="w-3.5 h-3.5" />
@@ -141,8 +141,8 @@ export default function AdminNewsNewPage() {
                 className={cn('space-y-5', activeTab !== tab.key && 'hidden')}
               >
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    Title ({tab.full}) {tab.key === 'az' && <span className="text-red-400">*</span>}
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Title ({tab.full}) {tab.key === 'az' && <span className="text-red-700 dark:text-red-400">*</span>}
                   </label>
                   <input
                     type="text"
@@ -154,12 +154,12 @@ export default function AdminNewsNewPage() {
                       )
                     }
                     placeholder={`Article title in ${tab.full}...`}
-                    className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Content ({tab.full})
                   </label>
                   <textarea
@@ -172,7 +172,7 @@ export default function AdminNewsNewPage() {
                     }
                     placeholder={`Article content in ${tab.full}...`}
                     rows={10}
-                    className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-y transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-y transition-all"
                   />
                 </div>
               </div>
@@ -182,10 +182,10 @@ export default function AdminNewsNewPage() {
 
         {/* Slug */}
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
-          <label className="block text-sm font-medium text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             <div className="flex items-center gap-2 mb-2">
-              <Link2 className="w-4 h-4 text-gray-400" />
-              URL Slug <span className="text-red-400">*</span>
+              <Link2 className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+              URL Slug <span className="text-red-700 dark:text-red-400">*</span>
             </div>
           </label>
           <input
@@ -196,18 +196,18 @@ export default function AdminNewsNewPage() {
               updateField('slug', generateSlug(e.target.value));
             }}
             placeholder="auto-generated-from-title"
-            className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all font-mono text-sm"
+            className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all font-mono text-sm"
           />
-          <p className="mt-1.5 text-xs text-gray-500">Auto-generated from English title. Edit to customize.</p>
+          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Auto-generated from English title. Edit to customize.</p>
         </div>
 
         {/* Image & Settings */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Image */}
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
-            <label className="block text-sm font-medium text-gray-300 mb-3">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
               <div className="flex items-center gap-2 mb-3">
-                <ImageIcon className="w-4 h-4 text-gray-400" />
+                <ImageIcon className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                 Cover Image
               </div>
             </label>
@@ -216,7 +216,7 @@ export default function AdminNewsNewPage() {
               value={form.image}
               onChange={(e) => updateField('image', e.target.value)}
               placeholder="https://example.com/image.jpg"
-              className="w-full px-4 py-3 rounded-xl bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
+              className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
             />
             {form.image && (
               <div className="mt-4 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700/30">
@@ -234,15 +234,15 @@ export default function AdminNewsNewPage() {
 
           {/* Settings */}
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
-            <h3 className="text-sm font-medium text-gray-300 mb-4">Publishing</h3>
+            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">Publishing</h3>
             <button
               type="button"
               onClick={() => updateField('isPublished', !form.isPublished)}
               className={cn(
                 'flex items-center gap-3 w-full px-4 py-3 rounded-xl border transition-all',
                 form.isPublished
-                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                  : 'bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-400'
+                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 dark:text-gray-400'
               )}
             >
               {form.isPublished ? (
@@ -254,7 +254,7 @@ export default function AdminNewsNewPage() {
                 <p className="text-sm font-medium">
                   {form.isPublished ? 'Published' : 'Draft'}
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
                   {form.isPublished
                     ? 'This article is visible to the public'
                     : 'This article is only visible to admins'}
@@ -276,7 +276,7 @@ export default function AdminNewsNewPage() {
             type="submit"
             disabled={saving}
             className={cn(
-              'flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-gray-900 dark:text-white text-sm transition-all duration-200',
+              'flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-white text-sm transition-all duration-200',
               'bg-gradient-to-r from-primary-500 to-secondary-600 hover:from-primary-600 hover:to-secondary-700',
               'shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/30',
               'active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed'

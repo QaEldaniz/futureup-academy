@@ -55,7 +55,7 @@ export default function CeoSchedulePage() {
   };
   const isThisWeek = from === mondayOf(today);
   const empty = days !== null && days.every((d) => d.lessons.length === 0);
-  const btn = 'p-2 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-500 hover:text-primary-500 hover:border-primary-500/40';
+  const btn = 'p-2 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:text-primary-500 hover:border-primary-500/40';
 
   return (
     <div className="max-w-4xl mx-auto space-y-5">
@@ -71,11 +71,11 @@ export default function CeoSchedulePage() {
           <button type="button" className={btn} onClick={() => setFrom(addDays(from, 7))} aria-label={t.nextWeek} title={t.nextWeek}><ChevronRight className="w-4 h-4" /></button>
         </div>
       </CeoPageHeader>
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
       {days === null ? (
         <Loader2 className="w-6 h-6 animate-spin text-primary-500" />
       ) : empty ? (
-        <p className="text-sm text-gray-500">{t.scheduleEmpty}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t.scheduleEmpty}</p>
       ) : (
         <div className="space-y-3">
           {days.map((d) => (
@@ -92,7 +92,7 @@ export default function CeoSchedulePage() {
                 {d.date === today && <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary-500/15 text-primary-500">{t.today}</span>}
               </div>
               {d.lessons.length === 0 ? (
-                <p className="text-xs text-gray-400">{t.noLessons}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{t.noLessons}</p>
               ) : (
                 <ul className="divide-y divide-gray-100 dark:divide-gray-800">
                   {d.lessons.map((l) => (
@@ -102,7 +102,7 @@ export default function CeoSchedulePage() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-gray-900 dark:text-white">{getLocalized(l.course, 'title', adminLocale)}</p>
-                        <p className="text-xs text-gray-500 flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
                           {l.teacher && <span className="inline-flex items-center gap-1"><User className="w-3 h-3" /> {getLocalized(l.teacher, 'name', adminLocale)}</span>}
                           {l.room && <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" /> {l.room}</span>}
                           <span className="inline-flex items-center gap-1">

@@ -23,18 +23,20 @@ export default function AdminRootLayout({
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminHeader } from '@/components/admin/AdminHeader';
 import { AdminAuthGuard } from '@/components/admin/AdminAuthGuard';
-import { ThemeProvider } from '@/components/shared/ThemeProvider';
+import { useAppTheme } from '@/components/shared/AppThemeSwitcher';
 import { ActivityTracker } from '@/components/lms/ActivityTracker';
 import { useState } from 'react';
 
 function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Applies the user's Light / Dark / System choice to <html> (see lib/app-theme)
+  useAppTheme();
 
   return (
-    <div className="dark">
+    <div>
     <AdminAuthGuard>
       <ActivityTracker />
-      <div className="min-h-screen bg-[#0b0f1a] text-gray-100">
+      <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-[#0b0f1a] dark:text-gray-100">
         {/* Mobile sidebar overlay */}
         {sidebarOpen && (
           <div
@@ -49,7 +51,7 @@ function AdminPanelLayout({ children }: { children: React.ReactNode }) {
         {/* Main content */}
         <div className="lg:pl-72">
           <AdminHeader onMenuClick={() => setSidebarOpen(true)} />
-          <main className="p-6 lg:p-8">
+          <main className="p-4 sm:p-6 lg:p-8">
             {children}
           </main>
         </div>

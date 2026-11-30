@@ -86,7 +86,7 @@ export function CustomSelect({
           'text-left transition-all cursor-pointer',
           'focus:outline-none focus:ring-2 focus:ring-primary-500/50',
           open && 'ring-2 ring-primary-500/50',
-          selected ? 'text-gray-900 dark:text-white' : 'text-gray-400'
+          selected ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'
         )}
       >
         <span className="truncate text-sm">
@@ -94,7 +94,7 @@ export function CustomSelect({
         </span>
         <ChevronDown
           className={cn(
-            'w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0 ml-2',
+            'w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform duration-200 shrink-0 ml-2',
             open && 'rotate-180'
           )}
         />
@@ -106,7 +106,7 @@ export function CustomSelect({
           {/* Search */}
           {searchable && (
             <div className="flex items-center gap-2 px-3 py-2.5 border-b border-gray-100 dark:border-gray-700/50">
-              <Search className="w-4 h-4 text-gray-400 shrink-0" />
+              <Search className="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" />
               <input
                 ref={searchRef}
                 type="text"
@@ -121,7 +121,7 @@ export function CustomSelect({
           {/* Options */}
           <div className="max-h-52 overflow-y-auto py-1">
             {filtered.length === 0 ? (
-              <div className="px-4 py-3 text-sm text-gray-400 text-center">
+              <div className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 text-center">
                 No options found
               </div>
             ) : (

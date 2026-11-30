@@ -86,6 +86,10 @@ const translations = {
   header: {
     lightMode: { az: 'İşıqlı rejim', ru: 'Светлая тема', en: 'Light mode' },
     darkMode: { az: 'Qaranlıq rejim', ru: 'Тёмная тема', en: 'Dark mode' },
+    theme: { az: 'Mövzu', ru: 'Тема', en: 'Theme' },
+    themeLight: { az: 'İşıqlı', ru: 'Светлая', en: 'Light' },
+    themeDark: { az: 'Qaranlıq', ru: 'Тёмная', en: 'Dark' },
+    themeSystem: { az: 'Sistem', ru: 'Системная', en: 'System' },
     notifications: { az: 'Bildirişlər', ru: 'Уведомления', en: 'Notifications' },
     pending: { az: 'gözləyən', ru: 'ожидающих', en: 'pending' },
     newApplication: { az: 'yeni müraciət', ru: 'новая заявка', en: 'new application' },

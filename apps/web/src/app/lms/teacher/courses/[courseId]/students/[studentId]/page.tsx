@@ -71,7 +71,7 @@ export default function TeacherStudentProgress() {
 
   return (
     <div className="space-y-6">
-      <button onClick={() => router.push(`/lms/teacher/courses/${courseId}`)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors">
+      <button onClick={() => router.push(`/lms/teacher/courses/${courseId}`)} className="flex items-center gap-2 py-2.5 -my-2.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 transition-colors">
         <ArrowLeft className="w-4 h-4" /> {t('backToCourse')}
       </button>
 
@@ -95,10 +95,10 @@ export default function TeacherStudentProgress() {
             </button>
           )}
           <div className={`${canViewAs && data?.student ? '' : 'ml-auto '}text-right`}>
-            <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">{data?.progress || 0}%</p>
-            <p className="text-xs text-gray-400">{t('progress')}</p>
+            <p className="text-2xl font-bold text-primary-600 dark:text-primary-300">{data?.progress || 0}%</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{t('progress')}</p>
             {data?.openLessons !== undefined && (
-              <p className="text-[11px] text-gray-400">{t('progressOfOpen', { done: data.completedLessons ?? 0, open: data.openLessons })}</p>
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('progressOfOpen', { done: data.completedLessons ?? 0, open: data.openLessons })}</p>
             )}
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function TeacherStudentProgress() {
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-primary-500 text-primary-600 dark:text-primary-300' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'}`}
           >
             {k === 'progress' ? t('progress') : k === 'actions' ? t('evTitle') : t('aiConvTitle')}
           </button>
@@ -132,14 +132,14 @@ export default function TeacherStudentProgress() {
             {data.lessons.map((l: any, i: number) => {
               const status = l.progress?.status || 'NOT_STARTED';
               const Icon = status === 'COMPLETED' ? CheckCircle2 : status === 'IN_PROGRESS' ? PlayCircle : Circle;
-              const color = status === 'COMPLETED' ? 'text-green-500' : status === 'IN_PROGRESS' ? 'text-blue-500' : 'text-gray-300';
+              const color = status === 'COMPLETED' ? 'text-green-700 dark:text-green-500' : status === 'IN_PROGRESS' ? 'text-blue-600 dark:text-blue-500' : 'text-gray-700 dark:text-gray-300';
               return (
                 <div key={l.id} className="flex items-center gap-3 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-3">
-                  {l.openForGroup === false ? <Lock className="w-5 h-5 text-gray-400" /> : <Icon className={`w-5 h-5 ${color}`} />}
-                  <span className={`text-sm font-medium ${l.openForGroup === false ? 'text-gray-400' : 'text-gray-900 dark:text-white'}`}>{i + 1}. {tField(l, 'title')}</span>
-                  {l.openForGroup === false && <span className="text-xs text-gray-400">{t('parentLessonLocked')}</span>}
+                  {l.openForGroup === false ? <Lock className="w-5 h-5 text-gray-500 dark:text-gray-400" /> : <Icon className={`w-5 h-5 ${color}`} />}
+                  <span className={`text-sm font-medium ${l.openForGroup === false ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-white'}`}>{i + 1}. {tField(l, 'title')}</span>
+                  {l.openForGroup === false && <span className="text-xs text-gray-500 dark:text-gray-400">{t('parentLessonLocked')}</span>}
                   {l.progress?.completedAt && (
-                    <span className="ml-auto text-xs text-gray-400">{new Date(l.progress.completedAt).toLocaleDateString()}</span>
+                    <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">{new Date(l.progress.completedAt).toLocaleDateString()}</span>
                   )}
                 </div>
               );
@@ -188,7 +188,7 @@ export default function TeacherStudentProgress() {
                     c.type === 'BEHAVIOR' ? 'bg-amber-100 text-amber-700' :
                     'bg-blue-100 text-blue-700'
                   }`}>{c.type}</span>
-                  <span className="text-xs text-gray-400">{new Date(c.createdAt).toLocaleDateString()}</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">{new Date(c.createdAt).toLocaleDateString()}</span>
                 </div>
                 <p className="text-sm text-gray-700 dark:text-gray-300">{c.comment}</p>
               </div>
