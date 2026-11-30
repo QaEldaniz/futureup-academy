@@ -152,7 +152,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
                   titleEn: true,
                 },
               },
-              // Group of the student in this course (null = course default group)
+              // Group of the student in this course (null = not in a group)
               group: { select: { id: true, name: true, isDefault: true } },
             },
           },
@@ -381,6 +381,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
         completedLessons: groupProgress.completed,
         openLessons: groupProgress.open,
         groupId: access.groupId,
+        noGroup: access.noGroup,
         comments,
       },
     });

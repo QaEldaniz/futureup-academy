@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  App, buildTestApp, resetDb, createStudent, createTeacher, createCourse, enroll, bearer, openLessonsForDefaultGroup,
+  App, buildTestApp, resetDb, createStudent, createTeacher, createCourse, enroll, bearer, openLessonsForUngrouped,
 } from './helpers';
 import { awardXP } from '../src/utils/gamification.js';
 import { habitView } from '../src/utils/habit.js';
@@ -28,7 +28,7 @@ async function lessonSetup() {
   const st = await createStudent(app.prisma);
   const { course, lessons } = await createCourse(app.prisma, { lessons: 1 });
   await enroll(app.prisma, st.id, course.id);
-  await openLessonsForDefaultGroup(app.prisma, course.id, [lessons[0].id]);
+  await openLessonsForUngrouped(app.prisma, course.id, [lessons[0].id]);
   const url = `/api/student/courses/${course.id}/lessons/${lessons[0].id}/progress`;
   const post = (status: string) => app.inject({ method: 'POST', url, headers: bearer(app, st.id, 'student'), payload: { status } });
   return { st, post };

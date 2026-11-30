@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { App, buildTestApp, resetDb, createStudent, createAdmin, createCourse, enroll, bearer, openLessonsForDefaultGroup } from './helpers';
+import { App, buildTestApp, resetDb, createStudent, createAdmin, createCourse, enroll, bearer, openLessonsForUngrouped } from './helpers';
 
 // QA: NEW_QUIZ must not reveal the title of a quiz whose lesson is still closed for the student's group.
 
@@ -16,7 +16,7 @@ async function setup(quizData: Record<string, unknown>) {
   const group = await app.prisma.group.create({ data: { courseId: course.id, name: 'Closed group' } });
   await enroll(app.prisma, open.id, course.id);
   await enroll(app.prisma, closed.id, course.id, group.id);
-  await openLessonsForDefaultGroup(app.prisma, course.id, [lessons[0].id]);
+  await openLessonsForUngrouped(app.prisma, course.id, [lessons[0].id]);
   const quiz = await app.prisma.quiz.create({ data: { courseId: course.id, title: 'Secret quiz', isPublished: false, ...quizData } });
   await app.prisma.quizQuestion.create({ data: { quizId: quiz.id, type: 'TRUE_FALSE', question: '?', correctAnswer: ['true'] } });
   const publish = (extra: Record<string, unknown> = {}) => app.inject({

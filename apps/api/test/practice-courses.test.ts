@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { App, buildTestApp, resetDb, createStudent, createCourse, enroll, bearer, openLessonsForDefaultGroup } from './helpers';
+import { App, buildTestApp, resetDb, createStudent, createCourse, enroll, bearer, openLessonsForUngrouped } from './helpers';
 
 // GET /api/quizzes/student/practice/courses — practice test count per enrolled course
 
@@ -19,7 +19,7 @@ describe('GET /api/quizzes/student/practice/courses', () => {
     const { course: notMine } = await createCourse(app.prisma);
     await enroll(app.prisma, st.id, a.id);
     await enroll(app.prisma, st.id, b.id);
-    await openLessonsForDefaultGroup(app.prisma, a.id, [lessons[0].id]);
+    await openLessonsForUngrouped(app.prisma, a.id, [lessons[0].id]);
 
     const practice = { kind: 'PRACTICE' as const, category: 'materials', isPublished: true };
     await app.prisma.quiz.createMany({

@@ -5,7 +5,6 @@ import { auditLog } from '../utils/audit.js';
 import { bakuDateString } from '../utils/activity.js';
 import { realStudentWhere } from '../utils/real-students.js';
 import { enrollmentPayments, currentMonth, MONTH_RE } from '../utils/payments.js';
-import { defaultGroupId } from '../utils/lesson-access.js';
 import {
   parsePeriod, dateColumnRange, timeRange, daysBetween, addDays, emptyAttendance, addAttendance, attendancePercent, riskOf,
   DEFAULT_PASS, type Period, type AttendanceCounts,
@@ -87,8 +86,9 @@ export async function ceoRoutes(server: FastifyInstance) {
     };
     if (str(q.courseId)) where.courseId = q.courseId;
     if (str(q.studentId)) where.studentId = q.studentId;
-    if (str(q.groupId)) where.groupId = q.groupId!.startsWith('default-') ? null : q.groupId;
-    if (q.groupId?.startsWith('default-')) where.courseId = q.groupId.slice('default-'.length);
+    // groupId=none → enrollments without a group
+    if (q.groupId === 'none') where.groupId = null;
+    else if (str(q.groupId)) where.groupId = q.groupId;
     if (q.status === 'ACTIVE' || q.status === 'COMPLETED' || q.status === 'DROPPED') where.status = q.status;
     else if (q.status !== 'all') where.status = 'ACTIVE';
     return prisma.studentCourse.findMany({
@@ -326,9 +326,10 @@ export async function ceoRoutes(server: FastifyInstance) {
   // ==========================================
 
   /** Lessons opened for the student's group (published) vs completed, per enrollment. Read-only (no lazy group rows). */
-  async function lessonStats(rows: Array<{ studentId: string; courseId: string; groupId: string | null; group: { id: string } | null }>) {
-    const groupOf = (e: (typeof rows)[number]) => (e.groupId && e.group ? e.groupId : defaultGroupId(e.courseId));
-    const groupIds = [...new Set(rows.map(groupOf))];
+  async function lessonStats(rows: Array<{ studentId: string; courseId: string; groupId: string | null; group: { id: string; isDefault?: boolean } | null }>) {
+    // Without a (real) group nothing is open for the student
+    const groupOf = (e: (typeof rows)[number]) => (e.groupId && e.group && !e.group.isDefault ? e.groupId : null);
+    const groupIds = [...new Set(rows.map(groupOf).filter((g): g is string => !!g))];
     const opened = await prisma.groupLesson.findMany({
       where: { groupId: { in: groupIds }, openedAt: { not: null }, lesson: { isPublished: true } },
       select: { groupId: true, lessonId: true },
@@ -346,7 +347,8 @@ export async function ceoRoutes(server: FastifyInstance) {
     for (const d of done) doneBy.set(d.studentId, (doneBy.get(d.studentId) || new Set()).add(d.lessonId));
     const out = new Map<string, { opened: number; completed: number; percent: number | null }>();
     for (const e of rows) {
-      const open = openBy.get(groupOf(e)) || new Set<string>();
+      const gid = groupOf(e);
+      const open = (gid && openBy.get(gid)) || new Set<string>();
       const mine = doneBy.get(e.studentId) || new Set<string>();
       const completed = [...open].filter((id) => mine.has(id)).length;
       out.set(key(e.studentId, e.courseId), { opened: open.size, completed, percent: open.size ? Math.round((completed / open.size) * 100) : null });

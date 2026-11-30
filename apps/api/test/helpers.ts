@@ -91,10 +91,16 @@ export async function enroll(prisma: PrismaClient, studentId: string, courseId: 
   return prisma.studentCourse.create({ data: { studentId, courseId, status: 'ACTIVE', startDate: new Date(), groupId } });
 }
 
-/** Opens lessons for the course default group (what the teacher does in «Уроки группы»). */
-export async function openLessonsForDefaultGroup(prisma: PrismaClient, courseId: string, lessonIds: string[]) {
-  const { ensureDefaultGroup, syncGroupLessons } = await import('../src/utils/lesson-access.js');
-  const g = await ensureDefaultGroup(prisma, courseId);
+/**
+ * Puts every enrollment of the course that has no group into the course group «Main» (created on first use)
+ * and opens the lessons for that group (what the admin + teacher do: assign a group, then «Уроки группы»).
+ * There is no default group: students without a group see no lessons.
+ */
+export async function openLessonsForUngrouped(prisma: PrismaClient, courseId: string, lessonIds: string[]) {
+  const { syncGroupLessons } = await import('../src/utils/lesson-access.js');
+  const g = (await prisma.group.findFirst({ where: { courseId, name: 'Main' } }))
+    ?? (await prisma.group.create({ data: { courseId, name: 'Main' } }));
+  await prisma.studentCourse.updateMany({ where: { courseId, groupId: null }, data: { groupId: g.id } });
   await syncGroupLessons(prisma, g.id, courseId);
   await prisma.groupLesson.updateMany({ where: { groupId: g.id, lessonId: { in: lessonIds } }, data: { openedAt: new Date() } });
   return g;

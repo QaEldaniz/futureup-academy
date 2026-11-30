@@ -3,7 +3,7 @@ import { createReadStream, promises as fs } from 'fs';
 import path from 'path';
 import { anyAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { auditLog } from '../utils/audit.js';
-import { syncGroupLessons, ensureDefaultGroup, lessonNumbers } from '../utils/lesson-access.js';
+import { syncGroupLessons, lessonNumbers } from '../utils/lesson-access.js';
 import { channelKey, openStream, publish, studentPresence, onPresence, allowUserRequest, closeAll, LiveClient } from '../utils/live-hub.js';
 import { lessonViewer, isCourseStaff, resolveCourseGroup, actorName, Viewer } from '../utils/live-access.js';
 import { extendSnapshot } from '../utils/live-session.js';
@@ -186,10 +186,10 @@ export async function liveRoutes(server: FastifyInstance) {
     if (!lesson) return reply.status(404).send({ success: false, message: 'Lesson not found' });
     if (!(await isCourseStaff(server, request.user, lesson.courseId))) return reply.status(403).send({ success: false, message: 'Access denied' });
 
-    const def = await ensureDefaultGroup(server.prisma, lesson.courseId);
+    // Real groups only: the legacy default group is never offered (lessons opened there reached nobody)
     const groups = await server.prisma.group.findMany({
-      where: { courseId: lesson.courseId },
-      orderBy: [{ isDefault: 'asc' }, { createdAt: 'asc' }],
+      where: { courseId: lesson.courseId, isDefault: false },
+      orderBy: { createdAt: 'asc' },
       select: { id: true, name: true, isDefault: true, _count: { select: { enrollments: true } } },
     });
     const groupLessons = await server.prisma.groupLesson.findMany({ where: { lessonId, groupId: { in: groups.map((g) => g.id) } } });
@@ -211,7 +211,7 @@ export async function liveRoutes(server: FastifyInstance) {
         number: numbers.get(lessonId) || String(idx + 1),
         deck,
         groups: groups.map((g) => ({
-          id: g.id, name: g.name, isDefault: g.isDefault || g.id === def.id, students: g._count.enrollments,
+          id: g.id, name: g.name, isDefault: false, students: g._count.enrollments,
           lessonOpenedAt: openBy.get(g.id) ?? null,
           liveSessionId: sessions.find((s) => s.groupId === g.id)?.id ?? null,
         })),

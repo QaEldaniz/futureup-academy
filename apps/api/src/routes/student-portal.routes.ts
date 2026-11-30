@@ -86,8 +86,10 @@ export async function studentPortalRoutes(server: FastifyInstance) {
     const nextLessons = new Map<string, unknown>();
     const openCounts = new Map<string, number>();
     const groupProgress = new Map<string, GroupProgress>();
+    const noGroup = new Set<string>();
     for (const cid of courseIds) {
       const access = await studentAccess(server.prisma, id, cid);
+      if (access.noGroup) noGroup.add(cid);
       openCounts.set(cid, access.openIds.size);
       groupProgress.set(cid, await progressFromAccess(server.prisma, id, access));
       const openOrdered = access.ordered.filter((r) => r.open).map((r) => r.lessonId);
@@ -111,6 +113,8 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       },
       nextLesson: nextLessons.get(e.courseId) ?? null,
       openLessons: openCounts.get(e.courseId) ?? 0,
+      // Not in a group of the course yet: no lessons are open («Вас ещё не добавили в группу»)
+      noGroup: noGroup.has(e.courseId),
     }));
 
     return reply.send({ success: true, data });
@@ -198,6 +202,8 @@ export async function studentPortalRoutes(server: FastifyInstance) {
         ...course,
         lessons: lessonsWithProgress,
         openLessons: access.openIds.size,
+        // Real student without a group of this course: nothing is open until the school assigns a group
+        noGroup: access.noGroup,
         enrollment,
         // percentage = completed / lessons opened for the student's group
         courseProgress: { ...(courseProgress || { lastAccessedAt: null }), ...(await progressFromAccess(server.prisma, id, access)) },
@@ -221,7 +227,7 @@ export async function studentPortalRoutes(server: FastifyInstance) {
     // Closed for the student's group -> 403 (no title, materials, tasks or quizzes)
     const access = await studentAccess(server.prisma, id, courseId);
     if (access.ordered.some((r) => r.lessonId === lessonId) && !access.openIds.has(lessonId)) {
-      return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
+      return reply.status(403).send({ success: false, locked: true, ...(access.noGroup ? { noGroup: true } : {}), message: LOCKED_MESSAGE });
     }
 
     const lesson = await server.prisma.lesson.findFirst({

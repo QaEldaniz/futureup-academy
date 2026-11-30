@@ -4,13 +4,13 @@ import { auditLog } from '../utils/audit.js';
 import { logServerEvent } from '../utils/events.js';
 import { notifyLessonsOpened } from '../utils/course-events.js';
 import {
-  ensureDefaultGroup, defaultGroupId, syncGroupLessons, lessonNumbers, isTrainer, courseProgressMap, REAL_STUDENT,
+  syncGroupLessons, lessonNumbers, isTrainer, courseProgressMap, REAL_STUDENT,
 } from '../utils/lesson-access.js';
 
 /**
  * Teacher LMS: per-group lesson order and access ("Уроки группы").
  * Registered under /api/teacher. Teachers manage only their courses (TeacherCourse), admins all.
- * The group id "default" means the course default group (students without a group of this course).
+ * Only real groups of the course: there is no "default" group (students without a group see no lessons).
  */
 
 async function hasCourseAccess(server: FastifyInstance, user: { id: string; type: string }, courseId: string) {
@@ -42,17 +42,13 @@ export async function groupLessonRoutes(server: FastifyInstance) {
       return null;
     }
     if (rawGroupId === undefined) return { courseId, groupId: '' };
-    let groupId = rawGroupId;
-    if (rawGroupId === 'default' || rawGroupId === defaultGroupId(courseId)) {
-      groupId = (await ensureDefaultGroup(server.prisma, courseId)).id;
-    } else {
-      const g = await server.prisma.group.findFirst({ where: { id: rawGroupId, courseId }, select: { id: true } });
-      if (!g) {
-        reply.status(404).send({ success: false, message: 'Group not found in this course' });
-        return null;
-      }
+    // Legacy default groups (isDefault) are never addressable: lessons opened there reached nobody.
+    const g = await server.prisma.group.findFirst({ where: { id: rawGroupId, courseId, isDefault: false }, select: { id: true } });
+    if (!g) {
+      reply.status(404).send({ success: false, message: 'Group not found in this course' });
+      return null;
     }
-    return { courseId, groupId };
+    return { courseId, groupId: g.id };
   }
 
   function journal(request: FastifyRequest, courseId: string, groupId: string, action: string, meta: Record<string, unknown>) {
@@ -132,27 +128,22 @@ export async function groupLessonRoutes(server: FastifyInstance) {
     };
   }
 
-  // GET /courses/:courseId/lesson-groups — groups of the course (+ the default group)
+  // GET /courses/:courseId/lesson-groups — real groups of the course (never the legacy default group)
   server.get('/courses/:courseId/lesson-groups', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const r = await resolve(request, reply);
     if (!r) return;
-    const def = await ensureDefaultGroup(server.prisma, r.courseId);
     const groups = await server.prisma.group.findMany({
-      where: { courseId: r.courseId },
-      orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+      where: { courseId: r.courseId, isDefault: false },
+      orderBy: { createdAt: 'asc' },
       select: { id: true, name: true, isDefault: true, startDate: true, endDate: true },
     });
-    // Membership is per enrollment (StudentCourse.groupId); null or a group of another course = default group
+    // Membership is per enrollment (StudentCourse.groupId); students without a group of the course are not counted
     const enrolled = await server.prisma.studentCourse.findMany({
-      where: { courseId: r.courseId, status: 'ACTIVE', student: REAL_STUDENT },
+      where: { courseId: r.courseId, status: 'ACTIVE', student: REAL_STUDENT, groupId: { in: groups.map((g) => g.id) } },
       select: { groupId: true },
     });
-    const realIds = new Set(groups.filter((g) => !g.isDefault).map((g) => g.id));
     const counts = new Map<string, number>();
-    for (const e of enrolled) {
-      const gid = e.groupId && realIds.has(e.groupId) ? e.groupId : def.id;
-      counts.set(gid, (counts.get(gid) || 0) + 1);
-    }
+    for (const e of enrolled) counts.set(e.groupId!, (counts.get(e.groupId!) || 0) + 1);
     return reply.send({
       success: true,
       data: groups.map((g) => ({ ...g, studentCount: counts.get(g.id) || 0 })),
@@ -171,11 +162,8 @@ export async function groupLessonRoutes(server: FastifyInstance) {
   server.get('/courses/:courseId/lesson-groups/:groupId/students', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const r = await resolve(request, reply);
     if (!r) return;
-    const isDef = r.groupId === defaultGroupId(r.courseId);
     const rows = await server.prisma.studentCourse.findMany({
-      where: isDef
-        ? { courseId: r.courseId, student: REAL_STUDENT, OR: [{ groupId: null }, { groupId: r.groupId }, { group: { courseId: { not: r.courseId } } }] }
-        : { courseId: r.courseId, groupId: r.groupId, student: REAL_STUDENT },
+      where: { courseId: r.courseId, groupId: r.groupId, student: REAL_STUDENT },
       select: { status: true, student: { select: { id: true, name: true, email: true, photo: true } } },
       orderBy: { student: { name: 'asc' } },
     });
