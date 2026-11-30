@@ -15,7 +15,7 @@ import { endpoints } from './api';
  * lesson, quiz, quizzes, assignment, assignments, practice, courses, ai-tutor. dashboard / other
  * are logged as LMS time only.
  */
-export type Section = 'dashboard' | 'courses' | 'lesson' | 'quizzes' | 'assignment' | 'assignments' | 'practice' | 'other';
+export type Section = 'dashboard' | 'courses' | 'lesson' | 'quizzes' | 'assignment' | 'assignments' | 'practice' | 'ai-tutor' | 'other';
 
 const PING_MS = 60_000;
 const IDLE_MS = 120_000;

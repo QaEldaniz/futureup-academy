@@ -2,10 +2,12 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
+import { WelcomeBanner } from '@/components/buddy/WelcomeBanner';
 import { HabitCard } from '@/components/HabitCard';
 import { Button, Card, EmptyView, ErrorView, Icon, LoadingView, Pill, ProgressBar, Row, Screen, SectionTitle, T } from '@/components/ui';
 import { useCourses, useHabit, useMyAssignments } from '@/hooks/queries';
 import { useActivitySection } from '@/lib/activity';
+import { useBuddyScreen } from '@/lib/buddy/BuddyProvider';
 import { useFeatures } from '@/lib/appConfig';
 import type { Enrollment, StudentAssignment } from '@/lib/api/types';
 import { formatDate, useI18n } from '@/lib/i18n';
@@ -22,6 +24,7 @@ function nextAssignment(items: StudentAssignment[] | undefined): StudentAssignme
 
 export default function Dashboard() {
   useActivitySection('dashboard');
+  useBuddyScreen({ section: 'dashboard' });
   const { t, tField, dateLocale } = useI18n();
   const { c } = useTheme();
   const { user } = useSession();
@@ -53,6 +56,8 @@ export default function Dashboard() {
         <T v="muted">{t('hello')}</T>
         <T v="title" testID="dashboard-greeting">{user?.name || t('student')}</T>
       </View>
+
+      <WelcomeBanner />
 
       {habitData ? <HabitCard habit={habitData} compact /> : null}
 

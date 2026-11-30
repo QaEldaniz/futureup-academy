@@ -179,4 +179,17 @@ describe('api client', () => {
     expect(client.clockSkewMs).toBeGreaterThan(3000);
     expect(client.clockSkewMs).toBeLessThan(7000);
   });
+
+  it('requestRaw: refreshes on 401, returns the raw response, throws ApiError on 403', async () => {
+    const { client, calls } = setup({ accessToken: 'OLD', refreshToken: 'R1' }, (url, init) => {
+      if (url.endsWith('/api/auth/refresh')) return { status: 200, body: { success: true, data: { token: 'NEW', refreshToken: 'R2' } } };
+      if (url.endsWith('/denied')) return { status: 403, body: { success: false, message: 'AI tutor not enabled for this course' } };
+      return header(init, 'Authorization') === 'Bearer NEW' ? { status: 200, body: { token: 'hi' } } : { status: 401 };
+    });
+    const res = await client.requestRaw('/api/ai-tutor/chat/c1', { method: 'POST', body: { message: 'x' } });
+    expect(await res.text()).toBe('{"token":"hi"}');
+    expect(refreshCalls(calls)).toHaveLength(1);
+    expect(calls[calls.length - 1].init.credentials).toBe('omit');
+    await expect(client.requestRaw('/denied', { method: 'POST', body: {} })).rejects.toMatchObject({ status: 403 });
+  });
 });

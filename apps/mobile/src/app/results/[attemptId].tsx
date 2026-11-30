@@ -8,6 +8,7 @@ import { AnswerStrip, AttemptHistoryChart, ScoreRing, StatTile } from '@/compone
 import { Button, Card, ErrorView, Icon, LoadingView, Pill, Row, Screen, T } from '@/components/ui';
 import { qk } from '@/hooks/queries';
 import { endpoints } from '@/lib/api';
+import { useBuddy, useBuddyScreen } from '@/lib/buddy/BuddyProvider';
 import type { QuizResult, ReviewAnswer } from '@/lib/api/types';
 import { useI18n } from '@/lib/i18n';
 import { answerStats, formatDuration, historyPoints, scoreTier, takeFreshResult } from '@/lib/quizVisual';
@@ -28,6 +29,8 @@ export default function ResultsScreen() {
   const q = useQuery<QuizResult>({ queryKey: qk.results(attemptId), queryFn: () => endpoints.quizResults(attemptId), staleTime: Infinity });
 
   const r = q.data;
+  const buddy = useBuddy();
+  useBuddyScreen({ section: 'results', courseId: r?.quiz?.courseId });
   // quizId: top level on GET results (the attempt is spread), nested on the POST complete response
   const quizId = r?.quizId ?? r?.attempt?.quizId;
   const history = useQuery({
@@ -41,8 +44,12 @@ export default function ResultsScreen() {
   const [celebrate, setCelebrate] = useState(false);
   useEffect(() => {
     if (!r) return;
+    if (!takeFreshResult(attemptId)) return;
+    // the buddy reacts only to an attempt finished just now (a fail / a top score), never to history
+    buddy.quizResult({ attemptId, quizId: r.quizId ?? r.attempt?.quizId, courseId: r.quiz?.courseId, title: r.quiz?.title, score: r.score, passed: r.passed });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot celebration after a fresh pass
-    if (takeFreshResult(attemptId) && r.passed === true) setCelebrate(true);
+    if (r.passed === true) setCelebrate(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per result
   }, [r, attemptId]);
 
   if (q.isPending) return <LoadingView />;

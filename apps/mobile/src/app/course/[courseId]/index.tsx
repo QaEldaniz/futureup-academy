@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Button, Card, ErrorView, Icon, LoadingView, ProgressBar, Row, T } from '@/components/ui';
 import { qk } from '@/hooks/queries';
 import { useActivitySection } from '@/lib/activity';
+import { useBuddyScreen } from '@/lib/buddy/BuddyProvider';
 import { endpoints } from '@/lib/api';
 import type { CourseDetail, CourseLesson } from '@/lib/api/types';
 import { useI18n } from '@/lib/i18n';
@@ -76,6 +77,7 @@ function LessonRow({ lesson, courseId }: { lesson: CourseLesson; courseId: strin
 export default function CourseScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   useActivitySection('courses', courseId);
+  useBuddyScreen({ section: 'course', courseId });
   const { tField } = useI18n();
   const { c } = useTheme();
   const q = useQuery({ queryKey: qk.course(courseId), queryFn: () => endpoints.course(courseId) });

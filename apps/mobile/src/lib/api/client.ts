@@ -243,6 +243,44 @@ export function createApiClient(opts: ApiClientOptions) {
     return handle<T>(res);
   }
 
+  /**
+   * Authenticated request that returns the raw Response, for streamed bodies (AI tutor NDJSON).
+   * `fetchImpl` lets the caller use a streaming fetch (expo/fetch). The timeout covers only the
+   * wait for the response headers; `signal` can abort the request and the body at any time.
+   * Non-2xx -> ApiError (same codes as request()).
+   */
+  async function requestRaw(path: string, o: RequestOptions & { fetchImpl?: typeof fetch } = {}): Promise<Response> {
+    const method = o.method ?? (o.body !== undefined ? 'POST' : 'GET');
+    const impl = o.fetchImpl ?? doFetch;
+    const res = await withAuth(o.auth !== false, path, async (token) => {
+      const headers: Record<string, string> = commonHeaders();
+      if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const ctrl = new AbortController();
+      let timedOut = false;
+      const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, o.timeoutMs ?? timeoutMs);
+      if (o.signal?.aborted) ctrl.abort();
+      o.signal?.addEventListener?.('abort', () => ctrl.abort());
+      try {
+        return await impl(url(path, o.query), {
+          method, headers, body: o.body !== undefined ? JSON.stringify(o.body) : undefined, signal: ctrl.signal, credentials: 'omit',
+        });
+      } catch (e) {
+        if (o.signal?.aborted) throw e;
+        throw new ApiError(0, timedOut ? 'TIMEOUT' : 'NETWORK', e instanceof Error ? e.message : String(e));
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+    noteServerTime(res);
+    if (!res.ok) {
+      const err = parseApiError(res.status, await readJson(res));
+      if (err.code === 'PASSWORD_CHANGE_REQUIRED') opts.onPasswordChangeRequired?.();
+      throw err;
+    }
+    return res;
+  }
+
   /** Multipart upload (field `file`) with progress 0..1. Uses XHR because fetch has no upload progress. */
   async function upload<T = unknown>(path: string, file: UploadFile, onProgress?: (p: number) => void): Promise<ApiEnvelope<T>> {
     const createXhr = opts.createXhr ?? (() => new XMLHttpRequest() as unknown as XhrLike);
@@ -271,6 +309,7 @@ export function createApiClient(opts: ApiClientOptions) {
 
   return {
     request,
+    requestRaw,
     upload,
     get: <T>(path: string, o?: Omit<RequestOptions, 'method' | 'body'>) => request<T>(path, { ...o, method: 'GET' }),
     post: <T>(path: string, body?: unknown, o?: Omit<RequestOptions, 'method' | 'body'>) =>

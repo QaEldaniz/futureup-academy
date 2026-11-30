@@ -288,3 +288,17 @@ export interface GamificationSummary {
   totalBadges: number;
   earnedBadges: number;
 }
+
+/** One chat message of the AI tutor (GET /api/ai-tutor/history/:courseId). */
+export interface TutorMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp?: string;
+}
+
+export interface TutorHistory {
+  sessionId?: string;
+  messages: TutorMessage[];
+  feedback?: { messageIndex: number; rating: number }[];
+  hiddenInViewAs?: boolean;
+}
