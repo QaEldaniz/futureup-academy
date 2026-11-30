@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { App, buildTestApp, resetDb, createStudent, createCourse, enroll, bearer, openLessonsForDefaultGroup } from './helpers';
+import { App, buildTestApp, resetDb, createStudent, createCourse, enroll, bearer, openLessonsForUngrouped } from './helpers';
 
 // Review-14: GET /api/quizzes/student/:quizId/attempts
 
@@ -56,7 +56,7 @@ describe('GET /api/quizzes/student/:quizId/attempts', () => {
     const locked = await get(quiz.id, st.id);
     expect(locked.statusCode).toBe(403);
     expect(locked.json().locked).toBe(true);
-    await openLessonsForDefaultGroup(app.prisma, course.id, [lessons[0].id]);
+    await openLessonsForUngrouped(app.prisma, course.id, [lessons[0].id]);
     expect((await get(quiz.id, st.id)).statusCode).toBe(200);
   });
 

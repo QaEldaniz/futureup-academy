@@ -351,7 +351,7 @@ model StudentCourse {
   status    EnrollmentStatus @default(ACTIVE)
   startDate DateTime?
   endDate   DateTime?
-  // Group of this course the student studies in (null = the course default group).
+  // Group of this course the student studies in (null = not in a group: no lessons are open for them).
   // Membership is per enrollment, so a student of several courses has a group in each.
   groupId   String?
   // Monthly tuition fee (AZN) of this enrollment; null = the course price (Course.price)
@@ -404,8 +404,8 @@ model Group {
   startDate DateTime?
   endDate   DateTime?
 
-  // One "default" group per course (id = "default-<courseId>"), created lazily: students of the course
-  // who are not in a real group of that course follow its lesson order/access (managed by the course teacher).
+  // LEGACY, always false: the per-course "default" group was removed (migration 20261201100000_remove_default_group).
+  // Kept only for backward compatibility; the code never creates such a group and ignores rows where it is true.
   isDefault Boolean @default(false)
 
   course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -457,6 +457,34 @@ model GroupQuizAccess {
   @@id([groupId, quizId])
   @@index([quizId])
   @@map("group_quiz_access")
+}
+
+// Archive (read-only): lesson openings of the removed per-course default groups, copied by migration
+// 20261201100000_remove_default_group before those groups were deleted. No foreign keys on purpose.
+model RemovedDefaultGroupOpening {
+  courseId   String
+  lessonId   String
+  groupId    String
+  position   Int
+  openedAt   DateTime
+  openedById String?
+  removedAt  DateTime @default(now())
+
+  @@id([courseId, lessonId])
+  @@map("removed_default_group_openings")
+}
+
+// Archive (read-only): exam openings (GroupQuizAccess) of the removed default groups.
+model RemovedDefaultGroupExamOpening {
+  courseId   String
+  quizId     String
+  groupId    String
+  openedAt   DateTime
+  openedById String?
+  removedAt  DateTime @default(now())
+
+  @@id([courseId, quizId])
+  @@map("removed_default_group_exam_openings")
 }
 
 // ==========================================

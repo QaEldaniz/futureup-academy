@@ -36,8 +36,27 @@ function Header({ course }: { course: CourseDetail }) {
         <Button title={t('quizzes')} icon="help-circle-outline" kind="secondary" style={{ flex: 1 }} onPress={() => router.push(`/course/${course.id}/quizzes`)} testID="course-quizzes" />
         <Button title={t('assignments')} icon="clipboard-outline" kind="secondary" style={{ flex: 1 }} onPress={() => router.push(`/course/${course.id}/assignments`)} testID="course-assignments" />
       </Row>
-      <T v="label" style={{ marginTop: space.sm }}>{t('lessonsAndMaterials')} · {t('lessonsOpenOf', { open: course.openLessons, total: course.lessons.length })}</T>
+      {course.noGroup ? (
+        <NoGroupNotice />
+      ) : (
+        <T v="label" style={{ marginTop: space.sm }}>{t('lessonsAndMaterials')} · {t('lessonsOpenOf', { open: course.openLessons, total: course.lessons.length })}</T>
+      )}
     </View>
+  );
+}
+
+/** The student is not in a group of this course yet: nothing is open, so no locked list — a clear message. */
+function NoGroupNotice() {
+  const { t } = useI18n();
+  const { c } = useTheme();
+  return (
+    <Card testID="course-no-group">
+      <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.md }}>
+        <Icon name="people-outline" size={32} color={c.textMuted} />
+        <T v="h3" style={{ textAlign: 'center' }}>{t('noGroupYetTitle')}</T>
+        <T v="muted" style={{ textAlign: 'center' }}>{t('noGroupYet')}</T>
+      </View>
+    </Card>
   );
 }
 
@@ -90,7 +109,7 @@ export default function CourseScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }} testID="course-screen">
       <Stack.Screen options={{ title: tField(course, 'title') }} />
       <FlashList
-        data={course.lessons}
+        data={course.noGroup ? [] : course.lessons}
         keyExtractor={(l) => l.id}
         renderItem={({ item }) => <LessonRow lesson={item} courseId={courseId} />}
         ListHeaderComponent={<Header course={course} />}

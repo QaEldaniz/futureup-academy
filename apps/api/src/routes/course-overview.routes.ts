@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { adminAuth } from '../middleware/auth.middleware.js';
 import { activitySummaryFor, bakuDayOffset, asApMap } from '../utils/activity.js';
-import { courseProgressMap, ensureDefaultGroup, effectiveGroupId, lessonNumbers, REAL_STUDENT } from '../utils/lesson-access.js';
+import { courseProgressMap, effectiveGroupId, lessonNumbers, REAL_STUDENT } from '../utils/lesson-access.js';
 
 /**
  * Admin course overview (/admin/courses/[id]). Registered under /api/admin/course-overview.
@@ -57,7 +57,6 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
     const { courseId } = request.params as { courseId: string };
     const course = await courseOr404(courseId, reply);
     if (!course) return;
-    await ensureDefaultGroup(server.prisma, courseId);
     const enrollments = await server.prisma.studentCourse.findMany({
       where: { courseId, student: REAL_STUDENT },
       select: {
@@ -103,7 +102,8 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
           student: e.student,
           status: e.status,
           group: real ? { id: real.id, name: real.name } : null,
-          groupId: effectiveGroupId(courseId, real?.id ?? null),
+          groupId: real?.id ?? null, // null = not in a group (sees no lessons until assigned)
+          noGroup: !real,
           progress: p?.percentage ?? 0,
           completedLessons: p?.completed ?? 0,
           openLessons: p?.open ?? 0,
@@ -206,9 +206,14 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
       where: { courseId, student: REAL_STUDENT },
       select: { studentId: true, groupId: true, group: { select: { courseId: true, isDefault: true } } },
     });
+    // groupId=none → students without a group
     const groupFilter = q.groupId && q.groupId !== 'all' ? q.groupId : null;
     const ids = enrollments
-      .filter((e) => !groupFilter || effectiveGroupId(courseId, e.group?.isDefault ? null : e.groupId, e.group?.courseId ?? null) === groupFilter)
+      .filter((e) => {
+        if (!groupFilter) return true;
+        const gid = effectiveGroupId(courseId, e.groupId, e.group?.courseId ?? null, e.group?.isDefault);
+        return groupFilter === 'none' ? gid === null : gid === groupFilter;
+      })
       .map((e) => e.studentId);
 
     const since = bakuDayOffset(days - 1);

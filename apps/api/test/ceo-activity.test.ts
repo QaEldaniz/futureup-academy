@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  App, buildTestApp, resetDb, createStudent, createCourse, createAdmin, enroll, bearer, openLessonsForDefaultGroup, MOBILE,
+  App, buildTestApp, resetDb, createStudent, createCourse, createAdmin, enroll, bearer, openLessonsForUngrouped, MOBILE,
 } from './helpers';
 import { bakuDateString } from '../src/utils/activity.js';
 import { parsePeriod, addDays, riskOf, attendancePercent, emptyAttendance, addAttendance } from '../src/utils/ceo-activity.js';
@@ -60,7 +60,7 @@ describe('GET /api/admin/ceo/activity', () => {
     const lazy = await createStudent(app.prisma, { name: 'Bəxtiyar' });
     const tester = await createStudent(app.prisma, { name: 'QA tester', isTest: true });
     for (const s of [real, lazy, tester]) await enroll(app.prisma, s.id, course.id);
-    await openLessonsForDefaultGroup(app.prisma, course.id, [lessons[0].id, lessons[1].id]);
+    await openLessonsForUngrouped(app.prisma, course.id, [lessons[0].id, lessons[1].id]);
     await app.prisma.lessonProgress.create({ data: { studentId: real.id, lessonId: lessons[0].id, status: 'COMPLETED', completedAt: new Date() } });
     // a completed lesson that is not opened for the group does not count
     await app.prisma.lessonProgress.create({ data: { studentId: real.id, lessonId: lessons[2].id, status: 'COMPLETED', completedAt: new Date() } });

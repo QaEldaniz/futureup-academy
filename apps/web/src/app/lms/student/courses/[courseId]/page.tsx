@@ -146,8 +146,17 @@ export default function StudentCourseDetail() {
         </button>
       </div>
 
+      {/* Not in a group of this course yet: nothing is open — say so instead of a wall of locked lessons */}
+      {course.noGroup && (
+        <div role="status" className="text-center bg-amber-50 dark:bg-amber-900/20 rounded-2xl border border-amber-200 dark:border-amber-800 px-6 py-10">
+          <UsersIcon className="w-10 h-10 text-amber-500 mx-auto mb-3" />
+          <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{t('noGroupYetTitle')}</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-300">{t('noGroupYet')}</p>
+        </div>
+      )}
+
       {/* Lessons */}
-      <div>
+      {!course.noGroup && <div>
         <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
           {t('lessons')} ({course.lessons?.length || 0})
           <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
@@ -201,7 +210,7 @@ export default function StudentCourseDetail() {
             );
           })}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

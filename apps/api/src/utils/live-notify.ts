@@ -1,5 +1,4 @@
 import type { PrismaClient } from '@prisma/client';
-import { defaultGroupId } from './lesson-access.js';
 
 /**
  * «Урок начался» — in-app notification to the students of the group when a live session starts.
@@ -10,14 +9,13 @@ export async function notifyLiveStarted(
   prisma: PrismaClient,
   p: { courseId: string; groupId: string; lessonId: string; lessonTitle: { az: string; ru: string; en: string }; teacherName?: string | null },
 ) {
-  const isDefault = p.groupId === defaultGroupId(p.courseId);
+  // Members of the real group only (students without a group are not part of any live lesson)
   const enrollments = await prisma.studentCourse.findMany({
     where: {
       courseId: p.courseId,
       status: 'ACTIVE',
-      ...(isDefault
-        ? { OR: [{ groupId: null }, { groupId: p.groupId }, { group: { courseId: { not: p.courseId } } }] }
-        : { groupId: p.groupId }),
+      groupId: p.groupId,
+      group: { courseId: p.courseId, isDefault: false },
     },
     select: { studentId: true },
   });

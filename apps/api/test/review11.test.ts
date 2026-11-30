@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  App, buildTestApp, resetDb, createStudent, createTeacher, createCourse, enroll, bearer, openLessonsForDefaultGroup,
+  App, buildTestApp, resetDb, createStudent, createTeacher, createCourse, enroll, bearer, openLessonsForUngrouped,
 } from './helpers';
 import { installFakePush } from './push-fake';
 import { parseHabitPatch, habitView, recordStudy, updateHabit } from '../src/utils/habit.js';
@@ -66,7 +66,7 @@ describe('ASSIGNMENT_DUE with group access in one pass', () => {
     const closedSt = await createStudent(app.prisma);
     await enroll(app.prisma, openSt.id, course.id);
     await enroll(app.prisma, closedSt.id, course.id, group.id);
-    await openLessonsForDefaultGroup(app.prisma, course.id, [lessons[0].id]);
+    await openLessonsForUngrouped(app.prisma, course.id, [lessons[0].id]);
     const now = new Date();
     await app.prisma.assignment.create({ data: { courseId: course.id, title: 'L1 homework', lessonId: lessons[0].id, dueDate: new Date(now.getTime() + 3600_000) } });
     expect(await runAssignmentDueJob(app.prisma, now)).toBe(1);

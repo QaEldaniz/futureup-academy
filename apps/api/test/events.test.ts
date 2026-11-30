@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  App, buildTestApp, resetDb, createStudent, createTeacher, createCourse, enroll, bearer, openLessonsForDefaultGroup,
+  App, buildTestApp, resetDb, createStudent, createTeacher, createCourse, enroll, bearer, openLessonsForUngrouped,
 } from './helpers';
 import { installFakePush, flushPushes, FakePush } from './push-fake';
 import { runAssignmentDueJob } from '../src/utils/course-events.js';
@@ -18,43 +18,49 @@ const notes = (userId: string, type = 'COURSE_UPDATE' as const) => app.prisma.no
 async function courseWithGroups() {
   const teacher = await createTeacher(app.prisma);
   const { course, lessons } = await createCourse(app.prisma, { lessons: 3, teacherId: teacher.id });
+  const main = await app.prisma.group.create({ data: { courseId: course.id, name: 'Main' } });
   const group = await app.prisma.group.create({ data: { courseId: course.id, name: 'Group A' } });
-  const inDefault = await createStudent(app.prisma);
+  const inMain = await createStudent(app.prisma);
   const inGroup = await createStudent(app.prisma);
+  const ungrouped = await createStudent(app.prisma);
   const tester = await createStudent(app.prisma, { isTest: true });
   const dropped = await createStudent(app.prisma);
-  await enroll(app.prisma, inDefault.id, course.id);
+  await enroll(app.prisma, inMain.id, course.id, main.id);
   await enroll(app.prisma, inGroup.id, course.id, group.id);
-  await enroll(app.prisma, tester.id, course.id);
-  await app.prisma.studentCourse.create({ data: { studentId: dropped.id, courseId: course.id, status: 'DROPPED' } });
-  await app.prisma.deviceToken.create({ data: { userId: inDefault.id, userType: 'student', token: 'ExponentPushToken[def]', platform: 'ios', locale: 'ru' } });
-  return { teacher, course, lessons, group, inDefault, inGroup, tester, dropped, h: bearer(app, teacher.id, 'teacher') };
+  await enroll(app.prisma, ungrouped.id, course.id);
+  await enroll(app.prisma, tester.id, course.id, main.id);
+  await app.prisma.studentCourse.create({ data: { studentId: dropped.id, courseId: course.id, status: 'DROPPED', groupId: main.id } });
+  await app.prisma.deviceToken.create({ data: { userId: inMain.id, userType: 'student', token: 'ExponentPushToken[def]', platform: 'ios', locale: 'ru' } });
+  await app.prisma.deviceToken.create({ data: { userId: ungrouped.id, userType: 'student', token: 'ExponentPushToken[nog]', platform: 'ios', locale: 'ru' } });
+  return { teacher, course, lessons, main, group, inMain, inGroup, ungrouped, tester, dropped, h: bearer(app, teacher.id, 'teacher') };
 }
 
 const open = (h: Record<string, string>, courseId: string, groupId: string, payload: object) =>
   app.inject({ method: 'POST', url: `/api/teacher/courses/${courseId}/lesson-groups/${groupId}/open`, headers: h, payload });
 
 describe('lesson opened for a group → COURSE_UPDATE', () => {
-  it('default group: only its active real students get it (bell + localized push with the lesson link)', async () => {
+  it('a group: only its active real students get it (bell + localized push with the lesson link)', async () => {
     const c = await courseWithGroups();
-    const res = await open(c.h, c.course.id, 'default', { lessonIds: [c.lessons[0].id] });
+    const res = await open(c.h, c.course.id, c.main.id, { lessonIds: [c.lessons[0].id] });
     expect(res.statusCode).toBe(200);
     expect(res.json().data.changed).toEqual([c.lessons[0].id]);
     await flushPushes();
 
-    const [n] = await notes(c.inDefault.id);
+    const [n] = await notes(c.inMain.id);
     expect(n).toMatchObject({
       title: 'New Lesson Opened', message: 'Lesson "Lesson 1" is now open',
       link: `/lms/student/courses/${c.course.id}/lessons/${c.lessons[0].id}`,
     });
     expect(await notes(c.inGroup.id)).toHaveLength(0);
+    expect(await notes(c.ungrouped.id)).toHaveLength(0);
+    expect(push.to('ExponentPushToken[nog]')).toHaveLength(0);
     expect(await notes(c.tester.id)).toHaveLength(0);
     expect(await notes(c.dropped.id)).toHaveLength(0);
     expect(push.to('ExponentPushToken[def]')[0]).toMatchObject({ title: 'Открыт новый урок', body: 'Урок 1' });
     expect(push.to('ExponentPushToken[def]')[0].data).toMatchObject({ type: 'COURSE_UPDATE', link: n.link, notificationId: n.id });
 
     // the student can now open the lesson the notification points to
-    const lesson = await app.inject({ method: 'GET', url: `/api/student/courses/${c.course.id}/lessons/${c.lessons[0].id}`, headers: bearer(app, c.inDefault.id, 'student') });
+    const lesson = await app.inject({ method: 'GET', url: `/api/student/courses/${c.course.id}/lessons/${c.lessons[0].id}`, headers: bearer(app, c.inMain.id, 'student') });
     expect(lesson.statusCode).toBe(200);
   });
 
@@ -62,30 +68,44 @@ describe('lesson opened for a group → COURSE_UPDATE', () => {
     const c = await courseWithGroups();
     await open(c.h, c.course.id, c.group.id, { lessonIds: [c.lessons[0].id] });
     expect(await notes(c.inGroup.id)).toHaveLength(1);
-    expect(await notes(c.inDefault.id)).toHaveLength(0);
+    expect(await notes(c.inMain.id)).toHaveLength(0);
+    expect(await notes(c.ungrouped.id)).toHaveLength(0);
+  });
+
+  it('there is no default group: "default" is 404, a student without a group is never notified and sees nothing', async () => {
+    const c = await courseWithGroups();
+    expect((await open(c.h, c.course.id, 'default', { lessonIds: [c.lessons[0].id] })).statusCode).toBe(404);
+    expect((await open(c.h, c.course.id, `default-${c.course.id}`, { lessonIds: [c.lessons[0].id] })).statusCode).toBe(404);
+    expect(await app.prisma.group.count({ where: { isDefault: true } })).toBe(0);
+    await open(c.h, c.course.id, c.main.id, { lessonIds: [c.lessons[0].id] });
+    await open(c.h, c.course.id, c.group.id, { lessonIds: [c.lessons[1].id] });
+    expect(await notes(c.ungrouped.id)).toHaveLength(0);
+    const lesson = await app.inject({ method: 'GET', url: `/api/student/courses/${c.course.id}/lessons/${c.lessons[0].id}`, headers: bearer(app, c.ungrouped.id, 'student') });
+    expect(lesson.statusCode).toBe(403);
+    expect(lesson.json()).toMatchObject({ locked: true, noGroup: true });
   });
 
   it('several lessons at once → one notification linking to the course', async () => {
     const c = await courseWithGroups();
-    await open(c.h, c.course.id, 'default', { upToLessonId: c.lessons[1].id });
-    const n = await notes(c.inDefault.id);
+    await open(c.h, c.course.id, c.main.id, { upToLessonId: c.lessons[1].id });
+    const n = await notes(c.inMain.id);
     expect(n).toHaveLength(1);
     expect(n[0]).toMatchObject({ title: 'New Lessons Opened', link: `/lms/student/courses/${c.course.id}` });
   });
 
   it('re-opening an already open lesson and opening an unpublished one notify nobody', async () => {
     const c = await courseWithGroups();
-    await open(c.h, c.course.id, 'default', { lessonIds: [c.lessons[0].id] });
-    await open(c.h, c.course.id, 'default', { lessonIds: [c.lessons[0].id] });
+    await open(c.h, c.course.id, c.main.id, { lessonIds: [c.lessons[0].id] });
+    await open(c.h, c.course.id, c.main.id, { lessonIds: [c.lessons[0].id] });
     await app.prisma.lesson.update({ where: { id: c.lessons[2].id }, data: { isPublished: false } });
-    await open(c.h, c.course.id, 'default', { lessonIds: [c.lessons[2].id] });
-    expect(await notes(c.inDefault.id)).toHaveLength(1);
+    await open(c.h, c.course.id, c.main.id, { lessonIds: [c.lessons[2].id] });
+    expect(await notes(c.inMain.id)).toHaveLength(1);
   });
 
   it('closing lessons sends nothing', async () => {
     const c = await courseWithGroups();
-    await openLessonsForDefaultGroup(app.prisma, c.course.id, [c.lessons[0].id]);
-    const res = await app.inject({ method: 'POST', url: `/api/teacher/courses/${c.course.id}/lesson-groups/default/close`, headers: c.h, payload: { all: true } });
+    await openLessonsForUngrouped(app.prisma, c.course.id, [c.lessons[0].id]);
+    const res = await app.inject({ method: 'POST', url: `/api/teacher/courses/${c.course.id}/lesson-groups/${c.main.id}/close`, headers: c.h, payload: { all: true } });
     expect(res.statusCode).toBe(200);
     expect(await app.prisma.notification.count()).toBe(0);
   });

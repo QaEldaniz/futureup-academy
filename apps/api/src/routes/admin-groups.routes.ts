@@ -3,15 +3,17 @@ import { Prisma } from '@prisma/client';
 import { adminAuth, adminWriteAuth } from '../middleware/auth.middleware.js';
 import { auditLog } from '../utils/audit.js';
 import { logServerEvent } from '../utils/events.js';
-import { ensureDefaultGroup, defaultGroupId, courseProgressMap, REAL_STUDENT } from '../utils/lesson-access.js';
+import { courseProgressMap, REAL_STUDENT } from '../utils/lesson-access.js';
 
 /**
  * Admin: study groups of a course and their members. Registered under /api/admin/groups.
  *
  * Membership is per enrollment (StudentCourse.groupId): a student of several courses has a group in each.
- * groupId = null means the course default group ("default-<courseId>", created lazily), which can not be
- * renamed or deleted. Deleting a regular group returns its students to the default group (FK SetNull)
+ * groupId = null means the student is NOT in a group: they see no lessons until an admin assigns a group.
+ * There is no "default" group any more: legacy rows with Group.isDefault = true are never listed, never
+ * addressable and never created. Deleting a group leaves its students without a group (groupId = null)
  * and removes its lesson access (GroupLesson / GroupQuizAccess cascade).
+ * In member-moving endpoints the target "none" (or null / "") means "remove from the group".
  *
  * Reading: any admin (adminAuth). Changes: ADMIN / SUPER_ADMIN only (adminWriteAuth; EDITOR is read-only).
  * Teachers have read-only views in /api/teacher/courses/:courseId/lesson-groups.
@@ -59,52 +61,76 @@ export async function adminGroupRoutes(server: FastifyInstance) {
     return course;
   }
 
-  /** Resolves a group id ("default" / "default-<courseId>" allowed when courseId is known). */
+  /** Resolves a real group id (legacy default groups are treated as not found). */
   async function groupOr404(groupId: string, reply: FastifyReply, courseId?: string) {
-    if (courseId && (groupId === 'default' || groupId === defaultGroupId(courseId))) {
-      if (!(await courseOr404(courseId, reply))) return null;
-      return prisma.group.findUniqueOrThrow({ where: { id: (await ensureDefaultGroup(prisma, courseId)).id }, select: groupSelect });
-    }
     const g = await prisma.group.findUnique({ where: { id: groupId }, select: groupSelect });
-    if (!g || (courseId && g.courseId !== courseId)) {
+    if (!g || g.isDefault || (courseId && g.courseId !== courseId)) {
       reply.status(404).send({ success: false, message: 'Group not found' });
       return null;
     }
     return g;
   }
 
-  /** Groups of a course with student counts (default first). */
-  async function courseGroups(courseId: string) {
-    const def = await ensureDefaultGroup(prisma, courseId);
-    const [groups, enrolled, openCounts] = await Promise.all([
-      prisma.group.findMany({ where: { courseId }, orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }], select: groupSelect }),
-      prisma.studentCourse.findMany({ where: { courseId, student: REAL_STUDENT }, select: { groupId: true, status: true } }),
-      prisma.groupLesson.groupBy({ by: ['groupId'], where: { group: { courseId }, openedAt: { not: null } }, _count: { _all: true } }),
-    ]);
-    const realIds = new Set(groups.filter((g) => !g.isDefault).map((g) => g.id));
-    const counts = new Map<string, { all: number; active: number }>();
-    for (const e of enrolled) {
-      const gid = e.groupId && realIds.has(e.groupId) ? e.groupId : def.id;
-      const c = counts.get(gid) || { all: 0, active: 0 };
-      c.all++;
-      if (e.status === 'ACTIVE') c.active++;
-      counts.set(gid, c);
+  /**
+   * Target of a member move: a real group of the course, or null = "without a group"
+   * ("none", null or ""). Legacy "default" aliases are gone: an archived ex-default group keeps its
+   * "default-<courseId>" id and is addressed like any other group.
+   * undefined = the error reply was already sent.
+   */
+  async function targetOr404(raw: unknown, reply: FastifyReply, courseId: string): Promise<{ id: string | null } | undefined> {
+    if (raw === null || raw === undefined || raw === '' || raw === 'none') {
+      return (await courseOr404(courseId, reply)) ? { id: null } : undefined;
     }
-    const open = new Map(openCounts.map((o) => [o.groupId, o._count._all]));
-    return groups.map((g) => ({
-      ...g,
-      studentCount: counts.get(g.id)?.all || 0,
-      activeStudentCount: counts.get(g.id)?.active || 0,
-      openLessons: open.get(g.id) || 0,
-    }));
+    if (typeof raw !== 'string') {
+      reply.status(400).send({ success: false, message: 'Invalid groupId' });
+      return undefined;
+    }
+    const g = await groupOr404(raw, reply, courseId);
+    return g ? { id: g.id } : undefined;
   }
 
-  /** Enrollments of the course (optionally only of one group), with effective group and progress. */
-  async function enrollments(courseId: string, opts: { groupId?: string; search?: string } = {}) {
-    const def = defaultGroupId(courseId);
+  /** Real groups of a course with student counts + the number of enrolled students without a group. */
+  async function courseGroupsWithUngrouped(courseId: string) {
+    const [groups, enrolled, openCounts] = await Promise.all([
+      prisma.group.findMany({ where: { courseId, isDefault: false }, orderBy: { createdAt: 'asc' }, select: groupSelect }),
+      prisma.studentCourse.findMany({ where: { courseId, student: REAL_STUDENT }, select: { groupId: true, status: true } }),
+      prisma.groupLesson.groupBy({ by: ['groupId'], where: { group: { courseId, isDefault: false }, openedAt: { not: null } }, _count: { _all: true } }),
+    ]);
+    const realIds = new Set(groups.map((g) => g.id));
+    const counts = new Map<string, { all: number; active: number }>();
+    const ungrouped = { studentCount: 0, activeStudentCount: 0 };
+    for (const e of enrolled) {
+      if (e.groupId && realIds.has(e.groupId)) {
+        const c = counts.get(e.groupId) || { all: 0, active: 0 };
+        c.all++;
+        if (e.status === 'ACTIVE') c.active++;
+        counts.set(e.groupId, c);
+      } else {
+        ungrouped.studentCount++;
+        if (e.status === 'ACTIVE') ungrouped.activeStudentCount++;
+      }
+    }
+    const open = new Map(openCounts.map((o) => [o.groupId, o._count._all]));
+    return {
+      groups: groups.map((g) => ({
+        ...g,
+        studentCount: counts.get(g.id)?.all || 0,
+        activeStudentCount: counts.get(g.id)?.active || 0,
+        openLessons: open.get(g.id) || 0,
+      })),
+      ungrouped,
+    };
+  }
+  const courseGroups = async (courseId: string) => (await courseGroupsWithUngrouped(courseId)).groups;
+
+  /**
+   * Enrollments of the course (optionally only of one group, or groupId null = only students without a group),
+   * with their group and progress.
+   */
+  async function enrollments(courseId: string, opts: { groupId?: string | null; search?: string } = {}) {
     // Test accounts (Student.isTest) are never listed / counted as group members
     const where: Prisma.StudentCourseWhereInput = { courseId, student: REAL_STUDENT };
-    if (opts.groupId === def) where.OR = [{ groupId: null }, { groupId: def }, { group: { courseId: { not: courseId } } }];
+    if (opts.groupId === null) where.OR = [{ groupId: null }, { group: { isDefault: true } }, { group: { courseId: { not: courseId } } }];
     else if (opts.groupId) where.groupId = opts.groupId;
     if (opts.search) {
       where.student = {
@@ -133,9 +159,9 @@ export async function adminGroupRoutes(server: FastifyInstance) {
         ...r.student,
         status: r.status,
         enrolledAt: r.startDate,
-        groupId: inCourse ? r.group!.id : def,
+        groupId: inCourse ? r.group!.id : null,
         groupName: inCourse ? r.group!.name : null,
-        inDefaultGroup: !inCourse,
+        noGroup: !inCourse,
         progress: progress.get(r.student.id) ?? null,
       };
     });
@@ -143,21 +169,20 @@ export async function adminGroupRoutes(server: FastifyInstance) {
 
   /**
    * Puts enrolled students into a group of the course (moving them from their current group).
-   * target = default group -> groupId null. Returns per-student moves or the list of not enrolled ids.
+   * target null = remove from the group. Returns per-student moves or the list of not enrolled ids.
    */
-  async function assign(courseId: string, targetGroupId: string, studentIds: string[]) {
+  async function assign(courseId: string, targetGroupId: string | null, studentIds: string[]) {
     const rows = await prisma.studentCourse.findMany({
       where: { courseId, studentId: { in: studentIds } },
       select: { studentId: true, groupId: true },
     });
     const enrolled = new Set(rows.map((r) => r.studentId));
     const notEnrolled = studentIds.filter((id) => !enrolled.has(id));
-    if (notEnrolled.length) return { notEnrolled, moved: [] as Array<{ studentId: string; from: string; to: string }> };
-    const def = defaultGroupId(courseId);
-    const toValue = targetGroupId === def ? null : targetGroupId;
+    if (notEnrolled.length) return { notEnrolled, moved: [] as Array<{ studentId: string; from: string | null; to: string | null }> };
+    const toValue = targetGroupId;
     const moved = rows
-      .filter((r) => (r.groupId ?? null) !== toValue && !(toValue === null && r.groupId === def))
-      .map((r) => ({ studentId: r.studentId, from: r.groupId ?? def, to: targetGroupId }));
+      .filter((r) => (r.groupId ?? null) !== toValue)
+      .map((r) => ({ studentId: r.studentId, from: r.groupId ?? null, to: targetGroupId }));
     if (moved.length) {
       await prisma.studentCourse.updateMany({
         where: { courseId, studentId: { in: moved.map((m) => m.studentId) } },
@@ -169,22 +194,22 @@ export async function adminGroupRoutes(server: FastifyInstance) {
 
   // ─── Groups ────────────────────────────────────────────
 
-  // GET /courses/:courseId — groups of the course (+ default group) with counts and course teachers
+  // GET /courses/:courseId — real groups of the course with counts, students without a group, course teachers
   server.get('/courses/:courseId', { preHandler: [adminAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
     const course = await courseOr404(courseId, reply);
     if (!course) return;
-    const [groups, teachers] = await Promise.all([
-      courseGroups(courseId),
+    const [{ groups, ungrouped }, teachers] = await Promise.all([
+      courseGroupsWithUngrouped(courseId),
       prisma.teacherCourse.findMany({
         where: { courseId },
         select: { teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true, photo: true } } },
       }),
     ]);
-    return reply.send({ success: true, data: { course, teachers: teachers.map((t) => t.teacher), groups } });
+    return reply.send({ success: true, data: { course, teachers: teachers.map((t) => t.teacher), groups, ungrouped } });
   });
 
-  // POST /courses/:courseId — create a group { name, startDate?, endDate? }
+  // POST /courses/:courseId — create a group { name, startDate?, endDate? } (isDefault is never accepted)
   server.post('/courses/:courseId', { preHandler: [adminWriteAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
     if (!(await courseOr404(courseId, reply))) return;
@@ -195,7 +220,6 @@ export async function adminGroupRoutes(server: FastifyInstance) {
     const endDate = parseDate(body.endDate);
     if (startDate === 'invalid' || endDate === 'invalid') return reply.status(400).send({ success: false, message: 'Invalid date' });
     if (startDate && endDate && endDate < startDate) return reply.status(400).send({ success: false, message: 'endDate must be after startDate' });
-    await ensureDefaultGroup(prisma, courseId);
     const dup = await prisma.group.findFirst({ where: { courseId, name: { equals: name, mode: 'insensitive' } }, select: { id: true } });
     if (dup) return reply.status(409).send({ success: false, message: 'A group with this name already exists in the course' });
     const group = await prisma.group.create({
@@ -206,12 +230,11 @@ export async function adminGroupRoutes(server: FastifyInstance) {
     return reply.status(201).send({ success: true, data: group });
   });
 
-  // PUT /:groupId — update { name?, startDate?, endDate? } (not the default group)
+  // PUT /:groupId — update { name?, startDate?, endDate? }
   server.put('/:groupId', { preHandler: [adminWriteAuth] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
     const g = await groupOr404(groupId, reply);
     if (!g) return;
-    if (g.isDefault) return reply.status(400).send({ success: false, message: 'The default group can not be edited' });
     const body = (request.body || {}) as { name?: unknown; startDate?: unknown; endDate?: unknown };
     const data: Prisma.GroupUpdateInput = {};
     if (body.name !== undefined) {
@@ -242,34 +265,34 @@ export async function adminGroupRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data: group });
   });
 
-  // DELETE /:groupId — delete a regular group; its students go back to the default group
+  // DELETE /:groupId — delete a group; its students are left without a group
   server.delete('/:groupId', { preHandler: [adminWriteAuth] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
     const g = await groupOr404(groupId, reply);
     if (!g) return;
-    if (g.isDefault) return reply.status(400).send({ success: false, message: 'The default group can not be deleted' });
     const members = await prisma.studentCourse.count({ where: { groupId: g.id } });
     await prisma.$transaction([
       prisma.studentCourse.updateMany({ where: { groupId: g.id }, data: { groupId: null } }),
       prisma.student.updateMany({ where: { groupId: g.id }, data: { groupId: null } }), // legacy column
       prisma.group.delete({ where: { id: g.id } }), // GroupLesson / GroupQuizAccess cascade
     ]);
-    journal(request, 'delete', g.courseId, { groupId: g.id, name: g.name, studentsReturnedToDefault: members });
-    return reply.send({ success: true, data: { id: g.id, studentsReturnedToDefault: members } });
+    journal(request, 'delete', g.courseId, { groupId: g.id, name: g.name, studentsUngrouped: members });
+    return reply.send({ success: true, data: { id: g.id, studentsUngrouped: members } });
   });
 
   // ─── Members ───────────────────────────────────────────
 
   // GET /courses/:courseId/enrollments?search=&groupId= — enrolled students with their group (member picker)
+  // groupId=none → only students without a group
   server.get('/courses/:courseId/enrollments', { preHandler: [adminAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
     const q = request.query as { search?: string; groupId?: string };
     if (!(await courseOr404(courseId, reply))) return;
-    let groupId: string | undefined;
+    let groupId: string | null | undefined;
     if (q.groupId) {
-      const g = await groupOr404(q.groupId, reply, courseId);
-      if (!g) return;
-      groupId = g.id;
+      const t = await targetOr404(q.groupId, reply, courseId);
+      if (!t) return;
+      groupId = t.id;
     }
     const search = typeof q.search === 'string' ? q.search.trim().slice(0, 100) : '';
     return reply.send({ success: true, data: await enrollments(courseId, { groupId, search: search || undefined }) });
@@ -304,26 +327,25 @@ export async function adminGroupRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data: { moved: r.moved, students: await enrollments(g.courseId, { groupId: g.id }) } });
   });
 
-  // DELETE /:groupId/students/:studentId — remove from the group (back to the default group)
+  // DELETE /:groupId/students/:studentId — remove from the group (the student is left without a group)
   server.delete('/:groupId/students/:studentId', { preHandler: [adminWriteAuth] }, async (request, reply) => {
     const { groupId, studentId } = request.params as { groupId: string; studentId: string };
     const g = await groupOr404(groupId, reply);
     if (!g) return;
-    if (g.isDefault) return reply.status(400).send({ success: false, message: 'Students can not be removed from the default group; move them to another group' });
     const sc = await prisma.studentCourse.findUnique({ where: { studentId_courseId: { studentId, courseId: g.courseId } }, select: { groupId: true } });
     if (!sc || sc.groupId !== g.id) return reply.status(404).send({ success: false, message: 'Student is not in this group' });
     await prisma.studentCourse.update({ where: { studentId_courseId: { studentId, courseId: g.courseId } }, data: { groupId: null } });
     journal(request, 'members_remove', g.courseId, { groupId: g.id, studentId });
-    return reply.send({ success: true, data: { studentId, groupId: defaultGroupId(g.courseId) } });
+    return reply.send({ success: true, data: { studentId, groupId: null } });
   });
 
   // POST /courses/:courseId/move { studentIds, toGroupId } — transfer between groups of the course
-  // (toGroupId "default" = back to the default group)
+  // (toGroupId "none" = remove from their group)
   server.post('/courses/:courseId/move', { preHandler: [adminWriteAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
     const body = (request.body || {}) as { studentIds?: unknown; toGroupId?: unknown };
     if (typeof body.toGroupId !== 'string' || !body.toGroupId) return reply.status(400).send({ success: false, message: 'toGroupId is required' });
-    const g = await groupOr404(body.toGroupId, reply, courseId);
+    const g = await targetOr404(body.toGroupId, reply, courseId);
     if (!g) return;
     const ids = idList(body.studentIds);
     if (!ids) return reply.status(400).send({ success: false, message: 'studentIds must be a non-empty array' });
@@ -390,7 +412,7 @@ export async function adminGroupRoutes(server: FastifyInstance) {
       data.push({
         course: r.course,
         status: r.status,
-        groupId: inCourse ? r.groupId : defaultGroupId(r.courseId),
+        groupId: inCourse ? r.groupId : null, // null = without a group
         groups: groups.map((g) => ({ id: g.id, name: g.name, isDefault: g.isDefault, studentCount: g.studentCount, startDate: g.startDate })),
       });
     }
@@ -400,10 +422,8 @@ export async function adminGroupRoutes(server: FastifyInstance) {
   // PUT /courses/:courseId/students/:studentId { groupId } — set the student's group in this course
   server.put('/courses/:courseId/students/:studentId', { preHandler: [adminWriteAuth] }, async (request, reply) => {
     const { courseId, studentId } = request.params as { courseId: string; studentId: string };
-    const raw = (request.body as { groupId?: unknown })?.groupId;
-    const target = raw === null || raw === undefined || raw === '' ? 'default' : raw;
-    if (typeof target !== 'string') return reply.status(400).send({ success: false, message: 'Invalid groupId' });
-    const g = await groupOr404(target, reply, courseId);
+    const raw = (request.body as { groupId?: unknown })?.groupId; // null / "" / "none" = without a group
+    const g = await targetOr404(raw, reply, courseId);
     if (!g) return;
     const r = await assign(courseId, g.id, [studentId]);
     if (r.notEnrolled.length) {

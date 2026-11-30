@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  App, buildTestApp, resetDb, createStudent, createCourse, enroll, bearer, openLessonsForDefaultGroup, MOBILE,
+  App, buildTestApp, resetDb, createStudent, createCourse, enroll, bearer, openLessonsForUngrouped, MOBILE,
 } from './helpers';
 import { recordStudy, habitView, updateHabit, localDate, addDays, parseHabitPatch } from '../src/utils/habit.js';
 
@@ -257,7 +257,7 @@ describe('celebration on lesson completion', () => {
     const id = await student();
     const { course, lessons } = await createCourse(app.prisma, { lessons: 2 });
     await enroll(app.prisma, id, course.id);
-    await openLessonsForDefaultGroup(app.prisma, course.id, [lessons[0].id, lessons[1].id]);
+    await openLessonsForUngrouped(app.prisma, course.id, [lessons[0].id, lessons[1].id]);
     const h = { ...MOBILE, ...bearer(app, id, 'student') };
     await app.inject({ method: 'PUT', url: '/api/student/habit', headers: h, payload: { dailyGoal: { type: 'lessons', value: 1 } } });
 

@@ -52,7 +52,7 @@ export function CeoFiltersBar({ value, onChange, withDebt }: { value: FilterStat
       {groups.length > 0 && (
         <select className={sel} value={value.groupId} onChange={(e) => onChange({ ...value, groupId: e.target.value })} aria-label={t.group}>
           <option value="">{t.allGroups}</option>
-          <option value={`default-${value.courseId}`}>{t.noGroup}</option>
+          <option value="none">{t.noGroup}</option>
           {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
         </select>
       )}

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { studentAccess, ensureDefaultGroup, defaultGroupId } from './lesson-access.js';
+import { studentAccess } from './lesson-access.js';
 
 /**
  * Who may do what in a live lesson / with lesson recordings:
@@ -32,7 +32,7 @@ export async function studentLessonGroup(server: FastifyInstance, studentId: str
   });
   if (!enr || enr.status === 'DROPPED') return null;
   const access = await studentAccess(server.prisma, studentId, lesson.courseId);
-  if (!access.openIds.has(lesson.id)) return null;
+  if (!access.openIds.has(lesson.id) || !access.groupId) return null;
   return access.groupId;
 }
 
@@ -54,11 +54,10 @@ export async function lessonViewer(
   return null;
 }
 
-/** A group id of the course from a client value ("default" = the course default group); null when foreign. */
+/** A real group id of the course from a client value; null when foreign, unknown or a legacy default group. */
 export async function resolveCourseGroup(server: FastifyInstance, courseId: string, raw: unknown): Promise<string | null> {
   if (typeof raw !== 'string' || !raw || raw.length > 64) return null;
-  if (raw === 'default' || raw === defaultGroupId(courseId)) return (await ensureDefaultGroup(server.prisma, courseId)).id;
-  const g = await server.prisma.group.findFirst({ where: { id: raw, courseId }, select: { id: true } });
+  const g = await server.prisma.group.findFirst({ where: { id: raw, courseId, isDefault: false }, select: { id: true } });
   return g?.id ?? null;
 }
 

@@ -3,8 +3,10 @@ import { PrismaClient, Prisma } from '@prisma/client';
 /**
  * Per-group lesson order and access ("the teacher opens lessons for the group").
  *
- * - A student follows their group in the course (StudentCourse.groupId, per enrollment); otherwise
- *   (no group, or a group of another course) the course "default" group, managed by the course teacher.
+ * - A student follows their group in the course (StudentCourse.groupId, per enrollment). There is NO default
+ *   group: a real student without a (non-legacy) group of the course sees no lesson, no lesson-linked
+ *   quiz/assignment and no module exam until the school puts them into a group (StudentAccess.noGroup).
+ *   Legacy rows with Group.isDefault = true are ignored everywhere (never created, never listed).
  * - GroupLesson rows are created lazily: position = Lesson.order of the course, closed (openedAt = null).
  *   New lessons are appended at the end, deleted lessons disappear by cascade.
  * - A student sees a lesson only when it is published AND opened for their group.
@@ -17,9 +19,6 @@ import { PrismaClient, Prisma } from '@prisma/client';
  *   opened for the group (questions without sourceLessonId are always allowed).
  */
 
-export const DEFAULT_GROUP_NAME = 'Весь курс (по умолчанию)';
-export const defaultGroupId = (courseId: string) => `default-${courseId}`;
-
 const LESSON_CODE_RE = /<!-- qa-import:([^ ]+) -->/;
 
 /** Lesson numbers ("2.1") from the import marker in teacherGuide; fallback = position in course order. */
@@ -31,33 +30,33 @@ export async function lessonNumbers(prisma: PrismaClient, courseId: string): Pro
   return new Map(rows.map((r, i) => [r.id, r.code || String(i + 1)]));
 }
 
-/** The course default group (created on first use). */
-export async function ensureDefaultGroup(prisma: PrismaClient, courseId: string) {
-  const id = defaultGroupId(courseId);
-  return prisma.group.upsert({
-    where: { id },
-    create: { id, courseId, name: DEFAULT_GROUP_NAME, isDefault: true },
-    update: {},
+/**
+ * Group whose lesson access applies to this student in this course: StudentCourse.groupId when it is
+ * a real (non-default) group of this course, otherwise null = the student is not in a group.
+ * (Legacy Student.groupId is not used.)
+ */
+export async function studentGroupId(prisma: PrismaClient, studentId: string, courseId: string): Promise<string | null> {
+  const sc = await prisma.studentCourse.findUnique({
+    where: { studentId_courseId: { studentId, courseId } },
+    select: { group: { select: { id: true, courseId: true, isDefault: true } } },
   });
+  return sc?.group && sc.group.courseId === courseId && !sc.group.isDefault ? sc.group.id : null;
 }
 
 /**
- * Group whose lesson access applies to this student in this course: StudentCourse.groupId when it is
- * a group of this course, otherwise the course default group. (Legacy Student.groupId is not used.)
+ * Effective group id of an enrollment row: the group when it is a real group of this course,
+ * null otherwise (no group, a group of another course, or a legacy default group).
+ * `groupCourseId` / `groupIsDefault` undefined = not checked by the caller.
  */
-export async function studentGroupId(prisma: PrismaClient, studentId: string, courseId: string): Promise<string> {
-  const sc = await prisma.studentCourse.findUnique({
-    where: { studentId_courseId: { studentId, courseId } },
-    select: { group: { select: { id: true, courseId: true } } },
-  });
-  if (sc?.group && sc.group.courseId === courseId) return sc.group.id;
-  return (await ensureDefaultGroup(prisma, courseId)).id;
+export function effectiveGroupId(courseId: string, groupId: string | null, groupCourseId?: string | null, groupIsDefault?: boolean | null): string | null {
+  if (!groupId) return null;
+  if (groupCourseId !== undefined && groupCourseId !== courseId) return null;
+  if (groupIsDefault) return null;
+  return groupId;
 }
 
-/** Effective group id of an enrollment row (null/foreign group -> default group id of the course). */
-export function effectiveGroupId(courseId: string, groupId: string | null, groupCourseId?: string | null) {
-  return groupId && (groupCourseId === undefined || groupCourseId === courseId) ? groupId : defaultGroupId(courseId);
-}
+/** Prisma select of an enrollment's group for effectiveGroupId(). */
+export const enrollmentGroupSelect = { groupId: true, group: { select: { courseId: true, isDefault: true } } } as const;
 
 export interface GroupLessonRow {
   lessonId: string;
@@ -97,7 +96,10 @@ export async function syncGroupLessons(prisma: PrismaClient, groupId: string, co
 }
 
 export interface StudentAccess {
-  groupId: string;
+  /** Real group of the student in the course; null = not in a group. */
+  groupId: string | null;
+  /** Real (non-test) student without a group: nothing gated by group opening is open. */
+  noGroup: boolean;
   /** Published lessons in group order. */
   ordered: Array<GroupLessonRow & { open: boolean }>;
   /** Published lessons opened for the group. */
@@ -173,6 +175,7 @@ async function testStudentAccess(prisma: PrismaClient, studentId: string, course
   const ordered = lessons.map((l, i) => ({ lessonId: l.id, position: i + 1, openedAt: now, openedById: null, open: true }));
   return {
     groupId,
+    noGroup: false,
     ordered,
     openIds: new Set(lessons.map((l) => l.id)),
     openQuizIds: new Set(exams.map((q) => q.id)),
@@ -182,6 +185,21 @@ async function testStudentAccess(prisma: PrismaClient, studentId: string, course
 export async function studentAccess(prisma: PrismaClient, studentId: string, courseId: string): Promise<StudentAccess> {
   if (await isTestStudent(prisma, studentId)) return testStudentAccess(prisma, studentId, courseId);
   const groupId = await studentGroupId(prisma, studentId, courseId);
+  if (!groupId) {
+    // Not in a group: every published lesson is listed in course order but closed; no module exam is open.
+    const lessons = await prisma.lesson.findMany({
+      where: { courseId, isPublished: true },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true },
+    });
+    return {
+      groupId: null,
+      noGroup: true,
+      ordered: lessons.map((l, i) => ({ lessonId: l.id, position: i + 1, openedAt: null, openedById: null, open: false })),
+      openIds: new Set(),
+      openQuizIds: new Set(),
+    };
+  }
   const [rows, published, quizAccess] = await Promise.all([
     syncGroupLessons(prisma, groupId, courseId),
     prisma.lesson.findMany({ where: { courseId, isPublished: true }, select: { id: true } }),
@@ -191,6 +209,7 @@ export async function studentAccess(prisma: PrismaClient, studentId: string, cou
   const ordered = rows.filter((r) => pub.has(r.lessonId)).map((r) => ({ ...r, open: !!r.openedAt }));
   return {
     groupId,
+    noGroup: false,
     ordered,
     openIds: new Set(ordered.filter((r) => r.open).map((r) => r.lessonId)),
     openQuizIds: new Set(quizAccess.map((q) => q.quizId)),
@@ -257,20 +276,20 @@ export async function studentProgress(prisma: PrismaClient, studentId: string, c
 
 /** Group-based progress of many students of one course (teacher lists): few queries, one sync per group. */
 export async function courseProgressMap(prisma: PrismaClient, courseId: string, studentIds: string[]) {
-  const out = new Map<string, GroupProgress & { groupId: string }>();
+  const out = new Map<string, GroupProgress & { groupId: string | null }>();
   if (!studentIds.length) return out;
   const [enrollments, published] = await Promise.all([
     prisma.studentCourse.findMany({
       where: { courseId, studentId: { in: studentIds } },
-      select: { studentId: true, groupId: true, group: { select: { courseId: true } } },
+      select: { studentId: true, ...enrollmentGroupSelect },
     }),
     prisma.lesson.findMany({ where: { courseId, isPublished: true }, select: { id: true } }),
   ]);
   const pub = new Set(published.map((l) => l.id));
-  await ensureDefaultGroup(prisma, courseId);
-  const groupOf = new Map(enrollments.map((e) => [e.studentId, effectiveGroupId(courseId, e.groupId, e.group?.courseId ?? null)]));
+  const groupOf = new Map(enrollments.map((e) => [e.studentId, effectiveGroupId(courseId, e.groupId, e.group?.courseId ?? null, e.group?.isDefault)]));
   const openByGroup = new Map<string, Set<string>>();
   for (const gid of new Set(groupOf.values())) {
+    if (!gid) continue;
     const rows = await syncGroupLessons(prisma, gid, courseId);
     openByGroup.set(gid, new Set(rows.filter((r) => r.openedAt && pub.has(r.lessonId)).map((r) => r.lessonId)));
   }
@@ -282,8 +301,8 @@ export async function courseProgressMap(prisma: PrismaClient, courseId: string, 
       })
     : [];
   for (const sid of studentIds) {
-    const gid = groupOf.get(sid) ?? defaultGroupId(courseId);
-    const openSet = openByGroup.get(gid) ?? new Set<string>();
+    const gid = groupOf.get(sid) ?? null;
+    const openSet = (gid && openByGroup.get(gid)) || new Set<string>();
     const completed = done.filter((d) => d.studentId === sid && openSet.has(d.lessonId)).length;
     out.set(sid, {
       groupId: gid,

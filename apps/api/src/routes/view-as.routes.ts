@@ -3,7 +3,6 @@ import { anyAuth } from '../middleware/auth.middleware.js';
 import { auditLog } from '../utils/audit.js';
 import { logServerEvent } from '../utils/events.js';
 import { teacherHasStudent } from '../utils/activity.js';
-import { defaultGroupId } from '../utils/lesson-access.js';
 import {
   VIEW_AS_COOKIE, VIEW_AS_COOKIE_OPTIONS, VIEW_AS_TTL_SEC, readViewAsCookie, type ViewAsClaim,
 } from '../utils/view-as.js';
@@ -47,13 +46,11 @@ export async function viewAsRoutes(server: FastifyInstance) {
         const tc = await server.prisma.teacherCourse.findUnique({ where: { teacherId_courseId: { teacherId: u.id, courseId } } });
         if (!tc) return reply.status(403).send({ success: false, code: 'VIEW_AS_DENIED', message: 'Not your course' });
       }
-      const group = await server.prisma.group.findFirst({ where: { id: groupId, courseId }, select: { id: true, isDefault: true } });
-      const isDef = groupId === 'default' || groupId === defaultGroupId(courseId) || !!group?.isDefault;
-      if (!group && !isDef) return reply.status(404).send({ success: false, message: 'Group not found in this course' });
+      // Real groups only (there is no default group any more)
+      const group = await server.prisma.group.findFirst({ where: { id: groupId, courseId, isDefault: false }, select: { id: true } });
+      if (!group) return reply.status(404).send({ success: false, message: 'Group not found in this course' });
       const first = await server.prisma.studentCourse.findFirst({
-        where: isDef
-          ? { courseId, status: 'ACTIVE', OR: [{ groupId: null }, { group: { isDefault: true } }, { group: { courseId: { not: courseId } } }] }
-          : { courseId, status: 'ACTIVE', groupId },
+        where: { courseId, status: 'ACTIVE', groupId },
         orderBy: { student: { name: 'asc' } },
         select: { studentId: true },
       });
