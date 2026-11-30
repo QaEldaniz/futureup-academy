@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth';
 import MarkdownEditor from '@/components/shared/MarkdownEditor';
+import { api } from '@/lib/api';
+import { useLmsT } from '@/hooks/useLmsT';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 import { QuizStatsPanel } from '@/components/lms/insights/QuizStatsPanel';
 
@@ -103,6 +105,24 @@ export default function TeacherQuizzesPage() {
   const { courseId } = useParams();
   const router = useRouter();
   const { token } = useAuthStore();
+  const { t: lt } = useLmsT();
+
+  // Question images go to Cloudinary via /upload/file (admins and teachers), inserted as ![](url)
+  const uploadQuestionImage = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await api.upload<{ success: boolean; data?: { url: string }; message?: string }>(
+      '/upload/file', formData, { token: token || undefined },
+    );
+    if (!res.success || !res.data?.url) throw new Error(res.message || 'Upload failed');
+    return res.data.url;
+  };
+  const imageUploadLabels = {
+    insert: lt('quizInsertImage'),
+    uploading: lt('quizUploadingImage'),
+    failed: lt('quizImageUploadFailed'),
+    imageOnly: lt('quizImageOnly'),
+  };
 
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
@@ -1097,6 +1117,8 @@ export default function TeacherQuizzesPage() {
                   onChange={(v) => setQuestionForm((p) => ({ ...p, question: v }))}
                   placeholder="Enter your question (supports Markdown, code blocks, images)..."
                   minRows={4}
+                  onUploadImage={uploadQuestionImage}
+                  uploadLabels={imageUploadLabels}
                 />
               </div>
 

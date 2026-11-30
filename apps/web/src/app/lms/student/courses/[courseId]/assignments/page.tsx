@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { ArrowLeft, FileText, Upload, Calendar, Award, Bot, ArrowRight, AlertCircle } from 'lucide-react';
 import { markdownToPlainText } from '@/lib/utils';
+import { lessonReturnId, returnToLesson } from '@/lib/lesson-return';
 import { useLmsT } from '@/hooks/useLmsT';
 import { useViewAsReadOnly } from '@/hooks/useViewAs';
 import {
@@ -49,6 +50,9 @@ export default function StudentCourseAssignmentsPage() {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [linkProblem, setLinkProblem] = useState<string | null>(null);
   const deepLinkDone = useRef(false);
+  // Opened from a lesson card in a new tab: ?from=lesson&lesson=<id>
+  const [fromLesson, setFromLesson] = useState<string | null>(null);
+  useEffect(() => { setFromLesson(lessonReturnId()); }, []);
 
   const fetchAssignments = useCallback(async () => {
     try {
@@ -150,6 +154,14 @@ export default function StudentCourseAssignmentsPage() {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('navAssignments')}</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">{assignments.length} {t('totalAssignments')}</p>
         </div>
+        {fromLesson && (
+          <button
+            onClick={() => returnToLesson(courseId, fromLesson, (url) => router.push(url))}
+            className="ml-auto flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" /> {t('quizBackToLesson')}
+          </button>
+        )}
       </div>
 
       {linkProblem && (
