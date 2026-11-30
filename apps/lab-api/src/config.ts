@@ -20,6 +20,14 @@ export interface LabConfig {
   logLevel: string;
   /** Write request logs to the DB (M15). Off only in a few unit tests. */
   requestLogs: boolean;
+  /** HMAC-SHA256 secret shared with the LMS (server-to-server); null = LMS endpoints answer 503. */
+  lmsSharedSecret: string | null;
+  /** Max |now − ts| of a signed LMS request, seconds. */
+  lmsMaxSkewSec: number;
+  /** Lifetime of tenant tokens issued to the LMS (the student re-opens the stand from the LMS after it). */
+  lmsTokenTtl: string;
+  /** LMS calls per minute (all students come through the one LMS server IP). */
+  lmsRateLimitMax: number;
 }
 
 function parseEnvByHost(raw: string | undefined): Map<string, Environment> {
@@ -36,6 +44,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
   const jwtSecret = env.LAB_JWT_SECRET || (isProduction ? '' : DEV_SECRET);
   if (isProduction && (jwtSecret.length < 32 || jwtSecret === DEV_SECRET)) {
     throw new Error('LAB_JWT_SECRET must be set to a random string of at least 32 characters in production');
+  }
+  const lmsSharedSecret = env.LAB_LMS_SHARED_SECRET || null;
+  if (lmsSharedSecret && lmsSharedSecret.length < 32) {
+    throw new Error('LAB_LMS_SHARED_SECRET must be at least 32 characters (openssl rand -hex 32)');
   }
   const cfg: LabConfig = {
     isProduction,
@@ -56,6 +68,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     trustProxy: env.TRUST_PROXY ?? '127.0.0.1',
     logLevel: env.LOG_LEVEL || 'info',
     requestLogs: true,
+    lmsSharedSecret,
+    lmsMaxSkewSec: Number(env.LAB_LMS_MAX_SKEW_SEC || 120),
+    lmsTokenTtl: env.LAB_LMS_TOKEN_TTL || '12h',
+    lmsRateLimitMax: Number(env.LAB_LMS_RATE_LIMIT_MAX || 600),
   };
   return { ...cfg, ...overrides };
 }

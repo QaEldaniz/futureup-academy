@@ -21,6 +21,7 @@ import { deliveryRoutes } from './routes/delivery.js';
 import { orderRoutes } from './routes/orders.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { logRoutes } from './routes/logs.js';
+import { lmsRoutes } from './routes/lms.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -248,6 +249,7 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
   });
 
   await app.register(tenantRoutes, { prefix: API_PREFIX });
+  await app.register(lmsRoutes, { prefix: API_PREFIX });
   await app.register(authRoutes, { prefix: `${API_PREFIX}/auth` });
   await app.register(catalogRoutes, { prefix: API_PREFIX });
   await app.register(cartRoutes, { prefix: `${API_PREFIX}/cart` });

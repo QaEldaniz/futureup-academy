@@ -87,6 +87,7 @@ model Course {
   aiChatSessions  AiChatSession[]
   aiChatMessages   AiChatMessage[]
   aiAnalytics     AiAnalyticsSnapshot[]
+  bugReports      BugReport[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -229,6 +230,7 @@ model Student {
   aiChatMessages     AiChatMessage[]
   habit              StudentHabit?
   studyDays          StudyDay[]
+  bugReports         BugReport[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -825,6 +827,8 @@ model Lesson {
   sourcedQuestions QuizQuestion[] // practice questions taken from this lesson's quiz
   liveSessions     LiveSession[]
   recordings       LessonRecording[]
+  taskTemplates    LessonTaskTemplate[]
+  bugReports       BugReport[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1198,8 +1202,11 @@ model Assignment {
   lessonId    String?  // optional: lesson this assignment belongs to (shown inside the lesson)
   // dueDate for which the "due within 24 h" reminder (ASSIGNMENT_DUE) was sent; a moved deadline is reminded again
   dueNotifiedFor DateTime?
+  // FutureMart task bank: template this assignment was issued from («Выдать группе»), one assignment per template
+  taskTemplateId String? @unique
 
   course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  taskTemplate LessonTaskTemplate? @relation(fields: [taskTemplateId], references: [id], onDelete: SetNull)
   lesson      Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
   teacher     Teacher? @relation(fields: [teacherId], references: [id])
   submissions AssignmentSubmission[]
@@ -1935,4 +1942,74 @@ model RecordingBookmark {
 
   @@index([recordingId, userId])
   @@map("recording_bookmarks")
+}
+
+// ==========================================
+// FUTUREMART (training stand) — task bank + bug reports
+// ==========================================
+
+// Task bank of a lesson, imported from docs/qa-lab/teacher/lesson-blocks/<code>.futuremart_tasks.json
+// (apps/api/scripts/import-futuremart-tasks.ts). The teacher issues a template to the group («Выдать группе»)
+// → an Assignment linked to the lesson (Assignment.taskTemplateId).
+model LessonTaskTemplate {
+  id               String  @id @default(cuid())
+  lessonId         String
+  level            String // green (in class) | blue (homework) | purple (extra) | yellow (reinforcement)
+  title            String
+  description      String  @db.Text
+  estimatedMinutes Int?
+  check            String? // teacher | auto | ai | …
+  source           String // "futuremart:<lesson code>#<index>" — import key
+  position         Int     @default(0)
+
+  lesson     Lesson      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  assignment Assignment?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([lessonId, source])
+  @@map("lesson_task_templates")
+}
+
+// A student's bug report on the FutureMart stand, checked by lab-api (matchReport + reportQuality).
+// bugId / reasons / candidates are for the teacher only (never sent to the student: no catalog leakage).
+model BugReport {
+  id              String    @id @default(cuid())
+  studentId       String
+  courseId        String
+  lessonId        String?
+  tenant          String? // lab-api tenant id of the student's sandbox (null: never opened the stand)
+  release         String?
+  title           String
+  steps           String    @db.Text
+  expected        String    @db.Text
+  actual          String    @db.Text
+  environment     String?
+  severity        String?
+  priority        String?
+  attachments     String? // link (screenshot / video / request-id)
+  verdict         String // found | duplicate | not_a_bug | unknown | error (stand unavailable)
+  bugId           String?
+  score           Float?
+  reasons         Json?
+  candidates      Json?
+  qualityScore    Int?
+  qualityFeedback Json? // { summary, criteria: [{ id, label, score, max, feedback[] }] }
+  teacherVerdict  String? // teacher override: found | duplicate | not_a_bug | unknown
+  teacherBugId    String?
+  teacherNote     String?   @db.Text
+  reviewedById    String?
+  reviewedAt      DateTime?
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson  Lesson? @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([courseId, createdAt])
+  @@index([studentId, courseId])
+  @@map("bug_reports")
 }

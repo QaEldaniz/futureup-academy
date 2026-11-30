@@ -66,7 +66,12 @@ model Tenant {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   resetAt      DateTime?
+  /// LMS group (lab_groups.id) whose release this tenant follows; null = dev tenant / teacher without a group
+  groupId      String?
+  /// LMS role of the owner: student | teacher (kind = lms)
+  lmsRole      String?
 
+  group        LabGroup?      @relation(fields: [groupId], references: [id], onDelete: SetNull)
   users        User[]
   addresses    Address[]
   districts    District[]
@@ -86,7 +91,32 @@ model Tenant {
   requestLogs  RequestLog[]
   slotLoads    SlotLoad[]
 
+  @@index([groupId])
   @@map("tenants")
+}
+
+/// Group-level settings keyed by the LMS group id. Tenants of the group follow its release
+/// (the teacher switches it for the whole group with one call).
+model LabGroup {
+  /// LMS Group.id
+  id        String   @id
+  release   String   @default("1.0")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenants   Tenant[]
+
+  @@map("lab_groups")
+}
+
+/// Nonces of HMAC-signed LMS requests (replay protection). Rows older than the allowed clock skew
+/// cannot be replayed anyway (timestamp check) and are purged opportunistically.
+model LabNonce {
+  nonce     String   @id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("lab_nonces")
 }
 
 model User {

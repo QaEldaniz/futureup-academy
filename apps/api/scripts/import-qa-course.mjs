@@ -213,7 +213,9 @@ async function main() {
     const label = `${bl.num} ${bl.titleRu}`;
     const existing = matched.get(bl.num);
     await step(async (tx) => {
-      const guide = `${MARK(bl.num)}\n${bl.teacherGuide || ''}`.trim();
+      // The FutureMart block (scripts/import-futuremart-tasks.ts) is kept: it has its own import.
+      const fmBlock = existing?.teacherGuide?.match(/<!-- futuremart:start -->[\s\S]*?<!-- futuremart:end -->/)?.[0];
+      const guide = `${MARK(bl.num)}\n${bl.teacherGuide || ''}`.trim() + (fmBlock ? `\n\n${fmBlock}\n` : '');
       const data = {
         titleRu: bl.titleRu, titleAz: bl.titleAz, titleEn: bl.titleEn,
         order: bl.order, isPublished: true, teacherGuide: guide,

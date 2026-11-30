@@ -53,6 +53,7 @@ import { studentHabitRoutes } from './routes/student-habit.routes.js';
 import { adminMobileRoutes } from './routes/admin-mobile.routes.js';
 import { liveRoutes } from './routes/live.routes.js';
 import { liveInteractRoutes } from './routes/live-interact.routes.js';
+import { futuremartRoutes } from './routes/futuremart.routes.js';
 import { viewAsHook } from './utils/view-as.js';
 import { flushPushes, expoPushConfigured } from './utils/notify.js';
 import { attachSignedFileUrls } from './utils/file-storage.js';
@@ -256,6 +257,7 @@ export async function buildApp() {
   // Live lesson («Вести урок»): slide sync over SSE, deck PDF, lesson audio recordings
   await app.register(liveRoutes, { prefix: '/api/live' });
   await app.register(liveInteractRoutes, { prefix: '/api/live' }); // «Не понял», polls, questions, timer, pointer…
+  await app.register(futuremartRoutes, { prefix: '/api/futuremart' }); // FutureMart stand: SSO, task bank, bug reports
 
   // Admin routes (same handlers, /api/admin/* prefix for frontend admin panel)
   await app.register(courseRoutes, { prefix: '/api/admin/courses' });
