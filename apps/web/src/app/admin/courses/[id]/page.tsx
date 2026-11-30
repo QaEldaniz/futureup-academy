@@ -150,12 +150,12 @@ function StudentsTab({ courseId, viewer }: { courseId: string; viewer: Viewer })
 
   const groups = useMemo(() => {
     const m = new Map<string, string>();
-    for (const r of rows || []) m.set(r.groupId, r.group?.name || t('glDefaultGroup'));
+    for (const r of rows || []) m.set(r.groupId ?? 'none', r.group?.name || t('glNoGroup'));
     return [...m.entries()];
   }, [rows, t]);
 
   const shown = (rows || []).filter((r) =>
-    (group === 'all' || r.groupId === group)
+    (group === 'all' || (r.groupId ?? 'none') === group)
     && (!q || `${r.student.name} ${r.student.email}`.toLowerCase().includes(q.toLowerCase())));
 
   if (!rows) return <Spinner />;
@@ -199,7 +199,9 @@ function StudentsTab({ courseId, viewer }: { courseId: string; viewer: Viewer })
                     <p className="text-xs text-gray-500">{r.student.email}</p>
                     {r.status !== 'ACTIVE' && <span className="text-[11px] text-amber-600">{r.status}</span>}
                   </td>
-                  <td className={td}>{r.group?.name || <span className="text-gray-400">{t('glDefaultGroup')}</span>}</td>
+                  <td className={td}>{r.group?.name || (
+                    <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">{t('glNoGroup')}</span>
+                  )}</td>
                   <td className={td}>
                     <span className="font-semibold text-primary-600 dark:text-primary-400">{r.progress}%</span>
                     <span className="block text-[11px] text-gray-400">{t('progressOfOpen', { done: r.completedLessons, open: r.openLessons })}</span>
@@ -440,11 +442,13 @@ function GroupsTab({ courseId }: { courseId: string }) {
         <p className="text-sm text-gray-500">{t('coGroupsHint')}</p>
         <Link href={`/admin/courses/${courseId}/groups`} className={btn}><UsersRound className="w-4 h-4" /> {t('coManageGroups')}</Link>
       </div>
-      {!groups ? <Spinner /> : (
+      {!groups ? <Spinner /> : groups.length === 0 ? (
+        <div className={`${card} p-6 text-center text-sm text-amber-600`}>{t('glNoGroupsInCourse')}</div>
+      ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {groups.map((g) => (
             <div key={g.id} className={`${card} p-4`}>
-              <p className="font-medium text-gray-900 dark:text-white">{g.isDefault ? t('glDefaultGroup') : g.name}</p>
+              <p className="font-medium text-gray-900 dark:text-white">{g.name}</p>
               <p className="text-xs text-gray-500 mt-1">{t('glStudentsCount', { n: g.studentCount })}</p>
               {(g.startDate || g.endDate) && (
                 <p className="text-xs text-gray-400 mt-1">
@@ -487,7 +491,8 @@ function ActivityTab({ courseId, viewer }: { courseId: string; viewer: Viewer })
         </select>
         <select value={group} onChange={(e) => setGroup(e.target.value)} className={sel}>
           <option value="all">{t('coAllGroups')}</option>
-          {groups.map((g) => <option key={g.id} value={g.id}>{g.isDefault ? t('glDefaultGroup') : g.name}</option>)}
+          {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          <option value="none">{t('glNoGroup')}</option>
         </select>
       </div>
 

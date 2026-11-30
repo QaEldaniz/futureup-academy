@@ -25,9 +25,10 @@ interface Member {
   email: string;
   phone?: string | null;
   status: string;
-  groupId: string;
+  /** null = not in a group of the course (sees no lessons) */
+  groupId: string | null;
   groupName: string | null;
-  inDefaultGroup: boolean;
+  noGroup: boolean;
   progress: { percentage: number; completed: number; open: number } | null;
 }
 interface Teacher { id: string; nameAz: string; nameRu: string; nameEn: string }
@@ -39,6 +40,8 @@ const btnPrimary = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm 
 const btnGhost = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50';
 
 const toInputDate = (v: string | null) => (v ? v.slice(0, 10) : '');
+/** Pseudo-selection: the enrolled students without a group (there is no default group). */
+const NONE = 'none';
 
 export default function CourseGroupsPage() {
   const params = useParams();
@@ -53,6 +56,7 @@ export default function CourseGroupsPage() {
   const [course, setCourse] = useState<{ titleAz: string; titleRu: string; titleEn: string } | null>(null);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [ungrouped, setUngrouped] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,7 +72,10 @@ export default function CourseGroupsPage() {
   const [enrollSearch, setEnrollSearch] = useState('');
   const [enrollResults, setEnrollResults] = useState<StudentLite[]>([]);
 
-  const groupLabel = (g: { isDefault: boolean; name: string }) => (g.isDefault ? t.defaultGroup : g.name);
+  const groupLabel = (g: { name: string }) => g.name;
+  const noGroupBadge = (
+    <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">{t.noGroup}</span>
+  );
   const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString(adminLocale === 'en' ? 'en-US' : adminLocale === 'ru' ? 'ru-RU' : 'az-AZ') : '—');
 
   const loadGroups = useCallback(async () => {
@@ -77,8 +84,10 @@ export default function CourseGroupsPage() {
       if (res.success) {
         setCourse(res.data.course);
         setTeachers(res.data.teachers);
-        setGroups(res.data.groups);
-        setSelected((s) => s || res.data.groups[0]?.id || '');
+        const list: Group[] = (res.data.groups || []).filter((g: Group) => !g.isDefault);
+        setGroups(list);
+        setUngrouped(res.data.ungrouped?.studentCount ?? 0);
+        setSelected((s) => (s && (s === NONE || list.some((g) => g.id === s)) ? s : list[0]?.id || NONE));
       }
     } catch (e) {
       setError((e as Error).message || t.error);
@@ -134,16 +143,17 @@ export default function CourseGroupsPage() {
     if (!confirm(`${g.name}\n\n${t.confirmDelete}`)) return;
     run(async () => {
       await api.delete(`/admin/groups/${g.id}`, opts);
-      if (selected === g.id) setSelected(groups[0]?.id || '');
+      if (selected === g.id) setSelected(groups.find((x) => x.id !== g.id)?.id || NONE);
     });
   };
 
   const sel = groups.find((g) => g.id === selected) || null;
+  const noneSelected = selected === NONE;
   const q = (s: string) => s.trim().toLowerCase();
   const match = (m: Member, s: string) => !s || [m.name, m.email, m.phone || ''].some((v) => v.toLowerCase().includes(s));
-  const members = useMemo(() => enrolled.filter((m) => m.groupId === selected && match(m, q(memberSearch))), [enrolled, selected, memberSearch]);
-  const candidates = useMemo(() => enrolled.filter((m) => m.groupId !== selected && match(m, q(addSearch))), [enrolled, selected, addSearch]);
-  const groupName = (id: string) => { const g = groups.find((x) => x.id === id); return g ? groupLabel(g) : '—'; };
+  const members = useMemo(() => enrolled.filter((m) => (m.groupId ?? NONE) === selected && match(m, q(memberSearch))), [enrolled, selected, memberSearch]);
+  const candidates = useMemo(() => enrolled.filter((m) => (m.groupId ?? NONE) !== selected && match(m, q(addSearch))), [enrolled, selected, addSearch]);
+  const groupName = (id: string | null) => { const g = id ? groups.find((x) => x.id === id) : null; return g ? groupLabel(g) : noGroupBadge; };
 
   const addSelected = () => run(async () => {
     await api.post(`/admin/groups/${selected}/students`, { studentIds: [...toAdd] }, opts);
@@ -203,6 +213,8 @@ export default function CourseGroupsPage() {
 
       {error && <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-500">{error}</div>}
 
+      {groups.length === 0 && <div className={cn(card, 'p-4 text-sm text-amber-600')}>{t.noGroups}</div>}
+
       {/* Groups */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {groups.map((g) => (
@@ -214,15 +226,11 @@ export default function CourseGroupsPage() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="font-semibold text-gray-900 dark:text-white truncate">{groupLabel(g)}</h3>
-                {g.isDefault ? (
-                  <p className="text-xs text-gray-500 mt-0.5">{t.defaultHint}</p>
-                ) : (
-                  <p className="text-xs text-gray-500 mt-0.5 inline-flex items-center gap-1">
-                    <CalendarDays className="w-3 h-3" /> {fmt(g.startDate)} — {fmt(g.endDate)}
-                  </p>
-                )}
+                <p className="text-xs text-gray-500 mt-0.5 inline-flex items-center gap-1">
+                  <CalendarDays className="w-3 h-3" /> {fmt(g.startDate)} — {fmt(g.endDate)}
+                </p>
               </div>
-              {canWrite && !g.isDefault && (
+              {canWrite && (
                 <div className="flex gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                   <button title={t.editGroup} onClick={() => openModal(g)} className="p-1.5 rounded-lg text-gray-500 hover:text-primary-400 hover:bg-primary-500/10">
                     <Edit3 className="w-4 h-4" />
@@ -239,7 +247,58 @@ export default function CourseGroupsPage() {
             </div>
           </div>
         ))}
+        {/* Students without a group: not a group, they see no lessons until assigned */}
+        {(ungrouped > 0 || groups.length === 0) && (
+          <div
+            onClick={() => setSelected(NONE)}
+            data-testid="no-group-card"
+            className={cn(card, 'p-4 cursor-pointer transition-all border-dashed', noneSelected ? 'ring-2 ring-amber-500/60' : 'hover:border-amber-500/40')}
+          >
+            <h3 className="font-semibold text-gray-900 dark:text-white truncate flex items-center gap-2">{t.noGroupTitle} {noGroupBadge}</h3>
+            <p className="text-xs text-amber-600 mt-0.5">{t.noGroupHint}</p>
+            <div className="flex flex-wrap gap-2 mt-3 text-xs">
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 text-amber-600"><Users className="w-3 h-3" /> {ungrouped} {t.students}</span>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Students without a group: assign each one to a group */}
+      {noneSelected && (
+        <div className={cn(card, 'p-5 space-y-3')}>
+          <h2 className="font-bold text-gray-900 dark:text-white">{t.noGroupTitle} <span className="text-gray-500 font-normal">({ungrouped})</span></h2>
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input className={cn(input, 'pl-9')} placeholder={t.searchMembers} value={memberSearch} onChange={(e) => setMemberSearch(e.target.value)} />
+          </div>
+          {members.length === 0 ? (
+            <p className="text-sm text-gray-500 py-4 text-center">{t.noMembers}</p>
+          ) : (
+            <div className="divide-y divide-gray-100 dark:divide-gray-800 max-h-[480px] overflow-y-auto">
+              {members.map((m) => (
+                <div key={m.id} className="flex items-center gap-3 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <Link href={`/admin/students/${m.id}/edit`} className="text-sm font-medium text-gray-900 dark:text-white hover:text-primary-500 truncate block">{m.name}</Link>
+                    <p className="text-xs text-gray-500 truncate">{m.email}{m.status !== 'ACTIVE' && <> · {m.status}</>}</p>
+                  </div>
+                  {noGroupBadge}
+                  {canWrite && groups.length > 0 && (
+                    <select
+                      className="text-xs px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 max-w-[170px]"
+                      value=""
+                      disabled={busy}
+                      onChange={(e) => e.target.value && moveMember(m, e.target.value)}
+                    >
+                      <option value="">{t.assignTo}</option>
+                      {groups.map((g) => <option key={g.id} value={g.id}>{groupLabel(g)}</option>)}
+                    </select>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Members of the selected group */}
       {sel && (
@@ -275,11 +334,9 @@ export default function CourseGroupsPage() {
                           <option value="">{t.moveTo}</option>
                           {groups.filter((g) => g.id !== selected).map((g) => <option key={g.id} value={g.id}>{groupLabel(g)}</option>)}
                         </select>
-                        {!sel.isDefault && (
-                          <button title={t.remove} disabled={busy} onClick={() => removeMember(m)} className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10">
-                            <UserMinus className="w-4 h-4" />
-                          </button>
-                        )}
+                        <button title={t.remove} disabled={busy} onClick={() => removeMember(m)} className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10">
+                          <UserMinus className="w-4 h-4" />
+                        </button>
                       </>
                     )}
                   </div>

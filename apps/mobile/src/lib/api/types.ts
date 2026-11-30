@@ -48,6 +48,8 @@ export interface Enrollment {
   progress: CourseProgress;
   nextLesson: Titled | null;
   openLessons: number;
+  /** Not in a group of the course yet: no lessons are open (API ≥ remove_default_group; absent = false) */
+  noGroup?: boolean;
 }
 
 export interface LessonProgress {
@@ -76,6 +78,8 @@ export interface CourseDetail extends Titled {
   teachers: { teacher: Named & { specialization?: string | null } }[];
   lessons: CourseLesson[];
   openLessons: number;
+  /** Not in a group of the course yet: no lessons are open («Вас ещё не добавили в группу») */
+  noGroup?: boolean;
   courseProgress: CourseProgress;
 }
 

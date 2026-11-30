@@ -11,7 +11,8 @@ import { Loader2, Users, Check } from 'lucide-react';
 interface Row {
   course: { id: string; titleAz: string; titleRu: string; titleEn: string };
   status: string;
-  groupId: string;
+  /** null = not in a group of the course (sees no lessons) */
+  groupId: string | null;
   groups: Array<{ id: string; name: string; isDefault: boolean; studentCount: number }>;
 }
 
@@ -43,7 +44,7 @@ export function StudentCourseGroups({ studentId }: { studentId: string }) {
     setError('');
     setSaved('');
     try {
-      await api.put(`/admin/groups/courses/${courseId}/students/${studentId}`, { groupId }, { token: token || undefined });
+      await api.put(`/admin/groups/courses/${courseId}/students/${studentId}`, { groupId: groupId || null }, { token: token || undefined });
       await load();
       setSaved(courseId);
     } catch (e) {
@@ -75,14 +76,18 @@ export function StudentCourseGroups({ studentId }: { studentId: string }) {
                 {r.status !== 'ACTIVE' && <span className="text-xs text-gray-500">{r.status}</span>}
               </div>
               <div className="flex items-center gap-2">
+                {!r.groupId && (
+                  <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">{t.noGroup}</span>
+                )}
                 <select
-                  value={r.groupId}
+                  value={r.groupId ?? ''}
                   disabled={!canWrite || busy === r.course.id}
                   onChange={(e) => change(r.course.id, e.target.value)}
                   className="text-sm px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white min-w-[220px]"
                 >
-                  {r.groups.map((g) => (
-                    <option key={g.id} value={g.id}>{g.isDefault ? t.defaultGroup : g.name} ({g.studentCount})</option>
+                  <option value="">— {t.noGroup} —</option>
+                  {r.groups.filter((g) => !g.isDefault).map((g) => (
+                    <option key={g.id} value={g.id}>{g.name} ({g.studentCount})</option>
                   ))}
                 </select>
                 {busy === r.course.id && <Loader2 className="w-4 h-4 animate-spin text-primary-500" />}

@@ -67,8 +67,11 @@ export function GroupLessonsManager({
       .then((r) => r.json())
       .then((d) => {
         if (d.success) {
-          setGroups(d.data);
-          if (d.data.length) setGroupId((g) => g || d.data[0].id);
+          // Real groups only (there is no default group): start with the first group that has students
+          const list: GroupInfo[] = (d.data || []).filter((g: GroupInfo) => !g.isDefault);
+          setGroups(list);
+          const first = list.find((g) => g.studentCount > 0) || list[0];
+          if (first) setGroupId((g) => g || first.id);
         } else setError(d.message || t('glError'));
       })
       .catch(() => setError(t('glError')))
@@ -149,7 +152,16 @@ export function GroupLessonsManager({
     return <div className="animate-pulse space-y-4"><div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3" /><div className="h-96 bg-gray-200 dark:bg-gray-700 rounded-2xl" /></div>;
   }
 
-  const groupName = (g: GroupInfo) => (g.isDefault ? t('glDefaultGroup') : g.name);
+  const groupName = (g: GroupInfo) => g.name;
+
+  if (!error && groups.length === 0) {
+    return (
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 space-y-2">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('groupLessons')}</h1>
+        <p className="text-sm text-amber-600" data-testid="gl-no-groups">{t('glNoGroupsInCourse')}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -225,7 +237,7 @@ export function GroupLessonsManager({
               <p className="text-xs text-gray-400">{t('glMembersHint')}</p>
               {(() => {
                 const g = groups.find((x) => x.id === groupId);
-                return g && !g.isDefault && (g.startDate || g.endDate) ? (
+                return g && (g.startDate || g.endDate) ? (
                   <p className="text-xs text-gray-500">{t('glGroupDates', { from: g.startDate ? fmt(g.startDate) : '—', to: g.endDate ? fmt(g.endDate) : '—' })}</p>
                 ) : null;
               })()}

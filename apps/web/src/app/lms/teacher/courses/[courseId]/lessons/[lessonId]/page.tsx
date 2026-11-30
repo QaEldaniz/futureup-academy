@@ -42,11 +42,13 @@ function TeacherLessonView() {
       setStatus(r.status);
       if (r.ok && r.data) {
         setLesson(r.data);
-        const groups: GroupRow[] = r.data.groups || [];
+        // Real groups only (the API never returns the removed default group): the wanted / live one,
+        // else the first group with students, else the first group
+        const groups: GroupRow[] = (r.data.groups || []).filter((g: GroupRow) => !g.isDefault);
         const wanted = search.get('group');
         const pick = groups.find((g) => g.id === wanted)
           || groups.find((g) => g.liveSessionId)
-          || groups.find((g) => !g.isDefault && g.students > 0)
+          || groups.find((g) => g.students > 0)
           || groups[0];
         setGroupId(pick?.id || '');
       }
@@ -86,11 +88,14 @@ function TeacherLessonView() {
 
         {/* Live launcher */}
         <div className="flex flex-wrap items-end gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
+          {!(lesson.groups as GroupRow[]).some((g) => !g.isDefault) ? (
+            <p className="text-sm text-amber-600" data-testid="live-no-groups">{t('glNoGroupsInCourse')}</p>
+          ) : (<>
           <label className="flex flex-col gap-1 text-xs text-gray-500 min-w-[14rem]">
             {t('liveGroup')}
             <select value={groupId} onChange={(e) => setGroupId(e.target.value)} data-testid="live-group-select"
               className="px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white">
-              {(lesson.groups as GroupRow[]).map((g) => (
+              {(lesson.groups as GroupRow[]).filter((g) => !g.isDefault).map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name} ({t('liveStudentsN', { n: g.students })}){g.liveSessionId ? ` — ${t('liveNowLive')}` : ''}
                 </option>
@@ -108,6 +113,7 @@ function TeacherLessonView() {
               {group.lessonOpenedAt ? t('liveLessonOpenFor') : t('liveLessonClosedFor')}
             </span>
           )}
+          </>)}
           {!lesson.isPublished && <span className="text-xs text-amber-600">{t('liveWarnNotPublished')}</span>}
         </div>
       </div>
