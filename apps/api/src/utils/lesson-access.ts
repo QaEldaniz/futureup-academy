@@ -135,11 +135,18 @@ export async function syncTestStudentEnrollments(prisma: PrismaClient, studentId
   if (!force && now - (testSyncAt.get(studentId) || 0) < TEST_SYNC_EVERY_MS) return;
   testSyncAt.set(studentId, now);
   const [courses, existing] = await Promise.all([
-    prisma.course.findMany({ select: { id: true } }),
+    prisma.course.findMany({ where: { lessons: { some: { isPublished: true } } }, select: { id: true } }), // only courses with published content
     prisma.studentCourse.findMany({ where: { studentId }, select: { courseId: true, status: true } }),
   ]);
   const have = new Set(existing.map((e) => e.courseId));
   const missing = courses.filter((c) => !have.has(c.id));
+  // Courses without published lessons: drop the auto-enrollment (no progress can exist there), so the
+  // test account lists only courses with material. They come back automatically once lessons appear.
+  const withContent = new Set(courses.map((c) => c.id));
+  const empty = existing.filter((e) => !withContent.has(e.courseId)).map((e) => e.courseId);
+  if (empty.length) {
+    await prisma.studentCourse.deleteMany({ where: { studentId, courseId: { in: empty }, course: { lessons: { none: { isPublished: true } } } } });
+  }
   if (missing.length) {
     await prisma.studentCourse.createMany({
       data: missing.map((c) => ({ studentId, courseId: c.id, status: 'ACTIVE' as const, startDate: new Date(), groupId: null })),
