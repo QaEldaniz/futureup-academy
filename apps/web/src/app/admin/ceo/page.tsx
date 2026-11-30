@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { getAdminT } from '@/lib/admin-translations';
 import { getLocalized } from '@/lib/admin-locale';
-import { Banknote, CalendarDays, ClipboardList, GraduationCap, Loader2, AlertTriangle, ChevronRight } from 'lucide-react';
+import { Activity, Banknote, CalendarDays, ClipboardList, GraduationCap, Loader2, AlertTriangle, ChevronRight } from 'lucide-react';
 import { CeoPageHeader } from '@/components/admin/ceo/CeoPageHeader';
 import { azn, monthLabel, type CeoStudent, type LocalizedTitle } from '@/components/admin/ceo/shared';
 
@@ -107,7 +107,10 @@ export default function CeoOverviewPage() {
             <div className={card}>
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-semibold text-gray-900 dark:text-white">{t.studentsByCourse}</h2>
-                <Link href="/admin/ceo/grades" className="text-xs text-primary-500 inline-flex items-center gap-1"><ClipboardList className="w-3.5 h-3.5" /> {t.navGrades}</Link>
+                <div className="flex items-center gap-3">
+                  <Link href="/admin/ceo/activity" className="text-xs text-primary-500 inline-flex items-center gap-1"><Activity className="w-3.5 h-3.5" /> {t.navActivity}</Link>
+                  <Link href="/admin/ceo/grades" className="text-xs text-primary-500 inline-flex items-center gap-1"><ClipboardList className="w-3.5 h-3.5" /> {t.navGrades}</Link>
+                </div>
               </div>
               <ul className="divide-y divide-gray-100 dark:divide-gray-800">
                 {data.courses.map((c) => (

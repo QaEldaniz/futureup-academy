@@ -28,6 +28,7 @@ import {
   KeyRound,
   Scale,
   Smartphone,
+  Activity,
 } from 'lucide-react';
 
 interface AdminSidebarProps {
@@ -58,9 +59,10 @@ const menuItems: { key: SidebarKey; href: string; icon: typeof LayoutDashboard }
 ];
 
 /** CEO (read-only): only the simplified sections. */
-const ceoMenu: { key: 'navOverview' | 'navStudents' | 'navGrades' | 'navSchedule' | 'navAiCompare'; href: string; icon: typeof LayoutDashboard }[] = [
+const ceoMenu: { key: 'navOverview' | 'navStudents' | 'navActivity' | 'navGrades' | 'navSchedule' | 'navAiCompare'; href: string; icon: typeof LayoutDashboard }[] = [
   { key: 'navOverview', href: '/admin/ceo', icon: LayoutDashboard },
   { key: 'navStudents', href: '/admin/ceo/students', icon: Banknote },
+  { key: 'navActivity', href: '/admin/ceo/activity', icon: Activity },
   { key: 'navGrades', href: '/admin/ceo/grades', icon: ClipboardList },
   { key: 'navSchedule', href: '/admin/ceo/schedule', icon: CalendarDays },
   { key: 'navAiCompare', href: '/admin/ai-compare', icon: Scale },

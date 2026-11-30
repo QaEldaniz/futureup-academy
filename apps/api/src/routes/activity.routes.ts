@@ -88,6 +88,7 @@ export async function activityRoutes(server: FastifyInstance) {
   // body: { activeSeconds, passiveSeconds, section, courseId?, lessonId? } (legacy { seconds } = active)
   // Server caps active+passive at 75 s per ping, and never credits more than the wall-clock time
   // since the previous ping when pings come faster than every 45 s (spam / several open tabs).
+  // The credited time is also added to webSeconds or mobileSeconds (X-Client: mobile = the mobile app).
   server.post('/student/activity/ping', {
     preHandler: [studentAuth],
     // per student, not per IP: a whole class pings from one school NAT
@@ -113,6 +114,8 @@ export async function activityRoutes(server: FastifyInstance) {
 
     const now = new Date();
     const date = bakuDay(now);
+    // Website vs mobile app (the Expo app sends X-Client: mobile on every request)
+    const mobile = String(request.headers['x-client'] || '').trim().toLowerCase() === 'mobile';
 
     const result = await server.prisma.$transaction(async (tx) => {
       // Serialise pings of one student (several tabs) so the interval check can't be raced.
@@ -136,15 +139,23 @@ export async function activityRoutes(server: FastifyInstance) {
       const courses = asApMap(row?.courses);
       if (courseId) addAp(courses, courseId, active, passive);
 
+      const credited = active + passive;
+      const client = mobile
+        ? { mobileSeconds: credited, lastMobileAt: now }
+        : { webSeconds: credited, lastWebAt: now };
       const saved = await tx.studentActivity.upsert({
         where: { studentId_date: { studentId, date } },
         create: {
           studentId, date, activeSeconds: active, passiveSeconds: passive, lastPingAt: now,
+          ...client,
           pages, courses: courseId ? courses : undefined,
         },
         update: {
           activeSeconds: { increment: active },
           passiveSeconds: { increment: passive },
+          ...(mobile
+            ? { mobileSeconds: { increment: credited }, lastMobileAt: now }
+            : { webSeconds: { increment: credited }, lastWebAt: now }),
           lastPingAt: now,
           pages,
           ...(courseId ? { courses } : {}),

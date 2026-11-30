@@ -246,6 +246,13 @@ model StudentActivity {
   activeSeconds  Int       @default(0)
   passiveSeconds Int       @default(0)
   lastPingAt     DateTime?
+  // Split of the credited time (active + passive) by client, from the X-Client header of the ping
+  // (mobile = the Expo app, web = everything else). Rows written before the split have 0 / 0:
+  // their time was not split (reports count it as web).
+  webSeconds     Int       @default(0)
+  mobileSeconds  Int       @default(0)
+  lastWebAt      DateTime?
+  lastMobileAt   DateTime?
   pages          Json? // { [section]: { a: activeSec, p: passiveSec } }
   courses        Json? // { [courseId]: { a: activeSec, p: passiveSec } }
 
