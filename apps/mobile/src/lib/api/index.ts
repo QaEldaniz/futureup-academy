@@ -12,7 +12,7 @@ import { isApiError } from './errors';
 import type {
   AppConfig, AppNotification, CourseDetail, Enrollment, GamificationSummary, GradeItem, Habit,
   LessonDetail, LoginData, ProgressResponse, QuizAttemptsData, QuizResult, StartQuizData, StudentAssignment,
-  StudentQuiz, StudentUser, Submission,
+  StudentQuiz, StudentUser, Submission, TutorHistory,
 } from './types';
 
 type Listener = () => void;
@@ -120,6 +120,15 @@ export const endpoints = {
   markRead: (id: string) => api.put(`/api/notifications/${enc(id)}/read`, {}),
   markAllRead: () => api.put('/api/notifications/read-all', {}),
   gamification: () => api.get<GamificationSummary>('/api/gamification/my/summary').then((r) => r.data),
+
+  // ── AI tutor (the website's student endpoints, /api/ai-tutor) ─────
+  /** Is the tutor switched on for this course (AiTutorConfig.isEnabled)? */
+  tutorCheck: (courseId: string) =>
+    api.get<{ enabled: boolean }>(`/api/ai-tutor/check/${enc(courseId)}`).then((r) => !!r.data?.enabled),
+  /** Messages after the student's last "clear". */
+  tutorHistory: (courseId: string) =>
+    api.get<TutorHistory>(`/api/ai-tutor/history/${enc(courseId)}`).then((r) => r.data),
+  tutorClear: (courseId: string) => api.del(`/api/ai-tutor/history/${enc(courseId)}`),
 
   // ── habit (contract M1-09) ────────────────────────────
   habit: () => optional(api.get<Habit>('/api/student/habit')),

@@ -5,12 +5,17 @@ const cfg = (features: Record<string, unknown>) => ({ features: features as Reco
 describe('feature flags from /api/app/config', () => {
   it('no config (offline first launch / old server): the current behaviour', () => {
     expect(resolveFeatures(null)).toEqual(DEFAULT_FEATURES);
-    expect(resolveFeatures(undefined)).toEqual({ habit: true, reminders: true, widget: true, aiTutor: false, messages: false });
+    expect(resolveFeatures(undefined)).toEqual({ habit: true, reminders: true, widget: true, aiTutor: true, messages: false });
   });
 
-  it('the server defaults keep everything as it is', () => {
+  it('the server defaults keep everything except an explicit aiTutor: false', () => {
     expect(resolveFeatures(cfg({ habit: true, reminders: true, widget: true, aiTutor: false, messages: false, pushPreviews: false })))
-      .toEqual(DEFAULT_FEATURES);
+      .toEqual({ ...DEFAULT_FEATURES, aiTutor: false });
+  });
+
+  it('the AI tutor is on by default; the server can switch it off', () => {
+    expect(resolveFeatures(cfg({})).aiTutor).toBe(true);
+    expect(resolveFeatures(cfg({ aiTutor: false })).aiTutor).toBe(false);
   });
 
   it('each flag can switch its feature off', () => {

@@ -8,6 +8,7 @@ import { qk, useHabit } from '@/hooks/queries';
 import { APP_VERSION } from '@/config';
 import { endpoints } from '@/lib/api';
 import { useFeatures } from '@/lib/appConfig';
+import { useBuddy } from '@/lib/buddy/BuddyProvider';
 import { useI18n, type Locale } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useTheme, type ThemeMode } from '@/lib/theme';
@@ -21,6 +22,7 @@ export default function ProfileScreen() {
   const features = useFeatures();
   const xp = useQuery({ queryKey: qk.gamification, queryFn: endpoints.gamification });
   const [busy, setBusy] = useState(false);
+  const buddy = useBuddy();
 
   const confirmLogout = () => Alert.alert(t('signOut'), t('mSignOutConfirm'), [
     { text: t('cancel'), style: 'cancel' },
@@ -118,6 +120,19 @@ export default function ProfileScreen() {
         <ListRow icon="key-outline" title={t('navChangePassword')} onPress={() => router.push('/change-password')} testID="profile-change-password" />
         <Divider />
         <ListRow icon="clipboard-outline" title={t('myAssignments')} onPress={() => router.push('/assignments')} />
+      </Card>
+
+      <Card style={{ paddingVertical: space.xs }}>
+        <ListRow icon="chatbubble-ellipses-outline" title={t('mBuddyTips')} subtitle={t('mBuddyTipsHint')}
+          right={<Switch testID="profile-buddy-tips" accessibilityLabel={t('mBuddyTips')} trackColor={{ false: c.border, true: c.success }} value={!buddy.muted} onValueChange={(on) => buddy.setMuted(!on)} />} />
+        <Divider />
+        {features.aiTutor ? (
+          <>
+            <ListRow icon="sparkles-outline" title={t('aiTutor')} onPress={() => buddy.openChat()} testID="profile-ai-tutor" />
+            <Divider />
+          </>
+        ) : null}
+        <ListRow icon="help-buoy-outline" title={t('mHowToUse')} onPress={buddy.openOnboarding} testID="profile-how-to-use" />
       </Card>
 
       <Card style={{ paddingVertical: space.xs }}>
