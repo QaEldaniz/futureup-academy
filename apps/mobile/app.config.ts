@@ -22,7 +22,7 @@ function collected(type: string, linked: boolean, ...purposes: string[]) {
   };
 }
 const variant = process.env.APP_VARIANT ?? 'development';
-const projectId = process.env.EAS_PROJECT_ID;
+const projectId = process.env.EAS_PROJECT_ID || 'ed594805-224a-459d-841a-c2e50acfe7a2';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const plugins: ExpoConfig['plugins'] = [
@@ -72,7 +72,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: variant === 'production' ? 'FutureUp Academy' : variant === 'preview' ? 'FutureUp (Preview)' : 'FutureUp (Dev)',
     slug: 'futureup-academy',
-    owner: process.env.EAS_OWNER,
+    owner: process.env.EAS_OWNER || 'eldaniz-qa',
     version: VERSION,
     orientation: 'portrait',
     icon: './assets/images/icon.png',
