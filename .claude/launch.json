@@ -6,6 +6,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:web"],
       "port": 3000
+    },
+    {
+      "name": "lab-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "lab:dev", "-w", "apps/lab-api"],
+      "port": 4100
+    },
+    {
+      "name": "lab-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "lab:dev", "-w", "apps/lab-web"],
+      "port": 3100
     }
   ]
 }

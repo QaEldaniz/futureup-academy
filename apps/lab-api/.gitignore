@@ -1,0 +1,4 @@
+# Prisma client generated from prisma/schema.prisma (prisma generate)
+generated/
+dist/
+.env

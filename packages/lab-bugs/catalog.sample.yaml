@@ -1,0 +1,134 @@
+# FutureMart — SAMPLE bug catalog (5 bugs, copied from the course catalog on feat/futuremart-spec).
+#
+# Used by the lab-bugs / lab-api tests and by the stand until the real catalog
+# (packages/lab-bugs/catalog.yaml, 60 bugs) is merged. The engine loads catalog.yaml when it exists,
+# otherwise this file; LAB_BUGS_CATALOG overrides both.
+#
+# Schema: packages/lab-bugs/src/types.ts (same keys as the YAML). Ids: BUG-<PREFIX>-NN.
+# A bug is active in release R when release.introduced <= R < release.fixed (fixed: null — never fixed).
+# prod environment: only bugs with difficulty >= 3 or `prod: true` (configurable, see docs/qa-lab/ARCHITECTURE.md).
+# The stand has code hooks for exactly these 5 ids (grep "bug('BUG-" in apps/lab-api).
+
+- id: 'BUG-CAT-02'
+  module: 'M2'
+  category: 'validation'
+  title: 'Каталог: фильтр «Цена до 10» показывает товар за 10,50 ₼ («Çay qaşığı dəsti»)'
+  requirement: ['CAT-5']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 1
+  techniques: ['boundary', 'equivalence']
+  found_by: ['UI', 'API']
+  lessons: ['1.9', '1.10', '1.30', '1.31']
+  steps:
+    - 'Открыть каталог «Ev və məişət».'
+    - 'В фильтре «Цена» ввести «до»: 10, «от» оставить пустым, нажать «Применить».'
+    - 'Просмотреть список товаров.'
+  expected: 'В списке только товары с ценой ≤ 10,00 ₼; FM-1018 «Çay qaşığı dəsti, 6 əd.» (10,50 ₼) не показывается (CAT-5).'
+  actual: 'FM-1018 за 10,50 ₼ в списке. Фильтр отбрасывает копейки: товары до 10,99 ₼ считаются подходящими.'
+  keywords: ['фильтр', 'цена', 'до 10', '10,50', 'Çay qaşığı', 'граница', 'filtr', 'qiymət', 'price filter', 'max price', 'decimal']
+  not_a_bug_lookalikes:
+    - 'Товар ровно за 10,00 ₼ показывается при «до 10» — граница включительно.'
+    - 'Товар со старой ценой 12,00 и новой 9,50 показывается при «до 10» — фильтр по текущей цене (CAT-5).'
+  implementation_hint: 'priceMax применяется как Math.floor(price) <= priceMax.'
+  teacher_note: 'Пример из PLAN §6а для урока 1.9 (🟣 «Три бага каталога»).'
+
+- id: 'BUG-CAT-07'
+  module: 'M2'
+  category: 'business'
+  title: 'Каталог: сортировка «Сначала дешёвые» сортирует цены как строки (18,00 ₼ стоит перед 2,35 ₼)'
+  requirement: ['CAT-8']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['equivalence', 'exploratory']
+  found_by: ['UI', 'API']
+  lessons: ['1.9', '1.10', '1.32', '2.10']
+  steps:
+    - 'Открыть каталог «Ərzaq», фильтр «Район продавца»: Nəsimi, Binəqədi, Xətai, Nərimanov (чтобы в списке остались товары из приложения A SRS).'
+    - 'Выбрать сортировку «Сначала дешёвые».'
+    - 'Сравнить порядок цен с числовым порядком.'
+  expected: 'Цены по возрастанию числового значения: 2,35 → 4,85 → 6,40 → 7,35 → 18,00 → 21,00 (CAT-8).'
+  actual: 'Порядок: 18,00 → 2,35 → 21,00 → 4,85 → 6,40 → 7,35 — цены сравниваются как строки (лексикографически). Через API GET /v1/products?sort=price_asc — тот же порядок.'
+  keywords: ['сортировка', 'по цене', 'дешёвые', 'неправильный порядок', 'строки', 'çeşidləmə', 'ucuz', 'sort', 'price ascending', 'string sort', 'order']
+  not_a_bug_lookalikes:
+    - 'Товары «Нет в наличии» стоят в списке на своих местах по цене — по CAT-15 они не скрываются и не переносятся в конец.'
+  implementation_hint: 'ORDER BY price::text в SQL списка.'
+  teacher_note: 'Пример из PLAN §6а (2★). Ключевой вопрос: «Какой ожидаемый порядок? Выпишите 5 цен и проверьте».'
+
+- id: 'BUG-CART-05'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: бесплатная доставка назначается по подытогу до скидки — при товарах на 28,17 ₼ после FIRST10 доставка 0,00 ₼'
+  requirement: ['DLV-8', 'CART-6']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 2
+  techniques: ['decision-table', 'boundary']
+  found_by: ['UI', 'API']
+  lessons: ['1.10', '1.30', '1.32', '1.33']
+  steps:
+    - 'Войти как Aysel Məmmədova (нет заказов). Добавить 1 × FM-1001 «Çay dəsti "Armudu"» (24,90 ₼) и 1 × FM-1002 «Lənkəran çayı» (6,40 ₼): подытог 31,30 ₼.'
+    - 'Применить FIRST10: скидка 3,13 ₼, товары со скидкой 28,17 ₼.'
+    - 'Нажать «Оформить заказ», выбрать курьера, адрес в районе Nəsimi (зона A).'
+  expected: 'Доставка 3,00 ₼ (28,17 < 30,00), итого 31,17 ₼ (DLV-8: порог считается после промокода).'
+  actual: 'Доставка 0,00 ₼, итого 28,17 ₼. Порог 30 ₼ сравнивается с подытогом 31,30 ₼ до скидки.'
+  keywords: ['бесплатная доставка', '30 ₼', 'порог', 'до скидки', 'FIRST10', 'доставка 0', 'pulsuz çatdırılma', 'endirim', 'free delivery', 'threshold', 'before discount']
+  not_a_bug_lookalikes:
+    - 'В зоне C (Xəzər, Qaradağ, Pirallahı) доставка платная даже при 30+ ₼ — так в DLV-8 (хотя главная обещает «по всему Баку»: это дефект документа, не продукта).'
+    - 'Надбавка за вес взимается при бесплатной доставке — так в DLV-8.'
+  implementation_hint: 'deliveryQuote(subtotal) вместо deliveryQuote(subtotal - discount).'
+  teacher_note: 'Реальный инцидент: «бесплатная доставка считается без скидки». Не давайте пример в зоне C — там вмешивается противоречие SRS (SD-04).'
+
+- id: 'BUG-CART-07'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: промокод FIRST10 применяется ко второму заказу покупателя, у которого уже есть доставленный заказ'
+  requirement: ['PROMO-5']
+  release: { introduced: '1.1', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 2
+  techniques: ['decision-table', 'state-transition']
+  found_by: ['UI', 'API', 'DB']
+  lessons: ['1.23', '1.32', '1.33', '2.14']
+  steps:
+    - 'Войти как Leyla Həsənova (есть заказ в статусе delivered, доставлен 5 дней назад).'
+    - 'Добавить 1 × FM-1015 «Şəki paxlavası, 1 kq» (21,00 ₼).'
+    - 'Применить FIRST10.'
+  expected: 'MSG-24 «Промокод действует только на первый заказ», скидки нет (PROMO-5).'
+  actual: 'Скидка 2,10 ₼ применяется, заказ оформляется и оплачивается с FIRST10. Проверяется только лимит «1 раз на покупателя» (Leyla раньше FIRST10 не использовала), наличие доставленных заказов не проверяется.'
+  keywords: ['FIRST10', 'первый заказ', 'второй заказ', 'повторно', 'доставленный', 'ilk sifariş', 'ikinci sifariş', 'first order', 'second order', 'already delivered', 'MSG-24']
+  not_a_bug_lookalikes:
+    - 'Тот же покупатель второй раз вводит FIRST10 после использования → MSG-26 — это лимит «1 раз», правильно.'
+  implementation_hint: 'В 1.1 проверка isFirstOrder заменена на проверку per-user лимита; запрос по orders.status = delivered удалён.'
+  teacher_note: 'Не используйте покупателя, у которого есть только оплаченный, но не доставленный заказ, — там определения SRS противоречат друг другу (SD-05).'
+
+- id: 'BUG-ORD-01'
+  module: 'M5'
+  category: 'state'
+  title: 'Заказы: покупатель может отменить заказ в статусе «Передан курьеру» (delivering)'
+  requirement: ['ORD-3', 'ORD-4']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 1
+  techniques: ['state-transition']
+  found_by: ['UI', 'API']
+  lessons: ['1.7', '1.8', '1.32', '1.33']
+  steps:
+    - 'Войти как Aysel Məmmədova, оформить и оплатить заказ (2 × FM-1001, карта 4111 1111 1111 1111).'
+    - 'Во второй вкладке войти как продавец-админ Texno Bazar, перевести заказ: «Собирается» → «Передан курьеру».'
+    - 'В первой вкладке открыть «Мои заказы» → заказ (статус «Передан курьеру»), нажать «Отменить заказ», подтвердить.'
+  expected: 'Кнопки «Отменить заказ» нет; POST /v1/orders/{id}/cancel → 409 и MSG-34 (ORD-4: покупатель отменяет только в created и paid; по таблице 10.3 delivering → cancelled делает только система и только для невостребованного самовывоза).'
+  actual: 'Кнопка есть, заказ переходит в «Отменён», курьер «везёт» отменённый заказ; деньги возвращаются.'
+  keywords: ['отмена', 'передан курьеру', 'delivering', 'отменить заказ', 'статус', 'ləğv', 'kuryerə verildi', 'cancel', 'out for delivery', 'status transition', 'MSG-34']
+  not_a_bug_lookalikes:
+    - 'Отмена в статусе «Оплачен» доступна — правильно (ORD-4).'
+    - 'Отмена в статусе «Собирается» у некоторых покупателей — спорно: SRS v1.0 упоминает «надёжного покупателя» без определения (SD-08). Не засчитывать без ответа аналитика.'
+  implementation_hint: 'CANCELLABLE = [''created'',''paid'',''assembling'',''delivering''] на клиенте и сервере.'
+  teacher_note: 'Лучший первый баг для диаграммы переходов: нарисуйте 7 статусов и спросите «откуда можно отменить?».'
+
