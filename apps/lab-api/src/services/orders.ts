@@ -99,7 +99,9 @@ export async function checkoutTotals(db: Db, c: CheckoutContext, b: CheckoutInpu
   }
   const state = await evaluateCart(db, cart, { tenantId: c.tenantId, userId: c.userId, now: c.now, lang: c.lang, persist: false, priceOverride: override });
   if (!state.itemsCount) throw unprocessable('CART_EMPTY', 'Cart is empty');
-  if (!state.canCheckout) throw msgError(422, 'MIN_ORDER_NOT_REACHED', 'MSG-21', undefined, { x: moneyText(state.minOrderShortfall, true) });
+  // The cart (catalog prices) decides whether «Оформить заказ» is allowed (CART-7); the tampered prices only reach the totals.
+  const gate = override.size ? await evaluateCart(db, cart, { tenantId: c.tenantId, userId: c.userId, now: c.now, lang: c.lang, persist: false }) : state;
+  if (!gate.canCheckout) throw msgError(422, 'MIN_ORDER_NOT_REACHED', 'MSG-21', undefined, { x: moneyText(gate.minOrderShortfall, true) });
 
   const method = b.deliveryMethod ?? 'courier';
   let fee: Qepik = 0;
