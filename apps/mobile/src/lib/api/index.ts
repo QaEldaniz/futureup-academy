@@ -11,7 +11,7 @@ import { createApiClient, type UploadFile } from './client';
 import { isApiError } from './errors';
 import type {
   AppConfig, AppNotification, CourseDetail, Enrollment, GamificationSummary, GradeItem, Habit,
-  LessonDetail, LoginData, ProgressResponse, QuizResult, StartQuizData, StudentAssignment,
+  LessonDetail, LoginData, ProgressResponse, QuizAttemptsData, QuizResult, StartQuizData, StudentAssignment,
   StudentQuiz, StudentUser, Submission,
 } from './types';
 
@@ -94,6 +94,9 @@ export const endpoints = {
     api.post<QuizResult>(`/api/quizzes/student/attempts/${enc(attemptId)}/complete`, {}).then((r) => r.data),
   quizResults: (attemptId: string) =>
     api.get<QuizResult>(`/api/quizzes/student/attempts/${enc(attemptId)}/results`).then((r) => r.data),
+  /** My attempts of a quiz, newest first (contract endpoint; null on an older server). */
+  quizAttempts: (quizId: string) =>
+    optional(api.get<QuizAttemptsData>(`/api/quizzes/student/${enc(quizId)}/attempts`)),
 
   // ── assignments ───────────────────────────────────────
   myAssignments: (status?: 'pending' | 'submitted' | 'graded' | 'overdue') =>

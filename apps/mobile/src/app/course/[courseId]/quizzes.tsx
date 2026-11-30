@@ -8,9 +8,10 @@ import { endpoints } from '@/lib/api';
 import type { AttemptSummary, StudentQuiz } from '@/lib/api/types';
 import { formatDate, useI18n } from '@/lib/i18n';
 import { attemptStatusLabel } from '@/lib/labels';
+import { scoreTier } from '@/lib/quizVisual';
 import { space, useTheme } from '@/lib/theme';
 
-function AttemptLine({ label, a }: { label: string; a: AttemptSummary }) {
+function AttemptLine({ label, a, passingScore }: { label: string; a: AttemptSummary; passingScore: number | null }) {
   const { t, dateLocale } = useI18n();
   const { c } = useTheme();
   const done = a.status !== 'IN_PROGRESS';
@@ -18,7 +19,7 @@ function AttemptLine({ label, a }: { label: string; a: AttemptSummary }) {
     <Row style={{ justifyContent: 'space-between' }}>
       <T v="small">{label} · {formatDate(a.completedAt ?? a.startedAt, dateLocale, true)}{a.status === 'TIMED_OUT' ? ` · ${attemptStatusLabel(a.status, t)}` : ''}</T>
       {done ? (
-        <Button small kind="ghost" title={a.score != null ? `${a.score}%` : t('statusPending')} icon="eye-outline"
+        <Button small kind="ghost" title={a.score != null ? `${scoreTier(a.score, null, passingScore)?.emoji ?? ''} ${a.score}%`.trim() : t('statusPending')} icon="eye-outline"
           onPress={() => router.push(`/results/${a.id}`)} />
       ) : <T v="small" color={c.info}>{t('statusInProgress')}</T>}
     </Row>
@@ -55,8 +56,8 @@ function QuizCard({ quiz, courseId, highlight }: { quiz: StudentQuiz; courseId: 
         {quiz.passingScore ? <Pill icon="ribbon-outline" tone="success" label={`${t('pass')} ${quiz.passingScore}%`} /> : null}
         {quiz.passed != null ? <Pill tone={quiz.passed ? 'success' : 'danger'} label={quiz.passed ? t('statusPassed') : t('statusNotPassed')} /> : null}
       </Row>
-      {quiz.bestAttempt ? <AttemptLine label={t('bestScore')} a={quiz.bestAttempt} /> : null}
-      {quiz.lastAttempt && quiz.lastAttempt.id !== quiz.bestAttempt?.id ? <AttemptLine label={t('mLastAttempt')} a={quiz.lastAttempt} /> : null}
+      {quiz.bestAttempt ? <AttemptLine label={t('bestScore')} a={quiz.bestAttempt} passingScore={quiz.passingScore} /> : null}
+      {quiz.lastAttempt && quiz.lastAttempt.id !== quiz.bestAttempt?.id ? <AttemptLine label={t('mLastAttempt')} a={quiz.lastAttempt} passingScore={quiz.passingScore} /> : null}
       <View style={{ marginTop: space.xs }}>
         {quiz.locked && !quiz.hasInProgress ? (
           <Row><Icon name="lock-closed" size={16} color={c.textFaint} /><T v="muted">{t('testLockedShort')}</T></Row>
