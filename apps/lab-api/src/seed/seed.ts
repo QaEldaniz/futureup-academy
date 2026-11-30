@@ -59,11 +59,13 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 /** Deletes all shop data of a tenant (keeps the tenant row and its request logs). */
 async function wipeTenant(tx: Prisma.TransactionClient, tenantId: string) {
   const where = { where: { tenantId } };
+  await tx.refund.deleteMany(where);
   await tx.payment.deleteMany(where);
   await tx.orderStatusHistory.deleteMany(where);
   await tx.promoRedemption.deleteMany(where);
   await tx.orderItem.deleteMany(where);
   await tx.order.deleteMany(where);
+  await tx.cartPromo.deleteMany(where);
   await tx.cartItem.deleteMany(where);
   await tx.cart.deleteMany(where);
   await tx.address.deleteMany(where);
@@ -186,7 +188,9 @@ export async function seedTenant(
     const combo = combos[i % combos.length];
     const seller = rng.pick(generatedSellers);
     const [az, ru, en, min, max, weight] = combo.tpl;
-    const price = shopPrice(min + rng.next() * (max - min), rng.next);
+    let price = shopPrice(min + rng.next() * (max - min), rng.next);
+    // No generated price between 20 and 21 ₼: the «от 20 до 20» check of BUG-CAT-03 must list only the appendix-A thermos.
+    if (price >= 20 && price < 21) price = 21;
     const hasOld = rng.chance(0.2);
     const stockRoll = rng.next();
     push(
@@ -239,7 +243,10 @@ export async function seedTenant(
     id: randomUUID(),
     tenantId,
     email: a.email,
-    name: a.name,
+    name: `${a.firstName} ${a.lastName}`,
+    firstName: a.firstName,
+    lastName: a.lastName,
+    role: a.role,
     phone: a.phone,
     birthDate: new Date(`${a.birthDate}T00:00:00Z`),
     passwordHash: pw.get(a.key)!,
@@ -256,9 +263,10 @@ export async function seedTenant(
   const orderItems: Prisma.OrderItemCreateManyInput[] = [];
   const statusRows: Prisma.OrderStatusHistoryCreateManyInput[] = [];
   const payments: Prisma.PaymentCreateManyInput[] = [];
-  history.forEach((h, i) => {
+  history.forEach((h) => {
     const p = productBySku.get(h.sku)!;
     const created = addDays(now, -h.daysAgo - 1);
+    const deliveredAt = addDays(now, -h.daysAgo);
     const subtotal = r2(Number(p.price) * h.qty);
     const fee = BASE_TARIFF.A; // < 30 ₼ → base tariff, weight < 5 kg → no surcharge
     const total = r2(subtotal + fee);
@@ -266,9 +274,13 @@ export async function seedTenant(
     orders.push({
       id,
       tenantId,
-      number: 1001 + i,
+      number: `FM-${bakuDate(created).replace(/-/g, '')}-0001`,
       userId: leyla.id,
       status: 'delivered',
+      deliveryMethod: 'courier',
+      recipientName: leyla.name,
+      recipientPhone: leyla.phone,
+      deliveredAt,
       districtId: nasimi.id,
       zone: 'A',
       street: 'Nizami küç. 42',
@@ -281,28 +293,28 @@ export async function seedTenant(
       total,
       weightKg: Number(p.weightKg) * h.qty,
       createdAt: created,
-      updatedAt: addDays(created, 1),
+      updatedAt: deliveredAt,
     });
     orderItems.push({ id: randomUUID(), tenantId, orderId: id, productId: p.id!, sku: p.sku, name: p.nameRu, unitPrice: p.price, quantity: h.qty, lineTotal: subtotal });
-    const steps: Array<[string | null, string, number]> = [
-      [null, 'created', 0],
-      ['created', 'paid', 2],
-      ['paid', 'assembling', 60],
-      ['assembling', 'delivering', 20 * 60],
-      ['delivering', 'delivered', 26 * 60],
+    const steps: Array<[string, string, number, string]> = [
+      ['created', 'paid', 2, 'gateway'],
+      ['paid', 'assembling', 60, 'seller_admin'],
+      ['assembling', 'delivering', 20 * 60, 'seller_admin'],
+      ['delivering', 'delivered', 24 * 60, 'seller_admin'],
     ];
-    for (const [from, to, min] of steps) {
+    for (const [from, to, min, actor] of steps) {
       statusRows.push({
         id: randomUUID(),
         tenantId,
         orderId: id,
         fromStatus: from as never,
         toStatus: to as never,
+        actorRole: actor,
         reason: to === 'paid' ? 'card payment approved' : null,
         createdAt: new Date(created.getTime() + min * 60_000),
       });
     }
-    payments.push({ id: randomUUID(), tenantId, orderId: id, method: 'card', status: 'paid', amount: total, cardLast4: '1111', createdAt: created, updatedAt: created });
+    payments.push({ id: randomUUID(), tenantId, orderId: id, method: 'card', status: 'succeeded', amount: total, cardLast4: '1111', createdAt: created, updatedAt: created });
   });
 
   const slotLoads = [
@@ -313,8 +325,21 @@ export async function seedTenant(
       date: bakuDate(addDays(now, FULL_SLOT.daysFromReset)),
       window: FULL_SLOT.window,
       reserved: RULES.slotCapacity,
+      // DLV-11 counts per zone; all 20 pre-booked orders have addresses in Nəsimi (BUG-DLV-06 counts per district).
+      district: 'nasimi',
     },
   ];
+  // PROMO-7 / DATA-6: BAKU5 was used 99 times before the tenant was handed out — 99 rows in the usage log.
+  const baku5 = promos.find((p) => p.code === 'BAKU5')!;
+  const historicUses = Array.from({ length: baku5.usedCount }, (_, i) => ({
+    id: randomUUID(),
+    tenantId,
+    promoCodeId: baku5.id,
+    userId: null,
+    orderId: null,
+    discount: 5,
+    createdAt: new Date(Date.parse('2026-11-01T10:00:00+04:00') + i * 3_600_000),
+  }));
 
   await prisma.$transaction(
     async (tx) => {
@@ -332,6 +357,7 @@ export async function seedTenant(
       await tx.orderItem.createMany({ data: orderItems });
       await tx.orderStatusHistory.createMany({ data: statusRows });
       await tx.payment.createMany({ data: payments });
+      await tx.promoRedemption.createMany({ data: historicUses });
       await tx.tenant.update({ where: { id: tenantId }, data: { resetAt: now, orderSeq: 1000 + orders.length } });
     },
     { timeout: 30_000 },

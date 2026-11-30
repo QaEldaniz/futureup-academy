@@ -23,9 +23,24 @@ export function addDays(d: Date, days: number): Date {
 
 /** Full years between a birth date (YYYY-MM-DD) and "today" in Baku (ACC: age is counted by Baku date). */
 export function ageInBaku(birth: string, now: Date): number {
+  return ageOn(birth, bakuDate(now));
+}
+
+/** Full years on a calendar day (YYYY-MM-DD). `birthdayCounts` = false: the birthday itself does not add the year yet. */
+export function ageOn(birth: string, today: string, birthdayCounts = true): number {
   const [by, bm, bd] = birth.split('-').map(Number);
-  const [ty, tm, td] = bakuDate(now).split('-').map(Number);
+  const [ty, tm, td] = today.split('-').map(Number);
   let age = ty - by;
-  if (tm < bm || (tm === bm && td < bd)) age--;
+  if (tm < bm || (tm === bm && (birthdayCounts ? td < bd : td <= bd))) age--;
   return age;
 }
+
+/** API-6: ISO 8601 with the Baku offset — 2026-12-01T09:00:00+04:00. */
+export function isoBaku(d: Date | null | undefined): string | null {
+  if (!d) return null;
+  const local = new Date(d.getTime() + BAKU_OFFSET_MIN * 60_000);
+  return `${local.toISOString().slice(0, 19)}+04:00`;
+}
+
+/** Wall-clock pause (simulated gateway / slow storage in race-condition bug hooks). */
+export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

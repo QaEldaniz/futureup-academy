@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { districtId, headers, json, loginAs, makeApp, newTenant, nextSlot, register, TEST_CARD, testPrisma, type Session } from './helpers';
+import { courier, createOrder, DECLINED_CARD, districtId, headers, json, loginAs, makeApp, newTenant, nextSlot, pay, register, TEST_CARD, testPrisma, type Session } from './helpers';
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -47,16 +47,16 @@ describe('happy path: register → cart → promo → checkout → order', () =>
     res = await app.inject({ method: 'POST', url: '/api/lab/delivery/quote', headers: h, payload: { districtId: dist } });
     expect(json(res)).toMatchObject({ zone: 'A', baseFee: '0.00', weightFee: '0.00', fee: '0.00', isFree: true, deliverable: true, weightKg: 3.6 });
 
-    res = await app.inject({
-      method: 'POST',
-      url: '/api/lab/orders',
-      headers: h,
-      payload: { districtId: dist, street: 'Nizami küç. 10', apartment: '5', slot: nextSlot(), card: TEST_CARD },
-    });
+    res = await createOrder(app, s, { districtId: dist, street: 'Nizami küç. 10', apartment: '5', slot: nextSlot() });
     expect(res.statusCode).toBe(201);
+    const created = json(res);
+    expect(created).toMatchObject({ number: 'FM-20261201-0001', status: 'created', total: '44.82', payment: null, payUntil: '2026-12-01T09:15:00+04:00' });
+    expect(json(await app.inject({ method: 'GET', url: '/api/lab/products/FM-1001', headers: h })).stock).toBe(10); // reserved (ORD-7)
+    res = await pay(app, s, created.id);
+    expect(res.statusCode).toBe(200);
     const order = json(res);
     expect(order).toMatchObject({
-      number: 1003, // Leyla's two seeded orders are 1001 and 1002
+      number: 'FM-20261201-0001',
       status: 'paid',
       subtotal: '49.80',
       discount: '4.98',
@@ -64,14 +64,14 @@ describe('happy path: register → cart → promo → checkout → order', () =>
       total: '44.82',
       promoCode: 'FIRST10',
       district: { zone: 'A' },
-      payment: { method: 'card', status: 'paid', amount: '44.82', cardLast4: '1111' },
+      payment: { method: 'card', status: 'succeeded', amount: '44.82', cardLast4: '1111' },
     });
     expect(order.items).toEqual([expect.objectContaining({ sku: 'FM-1001', quantity: 2, unitPrice: '24.90', lineTotal: '49.80' })]);
-    expect(order.history.map((x: { to: string }) => x.to)).toEqual(['created', 'paid']);
+    expect(order.history.map((x: { from: string; to: string; actor: string }) => [x.from, x.to, x.actor])).toEqual([['created', 'paid', 'gateway']]);
 
     res = await app.inject({ method: 'GET', url: '/api/lab/orders', headers: h });
-    expect(json(res)).toMatchObject({ total: 1, limit: 10, items: [{ id: order.id, number: 1003, status: 'paid', total: '44.82', itemsCount: 2 }] });
-    res = await app.inject({ method: 'GET', url: '/api/lab/orders/1003', headers: h });
+    expect(json(res)).toMatchObject({ total: 1, limit: 10, items: [{ id: order.id, number: 'FM-20261201-0001', status: 'paid', total: '44.82', itemsCount: 2 }] });
+    res = await app.inject({ method: 'GET', url: '/api/lab/orders/FM-20261201-0001', headers: h });
     expect(json(res).id).toBe(order.id);
     res = await app.inject({ method: 'GET', url: '/api/lab/cart', headers: h });
     expect(json(res)).toMatchObject({ items: [], promo: null, subtotal: '0.00' });
@@ -80,7 +80,7 @@ describe('happy path: register → cart → promo → checkout → order', () =>
     expect(await testPrisma().promoRedemption.count({ where: { tenantId: s.tenantId, orderId: order.id } })).toBe(1);
 
     // FIRST10 once per buyer (PROMO_USER_LIMIT)
-    await add(s, 'FM-1001');
+    await add(s, 'FM-1001', 1);
     res = await app.inject({ method: 'POST', url: '/api/lab/cart/promo', headers: h, payload: { code: 'FIRST10' } });
     expect(res.statusCode).toBe(422);
     expect(json(res).error).toMatchObject({ code: 'PROMO_USER_LIMIT', field: 'code', fields: { code: expect.any(String) }, requestId: res.headers['x-request-id'] });
@@ -124,13 +124,8 @@ describe('happy path: register → cart → promo → checkout → order', () =>
     await add(s, 'FM-1013', 2);
     let res = await app.inject({ method: 'POST', url: '/api/lab/cart/promo', headers: h, payload: { code: 'BAKU5' } });
     expect(res.statusCode).toBe(200);
-    res = await app.inject({
-      method: 'POST',
-      url: '/api/lab/orders',
-      headers: h,
-      payload: { districtId: await districtId(app, s, 'garadagh'), street: 'Ələt qəs.', slot: nextSlot(), card: TEST_CARD },
-    });
-    const order = json(res);
+    res = await createOrder(app, s, await courier(app, s, 'garadagh', { street: 'Ələt qəs.' }));
+    const order = json(await pay(app, s, json(res).id));
     // zone C: base 6.00 always (DLV-8)
     expect(order).toMatchObject({ subtotal: '40.00', discount: '5.00', deliveryFee: '6.00', total: '41.00' });
     const db = testPrisma();
@@ -138,7 +133,7 @@ describe('happy path: register → cart → promo → checkout → order', () =>
 
     res = await app.inject({ method: 'POST', url: `/api/lab/orders/${order.id}/cancel`, headers: h, payload: { reason: 'передумал' } });
     expect(res.statusCode).toBe(200);
-    expect(json(res)).toMatchObject({ status: 'cancelled', payment: { status: 'refunded' } });
+    expect(json(res)).toMatchObject({ status: 'cancelled', payment: { status: 'refunded' }, refunds: [{ amount: '41.00' }] });
     res = await app.inject({ method: 'GET', url: `/api/lab/orders/${order.id}`, headers: h });
     expect(json(res).history.at(-1)).toMatchObject({ from: 'paid', to: 'cancelled', reason: 'передумал' });
     expect(json(await app.inject({ method: 'GET', url: '/api/lab/products/FM-1013', headers: h })).stock).toBe(15);
@@ -149,33 +144,61 @@ describe('happy path: register → cart → promo → checkout → order', () =>
     expect(json(res).error.code).toBe('ORDER_NOT_CANCELLABLE');
   });
 
+  it('declined card keeps the order created; another card pays it; unpaid orders expire after 15 minutes (ORD-8, ORD-15)', async () => {
+    const s = await register(app, await cleanTenant());
+    await add(s, 'FM-1005', 1);
+    const order = json(await createOrder(app, s));
+    expect(json(await app.inject({ method: 'GET', url: '/api/lab/products/FM-1005', headers: headers(s) })).stock).toBe(2);
+    let res = await pay(app, s, order.id, DECLINED_CARD);
+    expect(res.statusCode).toBe(402);
+    expect(json(res).error.code).toBe('PAYMENT_DECLINED');
+    expect(json(await app.inject({ method: 'GET', url: `/api/lab/orders/${order.id}`, headers: headers(s) })).status).toBe('created');
+    res = await pay(app, s, order.id, TEST_CARD);
+    expect(json(res).status).toBe('paid');
+    res = await pay(app, s, order.id, TEST_CARD);
+    expect(res.statusCode).toBe(409);
+
+    await add(s, 'FM-1005', 1);
+    const second = json(await createOrder(app, s));
+    const later = headers(s, true, '2026-12-01T09:16:00+04:00');
+    res = await app.inject({ method: 'GET', url: `/api/lab/orders/${second.id}`, headers: later });
+    expect(json(res).status).toBe('cancelled');
+    expect(json(await app.inject({ method: 'GET', url: '/api/lab/products/FM-1005', headers: later })).stock).toBe(2);
+    res = await pay(app, s, second.id, TEST_CARD, later);
+    expect(res.statusCode).toBe(409);
+    expect(json(res).error.code).toBe('ORDER_EXPIRED');
+  });
+
   it('validates checkout: empty cart, min order, declined / non-test / invalid card, slot', async () => {
     const s = await register(app, await cleanTenant());
     const h = headers(s);
     const base = { districtId: await districtId(app, s), street: 'Nizami küç. 10', slot: nextSlot() };
-    const post = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/lab/orders', headers: h, payload });
-    let res = await post({ ...base, card: TEST_CARD });
+    const post = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/lab/orders', headers: { ...h, 'accept-language': 'ru' }, payload });
+    let res = await post(base);
     expect(res.statusCode).toBe(422);
     expect(json(res).error.code).toBe('CART_EMPTY');
 
     await add(s, 'FM-1010', 2); // 2.30 < 10.00
-    res = await post({ ...base, card: TEST_CARD });
-    expect(json(res).error.code).toBe('MIN_ORDER_NOT_REACHED');
+    res = await post(base);
+    expect(json(res).error).toMatchObject({ code: 'MIN_ORDER_NOT_REACHED', message: 'Минимальная сумма заказа — 10,00 ₼. Добавьте товаров ещё на 7,70 ₼' });
     await add(s, 'FM-1001');
 
-    res = await post({ ...base, card: { ...TEST_CARD, number: '4000 0000 0000 0002' } });
-    expect(res.statusCode).toBe(402);
-    expect(json(res).error).toMatchObject({ code: 'PAYMENT_DECLINED', field: 'card.number' });
-    res = await post({ ...base, card: { ...TEST_CARD, number: '4242 4242 4242 4242' } });
-    expect(res.statusCode).toBe(422);
-    expect(json(res).error.code).toBe('CARD_NOT_TEST');
-    res = await post({ ...base, card: { ...TEST_CARD, number: '4111 1111 1111 1112' } });
-    expect(res.statusCode).toBe(400);
-    expect(json(res).error.code).toBe('CARD_INVALID');
-    res = await post({ ...base, slot: { date: '2026-12-01', window: '10:00-12:00' }, card: TEST_CARD }); // starts in 1 h
+    res = await post({ ...base, slot: { date: '2026-12-01', window: '10:00-12:00' } }); // starts in 1 h
     expect(res.statusCode).toBe(422);
     expect(json(res).error).toMatchObject({ code: 'SLOT_UNAVAILABLE', field: 'slot' });
+    res = await post({ ...base, slot: undefined });
+    expect(json(res).error).toMatchObject({ code: 'SLOT_REQUIRED', message: 'Выберите время доставки' });
+    res = await post({ ...base, recipient: { name: 'Aysel', phone: '12345' } });
+    expect(json(res).error).toMatchObject({ field: 'recipient.phone', message: 'Введите номер в формате +994 XX XXX XX XX' });
     expect(json(await app.inject({ method: 'GET', url: '/api/lab/orders', headers: h })).total).toBe(0);
+
+    const order = json(await post(base));
+    res = await pay(app, s, order.id, { ...TEST_CARD, cardNumber: '4242 4242 4242 4242' });
+    expect(res.statusCode).toBe(422);
+    expect(json(res).error.code).toBe('CARD_NOT_TEST');
+    res = await pay(app, s, order.id, { ...TEST_CARD, cardNumber: '4111 1111 1111 1112' });
+    expect(res.statusCode).toBe(400);
+    expect(json(res).error.code).toBe('CARD_INVALID');
   });
 
   it('returns uniform validation errors', async () => {
@@ -184,11 +207,12 @@ describe('happy path: register → cart → promo → checkout → order', () =>
       method: 'POST',
       url: '/api/lab/auth/register',
       headers: { 'x-lab-tenant': t.tenantToken },
-      payload: { name: 'A', email: 'x@mail.az', phone: '+994501234567', password: 'short1', birthDate: '2000-01-01', acceptTerms: true },
+      payload: { firstName: 'A', lastName: 'Quliyev', email: 'x@mail.az', phone: '+994501234567', password: 'short1', birthDate: '2000-01-01', acceptTerms: true },
     });
-    expect(res.statusCode).toBe(400);
+    expect(res.statusCode).toBe(422);
     const b = json(res);
-    expect(b.error).toMatchObject({ code: 'VALIDATION_ERROR', field: 'name' });
+    expect(b.error).toMatchObject({ code: 'VALIDATION_ERROR', field: 'firstName' });
+    expect(Object.keys(b.error.fields)).toEqual(['firstName', 'password']);
     expect(b.requestId).toBe(res.headers['x-request-id']);
   });
 
@@ -207,10 +231,8 @@ describe('seeded data (SRS §4, §8.3, §9.3)', () => {
     const t = await newTenant(app);
     const leyla = await loginAs(app, t, 'leyla');
     const orders = json(await app.inject({ method: 'GET', url: '/api/lab/orders', headers: headers(leyla) }));
-    expect(orders.items.map((o: { number: number; status: string }) => [o.number, o.status])).toEqual([
-      [1002, 'delivered'],
-      [1001, 'delivered'],
-    ]);
+    expect(orders.items.map((o: { status: string }) => o.status)).toEqual(['delivered', 'delivered']);
+    expect(orders.items[0].number).toMatch(/^FM-\d{8}-0001$/);
     for (const who of ['aysel', 'tural'] as const) {
       const s = await loginAs(app, t, who);
       expect(json(await app.inject({ method: 'GET', url: '/api/lab/orders', headers: headers(s) })).total).toBe(0);
@@ -222,13 +244,9 @@ describe('seeded data (SRS §4, §8.3, §9.3)', () => {
     const a = await loginAs(app, t, 'aysel');
     await add(a, 'FM-1001', 2);
     expect((await app.inject({ method: 'POST', url: '/api/lab/cart/promo', headers: headers(a), payload: { code: 'baku5' } })).statusCode).toBe(200);
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/lab/orders',
-      headers: headers(a),
-      payload: { districtId: await districtId(app, a), street: 'Nizami küç. 10', slot: nextSlot(), card: TEST_CARD },
-    });
-    expect(res.statusCode).toBe(201);
+    const created = await createOrder(app, a);
+    expect(created.statusCode).toBe(201);
+    expect((await pay(app, a, json(created).id)).statusCode).toBe(200);
     const tural = await loginAs(app, t, 'tural');
     await add(tural, 'FM-1001', 2);
     const second = await app.inject({ method: 'POST', url: '/api/lab/cart/promo', headers: headers(tural), payload: { code: 'BAKU5' } });
@@ -269,8 +287,8 @@ describe('seeded data (SRS §4, §8.3, §9.3)', () => {
     expect(json(res).error.code).toBe('INVALID_TEST_NOW');
 
     // Promo validity honours it: YAY20 worked in July 2026
-    const a = await loginAs(app, stage, 'aysel');
-    await add(a, 'FM-1001');
+    const a = await loginAs(app, await cleanTenant(), 'aysel'); // stage 1.0 has BUG-CART-08 (expired YAY20 accepted)
+    await add(a, 'FM-1001', 1);
     const promo = (now: string) => app.inject({ method: 'POST', url: '/api/lab/cart/promo', headers: headers(a, true, now), payload: { code: 'YAY20' } });
     expect((await promo('2026-12-01T09:00:00+04:00')).statusCode).toBe(422);
     expect(json(await promo('2026-07-15T12:00:00+04:00'))).toMatchObject({ discount: '4.98' });

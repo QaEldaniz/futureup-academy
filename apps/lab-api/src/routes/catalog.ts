@@ -2,8 +2,9 @@ import { bug } from '@futureup/lab-bugs';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '../db.js';
 import { productDetailDto, productInclude, productSummaryDto } from '../lib/dto.js';
-import { badRequest, notFound } from '../lib/errors.js';
+import { badRequest, msgError, notFound } from '../lib/errors.js';
 import { langOf, pick } from '../lib/i18n.js';
+import { msg } from '../lib/messages.js';
 import { errors, langQuery, TENANT_SECURITY } from '../schemas.js';
 
 interface ProductQuery {
@@ -71,8 +72,8 @@ export async function catalogRoutes(app: FastifyInstance) {
           rating: { type: 'number', minimum: 0, maximum: 5, description: 'Rating at least (inclusive)' },
           inStock: { type: 'boolean', description: 'Only products in stock' },
           sort: { type: 'string', enum: ['popular', 'price_asc', 'price_desc', 'rating', 'new'], default: 'popular' },
-          page: { type: 'integer', minimum: 1, default: 1 },
-          limit: { type: 'integer', minimum: 1, maximum: 100, default: 24 },
+          page: { type: 'integer', default: 1, description: '≥ 1' },
+          limit: { type: 'integer', default: 24, description: '1–100 (API-3), out of range → 400' },
           ...langQuery,
         },
       },
@@ -82,16 +83,22 @@ export async function catalogRoutes(app: FastifyInstance) {
       const tenantId = request.lab!.tenant.id;
       const lang = langOf(request.query, request.headers['accept-language']);
       const { q, category, seller, district, priceMin, priceMax, rating, inStock, page, limit } = request.query;
+      // API-3: page ≥ 1, limit 1–100. BUG-API-02: `if (limit) take = limit` — 0 and negative values mean "no limit".
+      const unlimited = bug('BUG-API-02') && limit <= 0;
+      if (page < 1) throw badRequest('VALIDATION_ERROR', 'page must be ≥ 1', 'page');
+      if (!unlimited && (limit < 1 || limit > 100)) throw badRequest('VALIDATION_ERROR', 'limit must be between 1 and 100', 'limit');
       if (priceMin !== undefined && priceMax !== undefined && priceMin > priceMax) {
-        throw badRequest('PRICE_RANGE_INVALID', 'Minimum price cannot be greater than maximum price', 'priceMin');
+        throw msgError(400, 'PRICE_RANGE_INVALID', 'MSG-19', 'priceMin');
       }
       const sort = request.query.sort ?? 'popular';
 
       const where: Prisma.ProductWhereInput = { tenantId, isActive: true };
       const and: Prisma.ProductWhereInput[] = [];
-      if (q !== undefined && q.trim() !== '') {
+      if (q !== undefined) {
         const term = q.trim();
-        if (term.length < 2) throw badRequest('QUERY_TOO_SHORT', 'Search query must be at least 2 characters', 'q');
+        // CAT-10: 2–100 characters after trimming, else MSG-17. BUG-CAT-04 (1.0–1.1): a single character is searched.
+        const minLen = bug('BUG-CAT-04') ? 1 : 2;
+        if (term.length < minLen) throw msgError(400, 'QUERY_TOO_SHORT', 'MSG-17', 'q');
         and.push({
           OR: [
             { nameAz: { contains: term, mode: 'insensitive' } },
@@ -108,10 +115,12 @@ export async function catalogRoutes(app: FastifyInstance) {
         and.push({ seller: { district: { code: { in: codes } } } });
       }
       const price: Prisma.DecimalFilter<'Product'> = {};
-      if (priceMin !== undefined) price.gte = priceMin;
+      // CAT-5: both bounds inclusive. BUG-CAT-03 (1.1): the filter was rewritten with gt / lt instead of gte / lte.
+      const strict = bug('BUG-CAT-03');
+      if (priceMin !== undefined) price[strict ? 'gt' : 'gte'] = priceMin;
       if (priceMax !== undefined) {
         // BUG-CAT-02: kopecks are dropped — everything up to priceMax + 0.99 passes (10 → 10.99).
-        price.lte = bug('BUG-CAT-02') ? Math.floor(priceMax) + 0.99 : priceMax;
+        price[strict ? 'lt' : 'lte'] = bug('BUG-CAT-02') ? Math.floor(priceMax) + 0.99 : priceMax;
       }
       if (Object.keys(price).length) and.push({ price });
       if (rating !== undefined) and.push({ rating: { gte: rating } });
@@ -126,17 +135,34 @@ export async function catalogRoutes(app: FastifyInstance) {
         const all = await app.prisma.product.findMany({ where, include: productInclude });
         const txt = (d: { toFixed(n: number): string }) => d.toFixed(2);
         all.sort((a, b) => (txt(a.price) < txt(b.price) ? -1 : txt(a.price) > txt(b.price) ? 1 : a.sku.localeCompare(b.sku)));
-        rows = all.slice((page - 1) * limit, page * limit);
+        rows = unlimited ? all : all.slice((page - 1) * limit, page * limit);
       } else {
-        rows = await app.prisma.product.findMany({ where, include: productInclude, orderBy: SORTS[sort], skip: (page - 1) * limit, take: limit });
+        rows = await app.prisma.product.findMany({
+          where,
+          include: productInclude,
+          orderBy: SORTS[sort],
+          ...(unlimited ? {} : { skip: (page - 1) * limit, take: limit }),
+        });
       }
-      return {
+      const result: Record<string, unknown> = {
         items: rows.map((p) => productSummaryDto(p, lang)),
         page,
         limit,
         total,
-        totalPages: Math.ceil(total / limit),
+        totalPages: unlimited ? 1 : Math.ceil(total / limit),
       };
+      // CAT-12: nothing found → MSG-18 and 8 popular products. BUG-CAT-05: the API does not send `popular` when total = 0.
+      if (total === 0 && !bug('BUG-CAT-05')) {
+        const popular = await app.prisma.product.findMany({
+          where: { tenantId, isActive: true },
+          include: productInclude,
+          orderBy: SORTS.popular,
+          take: 8,
+        });
+        result.popular = popular.map((p) => productSummaryDto(p, lang));
+        result.message = msg('MSG-18', lang, { query: (q ?? '').trim() });
+      }
+      return result;
     },
   });
 
