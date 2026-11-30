@@ -24,7 +24,7 @@ export default function LoginPage() {
           setBusy(true);
           setError(null);
           try {
-            const r = await api<{ token: string; user: User }>('/auth/login', { method: 'POST', body: { email, password } });
+            const r = await api<{ token: string; user: User }>('/auth/login', { method: 'POST', body: { login: email, password } });
             login(r.token, r.user);
             router.push(`/${locale}/catalog`);
           } catch (err) {
@@ -37,9 +37,9 @@ export default function LoginPage() {
         <h1 className="text-xl font-bold">{t('auth.login')}</h1>
         <div>
           <label className="label" htmlFor="email">
-            {t('auth.email')}
+            {t('auth.loginField')}
           </label>
-          <input id="email" type="email" autoComplete="username" className="input" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="login-email" />
+          <input id="email" type="text" autoComplete="username" className="input" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="login-email" />
         </div>
         <div>
           <label className="label" htmlFor="password">

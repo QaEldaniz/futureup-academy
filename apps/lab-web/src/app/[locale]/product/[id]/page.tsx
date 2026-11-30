@@ -8,10 +8,11 @@ import { api, type Cart, type ProductDetail } from '@/lib/api';
 import { useLab } from '@/lib/lab-context';
 import { ProductThumb } from '@/components/ProductCard';
 import { ErrorNote } from '@/components/ErrorNote';
+import { productPagePrice } from '@/lib/ui-features';
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
-  const { t, locale, money, user, refreshCart } = useLab();
+  const { t, locale, money, user, refreshCart, features } = useLab();
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [qty, setQty] = useState(1);
   const [error, setError] = useState<unknown>(null);
@@ -48,11 +49,16 @@ export default function ProductPage() {
         </div>
         <div className="flex items-baseline gap-3">
           <span className="text-3xl font-black" data-testid="product-price">
-            {money(product.price)}
+            {productPagePrice(product.price, features, money)}
           </span>
           {product.oldPrice ? (
             <span className="text-gray-400 line-through" data-testid="product-old-price">
-              {money(product.oldPrice)}
+              {productPagePrice(product.oldPrice, features, money)}
+            </span>
+          ) : null}
+          {product.discountPercent ? (
+            <span className="rounded-lg bg-red-50 px-2 py-0.5 text-sm font-bold text-red-600" data-testid="product-badge">
+              −{product.discountPercent}%
             </span>
           ) : null}
         </div>
@@ -66,8 +72,11 @@ export default function ProductPage() {
           </dd>
           <dt className="text-gray-500">{t('product.weight')}</dt>
           <dd data-testid="product-weight">{product.weightKg} kg</dd>
-          <dt className="text-gray-500">{product.inStock ? t('product.inStock') : t('product.outOfStock')}</dt>
-          <dd data-testid="product-stock">{product.stock}</dd>
+          <dt className="text-gray-500">{t('product.inStock')}</dt>
+          <dd data-testid="product-stock" className={product.stock > 0 && product.stock <= 5 ? 'font-semibold text-amber-700' : product.stock === 0 ? 'font-semibold text-red-600' : ''}>
+            {/* CAT-3: available = stock − reserved; 1–5 → «Осталось N шт.», 0 → «Нет в наличии» */}
+            {product.stock === 0 ? t('product.outOfStock') : product.stock <= 5 ? t('product.left', { n: product.stock }) : product.stock}
+          </dd>
         </dl>
 
         <div className="flex items-end gap-3">

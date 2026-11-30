@@ -35,6 +35,8 @@ export class LabApiError extends Error {
     message: string,
     public requestId: string | null,
     public field?: string,
+    /** API-4 `error.fields`: message per invalid field. */
+    public fields?: Record<string, string>,
   ) {
     super(message);
   }
@@ -47,7 +49,9 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   if (tenant) headers['X-Lab-Tenant'] = tenant;
   if (buyer) headers.Authorization = `Bearer ${buyer}`;
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
-  if (init.lang) headers['Accept-Language'] = init.lang;
+  // API-4: MSG texts come in the language of Accept-Language — the interface language by default.
+  const lang = init.lang ?? (typeof document !== 'undefined' ? document.documentElement.lang : '');
+  if (lang) headers['Accept-Language'] = lang;
 
   const res = await fetch(`/api/lab${path}`, {
     method: init.method ?? 'GET',
@@ -59,9 +63,9 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const text = await res.text();
   const data = text ? safeJson(text) : null;
   if (!res.ok) {
-    const err = (data as { error?: { code?: string; message?: string; field?: string } } | null)?.error;
+    const err = (data as { error?: { code?: string; message?: string; field?: string; fields?: Record<string, string> } } | null)?.error;
     if (res.status === 401 && (err?.code === 'SESSION_EXPIRED' || err?.code === 'UNAUTHORIZED')) tokens.setBuyer(null);
-    throw new LabApiError(res.status, err?.code ?? 'HTTP_' + res.status, err?.message ?? res.statusText, requestId, err?.field);
+    throw new LabApiError(res.status, err?.code ?? 'HTTP_' + res.status, err?.message ?? res.statusText, requestId, err?.field, err?.fields);
   }
   return data as T;
 }
@@ -82,12 +86,18 @@ export interface Tenant {
   release: string;
   environment: 'stage' | 'prod';
   effectiveEnvironment: 'stage' | 'prod';
+  /** Opaque storefront switches (see lib/ui-features.ts). */
+  features?: Record<string, boolean>;
 }
 export interface User {
   id: string;
   email: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
+  role?: 'buyer' | 'seller_admin' | 'support';
   phone: string | null;
+  birthDate?: string | null;
 }
 export interface Category {
   id: string;
@@ -102,6 +112,7 @@ export interface ProductSummary {
   name: string;
   price: string;
   oldPrice: string | null;
+  discountPercent?: number | null;
   rating: number;
   reviewsCount: number;
   weightKg: number;
@@ -119,8 +130,11 @@ export interface Page<T> {
   items: T[];
   page: number;
   limit: number;
-  total: string;
+  total: number;
   totalPages: number;
+  /** CAT-12: nothing found → MSG-18 + popular products. */
+  popular?: T[];
+  message?: string;
 }
 export interface CartItem {
   productId: string;
@@ -130,10 +144,19 @@ export interface CartItem {
   quantity: number;
   lineTotal: string;
   available: number;
+  outOfStock?: boolean;
+}
+export interface CartPromo {
+  code: string;
+  type: string;
+  value: number;
+  description: string;
+  discount: string;
 }
 export interface Cart {
   items: CartItem[];
-  promo: { code: string; type: string; value: number; description: string } | null;
+  promo: CartPromo | null;
+  promos: CartPromo[];
   subtotal: string;
   discount: string;
   total: string;
@@ -141,7 +164,10 @@ export interface Cart {
   weightKg: number;
   minOrder: string;
   freeDeliveryFrom: string;
-  warnings: Array<{ code: string; message: string }>;
+  canCheckout: boolean;
+  minOrderMessage: string | null;
+  notice: string | null;
+  warnings: Array<{ code: string; message: string; productId?: string }>;
 }
 export interface District {
   id: string;
@@ -163,30 +189,60 @@ export interface DeliveryQuote {
   baseFee: string;
   weightFee: string;
   freeFrom: string;
+  total: string;
+}
+export interface CheckoutPreview {
+  subtotal: string;
+  discount: string;
+  deliveryFee: string;
+  total: string;
+  deliveryMethod: 'courier' | 'pickup';
+  recipient: { name: string; phone: string };
 }
 export interface Order {
   id: string;
-  number: number;
+  number: string;
   status: string;
+  deliveryMethod: 'courier' | 'pickup';
   items: Array<{ productId: string; sku: string; name: string; unitPrice: string; quantity: number; lineTotal: string }>;
   subtotal: string;
   discount: string;
   deliveryFee: string;
   total: string;
   promoCode: string | null;
-  district: { id: string; name: string };
-  street: string;
+  district: { id: string; name: string; zone: string } | null;
+  street: string | null;
   apartment: string | null;
-  slot: { date: string; window: string };
-  payment: { method: string; status: string; amount: string; cardLast4: string | null } | null;
-  history: Array<{ from: string | null; to: string; reason: string | null; at: string }>;
+  comment: string | null;
+  slot: { date: string; window: string } | null;
+  recipient: { name: string | null; phone: string | null } | null;
+  payment: { method: string; status: string; amount: string; cardLast4: string | null; at?: string } | null;
+  refunds: Array<{ amount: string; reason: string | null; at: string }>;
+  history: Array<{ from: string | null; to: string; reason: string | null; actor?: string | null; at: string }>;
+  canCancel: boolean;
+  canPay: boolean;
+  payUntil: string | null;
   createdAt: string;
 }
 export interface OrderSummary {
   id: string;
-  number: number;
+  number: string;
   status: string;
   total: string;
   itemsCount: number;
+  createdAt: string;
+  buyer?: { name: string; email: string };
+}
+export interface LogEntry {
+  requestId: string;
+  method: string;
+  path: string;
+  status: number;
+  ms: number;
+  level: 'INFO' | 'WARN' | 'ERROR';
+  message: string | null;
+  errorCode: string | null;
+  body: string | null;
+  userId: string | null;
   createdAt: string;
 }

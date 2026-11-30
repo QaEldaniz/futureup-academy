@@ -1,7 +1,7 @@
 import { bug } from '@futureup/lab-bugs';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { OrderStatus, Prisma } from '../db.js';
-import { orderDto, orderInclude, shownTotal } from '../lib/dto.js';
+import { buyerCancellable, orderDto, orderInclude, shownTotal } from '../lib/dto.js';
 import { conflict, msgError, notFound } from '../lib/errors.js';
 import { langOf } from '../lib/i18n.js';
 import { fromQ } from '../lib/money.js';
@@ -243,10 +243,7 @@ export async function orderRoutes(app: FastifyInstance) {
     handler: async (request) => {
       const lang = langOf(request.query, request.headers['accept-language']);
       const order = await findOrder(app.prisma, ownWhere(request));
-      const cancellable: OrderStatus[] = ['created', 'paid'];
-      // BUG-ORD-01: the buyer can also cancel orders that are being assembled or already on the way.
-      if (bug('BUG-ORD-01')) cancellable.push('assembling', 'delivering');
-      if (!cancellable.includes(order.status)) throw msgError(409, 'ORDER_NOT_CANCELLABLE', 'MSG-34');
+      if (!buyerCancellable().includes(order.status)) throw msgError(409, 'ORDER_NOT_CANCELLABLE', 'MSG-34');
       const updated = await cancelOrder(app.prisma, order, 'buyer', request.lab!.buyerId, request.body?.reason?.trim() || null);
       return orderDto(updated, lang);
     },

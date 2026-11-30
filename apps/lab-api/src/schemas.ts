@@ -328,6 +328,8 @@ export const sharedSchemas = [
           },
         },
       },
+      canCancel: { type: 'boolean', description: 'ORD-4: the buyer sees «Отменить заказ»' },
+      canPay: { type: 'boolean', description: 'status created: «Оплатить»' },
       payUntil: nullable({ type: 'string', format: 'date-time', description: 'ORD-8: an unpaid order is cancelled after this moment' }),
       deliveredAt: nullable({ type: 'string', format: 'date-time' }),
       createdAt: { type: 'string', format: 'date-time' },

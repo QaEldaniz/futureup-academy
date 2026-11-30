@@ -1,5 +1,5 @@
-import type { Prisma, Tenant } from '../db.js';
-import type { Environment } from '@futureup/lab-bugs';
+import type { OrderStatus, Prisma, Tenant } from '../db.js';
+import { bug, type Environment } from '@futureup/lab-bugs';
 import { pick, type Lang } from './i18n.js';
 import { fromQ, toQ } from './money.js';
 import { isoBaku } from './time.js';
@@ -117,6 +117,14 @@ function paymentOf(o: OrderRow) {
   return o.payments.find((p) => p.status === 'succeeded' || p.status === 'refunded') ?? o.payments[0];
 }
 
+/** ORD-4: statuses in which the buyer sees «Отменить заказ» and may call POST /orders/{id}/cancel. */
+export function buyerCancellable(): OrderStatus[] {
+  const list: OrderStatus[] = ['created', 'paid'];
+  // BUG-ORD-01: the buyer can also cancel orders that are being assembled or already on the way.
+  if (bug('BUG-ORD-01')) list.push('assembling', 'delivering');
+  return list;
+}
+
 export function orderDto(o: OrderRow, lang: Lang) {
   const payment = paymentOf(o);
   return {
@@ -149,6 +157,8 @@ export function orderDto(o: OrderRow, lang: Lang) {
       : null,
     refunds: o.refunds.map((r) => ({ amount: fromQ(toQ(r.amount)), reason: r.reason, at: isoBaku(r.createdAt) })),
     history: o.history.map((h) => ({ from: h.fromStatus, to: h.toStatus, reason: h.reason, actor: h.actorRole, at: isoBaku(h.createdAt) })),
+    canCancel: buyerCancellable().includes(o.status),
+    canPay: o.status === 'created',
     payUntil: o.status === 'created' ? isoBaku(new Date(o.createdAt.getTime() + 15 * 60_000)) : null,
     deliveredAt: isoBaku(o.deliveredAt),
     createdAt: isoBaku(o.createdAt),
