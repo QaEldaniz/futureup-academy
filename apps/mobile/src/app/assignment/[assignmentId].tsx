@@ -5,12 +5,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
-import { canSubmit, statusBadge, subStatus } from '@/components/AssignmentItem';
+import { canSubmit, isPending, statusBadge, subStatus } from '@/components/AssignmentItem';
 import { Markdown } from '@/components/Markdown';
 import { openExternal } from '@/components/MaterialViewer';
 import { Button, Card, ErrorView, Icon, Input, LoadingView, Pill, ProgressBar, Row, Screen, T } from '@/components/ui';
 import { qk } from '@/hooks/queries';
 import { useActivitySection } from '@/lib/activity';
+import { useBuddy, useBuddyScreen } from '@/lib/buddy/BuddyProvider';
 import { endpoints } from '@/lib/api';
 import { isApiError } from '@/lib/api/errors';
 import type { StudentAssignment } from '@/lib/api/types';
@@ -42,6 +43,7 @@ export default function AssignmentScreen() {
     },
   });
   useActivitySection('assignment', q.data?.courseId);
+  useBuddyScreen(q.data ? { section: 'assignment', courseId: q.data.courseId, assignmentId, title: q.data.title, done: !isPending(q.data) } : null);
   if (q.isPending) return <LoadingView />;
   if (q.isError && !q.data) return <ErrorView error={q.error} onRetry={() => q.refetch()} />;
   return <AssignmentBody a={q.data!} refreshing={q.isRefetching} onRefresh={() => q.refetch()} />;
@@ -52,6 +54,7 @@ function AssignmentBody({ a, refreshing, onRefresh }: { a: StudentAssignment; re
   const { t, tField, dateLocale } = useI18n();
   const { c } = useTheme();
   const qc = useQueryClient();
+  const buddy = useBuddy();
 
   // Form starts from the local draft, otherwise from the previous submission (re-submission)
   const [initial] = useState(() => {
@@ -88,6 +91,7 @@ function AssignmentBody({ a, refreshing, onRefresh }: { a: StudentAssignment; re
       linkUrl: linkUrl.trim() || undefined, fileUrl: fileUrl.trim() || undefined, text: text.trim() ? text : undefined,
     }),
     onSuccess: () => {
+      buddy.submitted(assignmentId);
       clearDraft(assignmentId);
       setOkMsg(true);
       setFormOpen(false);

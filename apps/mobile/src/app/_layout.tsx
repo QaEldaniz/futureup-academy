@@ -5,10 +5,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
+import { BuddyLayer } from '@/components/buddy/BuddyLayer';
+import { Onboarding } from '@/components/buddy/Onboarding';
 import { LockScreen, UpdateRequired } from '@/components/Gates';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { noteUserInput, startActivityTracking } from '@/lib/activity';
 import { useAppConfig } from '@/lib/appConfig';
+import { BuddyProvider } from '@/lib/buddy/BuddyProvider';
 import { mapLinkToRoute } from '@/lib/deeplinks';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { linkFromResponse, registerPushToken } from '@/lib/push';
@@ -99,12 +102,15 @@ function RootNavigator() {
             <Stack.Screen name="assignments" options={{ title: t('myAssignments') }} />
             <Stack.Screen name="results/[attemptId]" options={{ title: t('results') }} />
             <Stack.Screen name="habit" options={{ title: t('mHabitTitle') }} />
+            <Stack.Screen name="tutor" options={{ title: t('aiTutor') }} />
           </Stack.Protected>
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="change-password" options={{ title: t('cpTitle'), headerShown: !mustChangePassword }} />
           </Stack.Protected>
         </Stack>
+        <BuddyLayer />
         <OfflineBanner />
+        <Onboarding />
         {signedIn && locked ? <LockScreen /> : null}
       </View>
       <StatusBar style={c.scheme === 'dark' ? 'light' : 'dark'} />
@@ -118,7 +124,9 @@ function RootLayout() {
       <ThemeProvider>
         <I18nProvider>
           <SessionProvider>
-            <RootNavigator />
+            <BuddyProvider>
+              <RootNavigator />
+            </BuddyProvider>
           </SessionProvider>
         </I18nProvider>
       </ThemeProvider>

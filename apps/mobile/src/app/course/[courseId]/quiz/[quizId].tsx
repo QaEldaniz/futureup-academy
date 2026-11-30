@@ -9,6 +9,7 @@ import { Ring } from '@/components/Ring';
 import { Button, ErrorView, Icon, LoadingView, Pill, Row, T } from '@/components/ui';
 import { qk } from '@/hooks/queries';
 import { useActivitySection } from '@/lib/activity';
+import { useBuddyScreen } from '@/lib/buddy/BuddyProvider';
 import { api, endpoints } from '@/lib/api';
 import { isApiError } from '@/lib/api/errors';
 import type { QuizQuestion, StartQuizData } from '@/lib/api/types';
@@ -102,6 +103,8 @@ function TimerBadge({ left, total }: { left: number; total: number }) {
 export default function QuizTakeScreen() {
   const { courseId, quizId } = useLocalSearchParams<{ courseId: string; quizId: string }>();
   useActivitySection('quizzes', courseId);
+  // a running quiz: the buddy stays hidden and silent
+  useBuddyScreen({ section: 'quiz', courseId });
   const { t } = useI18n();
   const { c } = useTheme();
   const qc = useQueryClient();

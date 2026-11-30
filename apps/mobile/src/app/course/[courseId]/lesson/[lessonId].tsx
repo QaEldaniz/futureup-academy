@@ -8,6 +8,7 @@ import { MaterialViewer } from '@/components/MaterialViewer';
 import { Button, Card, ErrorView, Icon, LoadingView, Pill, Row, Screen, T, type Tone } from '@/components/ui';
 import { qk } from '@/hooks/queries';
 import { useActivitySection } from '@/lib/activity';
+import { useBuddyScreen } from '@/lib/buddy/BuddyProvider';
 import { endpoints } from '@/lib/api';
 import type { Celebration as CelebrationData, LessonDetail } from '@/lib/api/types';
 import { formatDate, useI18n } from '@/lib/i18n';
@@ -42,6 +43,7 @@ export default function LessonScreen() {
 
   const q = useQuery({ queryKey: qk.lesson(courseId, lessonId), queryFn: () => endpoints.lesson(courseId, lessonId) });
   const lesson = q.data;
+  useBuddyScreen(lesson ? { section: 'lesson', courseId, lessonId, title: tField(lesson, 'title') } : null);
 
   // Opening a lesson marks it IN_PROGRESS, like the website
   useEffect(() => {

@@ -113,6 +113,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: 'az.futureup.app',
+      googleServicesFile: './google-services.json',
       adaptiveIcon: {
         foregroundImage: './assets/images/adaptive-foreground.png',
         backgroundImage: './assets/images/adaptive-background.png',
