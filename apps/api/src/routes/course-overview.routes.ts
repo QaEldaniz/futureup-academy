@@ -19,7 +19,7 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
       where: { id: courseId },
       select: {
         id: true, slug: true, titleAz: true, titleRu: true, titleEn: true, image: true, level: true, isActive: true,
-        teachers: { select: { teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } } } },
+        teachers: { where: { teacher: { isTest: false } }, select: { teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } } } },
       },
     });
     if (!course) reply.status(404).send({ success: false, message: 'Course not found' });

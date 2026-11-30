@@ -153,6 +153,8 @@ model Teacher {
   lockedUntil         DateTime?
   mustChangePassword  Boolean   @default(false) // temporary password: forced change on next login
   order          Int     @default(0)
+  // Test account of the school (QA of the LMS): hidden from students (course cards, chats), not counted
+  isTest         Boolean @default(false)
 
   courses           TeacherCourse[]
   certificates      Certificate[]

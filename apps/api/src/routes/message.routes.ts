@@ -258,7 +258,7 @@ export async function messageRoutes(server: FastifyInstance) {
       const course = await server.prisma.course.findUnique({
         where: { id: courseId },
         include: {
-          teachers: { include: { teacher: true } },
+          teachers: { where: { teacher: { isTest: false } }, include: { teacher: true } },
           students: {
             where: { status: 'ACTIVE', student: { isTest: false } }, // test accounts stay out of group chats
             include: { student: true },

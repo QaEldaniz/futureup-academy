@@ -67,7 +67,7 @@ export async function studentPortalRoutes(server: FastifyInstance) {
             category: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
             _count: { select: { lessons: { where: { isPublished: true } } } },
             // Needed by the student messages page to start a chat with the course teacher
-            teachers: { select: { teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true, photo: true } } } },
+            teachers: { where: { teacher: { isTest: false } }, select: { teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true, photo: true } } } },
           },
         },
       },
@@ -135,6 +135,7 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       include: {
         category: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
         teachers: {
+          where: { teacher: { isTest: false } },
           include: {
             teacher: {
               select: { id: true, nameAz: true, nameRu: true, nameEn: true, photo: true, specialization: true },
