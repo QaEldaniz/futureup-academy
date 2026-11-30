@@ -1,16 +1,20 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, router, useLocalSearchParams, useNavigation, usePreventRemove, type NavigationAction } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Markdown } from '@/components/Markdown';
-import { Button, ErrorView, Icon, LoadingView, Row, T } from '@/components/ui';
+import { Ring } from '@/components/Ring';
+import { Button, ErrorView, Icon, LoadingView, Pill, Row, T } from '@/components/ui';
 import { qk } from '@/hooks/queries';
 import { useActivitySection } from '@/lib/activity';
 import { api, endpoints } from '@/lib/api';
 import { isApiError } from '@/lib/api/errors';
 import type { QuizQuestion, StartQuizData } from '@/lib/api/types';
 import { useI18n } from '@/lib/i18n';
+import { useReduceMotion } from '@/lib/motion';
+import { markFreshResult, optionLetter, progressSegments, type SegmentState } from '@/lib/quizVisual';
 import {
   AnswerBuffer, classifyAnswerError, endsAttempt, formatClock, isTimeExpiredError, questionNumbers, remainingSeconds,
   unansweredNumbers, type AnswerValue, type SendResult,
@@ -37,17 +41,61 @@ async function sendAnswer(attemptId: string, questionId: string, answer: AnswerV
   }
 }
 
-function Option({ selected, multi, text, onPress, testID }: { selected: boolean; multi: boolean; text: string; onPress: () => void; testID?: string }) {
+/** Answer option card: letter badge (A/B/C…; a square check badge for multi-select), clear selected state. */
+function Option({ selected, multi, text, index, disabled, onPress, testID }: {
+  selected: boolean; multi: boolean; text: string; index: number; disabled?: boolean; onPress: () => void; testID?: string;
+}) {
   const { c } = useTheme();
+  const { t } = useI18n();
+  const letter = optionLetter(index);
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={{ checked: selected }}
+    <Pressable testID={testID} onPress={onPress} disabled={disabled}
+      accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={{ checked: selected, disabled }}
+      accessibilityLabel={`${t('mQzOptionLabel', { letter })}: ${text}`}
       style={({ pressed }) => ({
-        flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md,
-        backgroundColor: selected ? c.infoBg : c.surface, borderWidth: 1.5, borderColor: selected ? c.info : c.border, opacity: pressed ? 0.85 : 1,
+        flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg,
+        backgroundColor: selected ? c.infoBg : c.surface, borderWidth: 2, borderColor: selected ? c.info : c.border,
+        opacity: disabled ? 0.6 : pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.985 : 1 }],
       })}>
-      <Icon name={multi ? (selected ? 'checkbox' : 'square-outline') : (selected ? 'radio-button-on' : 'radio-button-off')} size={22} color={selected ? c.info : c.textFaint} />
+      <View style={{
+        width: 32, height: 32, borderRadius: multi ? radius.sm : 16, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: selected ? c.info : c.surfaceAlt, borderWidth: selected ? 0 : 1, borderColor: c.border,
+      }}>
+        {selected && multi
+          ? <Icon name="checkmark" size={20} color="#fff" />
+          : <T style={{ fontWeight: '800', fontSize: font.sm, color: selected ? '#fff' : c.textMuted }}>{letter}</T>}
+      </View>
       <View style={{ flex: 1 }}><Markdown>{text}</Markdown></View>
+      {selected && !multi ? <Icon name="checkmark-circle" size={22} color={c.info} /> : null}
     </Pressable>
+  );
+}
+
+/** Segmented progress: one segment per question (current / answered / refused / unanswered). */
+function SegmentBar({ states }: { states: SegmentState[] }) {
+  const { c } = useTheme();
+  const color: Record<SegmentState, string> = { current: c.primary, answered: c.success, refused: c.danger, empty: c.surfaceAlt };
+  const answered = states.filter((s) => s === 'answered').length;
+  return (
+    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: states.length, now: answered }}
+      style={{ flexDirection: 'row', gap: states.length > 30 ? 1 : 3, height: 6, paddingHorizontal: space.md, marginTop: space.sm }}>
+      {states.map((s, i) => <View key={i} style={{ flex: 1, borderRadius: 3, backgroundColor: color[s] }} />)}
+    </View>
+  );
+}
+
+/** Small countdown badge with a ring that empties as the time runs out. */
+function TimerBadge({ left, total }: { left: number; total: number }) {
+  const { c } = useTheme();
+  const { t } = useI18n();
+  const low = left <= 60;
+  const color = low ? c.danger : total > 0 && left / total <= 0.25 ? c.warning : c.info;
+  return (
+    <View accessible accessibilityRole="timer" accessibilityLabel={t('mQzTimeLeft', { time: formatClock(left) })}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: low ? c.dangerBg : c.surfaceAlt }}>
+      <Ring ratio={total > 0 ? left / total : 0} size={18} stroke={3} color={color} />
+      <T testID="quiz-timer" style={{ fontVariant: ['tabular-nums'], fontWeight: '700', color: low ? c.danger : c.text }}>{formatClock(left)}</T>
+    </View>
   );
 }
 
@@ -138,6 +186,7 @@ export default function QuizTakeScreen() {
     const done = (route: string) => {
       finished.current = true;
       buffer.clear(attemptId);
+      markFreshResult(attemptId); // the results screen celebrates a pass once
       qc.invalidateQueries({ queryKey: qk.quizzes(courseId) });
       qc.invalidateQueries({ queryKey: qk.grades });
       qc.invalidateQueries({ queryKey: qk.habit });
@@ -219,6 +268,30 @@ export default function QuizTakeScreen() {
 
   const questions = useMemo(() => data?.questions ?? [], [data]);
   const missing = useMemo(() => unansweredNumbers(questions.map((q) => q.id), answers), [questions, answers]);
+  const segments = useMemo(() => {
+    const missingIds = new Set(missing.map((n) => questions[n - 1]?.id));
+    return progressSegments(questions.map((qq) => qq.id), idx, (id) => !missingIds.has(id), (id) => rejectedIds.includes(id));
+  }, [questions, missing, idx, rejectedIds]);
+
+  // Question change: slide in from the side we are moving to (no motion when the OS asks for less).
+  const reduceMotion = useReduceMotion();
+  const [fade] = useState(() => new Animated.Value(1));
+  const [slide] = useState(() => new Animated.Value(0));
+  const prevIdx = useRef(idx);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (prevIdx.current === idx) return;
+    const dir = idx > prevIdx.current ? 1 : -1;
+    prevIdx.current = idx;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    if (reduceMotion) { fade.setValue(1); slide.setValue(0); return; }
+    fade.setValue(0);
+    slide.setValue(28 * dir);
+    Animated.parallel([
+      Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(slide, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]).start();
+  }, [idx, reduceMotion, fade, slide]);
 
   if (error) {
     const msg = isApiError(error) && error.status === 400 ? quizStartErrorText(error, t) : null;
@@ -233,7 +306,6 @@ export default function QuizTakeScreen() {
   if (!data) return <LoadingView />;
   const q = questions[idx];
   const value = answers[q.id] ?? [];
-  const lowTime = left != null && left <= 60;
 
   const confirmSubmit = () => {
     if (missing.length) {
@@ -253,12 +325,7 @@ export default function QuizTakeScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
       <Stack.Screen options={{
         title: `${idx + 1} / ${questions.length}`,
-        headerRight: () => left != null ? (
-          <Row gap={4} style={{ paddingHorizontal: 8 }}>
-            <Icon name="time-outline" size={16} color={lowTime ? c.danger : c.text} />
-            <T testID="quiz-timer" style={{ fontVariant: ['tabular-nums'], fontWeight: '700', color: lowTime ? c.danger : c.text }}>{formatClock(left)}</T>
-          </Row>
-        ) : null,
+        headerRight: () => left != null ? <TimerBadge left={left} total={(data.timeLimit ?? 0) * 60} /> : null,
       }} />
       {timeUp ? (
         <View testID="quiz-time-up" style={{ backgroundColor: c.dangerBg, padding: space.sm, alignItems: 'center' }}>
@@ -270,50 +337,77 @@ export default function QuizTakeScreen() {
           <T v="small" color={c.warning}>{t('mAnswersPending', { n: pending })}</T>
         </View>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6, padding: space.md }}>
-        {questions.map((qq, i) => {
+      <SegmentBar states={segments} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6, paddingHorizontal: space.md, paddingVertical: space.sm }}>
+        {segments.map((s, i) => {
+          const cur = s === 'current';
+          const refused = s === 'refused' || (cur && rejectedIds.includes(questions[i].id));
           const answered = !missing.includes(i + 1);
-          const refused = rejectedIds.includes(qq.id);
-          const cur = i === idx;
           return (
-            <Pressable key={qq.id} testID={`quiz-nav-${i + 1}`} onPress={() => setIdx(i)}
-              style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: cur ? c.primary : refused ? c.dangerBg : answered ? c.successBg : c.surface, borderWidth: 1, borderColor: cur ? c.primary : refused ? c.danger : c.border }}>
-              <T v="small" color={cur ? c.onPrimary : refused ? c.danger : answered ? c.success : c.textMuted} style={{ fontWeight: '700' }}>{i + 1}</T>
+            <Pressable key={questions[i].id} testID={`quiz-nav-${i + 1}`} onPress={() => setIdx(i)} hitSlop={4}
+              accessibilityRole="button" accessibilityState={{ selected: cur }}
+              accessibilityLabel={t('mQzQuestionOf', { n: i + 1, total: questions.length })}
+              style={{
+                width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: cur ? c.primary : refused ? c.dangerBg : answered ? c.successBg : c.surface,
+                borderWidth: cur ? 0 : 1, borderColor: refused ? c.danger : answered ? c.success : c.border,
+              }}>
+              {answered && !cur && !refused
+                ? <Icon name="checkmark" size={16} color={c.success} />
+                : <T v="small" color={cur ? c.onPrimary : refused ? c.danger : c.textMuted} style={{ fontWeight: '700' }}>{i + 1}</T>}
             </Pressable>
           );
         })}
       </ScrollView>
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
-        <T v="faint">{q.points} {t('points')}{q.type === 'MULTIPLE_SELECT' ? ` · ${t('selectAllApply')}` : ''}</T>
-        <Markdown>{q.question}</Markdown>
-        {(q.type === 'MULTIPLE_CHOICE' || q.type === 'TRUE_FALSE' || q.type === 'MULTIPLE_SELECT') && q.options ? (
-          <View style={{ gap: space.sm }}>
-            {q.options.map((o, oi) => {
-              const multi = q.type === 'MULTIPLE_SELECT';
-              const selected = value.includes(o.id);
-              return (
-                <Option key={o.id} testID={`quiz-option-${oi}`} multi={multi} selected={selected} text={o.text}
-                  onPress={() => setAnswer(q, multi ? (selected ? value.filter((x) => x !== o.id) : [...value, o.id]) : [o.id])} />
-              );
-            })}
+      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: space.lg, paddingTop: space.sm, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+        <Animated.View style={{ gap: space.md, opacity: fade, transform: [{ translateX: slide }] }}>
+          <View style={{ backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, padding: space.lg, gap: space.md }}>
+            <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
+              <View style={{ minWidth: 30, height: 30, paddingHorizontal: 8, borderRadius: 15, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
+                <T style={{ color: c.onPrimary, fontWeight: '800', fontSize: font.sm }}>{idx + 1}</T>
+              </View>
+              <T v="label" style={{ flexShrink: 1 }}>{t('mQzQuestionOf', { n: idx + 1, total: questions.length })}</T>
+              <View style={{ flex: 1 }} />
+              <Pill label={`${q.points} ${t('pts')}`} />
+            </Row>
+            {q.type === 'MULTIPLE_SELECT' ? (
+              <Row gap={4}><Icon name="checkbox-outline" size={14} color={c.info} /><T v="small" color={c.info}>{t('selectAllApply')}</T></Row>
+            ) : null}
+            <Markdown>{q.question}</Markdown>
           </View>
-        ) : (
-          <TextInput
-            testID="quiz-text-answer"
-            multiline
-            value={value[0] ?? ''}
-            onChangeText={(txt) => setAnswer(q, [txt], true)}
-            editable={!timeUp}
-            placeholder={q.type === 'CODE' ? t('writeCodeHere') : t('typeAnswerHere')}
-            placeholderTextColor={c.textFaint}
-            autoCapitalize={q.type === 'CODE' ? 'none' : 'sentences'}
-            autoCorrect={q.type !== 'CODE'}
-            style={{
-              minHeight: 160, backgroundColor: c.surface, color: c.text, borderRadius: radius.md, padding: space.md, borderWidth: 1, borderColor: c.border,
-              textAlignVertical: 'top', fontSize: font.md, fontFamily: q.type === 'CODE' ? Platform.select({ ios: 'Menlo', default: 'monospace' }) : undefined,
-            }}
-          />
-        )}
+          {(q.type === 'MULTIPLE_CHOICE' || q.type === 'TRUE_FALSE' || q.type === 'MULTIPLE_SELECT') && q.options ? (
+            <View style={{ gap: space.sm }} accessibilityRole={q.type === 'MULTIPLE_SELECT' ? undefined : 'radiogroup'}>
+              {q.options.map((o, oi) => {
+                const multi = q.type === 'MULTIPLE_SELECT';
+                const selected = value.includes(o.id);
+                return (
+                  <Option key={o.id} testID={`quiz-option-${oi}`} index={oi} multi={multi} selected={selected} text={o.text} disabled={timeUp}
+                    onPress={() => {
+                      if (!multi && selected) return;
+                      Haptics.selectionAsync().catch(() => {});
+                      setAnswer(q, multi ? (selected ? value.filter((x) => x !== o.id) : [...value, o.id]) : [o.id]);
+                    }} />
+                );
+              })}
+            </View>
+          ) : (
+            <TextInput
+              testID="quiz-text-answer"
+              multiline
+              value={value[0] ?? ''}
+              onChangeText={(txt) => setAnswer(q, [txt], true)}
+              editable={!timeUp}
+              placeholder={q.type === 'CODE' ? t('writeCodeHere') : t('typeAnswerHere')}
+              placeholderTextColor={c.textFaint}
+              autoCapitalize={q.type === 'CODE' ? 'none' : 'sentences'}
+              autoCorrect={q.type !== 'CODE'}
+              style={{
+                minHeight: 160, backgroundColor: c.surface, color: c.text, borderRadius: radius.md, padding: space.md, borderWidth: 1, borderColor: c.border,
+                textAlignVertical: 'top', fontSize: font.md, fontFamily: q.type === 'CODE' ? Platform.select({ ios: 'Menlo', default: 'monospace' }) : undefined,
+              }}
+            />
+          )}
+        </Animated.View>
       </ScrollView>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, paddingBottom: space.xl, backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border, gap: space.sm }}>
         <Row gap={space.md}>

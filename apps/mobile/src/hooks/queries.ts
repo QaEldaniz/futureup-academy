@@ -15,6 +15,7 @@ export const qk = {
   habit: ['habit'] as const,
   gamification: ['gamification'] as const,
   results: (id: string) => ['results', id] as const,
+  quizAttempts: (quizId: string) => ['quizzes', 'attempts', quizId] as const,
 };
 
 export const useCourses = () => useQuery({ queryKey: qk.courses, queryFn: endpoints.courses });

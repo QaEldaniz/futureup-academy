@@ -185,8 +185,18 @@ export interface QuizResult {
   hasManualGrading?: boolean;
   passed: boolean | null;
   answers?: ReviewAnswer[];
-  quiz?: { title: string; courseId: string };
+  quiz?: { title: string; courseId: string; passingScore?: number | null };
   status?: string;
+  /** GET results spreads the attempt, so its quizId is at the top level */
+  quizId?: string;
+  /** POST complete nests the attempt */
+  attempt?: { id?: string; quizId?: string };
+}
+
+/** GET /api/quizzes/student/:quizId/attempts */
+export interface QuizAttemptsData {
+  quiz: { id: string; title: string; maxAttempts: number; passingScore: number | null };
+  attempts: AttemptSummary[];
 }
 
 export interface Submission {

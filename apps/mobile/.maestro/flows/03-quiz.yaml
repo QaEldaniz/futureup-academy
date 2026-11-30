@@ -67,5 +67,13 @@ name: Course → quizzes → answer all questions → submit → result
     visible:
       id: results-screen
     timeout: 20000
+# a passed quiz shows the celebration once
+- runFlow:
+    when:
+      visible:
+        id: celebration-close
+    commands:
+      - tapOn:
+          id: celebration-close
 - back
 - back
