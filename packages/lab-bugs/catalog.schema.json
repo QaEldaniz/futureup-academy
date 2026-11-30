@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lab.futureup.az/schemas/lab-bugs/catalog.schema.json",
+  "title": "FutureMart seeded bug catalog",
+  "description": "Каталог заложенных багов учебного стенда FutureMart. Файл catalog.yaml — массив объектов этой схемы. Кросс-проверки (уникальность id, ссылки на требования SRS, соответствие префикса модулю, порядок релизов) выполняет validate.mjs.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/bug" },
+  "$defs": {
+    "release": {
+      "type": "string",
+      "enum": ["1.0", "1.1", "1.2"]
+    },
+    "nonEmptyString": { "type": "string", "minLength": 1 },
+    "bug": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "module", "category", "title", "requirement", "release", "severity", "priority",
+        "difficulty", "techniques", "found_by", "lessons", "steps", "expected", "actual",
+        "keywords", "not_a_bug_lookalikes", "implementation_hint", "teacher_note"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(ACC|CAT|CART|DLV|ORD|API|LOG)-[0-9]{2}$",
+          "description": "Префикс модуля + двузначный номер. Префикс должен соответствовать module: ACC→M1, CAT→M2, CART→M3, DLV→M4, ORD→M5, API→M14, LOG→M15."
+        },
+        "module": { "type": "string", "enum": ["M1", "M2", "M3", "M4", "M5", "M14", "M15"] },
+        "category": {
+          "type": "string",
+          "enum": ["validation", "business", "state", "ui", "api", "db", "incident", "logs"],
+          "description": "Тип бага для статистики и распределения (PLAN §3.2)."
+        },
+        "title": { "$ref": "#/$defs/nonEmptyString", "description": "Эталонный заголовок баг-репорта: «Что — где — при каком условии»." },
+        "requirement": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Z]+-[0-9]+$" },
+          "description": "ID требований SRS v1.0, которые нарушает баг. Каждый ID должен существовать в FutureMart_SRS_v1.0.md."
+        },
+        "release": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["introduced", "fixed"],
+          "properties": {
+            "introduced": { "$ref": "#/$defs/release" },
+            "fixed": { "oneOf": [{ "$ref": "#/$defs/release" }, { "type": "null" }] }
+          }
+        },
+        "severity": { "type": "string", "enum": ["Blocker", "Critical", "Major", "Minor", "Trivial"] },
+        "priority": { "type": "string", "enum": ["High", "Medium", "Low"] },
+        "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "techniques": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["boundary", "equivalence", "decision-table", "state-transition", "pairwise", "exploratory", "api", "sql", "devtools", "race"]
+          }
+        },
+        "found_by": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "enum": ["UI", "API", "DB", "DevTools", "Logs"] }
+        },
+        "lessons": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[1-5]\\.[0-9]{1,2}$" },
+          "description": "Номера уроков курса (1.1–1.36, 2.1–2.19, 3.1–3.8, 4.1–4.16, 5.1–5.4)."
+        },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/nonEmptyString" } },
+        "expected": { "$ref": "#/$defs/nonEmptyString" },
+        "actual": { "$ref": "#/$defs/nonEmptyString" },
+        "keywords": {
+          "type": "array",
+          "minItems": 5,
+          "items": { "$ref": "#/$defs/nonEmptyString" },
+          "description": "Слова и фразы (ru + az + en), которые вероятно встретятся в репорте студента. Используются детерминированным матчером."
+        },
+        "not_a_bug_lookalikes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/nonEmptyString" },
+          "description": "Поведение, похожее на баг, но соответствующее SRS — для классификации ложных находок."
+        },
+        "implementation_hint": { "$ref": "#/$defs/nonEmptyString" },
+        "teacher_note": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    }
+  }
+}

@@ -1,0 +1,1454 @@
+# FutureMart — каталог заложенных багов (MVP: M1–M5, M14 API, M15 Логи)
+#
+# ТОЛЬКО ДЛЯ ПРЕПОДАВАТЕЛЕЙ И СТЕНДА. Не публиковать студентам.
+#
+# Источник истины для: стенда (флаги bug('ID') в коде), LMS-матчера баг-репортов,
+# ключей ответов учителя. Требования — docs/qa-lab/srs/FutureMart_SRS_v1.0.md.
+# Схема — catalog.schema.json, проверка — `node packages/lab-bugs/validate.mjs`.
+#
+# Соглашения:
+#   - id бага: <ПРЕФИКС>-<NN> (ACC-04); id требования в SRS: <ПРЕФИКС>-<N> (ACC-5). Это разные пространства.
+#   - release.introduced / release.fixed: "1.0" | "1.1" | "1.2"; fixed: null — не исправлен.
+#     Баг активен в релизе R, если introduced <= R и (fixed == null или R < fixed).
+#   - category: validation | business | state | ui | api | db | incident | logs (тип бага для статистики).
+#   - Суммы в текстах — в формате интерфейса (24,90 ₼); в API — "24.90".
+#   - Все строки — YAML в одинарных кавычках (апостроф внутри экранируется как '').
+
+- id: 'ACC-01'
+  module: 'M1'
+  category: 'validation'
+  title: 'Регистрация: поле «Имя» отклоняет азербайджанские буквы «ə» и «ı» (имя «Rəşad»)'
+  requirement: ['ACC-2']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 1
+  techniques: ['equivalence', 'exploratory']
+  found_by: ['UI', 'API']
+  lessons: ['1.5', '1.9', '1.30', '3.5']
+  steps:
+    - 'Открыть stage.lab.futureup.az → «Регистрация» (язык az или ru).'
+    - 'Заполнить: Имя «Rəşad», Фамилия «Quliyev», Email rashad.q1@mail.az, Телефон +994 50 111 22 33, Пароль Parol2026, Повтор Parol2026, Дата рождения 12.05.1995, отметить согласие.'
+    - 'Нажать «Зарегистрироваться».'
+  expected: 'Аккаунт создан: буквы ə, ı, ö, ü, ğ, ş, ç допустимы в имени (ACC-2).'
+  actual: 'Под полем «Имя» ошибка «Используйте от 2 до 50 букв…» (MSG-2), регистрация не выполняется. Имена с ö, ü, ğ, ş, ç (например «Gülşən») принимаются, с ə и ı — нет.'
+  keywords: ['имя', 'ə', 'ı', 'Rəşad', 'азербайджанск', 'буквы', 'регистрация', 'ad', 'hərf', 'qeydiyyat', 'first name', 'azerbaijani letters', 'MSG-2']
+  not_a_bug_lookalikes:
+    - 'Имя из 1 буквы («A») отклоняется — по ACC-2 минимум 2 символа.'
+    - 'Цифры в имени («Rəşad2») отклоняются — цифры не входят в допустимые символы.'
+  implementation_hint: 'NAME_RE в validators/name.ts: в класс символов не добавлены əƏ и ı (ə, Ə, ı); остальные az-буквы есть.'
+  teacher_note: 'Хороший первый баг на уроке тест-кейсов: попросите группу придумать имя «как у себя в паспорте». Половина группы найдёт сама.'
+
+- id: 'ACC-02'
+  module: 'M1'
+  category: 'validation'
+  title: 'Регистрация: аккаунт создаётся с пустым обязательным полем «Фамилия»'
+  requirement: ['ACC-1', 'GEN-7']
+  release: { introduced: '1.1', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 1
+  techniques: ['equivalence']
+  found_by: ['UI', 'DB']
+  lessons: ['1.5', '1.6', '1.23', '1.31']
+  steps:
+    - 'Открыть «Регистрация».'
+    - 'Заполнить все поля корректно (Имя «Aysel», Email aysel.t2@mail.az, Телефон +994 55 222 33 44, Пароль Parol2026 ×2, Дата 01.03.2000, согласие), поле «Фамилия» оставить пустым.'
+    - 'Нажать «Зарегистрироваться».'
+  expected: 'Регистрация не выполняется, под полем «Фамилия» — «Поле обязательно для заполнения» (MSG-1).'
+  actual: 'Аккаунт создан, в профиле фамилия пустая; в таблице users last_name = '''' (пустая строка). Звёздочка у поля есть.'
+  keywords: ['фамилия', 'пустое', 'обязательное поле', 'без фамилии', 'soyad', 'boş', 'məcburi', 'last name', 'surname', 'empty', 'required', 'MSG-1']
+  not_a_bug_lookalikes:
+    - 'Фамилия из пробелов «   » отклоняется с MSG-1 — пробелы обрезаются (ACC-2), это правильно.'
+  implementation_hint: 'В релизе 1.1 при переносе схемы формы на zod фамилия помечена .optional(); на сервере required убран из DTO.'
+  teacher_note: 'Регрессия релиза 1.1: на v1.0 не воспроизводится. Используйте на уроке 1.23 для импакт-анализа «что сломал рефакторинг формы».'
+
+- id: 'ACC-03'
+  module: 'M1'
+  category: 'validation'
+  title: 'Регистрация: телефон в формате «+994 50 123 45 67» (с пробелами) отклоняется'
+  requirement: ['ACC-4']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 1
+  techniques: ['equivalence']
+  found_by: ['UI', 'API']
+  lessons: ['1.5', '1.9', '1.10', '1.30']
+  steps:
+    - 'Открыть «Регистрация», заполнить корректно все поля (Email tel.test3@mail.az, Пароль Parol2026).'
+    - 'В поле «Телефон» ввести «+994 50 123 45 67» (с пробелами, как в подсказке под полем).'
+    - 'Нажать «Зарегистрироваться».'
+  expected: 'Номер принимается и сохраняется как +994501234567 (ACC-4: формат с пробелами допустим).'
+  actual: 'Под полем — «Введите номер в формате +994 XX XXX XX XX» (MSG-5), хотя введён ровно этот формат. Без пробелов (+994501234567) и 0501234567 номер принимается.'
+  keywords: ['телефон', 'пробел', 'формат', '+994', 'номер', 'telefon', 'nömrə', 'boşluq', 'phone', 'spaces', 'format', 'MSG-5']
+  not_a_bug_lookalikes:
+    - 'Номер с кодом 12 (+994 12 …) — городской, отклоняется по ACC-4.'
+    - 'Номер с дефисами «+994-50-123-45-67» отклоняется — этого формата нет в ACC-4.'
+  implementation_hint: 'normalizePhone() вызывается после проверки регулярным выражением, а не до неё; RE не допускает пробелы.'
+  teacher_note: 'Ирония бага: сообщение об ошибке подсказывает ровно тот формат, который отклоняется. Отличный пример для заголовка «Что — где — при каком условии».'
+
+- id: 'ACC-04'
+  module: 'M1'
+  category: 'validation'
+  title: 'Регистрация: пароль длиной 64 символа отклоняется (принимается максимум 63)'
+  requirement: ['ACC-5']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['boundary']
+  found_by: ['UI', 'API']
+  lessons: ['1.5', '1.30', '1.31', '4.8']
+  steps:
+    - 'Открыть «Регистрация», заполнить корректно все поля, кроме пароля (Email len64@mail.az, Телефон +994 70 555 66 77).'
+    - 'В «Пароль» и «Повтор пароля» ввести строку из 64 символов: 63 буквы «a» и цифра «1» в конце.'
+    - 'Нажать «Зарегистрироваться». Повторить с 63 символами (62 «a» + «1») и с новым email.'
+  expected: 'Пароль из 64 символов принимается (ACC-5: от 8 до 64 включительно), аккаунт создан.'
+  actual: '64 символа → MSG-7 «Пароль должен содержать от 8 до 64 символов…»; 63 символа принимаются. Ошибка на единицу на верхней границе.'
+  keywords: ['пароль', '64', '63', 'граница', 'максимальная длина', 'на единицу', 'şifrə', 'parol', 'sərhəd', 'password', 'boundary', 'off-by-one', 'max length']
+  not_a_bug_lookalikes:
+    - '65 символов отклоняются — правильно (больше 64).'
+    - '7 символов отклоняются — правильно (меньше 8).'
+  implementation_hint: 'validatePassword: условие pwd.length < 64 вместо pwd.length <= 64.'
+  teacher_note: 'Классика урока 1.30: выпишите вместе границы 7/8/9 и 63/64/65, дайте прогнать — группа находит сама. Частый вопрос на собеседовании.'
+
+- id: 'ACC-05'
+  module: 'M1'
+  category: 'validation'
+  title: 'Регистрация: принимается пароль без цифр («qwertyui»)'
+  requirement: ['ACC-5']
+  release: { introduced: '1.0', fixed: '1.2' }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['equivalence', 'decision-table']
+  found_by: ['UI', 'API']
+  lessons: ['1.5', '1.6', '1.30', '1.31']
+  steps:
+    - 'Открыть «Регистрация», заполнить корректно все поля (Email nodigit5@mail.az, Телефон +994 51 444 55 66).'
+    - 'Пароль и повтор: «qwertyui» (8 латинских букв, без цифр).'
+    - 'Нажать «Зарегистрироваться».'
+  expected: 'MSG-7, регистрация не выполняется (ACC-5: минимум одна цифра).'
+  actual: 'Аккаунт создан. Проверяется только длина, наличие буквы и цифры не проверяется (пароль «12345678» тоже принимается).'
+  keywords: ['пароль', 'без цифр', 'цифра', 'qwertyui', 'только буквы', '12345678', 'şifrə', 'rəqəm', 'password', 'no digit', 'letters only', 'MSG-7']
+  not_a_bug_lookalikes:
+    - 'Пароль с пробелом («Bakı 2026») принимается — по ACC-5 пробел допустим.'
+    - 'Пароль без заглавных букв («parol2026») принимается — заглавная буква в ACC-5 не требуется.'
+  implementation_hint: 'validatePassword проверяет только длину; regex /\d/ и /\p{L}/u не вызываются.'
+  teacher_note: 'Исправлен в 1.2 — на уроке 1.23 студенты проверяют фикс по release notes (ретест).'
+
+- id: 'ACC-06'
+  module: 'M1'
+  category: 'validation'
+  title: 'Регистрация: пользователю, которому сегодня исполняется 16 лет, отказано с сообщением «Регистрация доступна с 16 лет»'
+  requirement: ['ACC-7']
+  release: { introduced: '1.0', fixed: '1.2' }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['boundary']
+  found_by: ['UI', 'API']
+  lessons: ['1.30', '1.31', '1.5']
+  steps:
+    - 'Открыть «Регистрация», заполнить корректно все поля (Email age16@mail.az, Телефон +994 99 123 00 16).'
+    - 'Дата рождения: сегодняшнее число 16 лет назад (если сегодня 30.11.2026 — 30.11.2010).'
+    - 'Нажать «Зарегистрироваться».'
+  expected: 'Аккаунт создан: «Человек, у которого 16-летие сегодня, регистрируется» (ACC-7).'
+  actual: 'MSG-9 «Регистрация доступна с 16 лет». Дата на день раньше (29.11.2010) принимается.'
+  keywords: ['возраст', '16 лет', 'день рождения', 'сегодня', 'дата рождения', 'граница', 'yaş', 'doğum tarixi', 'age', 'birthday today', 'boundary', 'MSG-9']
+  not_a_bug_lookalikes:
+    - 'Дата на день позже (01.12.2010 при сегодня 30.11.2026) отклоняется с MSG-9 — человеку ещё 15.'
+  implementation_hint: 'ageInYears(birth) > 16 вместо >= 16 (сравнение строгое).'
+  teacher_note: 'Исправлен в 1.2, но фикс внёс ACC-09 (расчёт по UTC). Пара ACC-06 → ACC-09 — материал для урока про регресс.'
+
+- id: 'ACC-07'
+  module: 'M1'
+  category: 'validation'
+  title: 'Регистрация: аккаунт создаётся, когда «Пароль» и «Повтор пароля» не совпадают'
+  requirement: ['ACC-6']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 1
+  techniques: ['equivalence']
+  found_by: ['UI']
+  lessons: ['1.5', '1.6', '1.9', '1.10']
+  steps:
+    - 'Открыть «Регистрация», заполнить корректно все поля (Email mismatch7@mail.az, Телефон +994 77 700 70 07).'
+    - 'Пароль: «Parol123», Повтор пароля: «Parol124».'
+    - 'Нажать «Зарегистрироваться», затем выйти и попробовать войти с паролем «Parol124».'
+  expected: 'MSG-8 «Пароли не совпадают», аккаунт не создаётся (ACC-6).'
+  actual: 'Аккаунт создан с паролем из первого поля («Parol123»); вход с «Parol124» — «Неверный логин или пароль». Сообщение MSG-8 не показывается никогда.'
+  keywords: ['повтор пароля', 'не совпадают', 'подтверждение пароля', 'Parol123', 'şifrənin təkrarı', 'uyğun gəlmir', 'confirm password', 'mismatch', 'MSG-8']
+  not_a_bug_lookalikes:
+    - 'Повтор пароля с другим регистром («parol123») тоже должен давать MSG-8 — если даёт, это правильно.'
+  implementation_hint: 'Проверка confirmPassword удалена из клиентской схемы, сервер поле не получает.'
+  teacher_note: 'Чтобы доказать баг, нужен второй шаг (вход с паролем из второго поля). Хороший пример «проверки состояния после действия».'
+
+- id: 'ACC-08'
+  module: 'M1'
+  category: 'db'
+  title: 'Регистрация: email, отличающийся только регистром букв (Aysel.M@mail.az), создаёт второй аккаунт'
+  requirement: ['ACC-3', 'DATA-1']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 3
+  techniques: ['equivalence', 'sql']
+  found_by: ['UI', 'API', 'DB']
+  lessons: ['1.31', '2.13', '2.14', '2.15']
+  steps:
+    - 'Зарегистрироваться с email aysel.m@mail.az, телефоном +994 50 800 80 08.'
+    - 'Выйти. Зарегистрироваться ещё раз с email Aysel.M@mail.az, телефоном +994 50 800 80 09 (другой номер).'
+    - 'В БД выполнить: SELECT id, email FROM users WHERE lower(email) = ''aysel.m@mail.az'';'
+  expected: 'Вторая регистрация отклонена с MSG-4 «Этот email уже зарегистрирован» (ACC-3, DATA-1); в users одна строка.'
+  actual: 'Второй аккаунт создан, запрос возвращает 2 строки. Вход по aysel.m@mail.az открывает первый аккаунт, по Aysel.M@mail.az — второй.'
+  keywords: ['email', 'регистр', 'заглавные', 'дубль', 'два аккаунта', 'уникальность', 'böyük hərf', 'dublikat', 'case-insensitive', 'duplicate account', 'unique', 'MSG-4']
+  not_a_bug_lookalikes:
+    - 'Email с точкой в другом месте (aysel.m@ и ayselm@) — это разные адреса, два аккаунта допустимы.'
+  implementation_hint: 'UNIQUE-индекс на users.email без lower(); проверка дубля в сервисе через WHERE email = $1.'
+  teacher_note: 'В UI заметен как «зарегистрировался второй раз», но доказательство — SQL. Дайте на уроке по SQL как «найди дубли»: SELECT lower(email), count(*) … HAVING count(*) > 1.'
+
+- id: 'ACC-09'
+  module: 'M1'
+  category: 'validation'
+  title: 'Регистрация: в день 16-летия с 00:00 до 03:59 по Баку возраст считается по UTC и регистрация отклоняется'
+  requirement: ['ACC-7', 'GEN-4']
+  release: { introduced: '1.2', fixed: null }
+  severity: 'Minor'
+  priority: 'Low'
+  difficulty: 4
+  techniques: ['boundary', 'devtools', 'api']
+  found_by: ['API', 'DevTools']
+  lessons: ['1.30', '1.32', '2.10', '3.3']
+  steps:
+    - 'Релиз 1.2. Открыть Postman, запрос POST https://api.lab.futureup.az/v1/auth/register.'
+    - 'Заголовок X-Test-Now: 2026-12-01T00:30:00+04:00 (00:30 по Баку 1 декабря).'
+    - 'Тело: {"firstName": "Nərmin", "lastName": "Əhmədova", "email": "nermin16@mail.az", "phone": "+994502001616", "password": "Parol2026", "birthDate": "2010-12-01", "acceptTerms": true}'
+    - 'Повторить с X-Test-Now: 2026-12-01T04:30:00+04:00 и другим email/телефоном.'
+  expected: 'В обоих случаях 201: по Баку 1 декабря 2026 человеку, родившемуся 01.12.2010, исполнилось 16 (ACC-7, GEN-4).'
+  actual: 'В 00:30 → 422 с MSG-9; в 04:30 → 201. Сервер считает текущую дату по UTC (30.11.2026 20:30 UTC).'
+  keywords: ['возраст', 'часовой пояс', 'UTC', 'полночь', '16 лет', 'X-Test-Now', 'saat qurşağı', 'yaş', 'timezone', 'midnight', 'age', 'Baku time']
+  not_a_bug_lookalikes:
+    - 'Регистрация 01.12.2010 при X-Test-Now 2026-11-30T23:59:00+04:00 отклоняется — по Баку ещё 30 ноября, человеку 15.'
+  implementation_hint: 'Фикс ACC-06 в 1.2 заменил сравнение на new Date().toISOString().slice(0,10) — дата в UTC.'
+  teacher_note: '4★: нужна идея «граница суток в другом часовом поясе» и заголовок X-Test-Now. Хорош для 🟣 и для разговора о том, что фикс одного бага рождает другой.'
+
+- id: 'ACC-10'
+  module: 'M1'
+  category: 'ui'
+  title: 'Регистрация (язык az): кнопка подписана по-русски «Зарегистрироваться» вместо «Qeydiyyatdan keç»'
+  requirement: ['GEN-8', 'GEN-1']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 1
+  techniques: ['exploratory']
+  found_by: ['UI']
+  lessons: ['1.3', '1.4', '1.9', '3.5']
+  steps:
+    - 'Открыть stage.lab.futureup.az, в шапке выбрать язык «AZ».'
+    - 'Нажать «Qeydiyyat» в шапке.'
+    - 'Посмотреть на основную кнопку под формой.'
+  expected: 'Все тексты страницы на азербайджанском, кнопка — «Qeydiyyatdan keç» (GEN-8).'
+  actual: 'Подписи полей на азербайджанском, а кнопка — «Зарегистрироваться» (на русском). На en кнопка правильная («Sign up»).'
+  keywords: ['перевод', 'локализация', 'кнопка', 'не переведено', 'Зарегистрироваться', 'az', 'tərcümə', 'düymə', 'Qeydiyyatdan keç', 'translation', 'untranslated', 'localization']
+  not_a_bug_lookalikes:
+    - 'Названия товаров и продавцов на азербайджанском в ru/en интерфейсе — это пользовательские данные, они не переводятся.'
+  implementation_hint: 'В az.json отсутствует ключ auth.register.submit, fallback-локаль — ru.'
+  teacher_note: 'Видно с первого взгляда, годится для «экскурсии по стенду» на 1.3–1.4. На 3.5 — пример fallback-локали.'
+
+- id: 'CAT-01'
+  module: 'M2'
+  category: 'ui'
+  title: 'Каталог на ширине 360 px: длинное название товара налезает на цену в карточке «Uşaq velosipedi "Cırtdan"…»'
+  requirement: ['GEN-5', 'CAT-2']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 1
+  techniques: ['exploratory', 'devtools']
+  found_by: ['UI', 'DevTools']
+  lessons: ['1.3', '1.4', '1.9', '2.5']
+  steps:
+    - 'Открыть DevTools → Toggle device toolbar, ширина 360 px (Galaxy S8+ / Samsung A-серии).'
+    - 'Открыть каталог «Uşaq malları».'
+    - 'Найти карточку FM-1007 «Uşaq velosipedi "Cırtdan" 16 düym, qırmızı, köməkçi təkərlərlə».'
+  expected: 'Название занимает не больше 2 строк, дальше многоточие; цена 129,00 ₼ видна полностью (CAT-2, GEN-5).'
+  actual: 'Название выводится в 4 строки без многоточия и перекрывает строку цены: видно только «…00 ₼». На 375 px и шире — нормально.'
+  keywords: ['название', 'обрезается', 'налезает', 'перекрывает', 'цена', '360', 'мобильн', 'ad', 'qiymət', 'üst-üstə', 'overlap', 'long title', 'mobile', 'responsive', 'ellipsis']
+  not_a_bug_lookalikes:
+    - 'Название обрезается многоточием после 2 строк — так и должно быть по CAT-2.'
+  implementation_hint: 'У .product-title убран -webkit-line-clamp: 2, высота карточки фиксирована 320px.'
+  teacher_note: 'Первый баг для экскурсии по стенду (1.3) — видно без знаний. На 2.5 — как оформлять баг вёрстки: ширина, устройство, браузер, скриншот.'
+
+- id: 'CAT-02'
+  module: 'M2'
+  category: 'validation'
+  title: 'Каталог: фильтр «Цена до 10» показывает товар за 10,50 ₼ («Çay qaşığı dəsti»)'
+  requirement: ['CAT-5']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 1
+  techniques: ['boundary', 'equivalence']
+  found_by: ['UI', 'API']
+  lessons: ['1.9', '1.10', '1.30', '1.31']
+  steps:
+    - 'Открыть каталог «Ev və məişət».'
+    - 'В фильтре «Цена» ввести «до»: 10, «от» оставить пустым, нажать «Применить».'
+    - 'Просмотреть список товаров.'
+  expected: 'В списке только товары с ценой ≤ 10,00 ₼; FM-1018 «Çay qaşığı dəsti, 6 əd.» (10,50 ₼) не показывается (CAT-5).'
+  actual: 'FM-1018 за 10,50 ₼ в списке. Фильтр отбрасывает копейки: товары до 10,99 ₼ считаются подходящими.'
+  keywords: ['фильтр', 'цена', 'до 10', '10,50', 'Çay qaşığı', 'граница', 'filtr', 'qiymət', 'price filter', 'max price', 'decimal']
+  not_a_bug_lookalikes:
+    - 'Товар ровно за 10,00 ₼ показывается при «до 10» — граница включительно.'
+    - 'Товар со старой ценой 12,00 и новой 9,50 показывается при «до 10» — фильтр по текущей цене (CAT-5).'
+  implementation_hint: 'priceMax применяется как Math.floor(price) <= priceMax.'
+  teacher_note: 'Пример из PLAN §6а для урока 1.9 (🟣 «Три бага каталога»).'
+
+- id: 'CAT-03'
+  module: 'M2'
+  category: 'validation'
+  title: 'Каталог: при фильтре «Цена от 20 до 20» не показывается товар ровно за 20,00 ₼ («Termos "Səyahət"»)'
+  requirement: ['CAT-5']
+  release: { introduced: '1.1', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['boundary']
+  found_by: ['UI', 'API']
+  lessons: ['1.23', '1.30', '1.31', '2.10']
+  steps:
+    - 'Открыть каталог «İdman və istirahət».'
+    - 'Фильтр «Цена»: от 20, до 20 → «Применить».'
+    - 'Повторить через API: GET /v1/products?category=idman&priceMin=20&priceMax=20.'
+  expected: 'В списке FM-1013 «Termos "Səyahət" 1 l» за 20,00 ₼: границы включительно (CAT-5).'
+  actual: 'Список пуст («По запросу ничего не найдено»). При «от 19,99 до 20,01» термос есть. Границы работают как строгие неравенства.'
+  keywords: ['фильтр', 'цена', 'от 20 до 20', 'граница', 'включительно', 'Termos', 'sərhəd', 'daxil olmaqla', 'inclusive', 'boundary', 'price range']
+  not_a_bug_lookalikes:
+    - '«от 25 до 20» → MSG-19 и фильтр не применяется — это правильно.'
+  implementation_hint: 'В 1.1 фильтр переписан на Prisma: gt/lt вместо gte/lte.'
+  teacher_note: 'Появился в 1.1 — регрессия. Хорошо ложится на урок про граничные значения: «равные границы» — забытый класс.'
+
+- id: 'CAT-04'
+  module: 'M2'
+  category: 'validation'
+  title: 'Поиск: запрос из одного символа «a» выполняется и выдаёт весь каталог вместо подсказки «Введите минимум 2 символа»'
+  requirement: ['CAT-10']
+  release: { introduced: '1.0', fixed: '1.2' }
+  severity: 'Minor'
+  priority: 'Low'
+  difficulty: 1
+  techniques: ['boundary', 'exploratory']
+  found_by: ['UI']
+  lessons: ['1.3', '1.4', '1.9', '1.30']
+  steps:
+    - 'Открыть главную stage.lab.futureup.az.'
+    - 'В строку поиска ввести «a», нажать Enter.'
+  expected: 'Поиск не выполняется, под полем MSG-17 «Введите минимум 2 символа» (CAT-10).'
+  actual: 'Открывается страница результатов «Найдено: 1 480 товаров» — почти весь каталог.'
+  keywords: ['поиск', 'один символ', '1 символ', 'минимум 2', 'весь каталог', 'axtarış', 'bir simvol', 'search', 'one character', 'min length', 'MSG-17']
+  not_a_bug_lookalikes:
+    - 'Запрос из двух символов «ça» выполняется — правильно (минимум 2).'
+    - 'Запрос из одного пробела «  » не выполняется с MSG-17 — правильно.'
+  implementation_hint: 'Проверка длины q.trim().length < 2 отсутствует на клиенте; сервер принимает q от 1 символа.'
+  teacher_note: 'Исправлен в 1.2. Подходит для 🟢 на 1.3–1.4 (идея теста «граница длины запроса» в чек-листе).'
+
+- id: 'CAT-05'
+  module: 'M2'
+  category: 'ui'
+  title: 'Поиск: при запросе без результатов («velosiped123») показывается пустая страница без сообщения и без блока «Популярные товары»'
+  requirement: ['CAT-12']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 1
+  techniques: ['equivalence', 'exploratory']
+  found_by: ['UI']
+  lessons: ['1.3', '1.4', '1.9', '1.10']
+  steps:
+    - 'В строке поиска ввести «velosiped123», нажать Enter.'
+  expected: 'Текст «По запросу «velosiped123» ничего не найдено» (MSG-18) и блок «Популярные товары» из 8 товаров (CAT-12).'
+  actual: 'Под шапкой пустая белая область: ни сообщения, ни популярных товаров. В консоли DevTools — TypeError: Cannot read properties of undefined (reading ''map'').'
+  keywords: ['поиск', 'ничего не найдено', 'пустая страница', 'нет сообщения', 'популярные', 'heç nə tapılmadı', 'boş səhifə', 'no results', 'empty page', 'blank', 'MSG-18']
+  not_a_bug_lookalikes:
+    - 'Поиск «velosiped» (без цифр) находит FM-1007 — правильно (подстрока в названии).'
+  implementation_hint: 'Компонент EmptySearch ждёт data.popular, API при total=0 его не присылает.'
+  teacher_note: 'Пример из PLAN §6а (урок 1.9). Покажите, что ошибка в Console — дополнительное доказательство в репорте.'
+
+- id: 'CAT-06'
+  module: 'M2'
+  category: 'ui'
+  title: 'Страница товара: цена в формате «64.99 AZN» вместо «64,99 ₼» (Elektrik samovar "Sabah")'
+  requirement: ['GEN-2']
+  release: { introduced: '1.2', fixed: null }
+  severity: 'Trivial'
+  priority: 'Low'
+  difficulty: 1
+  techniques: ['exploratory']
+  found_by: ['UI']
+  lessons: ['1.23', '3.5', '1.9']
+  steps:
+    - 'Открыть товар FM-1006 «Elektrik samovar "Sabah" 3 l».'
+    - 'Сравнить цену на странице товара с ценой в карточке каталога.'
+  expected: 'Везде формат «64,99 ₼» и старая цена «79,99 ₼» (GEN-2).'
+  actual: 'На странице товара «64.99 AZN» и «79.99 AZN» (точка, код валюты); в каталоге и корзине — правильно «64,99 ₼».'
+  keywords: ['формат цены', 'AZN', 'точка', 'запятая', 'символ ₼', 'валюта', 'qiymət formatı', 'manat', 'currency format', 'decimal separator', 'price format']
+  not_a_bug_lookalikes:
+    - 'В ответах API цена «"64.99"» с точкой — так требует API-6.'
+  implementation_hint: 'В 1.2 ProductPrice переписан на Intl.NumberFormat(''en-US'', {style: ''currency'', currency: ''AZN''}).'
+  teacher_note: 'Появился в 1.2. Мелкий, но заметный — пример Trivial/Low; обсудите, почему priority может подняться (маркетинг).'
+
+- id: 'CAT-07'
+  module: 'M2'
+  category: 'business'
+  title: 'Каталог: сортировка «Сначала дешёвые» сортирует цены как строки (18,00 ₼ стоит перед 2,35 ₼)'
+  requirement: ['CAT-8']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['equivalence', 'exploratory']
+  found_by: ['UI', 'API']
+  lessons: ['1.9', '1.10', '1.32', '2.10']
+  steps:
+    - 'Открыть каталог «Ərzaq», фильтр «Район продавца»: Nəsimi, Binəqədi, Xətai, Nərimanov (чтобы в списке остались товары из приложения A SRS).'
+    - 'Выбрать сортировку «Сначала дешёвые».'
+    - 'Сравнить порядок цен с числовым порядком.'
+  expected: 'Цены по возрастанию числового значения: 2,35 → 4,85 → 6,40 → 7,35 → 18,00 → 21,00 (CAT-8).'
+  actual: 'Порядок: 18,00 → 2,35 → 21,00 → 4,85 → 6,40 → 7,35 — цены сравниваются как строки (лексикографически). Через API GET /v1/products?sort=price_asc — тот же порядок.'
+  keywords: ['сортировка', 'по цене', 'дешёвые', 'неправильный порядок', 'строки', 'çeşidləmə', 'ucuz', 'sort', 'price ascending', 'string sort', 'order']
+  not_a_bug_lookalikes:
+    - 'Товары «Нет в наличии» стоят в списке на своих местах по цене — по CAT-15 они не скрываются и не переносятся в конец.'
+  implementation_hint: 'ORDER BY price::text в SQL списка.'
+  teacher_note: 'Пример из PLAN §6а (2★). Ключевой вопрос: «Какой ожидаемый порядок? Выпишите 5 цен и проверьте».'
+
+- id: 'CART-01'
+  module: 'M3'
+  category: 'validation'
+  title: 'Корзина: в поле количества принимается 100 шт. одного товара (Quba alması), ограничение 99 не работает'
+  requirement: ['CART-2']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['boundary']
+  found_by: ['UI', 'API']
+  lessons: ['1.6', '1.30', '1.31', '2.10']
+  steps:
+    - 'Войти как Aysel Məmmədova. Добавить в корзину FM-1003 «Quba alması, 1 kq» (2,35 ₼, остаток 200).'
+    - 'В корзине в поле количества ввести 100 и нажать Tab.'
+    - 'Повторить с 99 и со 101.'
+  expected: '100 и 101 → MSG-42 «Можно заказать не больше 99 шт. одного товара», значение исправляется на 99, стоимость 232,65 ₼ (CART-2).'
+  actual: 'Количество 100 сохраняется, стоимость позиции 235,00 ₼. Ограничение срабатывает только с 1 000 (поле принимает 3 цифры).'
+  keywords: ['количество', '99', '100', 'максимум', 'граница', 'Quba alması', 'miqdar', 'maksimum', 'quantity', 'max 99', 'boundary', 'MSG-42']
+  not_a_bug_lookalikes:
+    - '81 шт. FM-1002 при остатке 80 → MSG-20 «Доступно только 80 шт.» — это ограничение по остатку, правильно.'
+  implementation_hint: 'Ограничение input maxLength=3 вместо проверки value <= 99; сервер проверяет только остаток.'
+  teacher_note: 'Граница 99/100 — для урока 1.30. Обратите внимание группы: для товара с остатком меньше 99 граница другая (по остатку) — два класса эквивалентности.'
+
+- id: 'CART-02'
+  module: 'M3'
+  category: 'validation'
+  title: 'Корзина: промокод, введённый строчными буквами («baku5»), не принимается — «Промокод не найден»'
+  requirement: ['PROMO-2']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 1
+  techniques: ['equivalence']
+  found_by: ['UI', 'API']
+  lessons: ['1.6', '1.9', '1.10', '1.30']
+  steps:
+    - 'Войти как Aysel Məmmədova. Добавить 2 × FM-1001 «Çay dəsti "Armudu" 6 nəfərlik» (подытог 49,80 ₼).'
+    - 'В поле «Промокод» ввести «baku5», нажать «Применить».'
+    - 'Ввести «BAKU5», нажать «Применить».'
+  expected: '«baku5» применяется так же, как «BAKU5»: скидка 5,00 ₼, товары со скидкой 44,80 ₼ (PROMO-2).'
+  actual: '«baku5» → MSG-22 «Промокод не найден»; «BAKU5» → скидка применяется. Пробел в конце («BAKU5 ») тоже даёт MSG-22.'
+  keywords: ['промокод', 'строчные', 'регистр', 'маленькие буквы', 'не найден', 'baku5', 'promokod', 'kiçik hərf', 'promo code', 'lowercase', 'case sensitive', 'MSG-22']
+  not_a_bug_lookalikes:
+    - '«BAKU 5» (с пробелом внутри) → MSG-22 — правильно, игнорируются только пробелы по краям.'
+  implementation_hint: 'Поиск промокода WHERE code = $1 без upper(trim($1)).'
+  teacher_note: 'Простой баг для 🟡 и для класса эквивалентности «регистр ввода».'
+
+- id: 'CART-03'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: подытог не пересчитывается после нажатия «+» у позиции — обновляется только после перезагрузки страницы'
+  requirement: ['CART-5']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 1
+  techniques: ['exploratory', 'state-transition']
+  found_by: ['UI']
+  lessons: ['1.4', '1.6', '1.9', '1.10']
+  steps:
+    - 'Добавить в корзину 1 × FM-1001 «Çay dəsti "Armudu" 6 nəfərlik» (24,90 ₼).'
+    - 'Открыть корзину, нажать «+» у позиции.'
+    - 'Посмотреть на стоимость позиции и блок «Итого». Затем нажать F5.'
+  expected: 'Сразу после «+»: количество 2, стоимость позиции 49,80 ₼, подытог 49,80 ₼ (CART-5).'
+  actual: 'Количество 2 и стоимость позиции 49,80 ₼ обновились, а «Подытог» и «Итого» остались 24,90 ₼. После F5 — 49,80 ₼. С кнопкой «−» то же.'
+  keywords: ['подытог', 'не обновляется', 'плюс', 'количество', 'перезагрузка', 'итого', 'ara cəm', 'yenilənmir', 'subtotal', 'not updated', 'refresh', 'plus button']
+  not_a_bug_lookalikes:
+    - 'В строке «Доставка» написано «рассчитывается при оформлении» — по CART-6 так и должно быть, пока не выбран адрес.'
+  implementation_hint: 'Обработчик increment обновляет локальный state строки, но не инвалидирует запрос cart summary.'
+  teacher_note: 'Виден на экране, но только если смотреть на ВСЕ суммы. Повод поговорить о том, что ожидаемый результат проверяется полностью.'
+
+- id: 'CART-04'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: минимальная сумма заказа 10,00 ₼ проверяется до скидки — с NOVRUZ25 оформляется заказ на 9,60 ₼'
+  requirement: ['CART-7']
+  release: { introduced: '1.1', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['boundary', 'decision-table']
+  found_by: ['UI', 'API']
+  lessons: ['1.23', '1.30', '1.32', '1.33']
+  steps:
+    - 'Войти как Aysel Məmmədova (email подтверждён). Добавить 2 × FM-1002 «Lənkəran çayı "Qara", 450 q» (подытог 12,80 ₼).'
+    - 'Применить промокод NOVRUZ25: скидка 3,20 ₼, товары со скидкой 9,60 ₼.'
+    - 'Посмотреть на кнопку «Оформить заказ», нажать её.'
+  expected: 'Кнопка неактивна, показано MSG-21 «Минимальная сумма заказа — 10,00 ₼. Добавьте товаров ещё на 0,40 ₼» (CART-7, приложение B, пример 7).'
+  actual: 'Кнопка активна, заказ создаётся на 9,60 ₼ + доставка. Проверка сравнивает с 10,00 ₼ подытог (12,80 ₼) до скидки.'
+  keywords: ['минимальная сумма', '10 ₼', 'до скидки', 'после скидки', 'NOVRUZ25', '9,60', 'minimum məbləğ', 'endirimdən sonra', 'minimum order', 'after discount', 'MSG-21']
+  not_a_bug_lookalikes:
+    - 'Сумма товаров ровно 10,00 ₼ разрешает оформление — граница включительно.'
+    - 'Доставка не учитывается в минимальной сумме — так по CART-7.'
+  implementation_hint: 'В 1.1 checkMinOrder(cart.subtotal) вместо checkMinOrder(cart.subtotal - cart.discount).'
+  teacher_note: 'Появился в 1.1. Отличный пример для таблицы решений «промокод × сумма × минималка».'
+
+- id: 'CART-05'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: бесплатная доставка назначается по подытогу до скидки — при товарах на 28,17 ₼ после FIRST10 доставка 0,00 ₼'
+  requirement: ['DLV-8', 'CART-6']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 2
+  techniques: ['decision-table', 'boundary']
+  found_by: ['UI', 'API']
+  lessons: ['1.10', '1.30', '1.32', '1.33']
+  steps:
+    - 'Войти как Aysel Məmmədova (нет заказов). Добавить 1 × FM-1001 «Çay dəsti "Armudu"» (24,90 ₼) и 1 × FM-1002 «Lənkəran çayı» (6,40 ₼): подытог 31,30 ₼.'
+    - 'Применить FIRST10: скидка 3,13 ₼, товары со скидкой 28,17 ₼.'
+    - 'Нажать «Оформить заказ», выбрать курьера, адрес в районе Nəsimi (зона A).'
+  expected: 'Доставка 3,00 ₼ (28,17 < 30,00), итого 31,17 ₼ (DLV-8: порог считается после промокода).'
+  actual: 'Доставка 0,00 ₼, итого 28,17 ₼. Порог 30 ₼ сравнивается с подытогом 31,30 ₼ до скидки.'
+  keywords: ['бесплатная доставка', '30 ₼', 'порог', 'до скидки', 'FIRST10', 'доставка 0', 'pulsuz çatdırılma', 'endirim', 'free delivery', 'threshold', 'before discount']
+  not_a_bug_lookalikes:
+    - 'В зоне C (Xəzər, Qaradağ, Pirallahı) доставка платная даже при 30+ ₼ — так в DLV-8 (хотя главная обещает «по всему Баку»: это дефект документа, не продукта).'
+    - 'Надбавка за вес взимается при бесплатной доставке — так в DLV-8.'
+  implementation_hint: 'deliveryQuote(subtotal) вместо deliveryQuote(subtotal - discount).'
+  teacher_note: 'Реальный инцидент: «бесплатная доставка считается без скидки». Не давайте пример в зоне C — там вмешивается противоречие SRS (SD-04).'
+
+- id: 'CART-06'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: второй промокод не заменяет первый — FIRST10 и BAKU5 применяются одновременно'
+  requirement: ['PROMO-1']
+  release: { introduced: '1.0', fixed: '1.2' }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 1
+  techniques: ['decision-table', 'exploratory']
+  found_by: ['UI', 'API', 'DB']
+  lessons: ['1.9', '1.10', '1.32', '1.33']
+  steps:
+    - 'Войти как Aysel Məmmədova (нет заказов). Добавить 2 × FM-1001 «Çay dəsti "Armudu"»: подытог 49,80 ₼.'
+    - 'Применить FIRST10 (скидка 4,98 ₼).'
+    - 'Ввести BAKU5, нажать «Применить».'
+  expected: 'Сообщение MSG-37 «Промокод FIRST10 заменён на BAKU5», одна строка скидки 5,00 ₼, товары со скидкой 44,80 ₼ (PROMO-1).'
+  actual: 'Две строки скидки: «FIRST10 −4,98 ₼» и «BAKU5 −5,00 ₼», товары со скидкой 39,82 ₼, заказ оформляется с обеими скидками.'
+  keywords: ['два промокода', 'оба промокода', 'суммируются', 'складываются', 'FIRST10', 'BAKU5', 'iki promokod', 'two promo codes', 'stacking', 'both applied', 'MSG-37']
+  not_a_bug_lookalikes:
+    - 'Скидка продавца + промокод (например, FIRST10 на мёд FM-1004) — допустимо: FIRST10 суммируется со скидкой продавца.'
+  implementation_hint: 'cart.promos — массив; applyPromo делает push вместо замены.'
+  teacher_note: 'Исправлен в 1.2, но при рефакторинге промо-движка появился CART-10 — материал для регресса.'
+
+- id: 'CART-07'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: промокод FIRST10 применяется ко второму заказу покупателя, у которого уже есть доставленный заказ'
+  requirement: ['PROMO-5']
+  release: { introduced: '1.1', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 2
+  techniques: ['decision-table', 'state-transition']
+  found_by: ['UI', 'API', 'DB']
+  lessons: ['1.23', '1.32', '1.33', '2.14']
+  steps:
+    - 'Войти как Leyla Həsənova (есть заказ в статусе delivered, доставлен 5 дней назад).'
+    - 'Добавить 1 × FM-1015 «Şəki paxlavası, 1 kq» (21,00 ₼).'
+    - 'Применить FIRST10.'
+  expected: 'MSG-24 «Промокод действует только на первый заказ», скидки нет (PROMO-5).'
+  actual: 'Скидка 2,10 ₼ применяется, заказ оформляется и оплачивается с FIRST10. Проверяется только лимит «1 раз на покупателя» (Leyla раньше FIRST10 не использовала), наличие доставленных заказов не проверяется.'
+  keywords: ['FIRST10', 'первый заказ', 'второй заказ', 'повторно', 'доставленный', 'ilk sifariş', 'ikinci sifariş', 'first order', 'second order', 'already delivered', 'MSG-24']
+  not_a_bug_lookalikes:
+    - 'Тот же покупатель второй раз вводит FIRST10 после использования → MSG-26 — это лимит «1 раз», правильно.'
+  implementation_hint: 'В 1.1 проверка isFirstOrder заменена на проверку per-user лимита; запрос по orders.status = delivered удалён.'
+  teacher_note: 'Не используйте покупателя, у которого есть только оплаченный, но не доставленный заказ, — там определения SRS противоречат друг другу (SD-05).'
+
+- id: 'CART-08'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: истёкший промокод YAY20 (действовал до 31.08.2026) применяется со скидкой 20 %'
+  requirement: ['PROMO-6']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 1
+  techniques: ['equivalence', 'decision-table']
+  found_by: ['UI', 'API']
+  lessons: ['1.6', '1.9', '1.10', '1.32']
+  steps:
+    - 'Войти как Aysel Məmmədova. Добавить 2 × FM-1001 «Çay dəsti "Armudu"» (49,80 ₼).'
+    - 'Ввести промокод YAY20, нажать «Применить».'
+  expected: 'MSG-23 «Срок действия промокода истёк», скидки нет (PROMO-6, таблица 8.3).'
+  actual: 'Скидка 9,96 ₼ (20 %), товары со скидкой 39,84 ₼. Заказ оформляется.'
+  keywords: ['истёкший', 'просроченный', 'YAY20', 'срок действия', 'промокод', 'müddəti bitib', 'expired', 'promo code', 'validity', 'MSG-23']
+  not_a_bug_lookalikes:
+    - 'BAKU5 работает 31.12.2026 в 23:59 — граница включительно по PROMO-6.'
+  implementation_hint: 'validatePromo не сравнивает now с promo.validTo (проверяется только validFrom).'
+  teacher_note: '1★: промокод и срок есть в таблице 8.3 SRS. Хорошо для первого баг-репорта по требованиям.'
+
+- id: 'CART-09'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: FIRST10 на ковёр за 389,00 ₼ даёт скидку 38,90 ₼ вместо максимальных 15,00 ₼'
+  requirement: ['PROMO-3']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 2
+  techniques: ['boundary', 'decision-table']
+  found_by: ['UI', 'API']
+  lessons: ['1.10', '1.30', '1.32', '1.33']
+  steps:
+    - 'Войти как Aysel Məmmədova (нет заказов). Добавить 1 × FM-1005 «Xalça "Qarabağ" 150×200 sm» (389,00 ₼).'
+    - 'Применить FIRST10.'
+  expected: 'Скидка 15,00 ₼ (максимум для FIRST10), товары со скидкой 374,00 ₼ (PROMO-3, таблица 8.3, приложение B пример 6).'
+  actual: 'Скидка 38,90 ₼, товары со скидкой 350,10 ₼. Ограничение максимальной скидки не применяется ни для FIRST10, ни для NOVRUZ25.'
+  keywords: ['максимальная скидка', '15 ₼', 'потолок', 'FIRST10', 'ковёр', 'Xalça', '38,90', 'maksimal endirim', 'max discount', 'cap', 'discount limit']
+  not_a_bug_lookalikes:
+    - 'На корзину 100,00 ₼ FIRST10 даёт 10,00 ₼ — меньше максимума, правильно.'
+  implementation_hint: 'Поле promo.maxDiscount не используется в calcDiscount.'
+  teacher_note: 'Critical: прямые денежные потери. Обсудите severity против priority на этом примере.'
+
+- id: 'CART-10'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: NOVRUZ25 («не суммируется со скидкой продавца») применяется и к товару со скидкой продавца (Elektrik samovar)'
+  requirement: ['PROMO-9', 'PROMO-3']
+  release: { introduced: '1.2', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 3
+  techniques: ['decision-table', 'pairwise']
+  found_by: ['UI', 'API']
+  lessons: ['1.23', '1.32', '1.33', '2.11']
+  steps:
+    - 'Войти как Aysel Məmmədova. Добавить 1 × FM-1006 «Elektrik samovar "Sabah" 3 l» (64,99 ₼, скидка продавца, старая цена 79,99 ₼) и 1 × FM-1013 «Termos "Səyahət" 1 l» (20,00 ₼).'
+    - 'Применить NOVRUZ25.'
+  expected: 'Скидка 5,00 ₼ (25 % только от термоса), товары со скидкой 79,99 ₼ (PROMO-9, приложение B пример 5).'
+  actual: 'Скидка 21,25 ₼ (25 % от 84,99 ₼), товары со скидкой 63,74 ₼. С одним самоваром в корзине промокод тоже применяется вместо MSG-28.'
+  keywords: ['NOVRUZ25', 'не суммируется', 'скидка продавца', 'самовар', 'двойная скидка', 'satıcı endirimi', 'cəmlənmir', 'non-stackable', 'seller discount', 'double discount', 'MSG-28']
+  not_a_bug_lookalikes:
+    - 'FIRST10 на самовар со скидкой продавца применяется — FIRST10 не помечен «не суммируется», это правильно.'
+  implementation_hint: 'При переносе промо-движка в 1.2 флаг promo.nonStackable не передаётся в eligibleItems().'
+  teacher_note: 'Регрессия 1.2 после фикса CART-06. Студент, который составил таблицу решений «тип промокода × скидка продавца», найдёт за 5 минут.'
+
+- id: 'CART-11'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: ERZAQ3 применяется к корзине без товаров категории «Ərzaq» (только «Çay dəsti»)'
+  requirement: ['PROMO-9', 'PROMO-8']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['decision-table', 'equivalence']
+  found_by: ['UI', 'API']
+  lessons: ['1.10', '1.32', '1.33']
+  steps:
+    - 'Войти как Aysel Məmmədova. Добавить 2 × FM-1001 «Çay dəsti "Armudu"» (категория Ev və məişət, 49,80 ₼).'
+    - 'Применить ERZAQ3.'
+  expected: 'MSG-28 «В корзине нет товаров, на которые действует этот промокод» (PROMO-9).'
+  actual: 'Скидка 3,00 ₼ применяется. Минимальная сумма 15,00 ₼ сравнивается со всем подытогом, категория не проверяется.'
+  keywords: ['ERZAQ3', 'категория', 'Ərzaq', 'продукты', 'не та категория', 'kateqoriya', 'category restricted', 'wrong category', 'MSG-28']
+  not_a_bug_lookalikes:
+    - '1 × Qoz (7,35) + 1 × Çay dəsti (24,90) с ERZAQ3 → MSG-25 (позиций Ərzaq на 7,35 < 15,00) — правильно.'
+  implementation_hint: 'promo.categoryId не учитывается в eligibleItems(); проверка minSum по cart.subtotal.'
+  teacher_note: 'Для таблицы решений по промокодам: условие «категория» — отдельный столбец.'
+
+- id: 'CART-12'
+  module: 'M3'
+  category: 'business'
+  title: 'Корзина: после появления скидки продавца на товар скидка NOVRUZ25 не снимается — заказ оформляется с двумя скидками'
+  requirement: ['PROMO-10', 'PROMO-9', 'CART-8']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 5
+  techniques: ['state-transition', 'decision-table', 'exploratory']
+  found_by: ['UI', 'API', 'DB']
+  lessons: ['1.33', '2.19', '3.3']
+  steps:
+    - 'Вкладка 1: войти как Aysel Məmmədova, добавить 1 × FM-1013 «Termos "Səyahət" 1 l» (20,00 ₼) и 1 × FM-1015 «Şəki paxlavası» (21,00 ₼), применить NOVRUZ25 (скидка 10,25 ₼).'
+    - 'Вкладка 2 (другой браузер): войти как продавец-админ Texno Bazar, задать FM-1013 скидку продавца: цена 16,00 ₼, старая 20,00 ₼.'
+    - 'Вкладка 1: обновить корзину — появилось MSG-35 «Цена товара «Termos…» изменилась: было 20,00 ₼, стало 16,00 ₼». Нажать «Оформить заказ», оплатить картой 4111 1111 1111 1111.'
+    - 'Открыть заказ, сравнить скидку; в БД: SELECT discount FROM orders WHERE number = ''<номер>'';'
+  expected: 'Термос больше не подходит под NOVRUZ25: скидка пересчитывается только от паxлавы — 5,25 ₼; товары со скидкой 31,75 ₼ (PROMO-10, PROMO-9).'
+  actual: 'Цена термоса обновилась до 16,00 ₼, но скидка осталась 10,25 ₼ (25 % от 41,00 ₼ старых цен): товары со скидкой 26,75 ₼. Промокод перепроверяется только при нажатии «Применить».'
+  keywords: ['NOVRUZ25', 'изменение цены', 'скидка продавца', 'пересчёт', 'промокод не снят', 'qiymət dəyişdi', 'yenidən hesablama', 'price change', 'recalculate', 'promo revalidation', 'MSG-35']
+  not_a_bug_lookalikes:
+    - 'Сообщение MSG-35 о смене цены показывается — это правильно по CART-8.'
+  implementation_hint: 'onCartChange пересчитывает строки, но не вызывает revalidatePromo(); при POST /orders промокод не перепроверяется.'
+  teacher_note: '5★: нужны две роли, две вкладки и знание PROMO-9 + PROMO-10. Для сильных студентов и командного баг-ханта.'
+
+- id: 'CART-13'
+  module: 'M3'
+  category: 'ui'
+  title: 'Корзина на ширине 360 px: кнопка «Оформить заказ» обрезается справа, появляется горизонтальная прокрутка'
+  requirement: ['GEN-5']
+  release: { introduced: '1.1', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 1
+  techniques: ['exploratory', 'devtools']
+  found_by: ['UI', 'DevTools']
+  lessons: ['1.23', '2.5', '2.6', '3.7']
+  steps:
+    - 'DevTools → Toggle device toolbar → 360 × 740.'
+    - 'Добавить в корзину любой товар, открыть корзину.'
+  expected: 'Кнопка «Оформить заказ» видна полностью, горизонтальной прокрутки нет (GEN-5).'
+  actual: 'Правые ~40 px кнопки за краем экрана (видно «Оформить зак»), страница прокручивается по горизонтали. На 390 px и шире — нормально.'
+  keywords: ['кнопка', 'оформить заказ', 'обрезается', 'горизонтальная прокрутка', '360', 'мобильный', 'düymə', 'kəsilir', 'horizontal scroll', 'checkout button', 'mobile', 'responsive']
+  not_a_bug_lookalikes:
+    - 'На 320 px вёрстка может ломаться — GEN-5 гарантирует ширину от 360 px.'
+  implementation_hint: 'В 1.1 блоку промокода задан min-width: 400px.'
+  teacher_note: 'Регрессия 1.1. Пример для урока по вёрстке: всегда указывать ширину и устройство.'
+
+- id: 'CART-14'
+  module: 'M3'
+  category: 'incident'
+  title: 'Корзина: при двойном клике «Применить» промокод BAKU5 применяется дважды — скидка 10,00 ₼ вместо 5,00 ₼'
+  requirement: ['PROMO-1', 'DATA-6']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 4
+  techniques: ['race', 'devtools', 'api']
+  found_by: ['UI', 'DevTools', 'API', 'DB']
+  lessons: ['2.6', '2.7', '2.11', '3.3']
+  steps:
+    - 'Войти как Tural Əliyev. Добавить 2 × FM-1001 «Çay dəsti "Armudu"» (49,80 ₼).'
+    - 'DevTools → Network → Throttling «Slow 3G».'
+    - 'Ввести BAKU5 и быстро дважды кликнуть «Применить» (или в Postman отправить два POST /v1/cart/promo {"code": "BAKU5"} параллельно через Runner с 2 итерациями без задержки).'
+    - 'Посмотреть строку «Скидка по промокоду» и в БД: SELECT * FROM cart_promos WHERE cart_id = <id корзины>;'
+  expected: 'Скидка 5,00 ₼ один раз, товары со скидкой 44,80 ₼ — независимо от числа нажатий и запросов (PROMO-1).'
+  actual: 'Скидка 10,00 ₼ (две строки «BAKU5 −5,00 ₼»), в cart_promos две записи. Заказ оформляется и оплачивается на 39,80 ₼; в promo_redemptions две записи BAKU5 для одного заказа.'
+  keywords: ['двойной клик', 'дважды', 'гонка', 'параллельные запросы', 'BAKU5', '10,00', 'iki dəfə', 'cüt klik', 'double click', 'race condition', 'applied twice', 'concurrent']
+  not_a_bug_lookalikes:
+    - 'Повторное «Применить» с тем же кодом после ответа сервера ничего не меняет — правильно.'
+  implementation_hint: 'applyPromo: SELECT … затем INSERT без уникального индекса (cart_id, promo_id) и без транзакции; кнопка не блокируется на время запроса.'
+  teacher_note: 'Реальный инцидент e-commerce. Подсказка студентам: «что будет, если пользователь нетерпеливый, а сеть медленная?».'
+
+- id: 'CART-15'
+  module: 'M3'
+  category: 'incident'
+  title: 'Промокод BAKU5 с лимитом 100 использований срабатывает в 101-й раз'
+  requirement: ['PROMO-7', 'DATA-6']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 4
+  techniques: ['boundary', 'sql', 'state-transition']
+  found_by: ['UI', 'DB']
+  lessons: ['1.30', '2.14', '2.15', '3.3']
+  steps:
+    - 'Сбросить данные тенанта (BAKU5: 99 использований из 100). Проверить: SELECT count(*) FROM promo_redemptions r JOIN promo_codes p ON p.id = r.promo_id WHERE p.code = ''BAKU5''; → 99.'
+    - 'Войти как Aysel Məmmədova, корзина 2 × FM-1001 (49,80 ₼), применить BAKU5, оформить и оплатить картой 4111 1111 1111 1111 (100-е использование).'
+    - 'Войти как Tural Əliyev, та же корзина, применить BAKU5.'
+  expected: 'Для Tural — MSG-27 «Лимит использований промокода исчерпан» (PROMO-7, DATA-6: число записей не больше лимита).'
+  actual: 'Скидка 5,00 ₼ применяется, заказ оплачивается; в promo_redemptions 101 запись BAKU5. 102-я попытка (третий покупатель) уже отклоняется.'
+  keywords: ['лимит', '100', '101', 'использований', 'BAKU5', 'исчерпан', 'на единицу', 'limit', 'istifadə', 'usage limit', 'exceeded', 'off-by-one', 'MSG-27']
+  not_a_bug_lookalikes:
+    - 'Aysel повторно вводит BAKU5 → MSG-26 «Вы уже использовали этот промокод» — это личный лимит, правильно.'
+    - 'Использование засчитывается только при оплате: неоплаченный заказ с BAKU5 лимит не уменьшает (PROMO-7).'
+  implementation_hint: 'if (usedCount > limit) reject — должно быть >=.'
+  teacher_note: 'Нужно 2 аккаунта и SQL для доказательства. Связка «граничные значения + БД» — для урока 2.15.'
+
+- id: 'CART-16'
+  module: 'M3'
+  category: 'incident'
+  title: 'Корзина: скидка продавца на «Qəbələ dağ balı» применяется повторно — в корзине 14,40 ₼ вместо 18,00 ₼'
+  requirement: ['CART-4', 'CART-5']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 2
+  techniques: ['equivalence', 'exploratory']
+  found_by: ['UI', 'API']
+  lessons: ['1.9', '1.10', '1.32', '2.7']
+  steps:
+    - 'Открыть товар FM-1004 «Qəbələ dağ balı, 1 kq»: цена 18,00 ₼, старая 22,50 ₼, бейдж −20 %.'
+    - 'Нажать «В корзину», открыть корзину.'
+  expected: 'Цена позиции 18,00 ₼, подытог 18,00 ₼ (CART-4: цена × количество).'
+  actual: 'В корзине цена 14,40 ₼ (18,00 × 0,8): скидка продавца 20 % применена ко уже сниженной цене. С самоваром FM-1006 то же: 52,64 ₼ (64,99 × 0,81) вместо 64,99 ₼.'
+  keywords: ['скидка продавца', 'двойная скидка', 'цена в корзине', 'отличается', 'мёд', 'Qəbələ', '14,40', 'satıcı endirimi', 'səbət', 'seller discount', 'discount applied twice', 'cart price']
+  not_a_bug_lookalikes:
+    - 'Старая цена 22,50 ₼ в корзине не показывается — CART-4 не требует показывать её в корзине.'
+  implementation_hint: 'cartLine.price = product.price * (1 - product.discountPercent/100), а product.price уже со скидкой.'
+  teacher_note: 'Реальный инцидент «скидка считается от уже уменьшенной суммы». Видно на экране, если сравнить карточку и корзину.'
+
+- id: 'CART-17'
+  module: 'M3'
+  category: 'incident'
+  title: 'Корзина: итог на 0,01 ₼ больше — скидка FIRST10 от 23,25 ₼ округляется вниз (2,32 ₼ вместо 2,33 ₼)'
+  requirement: ['GEN-3', 'PROMO-3']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 3
+  techniques: ['boundary', 'equivalence']
+  found_by: ['UI', 'API', 'DB']
+  lessons: ['1.30', '1.33', '2.14', '4.6']
+  steps:
+    - 'Войти как Aysel Məmmədova (нет заказов). Добавить по 1 шт.: FM-1011 «Qoz ləpəsi» (7,35), FM-1002 «Lənkəran çayı» (6,40), FM-1016 «Kitab "Əli və Nino"» (9,50): подытог 23,25 ₼.'
+    - 'Применить FIRST10. Оформить заказ с доставкой в Səbail (зона A).'
+  expected: 'Скидка 2,33 ₼ (10 % = 2,325 → half-up), товары 20,92 ₼, доставка 3,00 ₼, итого 23,92 ₼ (GEN-3, приложение B пример 4).'
+  actual: 'Скидка 2,32 ₼, товары 20,93 ₼, итого 23,93 ₼. Скидка отбрасывает третий знак (floor) вместо математического округления.'
+  keywords: ['округление', '0,01', 'копейка', 'qəpik', '2,325', '2,33', 'FIRST10', 'yuvarlaqlaşdırma', 'rounding', 'half-up', 'floor', 'one cent']
+  not_a_bug_lookalikes:
+    - 'Скидка 4,98 ₼ от 49,80 ₼ — округлять нечего, правильно.'
+  implementation_hint: 'discount = Math.floor(sum * pct) / 100 при сумме в копейках.'
+  teacher_note: 'Найдёт тот, кто сам считает ожидаемый результат с калькулятором. Связь с pytest-уроком 4.6 (тест на округление).'
+
+- id: 'DLV-01'
+  module: 'M4'
+  category: 'business'
+  title: 'Оформление: доставка в Binəqədi стоит 6,00 ₼ (тариф зоны C) вместо 4,00 ₼ (зона B)'
+  requirement: ['DLV-7']
+  release: { introduced: '1.0', fixed: '1.1' }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 1
+  techniques: ['equivalence', 'decision-table']
+  found_by: ['UI', 'API']
+  lessons: ['1.6', '1.9', '1.10', '1.32']
+  steps:
+    - 'Войти как Aysel Məmmədova. Добавить 2 × FM-1002 «Lənkəran çayı» (12,80 ₼).'
+    - '«Оформить заказ» → курьер → новый адрес: район Binəqədi, улица Mirzə Ağa Əliyev, дом 12.'
+  expected: 'Доставка 4,00 ₼, итого 16,80 ₼ (DLV-7: Binəqədi — зона B; приложение B пример 8).'
+  actual: 'Доставка 6,00 ₼, итого 18,80 ₼. Остальные районы зоны B (Xətai, Suraxanı, Sabunçu) — 4,00 ₼.'
+  keywords: ['доставка', 'тариф', 'зона', 'Binəqədi', '6,00', 'район', 'çatdırılma', 'tarif', 'rayon', 'delivery fee', 'zone', 'district']
+  not_a_bug_lookalikes:
+    - 'Xəzər, Qaradağ, Pirallahı — 6,00 ₼: это зона C, правильно.'
+  implementation_hint: 'В справочнике districts у Binəqədi zone = ''C''.'
+  teacher_note: 'Исправлен в 1.1 (hotfix). На v1.0 — простой 1★ баг для оракула «таблица тарифов». Хорош для урока 1.6 (кейсы по таблице).'
+
+- id: 'DLV-02'
+  module: 'M4'
+  category: 'validation'
+  title: 'Оформление: заказ весом ровно 30,000 кг (6 × «Düyü "Lənkəran", 5 kq») не доставляется курьером — «Вес заказа превышает 30 кг»'
+  requirement: ['DLV-7']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['boundary']
+  found_by: ['UI', 'API']
+  lessons: ['1.10', '1.30', '1.31', '2.10']
+  steps:
+    - 'Войти как Aysel Məmmədova. Добавить 6 × FM-1009 «Düyü "Lənkəran", 5 kq» (59,40 ₼, вес 30,000 кг).'
+    - '«Оформить заказ» → курьер → адрес в Yasamal.'
+  expected: 'Курьерская доставка доступна: базовый тариф 0,00 ₼ (59,40 ≥ 30), надбавка за вес 5,00 ₼, итого 64,40 ₼ (DLV-7: «30 кг включительно»; приложение B пример 3).'
+  actual: 'MSG-29 «Вес заказа превышает 30 кг…», доступен только самовывоз. 5 × Düyü (25 кг) доставляется.'
+  keywords: ['вес', '30 кг', 'граница', 'превышает', 'Düyü', 'курьер', 'çəki', '30 kq', 'weight', 'boundary', '30 kg', 'MSG-29']
+  not_a_bug_lookalikes:
+    - '7 × Düyü (35 кг) → MSG-29 — правильно.'
+  implementation_hint: 'if (weight >= 30) вместо if (weight > 30).'
+  teacher_note: 'Пример из PLAN §6а (урок 1.30). Не тестируйте границы 5 и 15 кг как баги — в v1.0 они не определены (SD-06).'
+
+- id: 'DLV-03'
+  module: 'M4'
+  category: 'validation'
+  title: 'Оформление: телефон получателя в формате «0501234567» отклоняется, хотя этот формат разрешён'
+  requirement: ['DLV-3', 'ACC-4']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['equivalence']
+  found_by: ['UI', 'API']
+  lessons: ['1.6', '1.10', '1.30', '1.31']
+  steps:
+    - 'Войти, добавить товары на 15,00 ₼ и больше, «Оформить заказ».'
+    - 'На шаге «Доставка» в «Телефон получателя» ввести 0501234567.'
+    - 'Нажать «Далее».'
+  expected: 'Номер принят и сохранён как +994501234567 (DLV-3 ссылается на ACC-4: три формата ввода).'
+  actual: 'MSG-5 «Введите номер в формате +994 XX XXX XX XX». На регистрации тот же номер в формате 0501234567 принимается — на оформлении другая проверка.'
+  keywords: ['телефон получателя', '050', 'формат', 'оформление', 'получатель', 'alıcının telefonu', 'format', 'recipient phone', 'local format', 'MSG-5']
+  not_a_bug_lookalikes:
+    - '«050 123 45 67» с пробелами отклоняется — такого формата нет в ACC-4.'
+  implementation_hint: 'В checkout свой regex ^\+994\d{9}$ вместо общего validators/phone.ts.'
+  teacher_note: 'Хороший пример «одно и то же поле в двух местах проверяется по-разному».'
+
+- id: 'DLV-04'
+  module: 'M4'
+  category: 'business'
+  title: 'Оформление: при бесплатной доставке не взимается надбавка за вес (заказ 23,1 кг — доставка 0,00 ₼ вместо 5,00 ₼)'
+  requirement: ['DLV-8', 'DLV-7']
+  release: { introduced: '1.1', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['decision-table', 'boundary']
+  found_by: ['UI', 'API']
+  lessons: ['1.23', '1.32', '1.33']
+  steps:
+    - 'Войти. Добавить 1 × FM-1008 «Su "Sirab" 19 l» (3,20 ₼, 19,5 кг) и 2 × FM-1001 «Çay dəsti "Armudu"» (49,80 ₼, 3,6 кг): товары 53,00 ₼, вес 23,100 кг.'
+    - '«Оформить заказ» → курьер → адрес в Nərimanov (зона A).'
+  expected: 'Доставка 5,00 ₼: базовый тариф 0,00 ₼ (53,00 ≥ 30), надбавка за вес 15–30 кг 5,00 ₼ взимается всегда; итого 58,00 ₼ (DLV-8).'
+  actual: 'Доставка 0,00 ₼, итого 53,00 ₼. Без бесплатной доставки (товаров меньше чем на 30 ₼) надбавка считается.'
+  keywords: ['надбавка за вес', 'бесплатная доставка', 'вес', 'Sirab', '23 кг', 'çəki əlavəsi', 'pulsuz çatdırılma', 'weight surcharge', 'free delivery', 'heavy order']
+  not_a_bug_lookalikes:
+    - 'Заказ ровно 5 или 15 кг — граница в v1.0 не определена (SD-06); не засчитывайте как баг до ответа аналитика.'
+  implementation_hint: 'В 1.1 при freeDelivery возвращается fee = 0 до вызова weightSurcharge().'
+  teacher_note: 'Регрессия 1.1. Для таблицы решений «сумма ≥ 30 × вес × зона».'
+
+- id: 'DLV-05'
+  module: 'M4'
+  category: 'business'
+  title: 'Оформление: в 17:00 можно выбрать слот «сегодня 18:00–20:00», хотя до начала меньше 2 часов'
+  requirement: ['DLV-11']
+  release: { introduced: '1.2', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['boundary', 'api']
+  found_by: ['UI', 'API']
+  lessons: ['1.23', '1.30', '2.10']
+  steps:
+    - 'Открыть оформление заказа сегодня в 17:00–17:59 по Баку (или запрос GET /v1/delivery/slots?district=Nəsimi&date=<сегодня> с заголовком X-Test-Now: <сегодня>T17:00:00+04:00).'
+    - 'Посмотреть список слотов на сегодня.'
+  expected: 'Слот 18:00–20:00 недоступен (до начала 1 час < 2 часов); первый доступный — 20:00–22:00 (DLV-11).'
+  actual: 'Слот 18:00–20:00 доступен и выбирается, заказ создаётся. Сервер сравнивает время окончания слота, а не начала.'
+  keywords: ['слот', 'время доставки', '2 часа', 'сегодня', '18:00', 'vaxt aralığı', 'çatdırılma vaxtı', 'delivery slot', 'two hours', 'cut-off', 'time window']
+  not_a_bug_lookalikes:
+    - 'В 16:00 ровно слот 18:00–20:00 доступен — до начала ровно 2 часа, граница включительно.'
+  implementation_hint: 'В 1.2 isSlotAvailable: slot.end - now >= 2h вместо slot.start - now >= 2h.'
+  teacher_note: 'Зависит от времени суток — на дневном уроке используйте X-Test-Now в Postman.'
+
+- id: 'DLV-06'
+  module: 'M4'
+  category: 'business'
+  title: 'Слоты: вместимость слота считается по району, а не по зоне — в заполненный слот зоны A (20 заказов из Nəsimi) принимается 21-й заказ из Yasamal'
+  requirement: ['DLV-11']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 4
+  techniques: ['decision-table', 'sql', 'exploratory']
+  found_by: ['UI', 'DB']
+  lessons: ['1.32', '2.15', '3.3']
+  steps:
+    - 'Сбросить тенант: в исходных данных на завтра 12:00–14:00 в зоне A уже 20 заказов, все с адресами в Nəsimi.'
+    - 'Войти как Aysel Məmmədova, корзина от 10,00 ₼, оформление, адрес в Nəsimi: слот «завтра 12:00–14:00» серый «Нет мест».'
+    - 'Сменить адрес на Yasamal (тоже зона A): тот же слот доступен. Создать заказ.'
+    - 'SQL: SELECT count(*) FROM orders o JOIN delivery_slots s ON s.id = o.slot_id WHERE s.zone = ''A'' AND s.starts_at = <завтра 12:00> AND o.status <> ''cancelled''; → 21.'
+  expected: 'Для любого района зоны A слот «завтра 12:00–14:00» показывается «Нет мест» и не выбирается (DLV-11: не больше 20 заказов в слоте одной зоны).'
+  actual: 'Для Yasamal, Səbail, Nərimanov, Nizami слот доступен; в зоне A оказывается 21+ заказ.'
+  keywords: ['слот', 'нет мест', '20 заказов', 'вместимость', 'зона', 'район', 'Yasamal', 'Nəsimi', 'yer yoxdur', 'tutum', 'slot capacity', 'zone', 'overbooking']
+  not_a_bug_lookalikes:
+    - 'Отменённые заказы не занимают слот — так в DLV-11.'
+  implementation_hint: 'countOrdersInSlot группирует по address.district вместо district.zone.'
+  teacher_note: '4★: нужно заметить, что правило про зону, а данные — по району. Хорош для SQL-урока с GROUP BY.'
+
+- id: 'ORD-01'
+  module: 'M5'
+  category: 'state'
+  title: 'Заказы: покупатель может отменить заказ в статусе «Передан курьеру» (delivering)'
+  requirement: ['ORD-3', 'ORD-4']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 1
+  techniques: ['state-transition']
+  found_by: ['UI', 'API']
+  lessons: ['1.7', '1.8', '1.32', '1.33']
+  steps:
+    - 'Войти как Aysel Məmmədova, оформить и оплатить заказ (2 × FM-1001, карта 4111 1111 1111 1111).'
+    - 'Во второй вкладке войти как продавец-админ Texno Bazar, перевести заказ: «Собирается» → «Передан курьеру».'
+    - 'В первой вкладке открыть «Мои заказы» → заказ (статус «Передан курьеру»), нажать «Отменить заказ», подтвердить.'
+  expected: 'Кнопки «Отменить заказ» нет; POST /v1/orders/{id}/cancel → 409 и MSG-34 (ORD-4: покупатель отменяет только в created и paid; по таблице 10.3 delivering → cancelled делает только система и только для невостребованного самовывоза).'
+  actual: 'Кнопка есть, заказ переходит в «Отменён», курьер «везёт» отменённый заказ; деньги возвращаются.'
+  keywords: ['отмена', 'передан курьеру', 'delivering', 'отменить заказ', 'статус', 'ləğv', 'kuryerə verildi', 'cancel', 'out for delivery', 'status transition', 'MSG-34']
+  not_a_bug_lookalikes:
+    - 'Отмена в статусе «Оплачен» доступна — правильно (ORD-4).'
+    - 'Отмена в статусе «Собирается» у некоторых покупателей — спорно: SRS v1.0 упоминает «надёжного покупателя» без определения (SD-08). Не засчитывать без ответа аналитика.'
+  implementation_hint: 'CANCELLABLE = [''created'',''paid'',''assembling'',''delivering''] на клиенте и сервере.'
+  teacher_note: 'Лучший первый баг для диаграммы переходов: нарисуйте 7 статусов и спросите «откуда можно отменить?».'
+
+- id: 'ORD-02'
+  module: 'M5'
+  category: 'state'
+  title: 'Заказы: неоплаченный заказ не отменяется через 15 минут и оплачивается спустя 40 минут после создания'
+  requirement: ['ORD-8', 'ORD-7']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'High'
+  difficulty: 2
+  techniques: ['state-transition', 'boundary']
+  found_by: ['UI', 'API', 'DB']
+  lessons: ['1.7', '1.32', '1.33', '2.14']
+  steps:
+    - 'Войти как Tural Əliyev, добавить 1 × FM-1005 «Xalça "Qarabağ"» (доступно 3), оформить заказ, на странице оплаты закрыть вкладку.'
+    - 'Проверить на странице товара: «Осталось 2 шт.» (1 в резерве).'
+    - 'Через 40 минут открыть «Мои заказы» → заказ → «Оплатить», карта 4111 1111 1111 1111.'
+  expected: 'Через 15 минут заказ в статусе «Отменён», резерв снят («Осталось 3 шт.»), при открытии — MSG-32; оплата невозможна (ORD-8).'
+  actual: 'Через 40 минут (и через сутки) заказ «Создан, ожидает оплаты», резерв висит («Осталось 2 шт.»), оплата проходит, заказ переходит в «Оплачен».'
+  keywords: ['15 минут', 'резерв', 'не отменился', 'неоплаченный', 'истёк', 'оплата позже', 'rezerv', 'ödənilməmiş', 'reservation', 'timeout', 'unpaid order', 'expired', 'MSG-32']
+  not_a_bug_lookalikes:
+    - 'Оплата через 20 минут — спорно: SRS v1.0 одновременно говорит про 15 минут резерва (ORD-8) и 30 минут ссылки на оплату (ORD-15), это дефект документа (SD-10). Для бага берите 40+ минут.'
+  implementation_hint: 'Cron-задача expireReservations не зарегистрирована в планировщике stage.'
+  teacher_note: 'Повод показать, как противоречие в требованиях мешает баг-репорту: на 20 минутах студенты спорят, на 40 — нет.'
+
+- id: 'ORD-03'
+  module: 'M5'
+  category: 'state'
+  title: 'API заказов: продавец переводит заказ из «paid» сразу в «delivered», минуя сборку и доставку (200 вместо 409)'
+  requirement: ['ORD-3', 'API-31']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 3
+  techniques: ['state-transition', 'api']
+  found_by: ['API']
+  lessons: ['1.32', '2.8', '2.10', '4.8']
+  steps:
+    - 'Покупателем создать и оплатить заказ, запомнить id.'
+    - 'Получить токен продавца-админа: POST /v1/auth/login.'
+    - 'PATCH https://api.lab.futureup.az/v1/admin/orders/{id}/status, Authorization: Bearer <токен продавца>, тело {"status": "delivered"}.'
+    - 'GET /v1/orders/{id} покупателем.'
+  expected: '409, статус остаётся paid (ORD-3: из paid разрешены только assembling и cancelled).'
+  actual: '200, статус delivered; история статусов: paid → delivered. В интерфейсе админки такой кнопки нет — дыра только в API.'
+  keywords: ['статус', 'переход', 'paid', 'delivered', 'минуя', 'API', 'PATCH', '409', 'status keçidi', 'invalid transition', 'state machine', 'skip status']
+  not_a_bug_lookalikes:
+    - 'PATCH с {"status": "assembling"} из paid → 200 — разрешённый переход.'
+    - 'Тот же запрос токеном покупателя → 403 — правильно.'
+  implementation_hint: 'adminSetStatus проверяет роль, но не ALLOWED_TRANSITIONS[from].includes(to).'
+  teacher_note: 'Проверка переходов, которых нет в UI. Задание для 2.10: «пройдите таблицу 10.3 через Postman».'
+
+- id: 'ORD-04'
+  module: 'M5'
+  category: 'state'
+  title: 'API заказов: отменённый заказ можно вернуть в «assembling» запросом продавца (финальный статус не финальный)'
+  requirement: ['ORD-3']
+  release: { introduced: '1.1', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 3
+  techniques: ['state-transition', 'api']
+  found_by: ['API', 'DB']
+  lessons: ['1.23', '1.32', '1.33', '2.10']
+  steps:
+    - 'Покупателем создать и оплатить заказ, отменить его (статус cancelled, деньги возвращены).'
+    - 'PATCH /v1/admin/orders/{id}/status токеном продавца-админа, тело {"status": "assembling"}.'
+  expected: '409: cancelled — финальный статус (ORD-3).'
+  actual: '200, заказ снова «Собирается», при этом платёж «Возвращён» — продавец соберёт неоплаченный заказ.'
+  keywords: ['отменённый', 'cancelled', 'финальный статус', 'assembling', 'вернуть', 'ожил', 'ləğv edilmiş', 'final status', 'reopen', 'state machine', '409']
+  not_a_bug_lookalikes:
+    - 'Поддержка отменяет заказ в assembling — разрешено (таблица 10.3).'
+  implementation_hint: 'В 1.1 добавили переход cancelled → assembling «для восстановления ошибочно отменённых» без согласования с аналитиком.'
+  teacher_note: 'Регрессия 1.1. Пример «фича разработчика, которой нет в требованиях».'
+
+- id: 'ORD-05'
+  module: 'M5'
+  category: 'state'
+  title: 'Возвраты: поддержка оформляет возврат заказа, доставленного 20 дней назад (лимит 14 дней не проверяется)'
+  requirement: ['ORD-6']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 2
+  techniques: ['boundary', 'state-transition']
+  found_by: ['UI', 'API']
+  lessons: ['1.8', '1.30', '1.32']
+  steps:
+    - 'Войти как Support. Найти заказы покупателя Leyla Həsənova: один доставлен 5 дней назад, другой — 20 дней назад.'
+    - 'Открыть заказ, доставленный 20 дней назад, нажать «Оформить возврат».'
+  expected: 'MSG-41 «Возврат возможен в течение 14 дней после доставки», статус остаётся delivered, API — 409 (ORD-6).'
+  actual: 'Возврат оформлен, статус «Возвращён», деньги отправлены на карту.'
+  keywords: ['возврат', '14 дней', '20 дней', 'срок возврата', 'refunded', 'поддержка', 'geri qaytarma', '14 gün', 'refund', 'return period', 'support', 'MSG-41']
+  not_a_bug_lookalikes:
+    - 'Возврат заказа, доставленного 5 дней назад, проходит — правильно.'
+    - 'При возврате не возвращается стоимость доставки — так по ORD-6.'
+  implementation_hint: 'refundOrder не сравнивает deliveredAt + 14 дней с now.'
+  teacher_note: 'Для сценария возврата (урок 1.7 🟣) и для границы 14/15 дней.'
+
+- id: 'ORD-06'
+  module: 'M5'
+  category: 'state'
+  title: 'Заказы: после отмены оплаченного заказа платёж остаётся «Оплачен», возврат денег не создаётся'
+  requirement: ['ORD-5', 'DATA-3']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 1
+  techniques: ['state-transition', 'exploratory']
+  found_by: ['UI', 'DB']
+  lessons: ['1.7', '1.8', '1.9', '1.10']
+  steps:
+    - 'Войти как Aysel Məmmədova, заказ 2 × FM-1001 (49,80 ₼) с доставкой в Nəsimi, оплатить картой 4111 1111 1111 1111.'
+    - 'В «Мои заказы» открыть заказ (статус «Оплачен»), нажать «Отменить заказ», подтвердить.'
+    - 'Посмотреть статус заказа и строку «Статус платежа».'
+  expected: 'Заказ «Отменён», статус платежа «Возвращён», покупателю возвращено 49,80 ₼; в БД одна запись возврата (ORD-5, DATA-3).'
+  actual: 'Заказ «Отменён», но статус платежа «Оплачен», записи возврата нет, письмо о возврате не приходит.'
+  keywords: ['отмена', 'возврат денег', 'деньги не вернулись', 'оплачен', 'статус платежа', 'pul qaytarılmadı', 'ləğv', 'refund', 'money not returned', 'payment status', 'cancelled paid order']
+  not_a_bug_lookalikes:
+    - 'Отмена неоплаченного заказа (created) без возврата — правильно, платить было нечего.'
+  implementation_hint: 'cancelOrder меняет статус, но не вызывает payments.refund() для paid.'
+  teacher_note: 'Пример из PLAN §3.2. Не спорьте о стоимости доставки в сумме возврата — в SRS v1.0 противоречие (SD-12); баг в том, что возврата нет вообще.'
+
+- id: 'ORD-07'
+  module: 'M5'
+  category: 'state'
+  title: 'Оплата: при отказе банка (карта 4000 0000 0000 0002) заказ сразу отменяется, повторить оплату другой картой нельзя'
+  requirement: ['ORD-15']
+  release: { introduced: '1.0', fixed: '1.2' }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 1
+  techniques: ['state-transition', 'equivalence']
+  found_by: ['UI']
+  lessons: ['1.7', '1.8', '1.9', '1.10']
+  steps:
+    - 'Войти, оформить заказ (2 × FM-1001), на странице оплаты ввести карту 4000 0000 0000 0002, срок 12/28, CVV 123, нажать «Оплатить».'
+    - 'Посмотреть статус заказа, попытаться оплатить картой 4111 1111 1111 1111.'
+  expected: 'MSG-33 «Оплата отклонена банком. Попробуйте другую карту», заказ остаётся «Создан, ожидает оплаты», повторная оплата 4111… проходит (ORD-15).'
+  actual: 'После отказа заказ сразу «Отменён», кнопки «Оплатить» нет; приходится собирать корзину заново.'
+  keywords: ['отказ банка', 'отклонена', 'отменён', 'повторить оплату', '4000 0000 0000 0002', 'ödəniş rədd edildi', 'decline', 'declined card', 'retry payment', 'MSG-33']
+  not_a_bug_lookalikes:
+    - 'Сам отказ с картой 4000 0000 0000 0002 — это поведение тестовой карты, не баг.'
+  implementation_hint: 'onPaymentFailed переводит заказ в cancelled вместо сохранения created.'
+  teacher_note: 'Исправлен в 1.2. Учит различать «ожидаемый отказ тестовой карты» и «неправильную реакцию системы».'
+
+- id: 'ORD-08'
+  module: 'M5'
+  category: 'ui'
+  title: '«Мои заказы»: новые заказы показываются внизу списка, а не сверху'
+  requirement: ['ORD-9']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Minor'
+  priority: 'Low'
+  difficulty: 1
+  techniques: ['exploratory']
+  found_by: ['UI', 'API']
+  lessons: ['1.3', '1.4', '1.7', '1.9']
+  steps:
+    - 'Войти как Leyla Həsənova (2 старых заказа), оформить новый заказ.'
+    - 'Открыть «Мои заказы».'
+  expected: 'Новый заказ первый в списке (ORD-9: новые сверху).'
+  actual: 'Новый заказ последний, сверху — заказ 20-дневной давности. Через API GET /v1/orders — тот же порядок.'
+  keywords: ['мои заказы', 'порядок', 'сортировка', 'новые внизу', 'старые сверху', 'sifarişlərim', 'sıralama', 'order history', 'sorting', 'newest last']
+  not_a_bug_lookalikes:
+    - 'В списке 10 заказов на странице — так по ORD-9.'
+  implementation_hint: 'orderBy: { createdAt: ''asc'' }.'
+  teacher_note: '1★ для экскурсии и чек-листа «Мои заказы».'
+
+- id: 'ORD-09'
+  module: 'M5'
+  category: 'db'
+  title: 'БД: в orders.total сохраняется сумма без доставки — не совпадает с «Итого» на экране и суммой оплаты'
+  requirement: ['DATA-4']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 3
+  techniques: ['sql']
+  found_by: ['DB']
+  lessons: ['2.13', '2.14', '2.15', '2.19']
+  steps:
+    - 'Оформить и оплатить заказ: 2 × FM-1002 (12,80 ₼), доставка в Xətai (4,00 ₼), итого 16,80 ₼.'
+    - 'SQL: SELECT number, subtotal, discount, delivery_fee, total FROM orders ORDER BY created_at DESC LIMIT 1;'
+    - 'SELECT amount FROM payments WHERE order_id = <id>;'
+  expected: 'total = 16.80 = subtotal 12.80 − discount 0.00 + delivery_fee 4.00; payments.amount = 16.80 (DATA-4).'
+  actual: 'total = 12.80, delivery_fee = 4.00, payments.amount = 16.80. Отчёты продавца по выручке (по orders.total) занижены на доставку.'
+  keywords: ['total', 'итого в базе', 'доставка', 'не совпадает', 'SQL', 'orders', 'cəm', 'verilənlər bazası', 'database', 'mismatch', 'delivery fee', 'data integrity']
+  not_a_bug_lookalikes:
+    - 'Суммы в БД хранятся с точкой (12.80) — это формат хранения, не интерфейса.'
+  implementation_hint: 'createOrder пишет total = subtotal - discount; доставка добавляется только в сумму платежа.'
+  teacher_note: 'Найти можно только через SQL — показательный баг для уроков 2.13–2.15: «UI правильный, данные — нет».'
+
+- id: 'ORD-10'
+  module: 'M5'
+  category: 'db'
+  title: 'БД: переходы статусов, сделанные продавцом (paid → assembling → delivering), не пишутся в историю статусов'
+  requirement: ['DATA-5', 'ORD-10']
+  release: { introduced: '1.2', fixed: null }
+  severity: 'Minor'
+  priority: 'Medium'
+  difficulty: 3
+  techniques: ['sql', 'state-transition']
+  found_by: ['DB', 'UI']
+  lessons: ['1.23', '2.14', '2.15']
+  steps:
+    - 'Создать и оплатить заказ; продавцом-админом перевести: «Собирается» → «Передан курьеру» → «Доставлен».'
+    - 'SQL: SELECT from_status, to_status, actor_role, created_at FROM order_status_history WHERE order_id = <id> ORDER BY created_at;'
+    - 'Открыть страницу заказа покупателем → «История статусов».'
+  expected: '4 записи: created→paid (gateway), paid→assembling (seller), assembling→delivering (seller), delivering→delivered (seller) (DATA-5, ORD-10).'
+  actual: 'Только 2 записи: created→paid и delivering→delivered. На странице заказа история «Создан → Оплачен → Доставлен» — сборка и передача курьеру пропали.'
+  keywords: ['история статусов', 'нет записи', 'assembling', 'delivering', 'order_status_history', 'status tarixçəsi', 'status history', 'missing rows', 'audit']
+  not_a_bug_lookalikes:
+    - 'Время в истории на экране по Баку, а в БД в UTC (+00:00) — это формат хранения, если момент времени совпадает.'
+  implementation_hint: 'В 1.2 adminSetStatus переписан на прямой UPDATE без вызова recordStatusChange().'
+  teacher_note: 'Регрессия 1.2. Видна и в UI (пропущенные шаги истории), но доказательство — SQL.'
+
+- id: 'ORD-11'
+  module: 'M5'
+  category: 'db'
+  title: 'Оплата: повторная отправка запроса оплаты после обрыва сети списывает деньги дважды (две успешные оплаты одного заказа)'
+  requirement: ['ORD-16', 'DATA-3']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Blocker'
+  priority: 'High'
+  difficulty: 5
+  techniques: ['race', 'devtools', 'api', 'sql']
+  found_by: ['DevTools', 'API', 'DB']
+  lessons: ['2.6', '2.7', '2.15', '2.19']
+  steps:
+    - 'Оформить заказ (2 × FM-1001), открыть страницу оплаты, DevTools → Network.'
+    - 'Ввести карту 4111 1111 1111 1111, нажать «Оплатить» и сразу переключить Network в «Offline». Ответ не приходит, на экране «Нет соединения».'
+    - 'Вернуть «No throttling», нажать «Оплатить» ещё раз (или в Network: правый клик по POST /orders/{id}/pay → Replay XHR).'
+    - 'SQL: SELECT id, amount, status FROM payments WHERE order_id = <id>;'
+  expected: 'Второй запрос → 409, в payments одна успешная запись на 49,80 ₼ (ORD-16, DATA-3).'
+  actual: 'Второй запрос → 200; в payments две записи succeeded по 49,80 ₼. На экране заказ «Оплачен» один раз, в письме — одна оплата, на «карте» — два списания.'
+  keywords: ['двойное списание', 'дважды оплачен', 'повторная оплата', 'обрыв сети', 'offline', 'payments', 'iki dəfə ödəniş', 'double charge', 'duplicate payment', 'idempotency', 'retry']
+  not_a_bug_lookalikes:
+    - 'Повторное нажатие «Оплатить» после того, как заказ уже показан «Оплачен», даёт 409 — правильно (проверка есть в UI, но не на сервере при гонке).'
+  implementation_hint: 'payOrder проверяет order.status до вызова шлюза, но не блокирует строку (SELECT … FOR UPDATE) и не использует ключ идемпотентности.'
+  teacher_note: '5★: DevTools Offline + повтор + SQL. Реальный инцидент «повтор оплаты при обрыве сети». Blocker: деньги клиента.'
+
+- id: 'ORD-12'
+  module: 'M5'
+  category: 'incident'
+  title: 'Заказы: последний «Qəbələ dağ balı» (остаток 1) продаётся двум покупателям при одновременном оформлении'
+  requirement: ['ORD-7', 'DATA-2']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 4
+  techniques: ['race', 'sql', 'exploratory']
+  found_by: ['UI', 'DB']
+  lessons: ['2.15', '2.19', '3.3']
+  steps:
+    - 'Сбросить тенант (FM-1004 «Qəbələ dağ balı», остаток 1).'
+    - 'Браузер 1: Aysel Məmmədova, браузер 2 (инкогнито): Tural Əliyev. Оба добавляют FM-1004 и ещё товаров до 10,00 ₼, доходят до шага «Оплата» (кнопка «Создать заказ»).'
+    - 'Нажать «Создать заказ» в обоих браузерах в пределах 1 секунды (или два POST /v1/orders из Postman Runner параллельно).'
+    - 'Оплатить оба заказа. SQL: SELECT stock, reserved FROM products WHERE sku = ''FM-1004'';'
+  expected: 'Создаётся один заказ; второй получает 409 и MSG-31 «Товар «Qəbələ dağ balı, 1 kq» закончился. Доступно: 0 шт.» (ORD-7, DATA-2).'
+  actual: 'Оба заказа созданы и оплачены, stock = -1. Продавец получает два заказа на одну банку мёда.'
+  keywords: ['последний товар', 'продан дважды', 'одновременно', 'остаток', 'минус', 'гонка', 'Qəbələ', 'sonuncu məhsul', 'iki dəfə satıldı', 'oversell', 'race condition', 'negative stock', 'MSG-31']
+  not_a_bug_lookalikes:
+    - 'Если второй покупатель оформляет через минуту, он получает MSG-31 — правильно; баг только при одновременных запросах.'
+  implementation_hint: 'reserveStock: SELECT available, затем UPDATE без условия WHERE stock - reserved >= qty и без блокировки.'
+  teacher_note: 'Классика собеседований: «как проверить, что последний товар не продадут дважды?». Удобно делать парой студентов.'
+
+- id: 'ORD-13'
+  module: 'M5'
+  category: 'incident'
+  title: 'API заказов: сервер берёт цену из тела запроса — ковёр «Xalça "Qarabağ"» за 389,00 ₼ покупается за 1,00 ₼'
+  requirement: ['ORD-11']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Blocker'
+  priority: 'High'
+  difficulty: 4
+  techniques: ['api', 'devtools']
+  found_by: ['API', 'DevTools', 'DB']
+  lessons: ['2.7', '2.8', '2.10', '2.11']
+  steps:
+    - 'Положить в корзину 1 × FM-1005 «Xalça "Qarabağ"» (389,00 ₼, 9,5 кг), оформить с доставкой в Səbail (зона A), дойти до шага «Оплата», DevTools → Network.'
+    - 'Нажать «Создать заказ», найти POST /v1/orders: в теле есть "items": [{"productId": 1005, "quantity": 1, "unitPrice": "389.00"}].'
+    - 'Скопировать как cURL, в Postman изменить "unitPrice" на "1.00", отправить.'
+    - 'Оплатить созданный заказ картой 4111 1111 1111 1111, открыть заказ.'
+  expected: 'Сервер игнорирует unitPrice из запроса: заказ на 389,00 ₼ + 2,00 ₼ надбавки за вес = 391,00 ₼ (ORD-11).'
+  actual: 'Заказ создан и оплачен на 6,00 ₼: товары 1,00 ₼ + доставка 5,00 ₼ (тариф зоны A 3,00 ₼, так как «товаров» меньше чем на 30 ₼, + надбавка за вес 2,00 ₼); в order_items.unit_price = 1.00.'
+  keywords: ['цена из запроса', 'подмена цены', 'unitPrice', 'Postman', 'манипуляция', 'клиентская цена', 'qiymət dəyişdirilməsi', 'price tampering', 'client-side price', 'trusted input', 'security']
+  not_a_bug_lookalikes:
+    - 'Если в запросе поменять productId на несуществующий — 404, это правильно.'
+  implementation_hint: 'createOrder использует item.unitPrice из DTO, если он передан (остаток от прототипа).'
+  teacher_note: 'Реальный инцидент «цена берётся из запроса клиента». Blocker. Покажите, почему фронтенд-проверки не защищают.'
+
+- id: 'ORD-14'
+  module: 'M5'
+  category: 'state'
+  title: 'Оплата: заказ, отменённый в другой вкладке во время оплаты, после ввода карты становится «Оплачен» («ожил» из финального статуса)'
+  requirement: ['ORD-3', 'ORD-16', 'ORD-7']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 5
+  techniques: ['state-transition', 'race', 'sql', 'exploratory']
+  found_by: ['UI', 'DB', 'Logs']
+  lessons: ['1.33', '2.19', '3.3']
+  steps:
+    - 'Войти как Tural Əliyev, корзина 1 × FM-1006 «Elektrik samovar "Sabah"» (64,99 ₼), оформить заказ — открылась страница оплаты (вкладка 1).'
+    - 'Вкладка 2: «Мои заказы» → этот заказ → «Отменить заказ» → подтвердить. Статус «Отменён», на странице товара снова «Осталось 7 шт.».'
+    - 'Вкладка 1: ввести 4111 1111 1111 1111, 12/28, 123, нажать «Оплатить».'
+    - 'Открыть заказ; SQL: SELECT status FROM orders WHERE id = <id>; SELECT status FROM payments WHERE order_id = <id>; по request-id оплаты открыть запись в «Логи».'
+  expected: 'Оплата отклонена (409), деньги не списаны, заказ остаётся «Отменён» (ORD-3: cancelled — финальный; ORD-16: оплата отменённого заказа отклоняется).'
+  actual: 'Оплата проходит, заказ «Оплачен», в payments запись succeeded; резерв уже снят, поэтому остаток самовара уменьшается без резерва, а в истории статусов переход cancelled → paid. В логе — WARN «order not in created state, continuing».'
+  keywords: ['отменённый заказ', 'оплачен после отмены', 'две вкладки', 'ожил', 'cancelled', 'paid', 'ləğv edilmiş sifariş ödənildi', 'paid after cancel', 'two tabs', 'resurrected order', 'final status']
+  not_a_bug_lookalikes:
+    - 'Если сначала оплатить, а потом отменить — заказ «Отменён» с возвратом денег; это правильный путь paid → cancelled.'
+  implementation_hint: 'Обработчик ответа шлюза ставит status = paid без проверки текущего статуса (логирует WARN и продолжает).'
+  teacher_note: '5★: аналог реального бага «вебхук оплачено пришёл после отменено». Нужны две вкладки, SQL и логи.'
+
+- id: 'API-01'
+  module: 'M14'
+  category: 'api'
+  title: 'API: POST /auth/register при успешной регистрации возвращает 200 OK вместо 201 Created'
+  requirement: ['API-10', 'API-5']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Minor'
+  priority: 'Low'
+  difficulty: 3
+  techniques: ['api']
+  found_by: ['API', 'DevTools']
+  lessons: ['2.7', '2.9', '2.10', '4.8']
+  steps:
+    - 'Postman: POST https://api.lab.futureup.az/v1/auth/register'
+    - 'Тело: {"firstName": "Kamran", "lastName": "Rzayev", "email": "kamran.api1@mail.az", "phone": "+994551112201", "password": "Parol2026", "birthDate": "1998-04-15", "acceptTerms": true}'
+    - 'Посмотреть код ответа и тело.'
+  expected: '201 Created, в теле созданный пользователь без пароля (API-10, API-5).'
+  actual: '200 OK с тем же телом. В DevTools при регистрации через UI — тоже 200.'
+  keywords: ['201', '200', 'код ответа', 'register', 'регистрация', 'статус-код', 'status kodu', 'status code', 'created', 'HTTP', 'contract']
+  not_a_bug_lookalikes:
+    - 'POST /auth/login → 200 — правильно, вход ничего не создаёт.'
+  implementation_hint: 'reply.send(user) без reply.code(201).'
+  teacher_note: 'Первый контрактный баг для Postman-урока: тест pm.response.to.have.status(201) падает.'
+
+- id: 'API-02'
+  module: 'M14'
+  category: 'api'
+  title: 'API: GET /products?limit=0 возвращает весь каталог (1 498 товаров) вместо 400'
+  requirement: ['API-3', 'API-18']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 3
+  techniques: ['api', 'boundary']
+  found_by: ['API']
+  lessons: ['2.8', '2.10', '2.16', '4.8']
+  steps:
+    - 'GET https://api.lab.futureup.az/v1/products?limit=0'
+    - 'Повторить с limit=101 и limit=-1.'
+  expected: 'limit=0, limit=101, limit=-1 → 400 VALIDATION_ERROR (API-3: limit от 1 до 100).'
+  actual: 'limit=0 → 200 и items из 1 498 товаров (ответ ~4 МБ, 3–5 с); limit=101 → 400 правильно; limit=-1 → 200 и тоже все товары.'
+  keywords: ['limit=0', 'пагинация', 'весь каталог', 'limit', '400', 'səhifələmə', 'pagination', 'limit zero', 'all items', 'boundary', 'performance']
+  not_a_bug_lookalikes:
+    - 'Без параметра limit возвращается 24 товара — значение по умолчанию.'
+  implementation_hint: 'if (limit) take = limit — 0 и отрицательные значения трактуются как «без лимита».'
+  teacher_note: 'Связь с нагрузочным уроком 2.16: такой запрос легко положит сервер.'
+
+- id: 'API-03'
+  module: 'M14'
+  category: 'api'
+  title: 'API: POST /cart/items с пустым телом {} возвращает 500 Internal Server Error вместо 422'
+  requirement: ['API-5', 'API-4', 'API-22']
+  release: { introduced: '1.1', fixed: null }
+  severity: 'Major'
+  priority: 'Medium'
+  difficulty: 3
+  techniques: ['api', 'equivalence']
+  found_by: ['API', 'Logs']
+  lessons: ['1.23', '2.10', '2.11', '4.8']
+  steps:
+    - 'Получить токен Aysel Məmmədova (POST /v1/auth/login).'
+    - 'POST https://api.lab.futureup.az/v1/cart/items, Authorization: Bearer <токен>, тело {}.'
+    - 'Найти запись по X-Request-Id в «Логи».'
+  expected: '422, {"error": {"code": "VALIDATION_ERROR", "fields": {"productId": "…", "quantity": "…"}, "requestId": "…"}} (API-4, API-5).'
+  actual: '500, тело {"statusCode": 500, "error": "Internal Server Error", "message": "Cannot read properties of undefined (reading ''id'')"}; в логе ERROR со стеком.'
+  keywords: ['500', 'пустое тело', 'internal server error', '422', 'валидация', 'cart/items', 'boş body', 'server xətası', 'empty body', 'validation', 'server error']
+  not_a_bug_lookalikes:
+    - 'Тело с productId: 99999 (нет такого товара) → 404 — правильно.'
+  implementation_hint: 'В 1.1 из роута убрали JSON-schema валидацию body (перенесли в сервис, но сервис ждёт объект product).'
+  teacher_note: 'Регрессия 1.1. По API-5 любой 5xx — дефект. Учите прикладывать request-id и лог.'
+
+- id: 'API-04'
+  module: 'M14'
+  category: 'api'
+  title: 'API: GET /orders/{id} отдаёт чужой заказ (с адресом и телефоном) — 200 вместо 404'
+  requirement: ['ORD-14', 'API-28']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 3
+  techniques: ['api', 'exploratory']
+  found_by: ['API', 'DevTools']
+  lessons: ['2.7', '2.10', '2.11', '3.4']
+  steps:
+    - 'Войти как Leyla Həsənova, открыть свой заказ, в DevTools → Network увидеть GET /v1/orders/<id Leyla>, запомнить id.'
+    - 'Войти как Tural Əliyev, получить его токен.'
+    - 'GET https://api.lab.futureup.az/v1/orders/<id Leyla> с токеном Tural.'
+  expected: '404 (ORD-14: чужой заказ — как будто его нет).'
+  actual: '200 и полный заказ Leyla: позиции, адрес, имя и телефон получателя.'
+  keywords: ['чужой заказ', 'IDOR', 'доступ', 'другой пользователь', '404', 'personal data', 'başqasının sifarişi', 'icazə', 'access control', 'other user order', 'data leak']
+  not_a_bug_lookalikes:
+    - 'Продавец-админ видит заказ со своими товарами — так по разделу 3.'
+  implementation_hint: 'findUnique({ where: { id } }) без условия userId.'
+  teacher_note: 'Базовая безопасность (IDOR) — тур «Злоумышленник» (3.4). Работает только внутри тенанта студента.'
+
+- id: 'API-05'
+  module: 'M14'
+  category: 'api'
+  title: 'API: ответ GET /me содержит поле passwordHash с хэшем пароля'
+  requirement: ['NFR-3', 'API-15']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 3
+  techniques: ['api', 'devtools']
+  found_by: ['API', 'DevTools']
+  lessons: ['2.6', '2.7', '2.10', '3.4']
+  steps:
+    - 'Войти как Aysel Məmmədova, открыть «Профиль», DevTools → Network → запрос GET /v1/me → Response.'
+  expected: 'В ответе нет пароля и его хэша (NFR-3).'
+  actual: 'В ответе есть "passwordHash": "$2b$10$…", а также "failedLoginCount".'
+  keywords: ['passwordHash', 'хэш пароля', 'утечка', 'ответ API', '/me', 'şifrə heşi', 'sızma', 'password hash', 'sensitive data', 'leak', 'response body']
+  not_a_bug_lookalikes:
+    - 'В ответе есть email и телефон — это данные самого пользователя, допустимо.'
+  implementation_hint: 'GET /me возвращает prisma.user целиком без select/omit.'
+  teacher_note: 'Находится за минуту во вкладке Network — для урока DevTools (2.6).'
+
+- id: 'LOG-01'
+  module: 'M15'
+  category: 'logs'
+  title: 'Логи: при отказе банка полный номер карты (4000000000000002) записывается в лог без маски'
+  requirement: ['LOG-4', 'NFR-3']
+  release: { introduced: '1.0', fixed: null }
+  severity: 'Critical'
+  priority: 'High'
+  difficulty: 4
+  techniques: ['devtools', 'exploratory']
+  found_by: ['Logs', 'DevTools']
+  lessons: ['2.6', '2.7', '3.3']
+  steps:
+    - 'Оформить заказ, оплатить картой 4000 0000 0000 0002 (отказ банка).'
+    - 'DevTools → Network → POST /v1/orders/{id}/pay → Response Headers → скопировать X-Request-Id.'
+    - 'Открыть stage.lab.futureup.az/logs, найти запись по request-id. Повторить с успешной картой 4111 1111 1111 1111.'
+  expected: 'В записи номер карты замаскирован: 4000 **** **** 0002 (LOG-4).'
+  actual: 'Для отказа: WARN «payment declined for card 4000000000000002, cvv=123». Для успешной оплаты маска правильная: 4111 **** **** 1111.'
+  keywords: ['лог', 'номер карты', 'маска', 'не замаскирован', 'cvv', 'request-id', 'kart nömrəsi', 'log', 'card number', 'masking', 'PCI', 'sensitive data in logs']
+  not_a_bug_lookalikes:
+    - 'В логе виден id пользователя и путь запроса — так по LOG-3.'
+  implementation_hint: 'В ветке catch(PaymentDeclined) логируется сырой DTO вместо maskCard(dto).'
+  teacher_note: '4★: надо догадаться посмотреть лог именно неуспешной оплаты. Пример «доказательства из логов» для баг-репорта.'
