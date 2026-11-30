@@ -55,9 +55,9 @@ export function useLmsT() {
   const tField = useCallback(
     (item: Record<string, any> | null | undefined, field: string): string => {
       if (!item) return '—';
-      if (locale === 'ru') return item[`${field}Ru`] || item[`${field}En`] || item[`${field}Az`] || '—';
-      if (locale === 'en') return item[`${field}En`] || item[`${field}Az`] || item[`${field}Ru`] || '—';
-      return item[`${field}Az`] || item[`${field}En`] || item[`${field}Ru`] || '—';
+      if (locale === 'ru') return item[`${field}Ru`] || item[`${field}En`] || item[`${field}Az`] || item[field] || '—';
+      if (locale === 'en') return item[`${field}En`] || item[`${field}Az`] || item[`${field}Ru`] || item[field] || '—';
+      return item[`${field}Az`] || item[`${field}En`] || item[`${field}Ru`] || item[field] || '—';
     },
     [locale]
   );
