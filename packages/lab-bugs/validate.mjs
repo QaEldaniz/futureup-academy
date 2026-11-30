@@ -147,7 +147,11 @@ function miniYaml(text) {
 // ---------- Справочники ----------
 
 const MODULES = ['M1', 'M2', 'M3', 'M4', 'M5', 'M14', 'M15'];
-const PREFIX_MODULE = { ACC: 'M1', CAT: 'M2', CART: 'M3', DLV: 'M4', ORD: 'M5', API: 'M14', LOG: 'M15' };
+const PREFIX_MODULE = {
+  ACC: ['M1'], CAT: ['M2'], CART: ['M3'], PROMO: ['M3'], DLV: ['M4'], ORD: ['M5'], API: ['M14'], LOG: ['M15'],
+  DB: ['M1', 'M2', 'M3', 'M4', 'M5'],
+};
+const ID_RE = /^BUG-(ACC|CAT|CART|PROMO|DLV|ORD|API|LOG|DB)-\d{2,3}$/;
 const CATEGORIES = ['validation', 'business', 'state', 'ui', 'api', 'db', 'incident', 'logs'];
 const SEVERITIES = ['Blocker', 'Critical', 'Major', 'Minor', 'Trivial'];
 const PRIORITIES = ['High', 'Medium', 'Low'];
@@ -199,12 +203,12 @@ for (const b of data) {
   for (const k of REQUIRED) if (!(k in b)) err(id, `нет поля ${k}`);
   for (const k of Object.keys(b)) if (!REQUIRED.includes(k)) err(id, `лишнее поле ${k}`);
 
-  if (!/^(ACC|CAT|CART|DLV|ORD|API|LOG)-\d{2}$/.test(id ?? '')) err(id, 'id не соответствует формату PREFIX-NN');
+  if (!ID_RE.test(id ?? '')) err(id, 'id не соответствует формату BUG-PREFIX-NN');
   else {
     if (seen.has(id)) err(id, 'повторяющийся id');
     seen.add(id);
-    const prefix = id.split('-')[0];
-    if (PREFIX_MODULE[prefix] !== b.module) err(id, `префикс ${prefix} должен быть в модуле ${PREFIX_MODULE[prefix]}, указан ${b.module}`);
+    const prefix = id.split('-')[1];
+    if (!PREFIX_MODULE[prefix].includes(b.module)) err(id, `префикс ${prefix} должен быть в модуле ${PREFIX_MODULE[prefix].join(' / ')}, указан ${b.module}`);
   }
   if (!MODULES.includes(b.module)) err(id, `module «${b.module}» не из списка`);
   if (!CATEGORIES.includes(b.category)) err(id, `category «${b.category}» не из списка`);
@@ -214,7 +218,10 @@ for (const b of data) {
   for (const k of ['title', 'expected', 'actual', 'implementation_hint', 'teacher_note']) if (!isStr(b[k])) err(id, `${k} — непустая строка`);
 
   strArray(b, 'requirement', 1);
-  (b.requirement ?? []).forEach((r) => { if (!reqIds.has(r)) err(id, `требование ${r} не найдено в SRS v1.0`); });
+  (b.requirement ?? []).forEach((r) => {
+    if (r.startsWith('BUG-')) err(id, `в requirement указан id бага ${r}, а не требования`);
+    else if (!reqIds.has(r)) err(id, `требование ${r} не найдено в SRS v1.0`);
+  });
   strArray(b, 'techniques', 1, TECHNIQUES);
   strArray(b, 'found_by', 1, FOUND_BY);
   strArray(b, 'lessons', 1);

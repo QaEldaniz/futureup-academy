@@ -22,8 +22,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^(ACC|CAT|CART|DLV|ORD|API|LOG)-[0-9]{2}$",
-          "description": "Префикс модуля + двузначный номер. Префикс должен соответствовать module: ACC→M1, CAT→M2, CART→M3, DLV→M4, ORD→M5, API→M14, LOG→M15."
+          "pattern": "^BUG-(ACC|CAT|CART|PROMO|DLV|ORD|API|LOG|DB)-[0-9]{2,3}$",
+          "description": "BUG- + префикс модуля + номер из 2–3 цифр (BUG-CART-07). Префикс BUG- отличает баги от требований SRS (CART-7). Префикс должен соответствовать module: ACC→M1, CAT→M2, CART и PROMO→M3, DLV→M4, ORD→M5, API→M14, LOG→M15; DB — любой из M1–M5."
         },
         "module": { "type": "string", "enum": ["M1", "M2", "M3", "M4", "M5", "M14", "M15"] },
         "category": {
@@ -36,7 +36,7 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^[A-Z]+-[0-9]+$" },
+          "items": { "type": "string", "pattern": "^(?!BUG-)[A-Z]+-[0-9]+$" },
           "description": "ID требований SRS v1.0, которые нарушает баг. Каждый ID должен существовать в FutureMart_SRS_v1.0.md."
         },
         "release": {
