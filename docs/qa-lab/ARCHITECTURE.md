@@ -27,7 +27,7 @@ LMS (`apps/api`, `apps/web`) **не затронута**: отдельная Б�
   1. `Authorization: Bearer <buyer JWT>` (выдаёт `/auth/login`/`/auth/register`, содержит `tid`);
   2. `X-Lab-Tenant: <tenant token>` (выдаёт `POST /api/lab/tenants/dev`, позже — LMS);
   3. если переданы оба и тенанты разные → `403 TENANT_MISMATCH`.
-- **SSO с LMS (следующий этап):** LMS подписывает `{ typ: 'tenant', tid }` (тем же `LAB_JWT_SECRET` или асимметричным ключом — добавить верификатор в `resolveTenant`) и открывает `https://stage.lab.futureup.az/az?tenant=<token>`. Витрина сохраняет токен и убирает его из адресной строки. Поле `Tenant.externalId` — для связи со студентом/командой LMS.
+- **SSO с LMS (сделано, см. 2а):** LMS с сервера вызывает HMAC-подписанный `POST /api/lab/tenants/lms`, получает tenant token тенанта студента и открывает `<FUTUREMART_STAGE_URL>/<locale>?tenant=<token>`. Витрина сохраняет токен и убирает его из адресной строки. `Tenant.externalId = lms:<courseId>:<lmsUserId>`, `Tenant.groupId` → `lab_groups`.
 - `POST /api/lab/tenants/dev` — создать песочницу без LMS. Разрешено при `NODE_ENV != production` или `LAB_ALLOW_DEV_TENANTS=true`.
 - `POST /api/lab/reset` — «Сбросить мои данные»: удаляет покупателей, корзины, заказы и пересоздаёт магазин с тем же seed (≈60–100 мс локально). Логи запросов сохраняются.
 - `PATCH /api/lab/tenant` — релиз (`1.0`/`1.1`/`1.2`), окружение, ручные переключатели багов. В проде только с `X-Lab-Admin-Key` (учитель).
@@ -44,6 +44,32 @@ LMS (`apps/api`, `apps/web`) **не затронута**: отдельная Б�
 
 ### Что из SRS пока упрощено (следующие итерации)
 Базовый путь API `/api/lab` (в SRS — `api.lab.futureup.az/v1`, решается nginx-маршрутом), оплата в одном шаге с созданием заказа (в SRS — отдельный `POST /orders/{id}/pay`, резерв 15 мин), номер заказа числовой (в SRS — `FM-ГГГГММДД-NNNN`), даты в ответах — UTC ISO (в SRS — `+04:00`), нет самовывоза, адресной книги, продавца-админа и поддержки, корзины гостя, отзывов, праздничных дней (DLV-12), MSG-текстов на языке `Accept-Language`.
+
+## 2а. Интеграция с LMS (SSO, банк заданий, баг-репорты)
+
+Общей БД нет: LMS (`apps/api`) зовёт lab-api по HTTP **с сервера**, каждый вызов подписан HMAC.
+
+**Подпись.** `X-Lab-Signature: sha256=<hex HMAC-SHA256(LAB_LMS_SHARED_SECRET, сырое тело JSON)>`, в теле `ts` (unix-секунды) и `nonce` (16–128 символов). lab-api (`src/lib/lms-auth.ts`): сначала подпись (timing-safe), потом `|now − ts| ≤ 120 с` (`LAB_LMS_MAX_SKEW_SEC`), потом nonce — вставка в `lab_nonces` (PK, повтор → `401 REPLAYED_REQUEST`; старые чистятся). Нет секрета → `503 LMS_DISABLED`. Эндпоинты скрыты из Swagger, не пишутся в журнал M15, лимит `LAB_LMS_RATE_LIMIT_MAX`/мин.
+
+| lab-api (HMAC) | Что делает |
+|---|---|
+| `POST /api/lab/tenants/lms` `{lmsUserId, role: student\|teacher, displayName, groupId?, courseId, release?, ts, nonce}` | Идемпотентно: тенант по `externalId = lms:<courseId>:<lmsUserId>` (нет — создаёт и сидирует). Тенант следует релизу группы (`lab_groups`, по умолчанию 1.0); `release` учитывается только от учителя и переводит всю группу. Возвращает tenant token на `LAB_LMS_TOKEN_TTL` (12 ч) |
+| `POST /api/lab/groups/release` `{groupId, release}` | Релиз группы → все её тенанты |
+| `POST /api/lab/reports/match` `{lmsUserId, courseId, groupId?, report, alreadyFoundIds}` | `matchReport` (активные баги релиза тенанта, окружение stage = надмножество) + `reportQuality` |
+
+| LMS `apps/api` (`/api/futuremart`) | Кто | Что |
+|---|---|---|
+| `POST /session` `{courseId, locale, groupId?}` | студент курса (не DROPPED, тестовые — тоже) / учитель курса | hand-off → `{url: <FUTUREMART_STAGE_URL>/<locale>?tenant=<token>, prodUrl, docsUrl}` |
+| `POST /reset` `{courseId}` | то же | hand-off + `POST /api/lab/reset` с токеном |
+| `GET /lessons/:lessonId` | студент (урок открыт) / учитель | показывать ли блок «Стенд FutureMart» (курс в `futuremart.courses` и у урока есть задания) |
+| `GET /lessons/:lessonId/tasks`, `POST /lessons/:lessonId/tasks/:templateId/issue` | учитель/админ курса | банк заданий; «Выдать группе» → `Assignment` урока (заголовок `<код> · …`, maxScore 100), одно на шаблон (`assignments.taskTemplateId` UNIQUE → повтор `409 ALREADY_ISSUED`) |
+| `POST /groups/:groupId/release` `{release}` | учитель/админ курса | релиз группы на стенде |
+| `POST /reports`, `GET /reports/my` | студент | баг-репорт → вердикт `found / duplicate / not_a_bug / unknown` + рубрика качества. **Id бага, причины и кандидаты студенту не отдаются.** Стенд недоступен → сохраняется `unknown` для учителя |
+| `GET /courses/:courseId/reports?verdict&groupId&format=csv`, `PATCH /reports/:id` | учитель/админ курса | список, счётчики по студентам (найдено / ложные), переопределение вердикта, CSV |
+
+Витрина (`apps/lab-web/src/lib/lab-context.tsx`) уже сохраняет `?tenant=` и убирает его из адресной строки. Токен короткоживущий (12 ч): по истечении студент снова жмёт «Открыть стенд» в уроке — тенант и данные те же.
+
+Банк заданий: `npx tsx apps/api/scripts/import-futuremart-tasks.ts` — `docs/qa-lab/teacher/lesson-blocks/<код>.futuremart_tasks.json` → `lesson_task_templates` (урок по метке `<!-- qa-import:<код> -->`), `<код>.md` → блок `<!-- futuremart:start -->…<!-- futuremart:end -->` в `Lesson.teacherGuide` (заменяется при повторном импорте, остальной план не трогается; `import-qa-course.mjs` этот блок сохраняет). Хосты `stage.lab.futureup.az` / `lab.futureup.az` в текстах заменяются на `FUTUREMART_STAGE_URL` / `FUTUREMART_PROD_URL`.
 
 ## 3. Движок багов
 
@@ -205,7 +231,37 @@ server {
 ### 7.6 Откат
 `pm2 delete futuremart-api futuremart-web && pm2 save`, удалить конфиг nginx и DNS-записи. LMS не зависит от стенда.
 
+### 7.7 Интеграция с LMS (env + миграции)
+Сгенерировать один секрет: `openssl rand -hex 32` и вписать **одно и то же значение** в оба файла.
+
+`/root/app/apps/lab-api/.env` — добавить:
+```
+LAB_LMS_SHARED_SECRET=<секрет>
+LAB_LMS_TOKEN_TTL=12h
+LAB_ALLOW_DEV_TENANTS=false        # после включения SSO dev-стенды больше не нужны
+```
+`/root/app/apps/api/.env` — добавить:
+```
+FUTUREMART_API_URL=http://127.0.0.1:4100
+LAB_LMS_SHARED_SECRET=<тот же секрет>
+FUTUREMART_STAGE_URL=https://lab-stage.salesbot.az
+FUTUREMART_PROD_URL=https://lab.salesbot.az
+```
+`/root/app/apps/lab-web/.env.local`: `NEXT_PUBLIC_LAB_DEV_TENANTS=false` (кнопка «Создать dev-стенд» скрыта).
+
+Порядок:
+```bash
+cd /root/app && git pull --ff-only && PUPPETEER_SKIP_DOWNLOAD=1 npm ci
+npm run build -w packages/lab-bugs
+npm run db:deploy -w apps/lab-api && npm run build -w apps/lab-api          # миграция 20261201120000_lms_sso
+(cd apps/api && npx prisma migrate deploy && npx prisma generate && npm run build)   # миграция 20261201120000_futuremart_link
+(cd apps/api && npx tsx scripts/import-futuremart-tasks.ts --dry-run && npx tsx scripts/import-futuremart-tasks.ts)
+npm run build -w apps/web && npm run build -w apps/lab-web
+pm2 restart futuremart-api futuremart-web futureup-api futureup-web
+```
+Проверка: `curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:4100/api/lab/tenants/lms -H 'content-type: application/json' -d '{}'` → `401` (подпись обязательна); в LMS у студента группы «QA — поток 1» на уроке 1.9 — блок «Стенд FutureMart» → «Открыть стенд».
+
 ## 8. Что дальше (этап 1 → полный MVP)
 - Настоящий `catalog.yaml` (60 багов) и хуки под его id; варианты багов для разных потоков.
-- SSO из LMS, блок «Стенд» на странице урока, проверка репортов в LMS через `matchReport` + `reportQuality`.
+- ~~SSO из LMS, блок «Стенд» на странице урока, проверка репортов в LMS~~ — сделано, см. 2а.
 - Read-only роль Postgres с RLS для уроков SQL, страница ошибок (M15), M1 (восстановление пароля, адреса, 2FA).

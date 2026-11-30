@@ -17,6 +17,7 @@ import StudentLivePanel from '@/components/lms/live/StudentLivePanel';
 import RecordingsList from '@/components/lms/live/RecordingsList';
 import LessonMaterialsView from '@/components/lms/LessonMaterialsView';
 import CatchUpCard from '@/components/lms/live/CatchUpCard';
+import FutureMartStudentBlock from '@/components/lms/futuremart/FutureMartStudentBlock';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -319,6 +320,9 @@ export default function LessonViewPage() {
           </div>
         </div>
       )}
+
+      {/* FutureMart training stand (QA course lessons with stand tasks) */}
+      <FutureMartStudentBlock courseId={courseId} lessonId={lessonId} readOnly={readOnly} />
 
       {/* Prev/Next navigation */}
       <div className="flex items-center justify-between">

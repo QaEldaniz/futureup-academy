@@ -3,6 +3,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Celebration } from '@/components/Celebration';
+import { FutureMartCard } from '@/components/FutureMartCard';
 import { Markdown } from '@/components/Markdown';
 import { MaterialViewer } from '@/components/MaterialViewer';
 import { Button, Card, ErrorView, Icon, LoadingView, Pill, Row, Screen, T, type Tone } from '@/components/ui';
@@ -152,6 +153,8 @@ export default function LessonScreen() {
             })}
           </Card>
         ) : null}
+
+        <FutureMartCard courseId={courseId} lessonId={lessonId} />
 
         <Row style={{ justifyContent: 'space-between' }}>
           {l.navigation?.prev ? (

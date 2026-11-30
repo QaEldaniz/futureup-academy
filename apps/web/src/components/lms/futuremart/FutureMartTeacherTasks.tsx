@@ -1,0 +1,159 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Bug, CheckCircle2, ChevronDown, ExternalLink, FileCode2, Send, Store } from 'lucide-react';
+import { useLmsT } from '@/hooks/useLmsT';
+import { fmFetch, LEVEL_EMOJI, LEVEL_ORDER, openStand } from '@/lib/futuremart';
+
+interface Template {
+  id: string;
+  level: string;
+  title: string;
+  description: string;
+  estimatedMinutes: number | null;
+  check: string | null;
+  issued: { id: string; title: string; at: string } | null;
+}
+interface TasksData {
+  code: string | null;
+  enabled: boolean;
+  configured: boolean;
+  links: { stageUrl: string; prodUrl: string; docsUrl: string };
+  releases: string[];
+  groups: Array<{ id: string; name: string; release: string }>;
+  templates: Template[];
+}
+
+const T = {
+  az: {
+    title: 'FutureMart tapşırıqları', issue: 'Qrupa ver', issued: 'artıq verilib', open: 'Stendi aç (müəllim)', reports: 'Bag-reportlar',
+    release: 'Qrupun buraxılışı', min: 'dəq', check: { auto: 'avto', teacher: 'müəllim' } as Record<string, string>,
+    level: { green: 'Dərsdə', blue: 'Ev tapşırığı', purple: 'Əlavə', yellow: 'Möhkəmləndirmə' } as Record<string, string>,
+    hint: '«Qrupa ver» dərsə bağlı tapşırıq yaradır — dərs açıq olan qruplar onu görür.', err: 'Xəta', notConfigured: 'Stend LMS-ə qoşulmayıb (FUTUREMART_API_URL / LAB_LMS_SHARED_SECRET)',
+  },
+  ru: {
+    title: 'Задания FutureMart', issue: 'Выдать группе', issued: 'уже выдано', open: 'Открыть стенд (учитель)', reports: 'Баг-репорты',
+    release: 'Релиз группы', min: 'мин', check: { auto: 'авто', teacher: 'учитель' } as Record<string, string>,
+    level: { green: 'На уроке', blue: 'ДЗ', purple: 'Доп', yellow: 'Закрепление' } as Record<string, string>,
+    hint: '«Выдать группе» создаёт задание, привязанное к уроку: его видят группы, у которых урок открыт.', err: 'Ошибка', notConfigured: 'Стенд не подключён к LMS (FUTUREMART_API_URL / LAB_LMS_SHARED_SECRET)',
+  },
+  en: {
+    title: 'FutureMart tasks', issue: 'Assign to group', issued: 'already assigned', open: 'Open the stand (teacher)', reports: 'Bug reports',
+    release: 'Group release', min: 'min', check: { auto: 'auto', teacher: 'teacher' } as Record<string, string>,
+    level: { green: 'In class', blue: 'Homework', purple: 'Extra', yellow: 'Reinforcement' } as Record<string, string>,
+    hint: '«Assign to group» creates an assignment linked to the lesson: groups with the lesson open see it.', err: 'Error', notConfigured: 'The stand is not connected to the LMS (FUTUREMART_API_URL / LAB_LMS_SHARED_SECRET)',
+  },
+};
+
+/** Teacher lesson page: the lesson's FutureMart task bank by level, «Выдать группе», group release, stand links. */
+export default function FutureMartTeacherTasks({ courseId, lessonId, groupId, readOnly }: { courseId: string; lessonId: string; groupId?: string; readOnly?: boolean }) {
+  const { locale } = useLmsT();
+  const tx = T[locale as keyof typeof T] || T.ru;
+  const [data, setData] = useState<TasksData | null>(null);
+  const [open, setOpen] = useState(true);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const r = await fmFetch<TasksData>(`/lessons/${lessonId}/tasks`);
+    if (r.ok && r.data) setData(r.data);
+  }, [lessonId]);
+  useEffect(() => { load(); }, [load]);
+
+  if (!data || !data.enabled || data.templates.length === 0) return null;
+
+  const issue = async (tpl: Template) => {
+    setBusy(tpl.id);
+    setMsg(null);
+    const r = await fmFetch(`/lessons/${lessonId}/tasks/${tpl.id}/issue`, { method: 'POST', body: '{}' });
+    setBusy(null);
+    if (!r.ok && r.status !== 409) setMsg(r.body?.message || tx.err);
+    load();
+  };
+
+  const group = data.groups.find((g) => g.id === groupId) || data.groups[0];
+  const setRelease = async (release: string) => {
+    if (!group) return;
+    setMsg(null);
+    const r = await fmFetch(`/groups/${group.id}/release`, { method: 'POST', body: JSON.stringify({ release }) });
+    if (!r.ok) setMsg(r.body?.message || tx.err);
+    load();
+  };
+
+  const onOpen = async () => {
+    setMsg(null);
+    const err = await openStand(courseId, locale, { groupId: group?.id });
+    if (err) setMsg(err === 'FUTUREMART_DISABLED' ? tx.notConfigured : tx.err);
+  };
+
+  return (
+    <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800" data-testid="futuremart-teacher-tasks">
+      <button onClick={() => setOpen((v) => !v)} className="w-full flex items-center gap-2 px-5 py-3 text-sm font-semibold text-gray-800 dark:text-gray-100">
+        <Store className="w-4 h-4 text-orange-500" /> {tx.title}{data.code ? ` · ${data.code}` : ''}
+        <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="px-5 pb-5 space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={onOpen} disabled={!data.configured} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:opacity-50">
+              <ExternalLink className="w-4 h-4" /> {tx.open}
+            </button>
+            <a href={data.links.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm">
+              <FileCode2 className="w-4 h-4" /> Swagger API
+            </a>
+            <Link href={`/lms/teacher/courses/${courseId}/bug-reports`} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm">
+              <Bug className="w-4 h-4" /> {tx.reports}
+            </Link>
+            {group && (
+              <label className="inline-flex items-center gap-2 text-xs text-gray-500 ml-auto">
+                {tx.release} «{group.name}»
+                <select value={group.release} disabled={readOnly || !data.configured} onChange={(e) => setRelease(e.target.value)} data-testid="futuremart-release"
+                  className="px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white">
+                  {data.releases.map((r) => <option key={r} value={r}>v{r}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          {!data.configured && <p className="text-xs text-amber-600">{tx.notConfigured}</p>}
+          <p className="text-xs text-gray-500">{tx.hint}</p>
+          {msg && <p className="text-sm text-red-600">{msg}</p>}
+
+          {LEVEL_ORDER.map((level) => {
+            const items = data.templates.filter((t) => t.level === level);
+            if (!items.length) return null;
+            return (
+              <div key={level} className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{LEVEL_EMOJI[level]} {tx.level[level]}</h3>
+                {items.map((t) => (
+                  <div key={t.id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3" data-testid="futuremart-template">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <button onClick={() => setExpanded(expanded === t.id ? null : t.id)} className="text-left min-w-0 flex-1">
+                        <p className="text-sm font-medium text-gray-900 dark:text-white [overflow-wrap:anywhere]">{t.title}</p>
+                        <p className="text-xs text-gray-500">
+                          {t.estimatedMinutes ? `${t.estimatedMinutes} ${tx.min}` : ''}{t.check ? ` · ${tx.check[t.check] || t.check}` : ''}
+                        </p>
+                      </button>
+                      {t.issued ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-600" data-testid="futuremart-issued">
+                          <CheckCircle2 className="w-4 h-4" /> {tx.issued}
+                        </span>
+                      ) : !readOnly && (
+                        <button onClick={() => issue(t)} disabled={busy === t.id} data-testid="futuremart-issue"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-50">
+                          <Send className="w-3.5 h-3.5" /> {tx.issue}
+                        </button>
+                      )}
+                    </div>
+                    {expanded === t.id && <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line">{t.description}</p>}
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

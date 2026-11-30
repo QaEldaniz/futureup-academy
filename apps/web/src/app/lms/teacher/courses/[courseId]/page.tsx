@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
-import { ArrowLeft, Users, TrendingUp, BookOpen, FileText, ClipboardList, FileQuestion, Bot, Brain, ListOrdered } from 'lucide-react';
+import { ArrowLeft, Users, TrendingUp, BookOpen, FileText, ClipboardList, FileQuestion, Bot, Brain, ListOrdered, Bug } from 'lucide-react';
+import { fmFetch } from '@/lib/futuremart';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -14,10 +15,16 @@ export default function TeacherCourseDetail() {
   const params = useParams();
   const courseId = params.courseId as string;
   const { token } = useAuthStore();
-  const { t, tField } = useLmsT();
+  const { t, tField, locale } = useLmsT();
   const [course, setCourse] = useState<any>(null);
   const [students, setStudents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [futuremart, setFuturemart] = useState(false);
+
+  useEffect(() => {
+    if (!courseId) return;
+    fmFetch(`/courses/${courseId}/status`).then((r) => setFuturemart(!!r.data?.enabled));
+  }, [courseId]);
 
   useEffect(() => {
     if (!token || !courseId) return;
@@ -72,6 +79,15 @@ export default function TeacherCourseDetail() {
               <FileQuestion className="w-4 h-4" />
               {t('quizzes')}
             </button>
+            {futuremart && (
+              <button
+                onClick={() => router.push(`/lms/teacher/courses/${courseId}/bug-reports`)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-semibold transition-colors"
+              >
+                <Bug className="w-4 h-4" />
+                {{ az: 'Bag-reportlar', ru: 'Баг-репорты', en: 'Bug reports' }[locale] || 'Баг-репорты'}
+              </button>
+            )}
             <button
               onClick={() => router.push(`/lms/teacher/courses/${courseId}/assignments`)}
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-secondary-600 hover:bg-secondary-700 text-white rounded-xl text-sm font-semibold transition-colors"

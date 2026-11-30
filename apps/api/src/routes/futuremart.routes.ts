@@ -358,6 +358,13 @@ export async function futuremartRoutes(server: FastifyInstance) {
   });
 
   // ---- bug reports: teacher ----------------------------------------------------------------------
+  // Is FutureMart on for this course (teacher course page shows «Баг-репорты» only then)
+  server.get('/courses/:courseId/status', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
+    const { courseId } = request.params as { courseId: string };
+    if (!(await isCourseStaff(server, request.user, courseId))) return reply.status(403).send({ success: false, message: 'Access denied' });
+    return reply.send({ success: true, data: { enabled: await isFutureMartCourse(prisma, courseId), configured: futuremartConfig().enabled } });
+  });
+
   server.get('/courses/:courseId/reports', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
     const q = request.query as { verdict?: string; groupId?: string; format?: string };
@@ -419,7 +426,8 @@ export async function futuremartRoutes(server: FastifyInstance) {
         .header('Content-Disposition', `attachment; filename="bug-reports-${courseId}.csv"`)
         .send(`﻿${lines.join('\r\n')}\r\n`);
     }
-    return reply.send({ success: true, data: { items, students } });
+    const groups = await prisma.group.findMany({ where: { courseId, isDefault: false }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true } });
+    return reply.send({ success: true, data: { items, students, groups } });
   });
 
   server.patch('/reports/:reportId', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {

@@ -134,4 +134,11 @@ export const endpoints = {
   habit: () => optional(api.get<Habit>('/api/student/habit')),
   updateHabit: (body: Partial<Pick<Habit, 'dailyGoal' | 'timezone' | 'remindersEnabled' | 'preferredHour' | 'vacationUntil'>>) =>
     api.put<Habit>('/api/student/habit', body).then((r) => r.data),
+
+  // ── FutureMart training stand (apps/api/src/routes/futuremart.routes.ts) ───
+  futuremartLesson: (lessonId: string, locale: string) =>
+    optional(api.get<{ enabled: boolean; configured: boolean; docsUrl?: string }>(`/api/futuremart/lessons/${enc(lessonId)}?locale=${enc(locale)}`)),
+  futuremartSession: (courseId: string, locale: string) =>
+    api.post<{ url: string; prodUrl: string; docsUrl: string }>('/api/futuremart/session', { courseId, locale }).then((r) => r.data),
+  futuremartReset: (courseId: string) => api.post<{ ok: boolean }>('/api/futuremart/reset', { courseId }).then((r) => r.data),
 };

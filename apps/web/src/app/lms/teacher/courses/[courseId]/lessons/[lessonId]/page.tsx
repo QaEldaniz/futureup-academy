@@ -12,6 +12,7 @@ import RecordingsList from '@/components/lms/live/RecordingsList';
 import RetentionSetting from '@/components/lms/live/RetentionSetting';
 import LiveSessionsList from '@/components/lms/live/LiveSessionsList';
 import TeacherGuideMarkdown from '@/components/shared/TeacherGuideMarkdown';
+import FutureMartTeacherTasks from '@/components/lms/futuremart/FutureMartTeacherTasks';
 
 /**
  * Teacher/admin view of one lesson, the way students see it (regardless of lock state):
@@ -127,6 +128,8 @@ function TeacherLessonView() {
           {guideOpen && <div className="px-5 pb-5"><TeacherGuideMarkdown content={lesson.teacherGuide} /></div>}
         </div>
       )}
+
+      <FutureMartTeacherTasks courseId={courseId} lessonId={lessonId} groupId={groupId} readOnly={readOnly} />
 
       <LessonMaterialsView materials={lesson.materials || []} />
 
