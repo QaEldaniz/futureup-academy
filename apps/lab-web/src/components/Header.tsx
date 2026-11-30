@@ -56,7 +56,8 @@ export function Header() {
           data-testid="search-form"
           onSubmit={(e) => {
             e.preventDefault();
-            router.push(`/${locale}/catalog?q=${encodeURIComponent(q.trim())}`);
+            // CAT-10: the length rule (2–100 after trimming) is checked by the server — the raw text is sent.
+            router.push(`/${locale}/catalog?q=${encodeURIComponent(q)}`);
           }}
         >
           <div className="relative flex-1">
@@ -79,6 +80,19 @@ export function Header() {
           <Link href={`/${locale}/catalog`} className="rounded-lg px-2 py-1.5 font-medium hover:bg-brand-50" data-testid="nav-catalog">
             {t('nav.catalog')}
           </Link>
+          {user?.role === 'seller_admin' ? (
+            <Link href={`/${locale}/admin`} className="rounded-lg px-2 py-1.5 font-medium hover:bg-brand-50" data-testid="nav-admin">
+              {t('nav.admin')}
+            </Link>
+          ) : null}
+          {user?.role === 'support' ? (
+            <Link href={`/${locale}/support`} className="rounded-lg px-2 py-1.5 font-medium hover:bg-brand-50" data-testid="nav-support">
+              {t('nav.support')}
+            </Link>
+          ) : null}
+          <Link href={`/${locale}/logs`} className="hidden rounded-lg px-2 py-1.5 font-medium hover:bg-brand-50 md:inline" data-testid="nav-logs">
+            {t('nav.logs')}
+          </Link>
           {user ? (
             <Link href={`/${locale}/orders`} className="flex items-center gap-1 rounded-lg px-2 py-1.5 font-medium hover:bg-brand-50" data-testid="nav-orders">
               <Package className="h-4 w-4" />
@@ -96,10 +110,10 @@ export function Header() {
           </Link>
           {user ? (
             <>
-              <span className="hidden items-center gap-1 px-2 text-gray-600 lg:flex" data-testid="nav-user">
+              <Link href={`/${locale}/profile`} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-gray-600 hover:bg-brand-50" data-testid="nav-user" title={t('nav.profile')}>
                 <UserIcon className="h-4 w-4" />
-                {user.name}
-              </span>
+                <span className="hidden lg:inline">{user.name}</span>
+              </Link>
               <button type="button" onClick={logout} className="rounded-lg p-1.5 hover:bg-brand-50" title={t('nav.logout')} data-testid="nav-logout">
                 <LogOut className="h-4 w-4" />
               </button>

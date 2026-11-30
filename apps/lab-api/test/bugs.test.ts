@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { districtId, headers, json, loginAs, makeApp, newTenant, nextSlot, TEST_CARD, type Session } from './helpers';
+import { districtId, headers, json, loginAs, makeApp, newTenant, placeAndPay, type Session } from './helpers';
 
 /**
  * The 5 hooks of catalog.sample.yaml (same ids and steps as the course catalog): each bug is checked ON
@@ -58,8 +58,8 @@ describe('BUG-CART-05: free delivery threshold before the discount', () => {
     const t = await newTenant(app, { release: '1.0', environment });
     const a = await loginAs(app, t, 'aysel');
     const h = headers(a);
-    await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: h, payload: { productId: 'FM-1001' } });
-    await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: h, payload: { productId: 'FM-1002' } });
+    await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: h, payload: { productId: 'FM-1001', quantity: 1 } });
+    await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: h, payload: { productId: 'FM-1002', quantity: 1 } });
     const p = await app.inject({ method: 'POST', url: '/api/lab/cart/promo', headers: h, payload: { code: 'FIRST10' } });
     expect(json(p)).toMatchObject({ subtotal: '31.30', discount: '3.13', total: '28.17' });
     const res = await app.inject({ method: 'POST', url: '/api/lab/delivery/quote', headers: h, payload: { districtId: await districtId(app, a, 'nasimi') } });
@@ -81,7 +81,7 @@ describe('BUG-CART-07: FIRST10 for Leyla, who already has a delivered order', ()
     it(`release ${release}: ${expected}`, async () => {
       const t = await newTenant(app, { release });
       const leyla = await loginAs(app, t, 'leyla');
-      await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: headers(leyla), payload: { productId: 'FM-1015' } });
+      await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: headers(leyla), payload: { productId: 'FM-1015', quantity: 1 } });
       const res = await app.inject({ method: 'POST', url: '/api/lab/cart/promo', headers: headers(leyla), payload: { code: 'FIRST10' } });
       if (expected === 'ACCEPTED') {
         expect(res.statusCode).toBe(200);
@@ -99,14 +99,7 @@ describe('BUG-ORD-01: the buyer cancels an order that is out for delivery', () =
     const a = await loginAs(app, t, 'aysel');
     const h = headers(a);
     await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: h, payload: { productId: 'FM-1001', quantity: 2 } });
-    const order = json(
-      await app.inject({
-        method: 'POST',
-        url: '/api/lab/orders',
-        headers: h,
-        payload: { districtId: await districtId(app, a), street: 'Nizami küç. 10', slot: nextSlot(), card: TEST_CARD },
-      }),
-    );
+    const order = await placeAndPay(app, a);
     await app.inject({ method: 'POST', url: `/api/lab/orders/${order.id}/advance`, headers: h });
     const adv = await app.inject({ method: 'POST', url: `/api/lab/orders/${order.id}/advance`, headers: h });
     expect(json(adv).status).toBe('delivering');

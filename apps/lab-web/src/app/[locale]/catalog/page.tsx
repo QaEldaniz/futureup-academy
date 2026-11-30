@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { api, type Category, type District, type Page, type ProductSummary } from '@/lib/api';
 import { useLab } from '@/lib/lab-context';
@@ -8,6 +8,36 @@ import { ProductCard } from '@/components/ProductCard';
 import { ErrorNote } from '@/components/ErrorNote';
 
 const SORTS = ['popular', 'price_asc', 'price_desc', 'rating', 'new'] as const;
+
+/** A render error inside stays inside: the block is left empty (the error is in the DevTools console). */
+class SilentBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.error(error);
+  }
+  render() {
+    return this.state.failed ? <div className="min-h-64" data-testid="catalog-empty-broken" /> : this.props.children;
+  }
+}
+
+/** CAT-12: nothing found → MSG-18 and «Популярные товары» (8). */
+function EmptySearch({ data, title }: { data: Page<ProductSummary>; title: string }) {
+  const popular = data.popular!.map((p) => <ProductCard key={p.id} product={p} />);
+  return (
+    <div className="space-y-4" data-testid="catalog-empty">
+      <div className="card p-6 text-center text-gray-600" data-testid="catalog-empty-message">
+        {data.message}
+      </div>
+      <h2 className="text-lg font-bold">{title}</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="catalog-popular">
+        {popular}
+      </div>
+    </div>
+  );
+}
 const FILTER_KEYS = ['q', 'category', 'district', 'priceMin', 'priceMax', 'rating', 'inStock', 'sort', 'page'] as const;
 
 function CatalogInner() {
@@ -31,7 +61,8 @@ function CatalogInner() {
     const qs = new URLSearchParams();
     for (const k of FILTER_KEYS) {
       const v = params.get(k);
-      if (v) qs.set(k, v);
+      // CAT-10: an empty or 1-character search is sent as is — the server answers MSG-17.
+      if (v || (k === 'q' && v !== null)) qs.set(k, v);
     }
     qs.set('limit', '24');
     qs.set('lang', locale);
@@ -206,10 +237,10 @@ function CatalogInner() {
 
         <ErrorNote error={error} />
 
-        {data && data.items.length === 0 ? (
-          <div className="card p-10 text-center text-gray-500" data-testid="catalog-empty">
-            {t('catalog.empty')}
-          </div>
+        {data && data.total === 0 ? (
+          <SilentBoundary key={query}>
+            <EmptySearch data={data} title={t('home.popular')} />
+          </SilentBoundary>
         ) : null}
 
         <div className={`grid grid-cols-2 gap-3 lg:grid-cols-3 ${loading ? 'opacity-60' : ''}`} data-testid="product-grid">

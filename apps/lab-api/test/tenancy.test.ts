@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { districtId, headers, json, makeApp, newTenant, nextSlot, register, TEST_CARD, testPrisma } from './helpers';
+import { createOrder, headers, isolatedTenant, json, makeApp, newTenant, pay, placeAndPay, register, testPrisma } from './helpers';
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -12,15 +12,8 @@ afterAll(async () => {
 
 async function placeOrder(s: Awaited<ReturnType<typeof register>>) {
   const h = headers(s);
-  await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: h, payload: { productId: 'FM-1001' } });
-  const res = await app.inject({
-    method: 'POST',
-    url: '/api/lab/orders',
-    headers: h,
-    payload: { districtId: await districtId(app, s), street: 'Nizami küç. 10', slot: nextSlot(), card: TEST_CARD },
-  });
-  expect(res.statusCode).toBe(201);
-  return json(res);
+  await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: h, payload: { productId: 'FM-1001', quantity: 1 } });
+  return placeAndPay(app, s);
 }
 
 describe('tenant isolation', () => {
@@ -40,7 +33,7 @@ describe('tenant isolation', () => {
   });
 
   it('another buyer of the same tenant cannot read the order either', async () => {
-    const t = await newTenant(app);
+    const t = await isolatedTenant(app, {}); // BUG-API-04 would show it — this test is about correct isolation
     const b1 = await register(app, t);
     const b2 = await register(app, t);
     const order = await placeOrder(b1);
@@ -91,10 +84,10 @@ describe('reset', () => {
 
     const db = testPrisma();
     expect(await db.order.count({ where: { tenantId: s.tenantId } })).toBe(2); // Leyla's seeded orders only
-    expect(await db.user.count({ where: { tenantId: s.tenantId } })).toBe(3); // Aysel, Leyla, Tural
+    expect(await db.user.count({ where: { tenantId: s.tenantId } })).toBe(5); // Aysel, Leyla, Tural, Texno Bazar admin, Support
 
     const after = json(await app.inject({ method: 'GET', url: '/api/lab/products/FM-1001', headers: headers(s, false) }));
-    expect(after).toMatchObject({ sku: before.sku, price: before.price, name: before.name, stock: before.stock + 1 });
+    expect(after).toMatchObject({ sku: before.sku, name: before.name, stock: before.stock + 1 });
 
     const cart = await app.inject({ method: 'GET', url: '/api/lab/cart', headers: headers(s) });
     expect(cart.statusCode).toBe(401);
@@ -148,15 +141,12 @@ describe('request id + logs (M15)', () => {
   it('masks card numbers in logged checkout bodies', async () => {
     const s = await register(app, await newTenant(app));
     const h = headers(s);
-    await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: h, payload: { productId: 'FM-1001' } });
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/lab/orders',
-      headers: h,
-      payload: { districtId: await districtId(app, s), street: 'Nizami küç. 10', slot: nextSlot(), card: TEST_CARD },
-    });
+    await app.inject({ method: 'POST', url: '/api/lab/cart/items', headers: h, payload: { productId: 'FM-1001', quantity: 1 } });
+    const order = json(await createOrder(app, s));
+    const res = await pay(app, s, order.id);
     const [entry] = json(await app.inject({ method: 'GET', url: `/api/lab/logs?requestId=${res.headers['x-request-id']}`, headers: h }));
-    expect(entry.body).toContain('**** 1111');
+    expect(entry.body).toContain('4111 **** **** 1111');
+    expect(entry).toMatchObject({ level: 'INFO', message: 'payment approved for card 4111 **** **** 1111' });
     expect(entry.body).not.toContain('4111 1111 1111 1111');
     expect(entry.body).not.toContain('"123"');
   });

@@ -1,4 +1,5 @@
 import { randomInt, timingSafeEqual } from 'node:crypto';
+import { currentBugContext } from '@futureup/lab-bugs';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { SUPPORTED_RELEASES } from '../lib/bugs.js';
 import { tenantDto } from '../lib/dto.js';
@@ -72,7 +73,7 @@ export async function tenantRoutes(app: FastifyInstance) {
       security: TENANT_SECURITY,
       response: { 200: { $ref: 'Tenant#' }, ...errors(401) },
     },
-    handler: async (request) => tenantDto(request.lab!.tenant, request.lab!.environment),
+    handler: async (request) => tenantDto(request.lab!.tenant, request.lab!.environment, currentBugContext()?.active ?? new Set()),
   });
 
   app.patch<{ Body: { release?: string; environment?: 'stage' | 'prod'; name?: string; bugOverrides?: { enable?: string[]; disable?: string[] } | null } }>(

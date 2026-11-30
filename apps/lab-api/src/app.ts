@@ -11,10 +11,14 @@ import { loadConfig, type LabConfig } from './config.js';
 import { createPrisma, Prisma, type PrismaClient } from './db.js';
 import { createBugEngine, parseOverrides, type BugEngine } from './lib/bugs.js';
 import { ApiError } from './lib/errors.js';
+import { langOf } from './lib/i18n.js';
+import { LEVELS, logEvent, type LogLevel } from './lib/log.js';
 import { redactBody } from './lib/redact.js';
 import { resolveTenant, type ResolvedTenant } from './lib/tenant.js';
+import { expireUnpaid } from './services/orders.js';
 import { registerSchemas } from './schemas.js';
-import { authRoutes } from './routes/auth.js';
+import { authRoutes, meRoute } from './routes/auth.js';
+import { adminRoutes, supportRoutes } from './routes/staff.js';
 import { catalogRoutes } from './routes/catalog.js';
 import { cartRoutes } from './routes/cart.js';
 import { deliveryRoutes } from './routes/delivery.js';
@@ -33,18 +37,23 @@ declare module 'fastify' {
     lab?: ResolvedTenant;
     /** Error code of the response (filled by the error handler, written to the request log). */
     labErrorCode?: string;
+    /** Application log event of the request (M15 «Логи»: level + message). */
+    labLog?: { level: LogLevel; message: string };
   }
   interface FastifyContextConfig {
     /** false → the route works without a tenant (health, docs, POST /tenants/dev). Default true. */
     tenant?: boolean;
     /** true → a buyer token is required. */
     auth?: boolean;
+    /** Staff routes: the token must belong to a user with this role (else 403). */
+    role?: 'seller_admin' | 'support';
     /** false → do not write this request to the request log. */
     log?: boolean;
   }
 }
 
 export const API_PREFIX = '/api/lab';
+
 
 export interface BuildOptions {
   config?: Partial<LabConfig>;
@@ -134,6 +143,8 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
         { name: 'Delivery', description: 'Districts, slots, delivery price' },
         { name: 'Orders', description: 'Checkout, orders, cancel, fulfilment simulation' },
         { name: 'Logs', description: 'M15: request logs by request id' },
+        { name: 'Seller admin', description: 'Seller-admin: order statuses (ORD-3), prices and seller discounts' },
+        { name: 'Support', description: 'Support: cancellations and refunds (ORD-6)' },
       ],
       components: {
         securitySchemes: {
@@ -179,9 +190,12 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
     );
     if (cfg?.auth) {
       if (!lab.buyerId) throw new ApiError(401, 'UNAUTHORIZED', 'Buyer token required: Authorization: Bearer <token>');
-      const exists = await app.prisma.user.count({ where: { id: lab.buyerId, tenantId: lab.tenant.id } });
-      if (!exists) throw new ApiError(401, 'SESSION_EXPIRED', 'Buyer no longer exists (sandbox was reset?) — log in again');
+      const user = await app.prisma.user.findFirst({ where: { id: lab.buyerId, tenantId: lab.tenant.id }, select: { role: true } });
+      if (!user) throw new ApiError(401, 'SESSION_EXPIRED', 'Buyer no longer exists (sandbox was reset?) — log in again');
+      if (cfg.role && user.role !== cfg.role) throw new ApiError(403, 'FORBIDDEN', `This action needs the ${cfg.role} role`);
     }
+    // ORD-8: unpaid orders older than 15 minutes are cancelled ("cron", run lazily on the tenant's requests).
+    await expireUnpaid(app.prisma, lab.tenant.id, lab.now);
   });
 
   // ---- M15 request log: written before the response leaves, so the id is searchable immediately ----
@@ -190,6 +204,10 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
     const url = request.url.split('?')[0];
     if (!url.startsWith(API_PREFIX) || url.startsWith(`${API_PREFIX}/docs`) || request.routeOptions.config?.log === false) return payload;
     const tenantId = request.lab?.tenant.id ?? null;
+    // LOG-6: 5xx → ERROR, 4xx → WARN, otherwise INFO; an application event may raise the level.
+    const byStatus: LogLevel = reply.statusCode >= 500 ? 'ERROR' : reply.statusCode >= 400 ? 'WARN' : 'INFO';
+    const event = request.labLog;
+    const level = event && LEVELS.indexOf(event.level) > LEVELS.indexOf(byStatus) ? event.level : byStatus;
     try {
       await app.prisma.requestLog.create({
         data: {
@@ -201,6 +219,8 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
           status: reply.statusCode,
           ms: Math.round(reply.elapsedTime),
           errorCode: request.labErrorCode ?? null,
+          level,
+          message: event?.message?.slice(0, 2000) ?? null,
           bodySnippet: redactBody(request.body),
         },
       });
@@ -213,15 +233,18 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
   });
 
   app.setErrorHandler((err: FastifyError | ApiError | Error, request, reply) => {
-    const { status, code, message, field } = toErrorBody(err, request);
-    if (status >= 500) request.log.error({ err }, 'unhandled error');
+    const { status, code, message, field, fields } = toErrorBody(err, request);
+    if (status >= 500) {
+      request.log.error({ err }, 'unhandled error');
+      logEvent(request, 'ERROR', `${err.message}\n${(err.stack ?? '').split('\n').slice(1, 6).join('\n')}`);
+    }
     request.labErrorCode = code;
     // Shape: task contract { error: { code, message, field? }, requestId } plus SRS API-4 extras
     // (error.fields { field: message } and error.requestId), so both readers work.
     const error: Record<string, unknown> = { code, message };
     if (field) {
       error.field = field;
-      error.fields = { [field]: message };
+      error.fields = fields ?? { [field]: message };
     }
     error.requestId = request.id;
     reply.status(status).send({ error, requestId: request.id });
@@ -251,6 +274,9 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
   await app.register(tenantRoutes, { prefix: API_PREFIX });
   await app.register(lmsRoutes, { prefix: API_PREFIX });
   await app.register(authRoutes, { prefix: `${API_PREFIX}/auth` });
+  app.get(`${API_PREFIX}/me`, meRoute(app));
+  await app.register(adminRoutes, { prefix: `${API_PREFIX}/admin` });
+  await app.register(supportRoutes, { prefix: `${API_PREFIX}/support` });
   await app.register(catalogRoutes, { prefix: API_PREFIX });
   await app.register(cartRoutes, { prefix: `${API_PREFIX}/cart` });
   await app.register(deliveryRoutes, { prefix: `${API_PREFIX}/delivery` });
@@ -260,8 +286,15 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
   return app;
 }
 
-function toErrorBody(err: FastifyError | ApiError | Error, request: FastifyRequest): { status: number; code: string; message: string; field?: string } {
-  if (err instanceof ApiError) return { status: err.statusCode, code: err.code, message: err.message, field: err.field };
+function toErrorBody(
+  err: FastifyError | ApiError | Error,
+  request: FastifyRequest,
+): { status: number; code: string; message: string; field?: string; fields?: Record<string, string> } {
+  if (err instanceof ApiError) {
+    // API-4: MSG texts in the language of Accept-Language (or ?lang).
+    const lang = langOf(request.query, request.headers['accept-language']);
+    return { status: err.statusCode, code: err.code, message: err.localizedMessage(lang), field: err.field, fields: err.localizedFields(lang) };
+  }
   const fe = err as FastifyError;
   if (fe.validation && fe.validation.length) {
     const v = fe.validation[0];
@@ -282,6 +315,5 @@ function toErrorBody(err: FastifyError | ApiError | Error, request: FastifyReque
   if (fe.statusCode && fe.statusCode >= 400 && fe.statusCode < 500) {
     return { status: fe.statusCode, code: fe.code || 'BAD_REQUEST', message: fe.message };
   }
-  void request;
   return { status: 500, code: 'INTERNAL_ERROR', message: 'Internal server error' };
 }

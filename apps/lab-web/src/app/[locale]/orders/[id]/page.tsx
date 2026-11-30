@@ -1,15 +1,20 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { api, type Order } from '@/lib/api';
 import { useLab } from '@/lib/lab-context';
+import type { DictKey } from '@/i18n/dict';
+import { bakuDateTime } from '@/lib/format';
 import { ErrorNote } from '@/components/ErrorNote';
 import { RequireBuyer, StatusPill } from '@/components/RequireBuyer';
 
-const FINAL = ['delivered', 'cancelled', 'refunded'];
 
+const SIMULATE = ['paid', 'assembling', 'delivering'];
+
+/** ORD-10: number, date, status, lines, totals, promo, delivery, address, slot, payment status, status history. */
 function OrderInner() {
   const { id } = useParams<{ id: string }>();
   const placed = useSearchParams().get('placed') === '1';
@@ -17,6 +22,7 @@ function OrderInner() {
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [actionError, setActionError] = useState<unknown>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   useEffect(() => {
     api<Order>(`/orders/${encodeURIComponent(id)}?lang=${locale}`).then(setOrder).catch(setError);
@@ -26,12 +32,14 @@ function OrderInner() {
 
   const act = async (path: 'cancel' | 'advance') => {
     setActionError(null);
+    setConfirmCancel(false);
     try {
       setOrder(await api<Order>(`/orders/${order.id}/${path}?lang=${locale}`, { method: 'POST', body: path === 'cancel' ? {} : undefined }));
     } catch (e) {
       setActionError(e);
     }
   };
+  const status = (s: string) => t(`status.${s}` as DictKey);
 
   return (
     <div className="mx-auto max-w-3xl space-y-4" data-testid="order-page" data-number={order.number}>
@@ -48,11 +56,21 @@ function OrderInner() {
             {order.number}
           </h1>
           <StatusPill status={order.status} />
+          <span className="text-sm text-gray-500" data-testid="order-date">
+            {bakuDateTime(order.createdAt)}
+          </span>
         </div>
         <p className="text-sm text-gray-600" data-testid="order-delivery">
-          {t('order.slot')}: {order.district.name}, {order.street}
-          {order.apartment ? `, ${order.apartment}` : ''} · {order.slot.date} {order.slot.window}
+          {t('order.method')}: {t(order.deliveryMethod === 'pickup' ? 'checkout.pickup' : 'checkout.courier')}
+          {order.deliveryMethod === 'pickup'
+            ? ` — ${t('checkout.pickupPoint')}`
+            : ` — ${order.district?.name ?? ''}, ${order.street ?? ''}${order.apartment ? `, ${order.apartment}` : ''} · ${order.slot ? `${order.slot.date.split('-').reverse().join('.')} ${order.slot.window.replace('-', '–')}` : ''}`}
         </p>
+        {order.recipient ? (
+          <p className="text-sm text-gray-600" data-testid="order-recipient">
+            {t('order.recipient')}: {order.recipient.name}, {order.recipient.phone}
+          </p>
+        ) : null}
         <table className="w-full text-sm" data-testid="order-items">
           <tbody>
             {order.items.map((i) => (
@@ -73,7 +91,7 @@ function OrderInner() {
           </div>
           <div className="flex justify-between text-sea-700">
             <dt>
-              {t('cart.discount')} {order.promoCode ? `(${order.promoCode})` : ''}
+              {t('cart.promoDiscount')} {order.promoCode ? `(${order.promoCode})` : ''}
             </dt>
             <dd data-testid="order-discount">−{money(order.discount)}</dd>
           </div>
@@ -86,39 +104,68 @@ function OrderInner() {
             <dd data-testid="order-total">{money(order.total)}</dd>
           </div>
         </dl>
-        {order.payment ? (
-          <p className="text-xs text-gray-500" data-testid="order-payment">
-            {t('checkout.payment')}: {`${t('checkout.card')} •••• ${order.payment.cardLast4}`} — {order.payment.status}
+        <p className="text-sm" data-testid="order-payment">
+          {t('order.paymentStatus')}:{' '}
+          <b data-testid="order-payment-status" data-status={order.payment?.status ?? 'none'}>
+            {order.payment ? t(`payment.${order.payment.status}` as DictKey) : '—'}
+          </b>
+          {order.payment?.cardLast4 ? <span className="text-gray-500"> · •••• {order.payment.cardLast4}</span> : null}
+        </p>
+        {order.refunds.map((r, idx) => (
+          <p key={idx} className="text-sm text-purple-700" data-testid="order-refund">
+            {t('order.refunded')}: {money(r.amount)} · {bakuDateTime(r.at)}
           </p>
-        ) : null}
+        ))}
       </div>
 
       <div className="card p-5">
         <h2 className="mb-2 font-bold">{t('order.history')}</h2>
         <ol className="space-y-1 text-sm" data-testid="order-history">
+          <li className="flex gap-2" data-testid="order-history-created">
+            <span className="font-mono text-xs text-gray-400">{bakuDateTime(order.createdAt)}</span>
+            <b>{status('created')}</b>
+          </li>
           {order.history.map((h, idx) => (
             <li key={idx} className="flex gap-2" data-testid="order-history-item">
-              <span className="font-mono text-xs text-gray-400">{new Date(h.at).toLocaleTimeString(locale === 'en' ? 'en-GB' : locale)}</span>
+              <span className="font-mono text-xs text-gray-400">{bakuDateTime(h.at)}</span>
               <span>
-                {h.from ? `${t(`status.${h.from}` as Parameters<typeof t>[0])} → ` : ''}
-                <b>{t(`status.${h.to}` as Parameters<typeof t>[0])}</b>
-                {h.reason ? <span className="text-gray-500"> — {h.reason}</span> : null}
+                {h.from ? `${status(h.from)} → ` : ''}
+                <b>{status(h.to)}</b>
               </span>
             </li>
           ))}
         </ol>
       </div>
 
-      {!FINAL.includes(order.status) ? (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-ghost text-red-600" onClick={() => act('cancel')} data-testid="order-cancel">
-            {t('order.cancel')}
-          </button>
+      <div className="flex flex-wrap gap-2">
+        {order.canPay ? (
+          <Link href={`/${locale}/orders/${order.number}/pay`} className="btn-primary" data-testid="order-pay">
+            {t('order.pay')}
+          </Link>
+        ) : null}
+        {order.canCancel ? (
+          confirmCancel ? (
+            <span className="flex items-center gap-2 text-sm" data-testid="order-cancel-confirm">
+              {t('order.cancelConfirm')}
+              <button type="button" className="btn-ghost text-red-600" onClick={() => act('cancel')} data-testid="order-cancel-yes">
+                {t('common.yes')}
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => setConfirmCancel(false)} data-testid="order-cancel-no">
+                {t('common.no')}
+              </button>
+            </span>
+          ) : (
+            <button type="button" className="btn-ghost text-red-600" onClick={() => setConfirmCancel(true)} data-testid="order-cancel">
+              {t('order.cancel')}
+            </button>
+          )
+        ) : null}
+        {SIMULATE.includes(order.status) ? (
           <button type="button" className="btn-ghost" onClick={() => act('advance')} data-testid="order-advance">
             {t('order.advance')}
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <ErrorNote error={actionError} testId="order-error" />
     </div>
   );

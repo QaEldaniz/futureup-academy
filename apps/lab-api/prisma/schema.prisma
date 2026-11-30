@@ -39,9 +39,16 @@ enum PaymentMethod {
 
 enum PaymentStatus {
   pending
-  paid
+  succeeded
   declined
   refunded
+}
+
+/// SRS §3: buyer, seller-admin (stand: «Texno Bazar (админ)» sees every order of the tenant), support.
+enum UserRole {
+  buyer
+  seller_admin
+  support
 }
 
 enum PromoType {
@@ -71,25 +78,27 @@ model Tenant {
   /// LMS role of the owner: student | teacher (kind = lms)
   lmsRole      String?
 
-  group        LabGroup?      @relation(fields: [groupId], references: [id], onDelete: SetNull)
-  users        User[]
-  addresses    Address[]
-  districts    District[]
-  tariffs      DeliveryTariff[]
-  sellers      Seller[]
-  categories   Category[]
-  products     Product[]
-  stocks       Stock[]
-  carts        Cart[]
-  cartItems    CartItem[]
-  promoCodes   PromoCode[]
-  redemptions  PromoRedemption[]
-  orders       Order[]
-  orderItems   OrderItem[]
+  group         LabGroup?      @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  users         User[]
+  addresses     Address[]
+  districts     District[]
+  tariffs       DeliveryTariff[]
+  sellers       Seller[]
+  categories    Category[]
+  products      Product[]
+  stocks        Stock[]
+  carts         Cart[]
+  cartItems     CartItem[]
+  cartPromos    CartPromo[]
+  refunds       Refund[]
+  promoCodes    PromoCode[]
+  redemptions   PromoRedemption[]
+  orders        Order[]
+  orderItems    OrderItem[]
   statusHistory OrderStatusHistory[]
-  payments     Payment[]
-  requestLogs  RequestLog[]
-  slotLoads    SlotLoad[]
+  payments      Payment[]
+  requestLogs   RequestLog[]
+  slotLoads     SlotLoad[]
 
   @@index([groupId])
   @@map("tenants")
@@ -120,20 +129,27 @@ model LabNonce {
 }
 
 model User {
-  id           String    @id @default(uuid())
-  tenantId     String
-  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  email        String
-  phone        String?
-  name         String
-  passwordHash String
-  birthDate    DateTime? @db.Date
-  createdAt    DateTime  @default(now())
+  id               String    @id @default(uuid())
+  tenantId         String
+  tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  email            String
+  phone            String?
+  /// Full name (firstName + lastName), kept for display
+  name             String
+  firstName        String    @default("")
+  lastName         String    @default("")
+  role             UserRole  @default(buyer)
+  passwordHash     String
+  birthDate        DateTime? @db.Date
+  /// ACC-11: consecutive failed logins and the lock
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  createdAt        DateTime  @default(now())
 
-  addresses    Address[]
-  cart         Cart?
-  orders       Order[]
-  redemptions  PromoRedemption[]
+  addresses   Address[]
+  cart        Cart?
+  orders      Order[]
+  redemptions PromoRedemption[]
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -152,9 +168,9 @@ model District {
   zone       String
   distanceKm Decimal @db.Decimal(5, 1)
 
-  addresses  Address[]
-  sellers    Seller[]
-  orders     Order[]
+  addresses Address[]
+  sellers   Seller[]
+  orders    Order[]
 
   @@unique([tenantId, code])
   @@map("districts")
@@ -175,14 +191,16 @@ model DeliveryTariff {
 /// Pre-booked load of a delivery slot (seeded "full" slots). Capacity = 20 per zone and slot (DLV-11):
 /// reserved + orders of the zone in that slot that are not cancelled.
 model SlotLoad {
-  id       String @id @default(uuid())
+  id       String  @id @default(uuid())
   tenantId String
-  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   zone     String
   /// Asia/Baku date YYYY-MM-DD
   date     String
   window   String
   reserved Int
+  /// District code of the pre-booked orders (all seeded ones are in Nəsimi)
+  district String?
 
   @@unique([tenantId, zone, date, window])
   @@map("slot_loads")
@@ -239,33 +257,35 @@ model Category {
 }
 
 model Product {
-  id            String   @id @default(uuid())
-  tenantId      String
-  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  id             String    @id @default(uuid())
+  tenantId       String
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   /// Human-friendly article, stable across resets: FM-1001 …
-  sku           String
-  sellerId      String
-  seller        Seller   @relation(fields: [sellerId], references: [id])
-  categoryId    String
-  category      Category @relation(fields: [categoryId], references: [id])
-  nameAz        String
-  nameRu        String
-  nameEn        String
-  descriptionAz String
-  descriptionRu String
-  descriptionEn String
-  price         Decimal  @db.Decimal(10, 2)
-  oldPrice      Decimal? @db.Decimal(10, 2)
-  weightKg      Decimal  @db.Decimal(6, 3)
-  rating        Decimal  @db.Decimal(2, 1)
-  reviewsCount  Int      @default(0)
-  imageUrl      String?
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
+  sku            String
+  sellerId       String
+  seller         Seller    @relation(fields: [sellerId], references: [id])
+  categoryId     String
+  category       Category  @relation(fields: [categoryId], references: [id])
+  nameAz         String
+  nameRu         String
+  nameEn         String
+  descriptionAz  String
+  descriptionRu  String
+  descriptionEn  String
+  price          Decimal   @db.Decimal(10, 2)
+  oldPrice       Decimal?  @db.Decimal(10, 2)
+  weightKg       Decimal   @db.Decimal(6, 3)
+  rating         Decimal   @db.Decimal(2, 1)
+  reviewsCount   Int       @default(0)
+  imageUrl       String?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  /// Last change of price / seller discount by the seller-admin (CART-8)
+  priceChangedAt DateTime?
 
-  stock         Stock?
-  cartItems     CartItem[]
-  orderItems    OrderItem[]
+  stock      Stock?
+  cartItems  CartItem[]
+  orderItems OrderItem[]
 
   @@unique([tenantId, sku])
   @@index([tenantId, categoryId])
@@ -279,22 +299,24 @@ model Stock {
   tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   productId String  @unique
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Units on the seller's shelf (ORD-7)
   quantity  Int
+  /// Units held by created (unpaid) orders; available = quantity - reserved
+  reserved  Int     @default(0)
 
   @@index([tenantId])
   @@map("stock")
 }
 
 model Cart {
-  id          String     @id @default(uuid())
-  tenantId    String
-  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  userId      String     @unique
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  promoCodeId String?
-  promoCode   PromoCode? @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
-  updatedAt   DateTime   @updatedAt
-  items       CartItem[]
+  id        String      @id @default(uuid())
+  tenantId  String
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId    String      @unique
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt DateTime    @updatedAt
+  items     CartItem[]
+  promos    CartPromo[]
 
   @@index([tenantId])
   @@map("carts")
@@ -310,6 +332,8 @@ model CartItem {
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   quantity  Int
   addedAt   DateTime @default(now())
+  /// Price the buyer last saw for this line (CART-8: MSG-35 when the catalog price differs)
+  seenPrice Decimal? @db.Decimal(10, 2)
 
   @@unique([cartId, productId])
   @@index([tenantId])
@@ -317,35 +341,51 @@ model CartItem {
 }
 
 model PromoCode {
-  id             String    @id @default(uuid())
-  tenantId       String
-  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  code           String
-  type           PromoType
+  id                String    @id @default(uuid())
+  tenantId          String
+  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code              String
+  type              PromoType
   /// percent: 10 = 10 %; fixed: AZN
-  value          Decimal   @db.Decimal(10, 2)
+  value             Decimal   @db.Decimal(10, 2)
   /// Minimum cart subtotal (AZN) to apply
-  minOrder       Decimal?  @db.Decimal(10, 2)
+  minOrder          Decimal?  @db.Decimal(10, 2)
   /// Cap for percent discounts (AZN)
-  maxDiscount    Decimal?  @db.Decimal(10, 2)
+  maxDiscount       Decimal?  @db.Decimal(10, 2)
   /// Only items of this category are eligible (PROMO-9)
-  categorySlug   String?
+  categorySlug      String?
   /// "Не суммируется со скидкой продавца": items with oldPrice are not eligible (PROMO-9)
-  excludeDiscounted Boolean @default(false)
-  firstOrderOnly Boolean   @default(false)
-  usageLimit     Int?
-  perUserLimit   Int?
-  usedCount      Int       @default(0)
-  validFrom      DateTime
-  validTo        DateTime
-  isActive       Boolean   @default(true)
-  descriptionRu  String    @default("")
+  excludeDiscounted Boolean   @default(false)
+  firstOrderOnly    Boolean   @default(false)
+  usageLimit        Int?
+  perUserLimit      Int?
+  usedCount         Int       @default(0)
+  validFrom         DateTime
+  validTo           DateTime
+  isActive          Boolean   @default(true)
+  descriptionRu     String    @default("")
 
-  carts          Cart[]
-  redemptions    PromoRedemption[]
+  carts       CartPromo[]
+  redemptions PromoRedemption[]
 
   @@unique([tenantId, code])
   @@map("promo_codes")
+}
+
+/// Promo code applied to a cart (PROMO-1: one per cart). `discount` is the amount computed when it was applied.
+model CartPromo {
+  id          String    @id @default(uuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  cartId      String
+  cart        Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  promoCodeId String
+  promoCode   PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  discount    Decimal   @db.Decimal(10, 2)
+  createdAt   DateTime  @default(now())
+
+  @@index([tenantId, cartId])
+  @@map("cart_promos")
 }
 
 model PromoRedemption {
@@ -354,10 +394,11 @@ model PromoRedemption {
   tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   promoCodeId String
   promoCode   PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orderId     String
-  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// null for the historic usages of the seed (BAKU5: 99 before the tenant was handed out)
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId     String?
+  order       Order?    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   discount    Decimal   @db.Decimal(10, 2)
   createdAt   DateTime  @default(now())
 
@@ -366,37 +407,44 @@ model PromoRedemption {
 }
 
 model Order {
-  id            String      @id @default(uuid())
-  tenantId      String
-  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  /// Per-tenant human number: 1001, 1002 …
-  number        Int
-  userId        String
-  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  status        OrderStatus @default(created)
-  districtId    String
-  district      District    @relation(fields: [districtId], references: [id])
+  id             String      @id @default(uuid())
+  tenantId       String
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// ORD-1: FM-YYYYMMDD-NNNN (Baku date of creation, per-tenant counter of the day)
+  number         String
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status         OrderStatus @default(created)
+  /// courier | pickup (DLV-1)
+  deliveryMethod String      @default("courier")
+  districtId     String?
+  district       District?   @relation(fields: [districtId], references: [id])
   /// Zone of the district at the moment of the order (slot capacity is counted per zone)
-  zone          String
-  street        String
-  apartment     String?
-  comment       String?
-  /// Delivery slot (Asia/Baku): date YYYY-MM-DD + window "10:00-13:00"
-  slotDate      String
-  slotWindow    String
-  promoCode     String?
-  subtotal      Decimal     @db.Decimal(10, 2)
-  discount      Decimal     @db.Decimal(10, 2)
-  deliveryFee   Decimal     @db.Decimal(10, 2)
-  total         Decimal     @db.Decimal(10, 2)
-  weightKg      Decimal     @db.Decimal(7, 3)
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  zone           String?
+  street         String?
+  apartment      String?
+  comment        String?
+  /// Delivery slot (Asia/Baku): date YYYY-MM-DD + window "10:00-12:00"
+  slotDate       String?
+  slotWindow     String?
+  recipientName  String?
+  recipientPhone String?
+  promoCode      String?
+  subtotal       Decimal     @db.Decimal(10, 2)
+  discount       Decimal     @db.Decimal(10, 2)
+  deliveryFee    Decimal     @db.Decimal(10, 2)
+  total          Decimal     @db.Decimal(10, 2)
+  weightKg       Decimal     @db.Decimal(7, 3)
+  /// Moment of the transition to delivered (ORD-6: refunds within 14 days)
+  deliveredAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 
-  items         OrderItem[]
-  history       OrderStatusHistory[]
-  payments      Payment[]
-  redemptions   PromoRedemption[]
+  items       OrderItem[]
+  history     OrderStatusHistory[]
+  payments    Payment[]
+  refunds     Refund[]
+  redemptions PromoRedemption[]
 
   @@unique([tenantId, number])
   @@index([tenantId, userId])
@@ -431,6 +479,9 @@ model OrderStatusHistory {
   fromStatus OrderStatus?
   toStatus   OrderStatus
   reason     String?
+  /// DATA-5: who changed it — buyer | seller_admin | support | gateway | system
+  actorRole  String?
+  actorId    String?
   createdAt  DateTime     @default(now())
 
   @@index([tenantId, orderId])
@@ -450,9 +501,28 @@ model Payment {
   cardLast4 String?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
+  refunds   Refund[]
 
   @@index([tenantId, orderId])
   @@map("payments")
+}
+
+/// Money returned to the buyer (ORD-5 cancel after payment, ORD-6 refund after delivery). DATA-3: one per order.
+model Refund {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  paymentId String
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  amount    Decimal  @db.Decimal(10, 2)
+  reason    String?
+  actorRole String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, orderId])
+  @@map("refunds")
 }
 
 /// M15 "Logs": one row per API request, readable by the tenant via GET /api/lab/logs.
@@ -466,6 +536,10 @@ model RequestLog {
   path        String
   status      Int
   ms          Int
+  /// LOG-6: INFO | WARN | ERROR (5xx → ERROR, 4xx → WARN; the handler may raise it)
+  level       String   @default("INFO")
+  /// Application message of the request (LOG-3), e.g. "payment declined for card 4000 **** **** 0002"
+  message     String?
   /// Error code of the response, if any (VALIDATION_ERROR, PROMO_EXPIRED …)
   errorCode   String?
   /// Request body (JSON, ≤ 2 KB) with passwords / tokens / card data redacted

@@ -1,230 +1,156 @@
 import { bug } from '@futureup/lab-bugs';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { OrderStatus, Prisma } from '../db.js';
-import { orderDto, orderInclude } from '../lib/dto.js';
-import { ApiError, badRequest, conflict, notFound, unprocessable } from '../lib/errors.js';
-import { langOf, pick } from '../lib/i18n.js';
-import { fromQ, qToDecimalString, toQ } from '../lib/money.js';
-import { RULES } from '../seed/data.js';
-import { cartTotals, getCart, promoLines } from '../services/cart.js';
-import { assertSlot, quoteDelivery } from '../services/delivery.js';
-import { validatePromo } from '../services/promo.js';
+import { buyerCancellable, orderDto, orderInclude, shownTotal } from '../lib/dto.js';
+import { conflict, msgError, notFound } from '../lib/errors.js';
+import { langOf } from '../lib/i18n.js';
+import { fromQ } from '../lib/money.js';
+import { isoBaku } from '../lib/time.js';
+import { cancelOrder, checkoutTotals, findOrder, payOrder, placeOrder, type CardInput, type CheckoutInput } from '../services/orders.js';
 import { BUYER_SECURITY, errors, langQuery } from '../schemas.js';
 
-interface CheckoutBody {
-  districtId: string;
-  street: string;
-  apartment?: string;
-  comment?: string;
-  slot: { date: string; window: string };
-  paymentMethod?: 'card';
-  card: { number: string; expiry: string; cvv: string; holder?: string };
-}
-
-/** ORD-15: test cards. Only these are accepted on the stand ("real cards are not accepted"). */
-const APPROVED_CARDS = new Set(['4111111111111111', '5555555555554444']);
-const DECLINED_CARD = '4000000000000002';
-
-export function luhnValid(num: string): boolean {
-  const digits = num.replace(/\s+/g, '');
-  if (!/^\d{13,19}$/.test(digits)) return false;
-  let sum = 0;
-  for (let i = 0; i < digits.length; i++) {
-    let d = Number(digits[digits.length - 1 - i]);
-    if (i % 2 === 1) {
-      d *= 2;
-      if (d > 9) d -= 9;
-    }
-    sum += d;
-  }
-  return sum % 10 === 0;
-}
-
-/** REQ-ORD-3: fulfilment flow used by the simulation endpoint. */
+/** Simulation of the warehouse and the courier (training helper). */
 const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
   paid: 'assembling',
   assembling: 'delivering',
   delivering: 'delivered',
 };
 
-function orderWhere(request: FastifyRequest<{ Params: { id: string } }>): Prisma.OrderWhereInput {
+/** Order by uuid or by number (FM-20261201-0001). */
+function idWhere(tenantId: string, id: string): Prisma.OrderWhereInput {
+  return /^FM-\d{8}-\d{4}$/i.test(id) ? { tenantId, number: id.toUpperCase() } : { tenantId, id };
+}
+
+/** Tenant + owner in every lookup: someone else's order is "not found", never "forbidden" (ORD-14). */
+function ownWhere(request: FastifyRequest<{ Params: { id: string } }>): Prisma.OrderWhereInput {
   const { tenant, buyerId } = request.lab!;
-  const id = request.params.id;
-  // Tenant + owner in every lookup: someone else's order is "not found", never "forbidden".
-  return /^\d{1,9}$/.test(id) ? { tenantId: tenant.id, userId: buyerId!, number: Number(id) } : { tenantId: tenant.id, userId: buyerId!, id };
+  return { ...idWhere(tenant.id, request.params.id), userId: buyerId! };
 }
 
 const idParam = {
   type: 'object',
   required: ['id'],
-  properties: { id: { type: 'string', minLength: 1, maxLength: 64, description: 'Order id (uuid) or number (1001)' } },
+  properties: { id: { type: 'string', minLength: 1, maxLength: 64, description: 'Order id (uuid) or number (FM-20261201-0001)' } },
+} as const;
+
+const checkoutBody = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    deliveryMethod: { type: 'string', enum: ['courier', 'pickup'], default: 'courier', description: 'DLV-1: courier or pickup (Nəsimi, 28 May küç. 15)' },
+    districtId: { type: 'string', minLength: 1, description: 'District id or code (courier)' },
+    street: { type: 'string', maxLength: 120, examples: ['Nizami küç.'] },
+    house: { type: 'string', maxLength: 20, examples: ['10'] },
+    apartment: { type: 'string', maxLength: 20 },
+    comment: { type: 'string', maxLength: 1000, description: 'DLV-4: up to 200 characters' },
+    slot: {
+      type: 'object',
+      nullable: true,
+      additionalProperties: false,
+      properties: { date: { type: 'string', format: 'date' }, window: { type: 'string', examples: ['12:00-14:00'] } },
+    },
+    recipient: {
+      type: 'object',
+      additionalProperties: false,
+      description: 'DLV-3: defaults to the profile',
+      properties: { name: { type: 'string', maxLength: 120 }, phone: { type: 'string', maxLength: 40, examples: ['0501234567'] } },
+    },
+    items: {
+      type: 'array',
+      maxItems: 100,
+      description: 'Echo of the cart sent by the storefront. Ignored: prices are always taken from the catalog (ORD-11).',
+      items: {
+        type: 'object',
+        properties: { productId: { type: ['string', 'integer'] }, quantity: { type: 'integer' }, unitPrice: { type: ['string', 'number'] } },
+      },
+    },
+  },
 } as const;
 
 export async function orderRoutes(app: FastifyInstance) {
-  app.post<{ Body: CheckoutBody; Querystring: { lang?: string } }>('/', {
+  const ctxOf = (request: FastifyRequest) => {
+    const { tenant, buyerId, now } = request.lab!;
+    return { tenantId: tenant.id, userId: buyerId!, now, lang: langOf(request.query, request.headers['accept-language']) };
+  };
+
+  app.post<{ Body: CheckoutInput; Querystring: { lang?: string } }>('/preview', {
     config: { auth: true },
     schema: {
       tags: ['Orders'],
-      summary: 'Checkout: create an order from my cart',
+      summary: 'Checkout step «Доставка» → «Далее»: validate and compute the totals',
+      description: 'DLV-6, CART-6: checks the delivery step (method, address, slot, recipient) and returns the 4 lines of «Итого». Nothing is created.',
+      security: BUYER_SECURITY,
+      querystring: { type: 'object', properties: { ...langQuery } },
+      body: checkoutBody,
+      response: { ...errors(400, 401, 409, 422) },
+    },
+    handler: async (request) => {
+      const t = await checkoutTotals(app.prisma, ctxOf(request), request.body ?? {});
+      return {
+        subtotal: fromQ(t.state.subtotal),
+        discount: fromQ(t.state.discount),
+        deliveryFee: fromQ(t.fee),
+        total: fromQ(t.total),
+        deliveryMethod: t.method,
+        zone: t.zone,
+        recipient: { name: t.recipientName, phone: t.recipientPhone },
+        promos: t.state.promos.map((p) => ({ code: p.code, discount: fromQ(p.discount) })),
+      };
+    },
+  });
+
+  app.post<{ Body: CheckoutInput; Querystring: { lang?: string } }>('/', {
+    config: { auth: true },
+    schema: {
+      tags: ['Orders'],
+      summary: 'Create an order from my cart (status created, goods reserved)',
       description: [
-        'Creates the order and pays it with a test card in one step (the separate pay step of SRS API-29 comes later).',
-        'Validates stock, promo (PROMO-10), minimum order 10.00 AZN after discount (CART-7), weight ≤ 30 kg, district and slot (DLV-11).',
-        'Test cards (ORD-15): `4111 1111 1111 1111`, `5555 5555 5555 4444` → approved, status `paid`; `4000 0000 0000 0002` → 402 declined.',
-        'Other Luhn-valid numbers → 422 CARD_NOT_TEST; invalid numbers → 400 CARD_INVALID. Honours X-Test-Now on stage.',
+        'API-27. Validates stock (409 MSG-31), promo (PROMO-10), minimum order 10.00 after discount (422 MSG-21), weight ≤ 30 kg (422 MSG-29), ',
+        'slot (MSG-30, DLV-11) and recipient phone (MSG-5). Prices, discounts and delivery are computed by the server (ORD-11).',
+        'The order is `created`; pay it within 15 minutes with `POST /orders/{id}/pay` (ORD-8), otherwise it is cancelled (MSG-32).',
       ].join('\n'),
       security: BUYER_SECURITY,
+      querystring: { type: 'object', properties: { ...langQuery } },
+      body: checkoutBody,
+      response: { 201: { $ref: 'Order#' }, ...errors(400, 401, 409, 422) },
+    },
+    handler: async (request, reply) => {
+      const c = ctxOf(request);
+      const order = await placeOrder(app.prisma, c, request.body ?? {});
+      reply.status(201);
+      return orderDto(order, c.lang);
+    },
+  });
+
+  app.post<{ Params: { id: string }; Body: CardInput; Querystring: { lang?: string } }>('/:id/pay', {
+    config: { auth: true },
+    schema: {
+      tags: ['Orders'],
+      summary: 'Pay the order with a test card',
+      description:
+        'API-29, ORD-15/16. Test cards: `4111 1111 1111 1111`, `5555 5555 5555 4444` → 200 `paid`; `4000 0000 0000 0002` → 402 MSG-33, ' +
+        'the order stays `created` and can be paid with another card. Other Luhn-valid numbers → 422 CARD_NOT_TEST; invalid → 400. ' +
+        'An order that is already paid or cancelled → 409 (ORD-16); unpaid for 15 minutes → 409 MSG-32 (ORD-8).',
+      security: BUYER_SECURITY,
+      params: idParam,
       querystring: { type: 'object', properties: { ...langQuery } },
       body: {
         type: 'object',
         additionalProperties: false,
-        required: ['districtId', 'street', 'slot', 'card'],
+        required: ['cardNumber', 'expiry', 'cvv'],
         properties: {
-          districtId: { type: 'string', minLength: 1 },
-          street: { type: 'string', minLength: 3, maxLength: 120, examples: ['Nizami küç. 10'] },
-          apartment: { type: 'string', maxLength: 20 },
-          comment: { type: 'string', maxLength: 300 },
-          slot: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['date', 'window'],
-            properties: { date: { type: 'string', format: 'date' }, window: { type: 'string', examples: ['13:00-16:00'] } },
-          },
-          paymentMethod: { type: 'string', enum: ['card'], default: 'card' },
-          card: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['number', 'expiry', 'cvv'],
-            properties: {
-              number: { type: 'string', minLength: 12, maxLength: 23, examples: ['4111 1111 1111 1111'] },
-              expiry: { type: 'string', pattern: '^(0[1-9]|1[0-2])/\\d{2}$', examples: ['12/29'] },
-              cvv: { type: 'string', pattern: '^\\d{3}$' },
-              holder: { type: 'string', maxLength: 60 },
-            },
-          },
+          cardNumber: { type: 'string', minLength: 12, maxLength: 23, examples: ['4111 1111 1111 1111'] },
+          expiry: { type: 'string', maxLength: 5, examples: ['12/28'] },
+          cvv: { type: 'string', maxLength: 4, examples: ['123'] },
+          holder: { type: 'string', maxLength: 60 },
         },
       },
-      response: { 201: { $ref: 'Order#' }, ...errors(400, 401, 402, 409, 422) },
+      response: { 200: { $ref: 'Order#' }, ...errors(400, 401, 402, 404, 409, 422) },
     },
-    handler: async (request, reply) => {
-      const { tenant, buyerId, now } = request.lab!;
-      const userId = buyerId!;
-      const lang = langOf(request.query, request.headers['accept-language']);
-      const b = request.body;
-
-      // ---- card checks that need no DB
-      const digits = b.card.number.replace(/\s+/g, '');
-      if (!luhnValid(digits)) throw badRequest('CARD_INVALID', 'Card number is invalid', 'card.number');
-      const [mm, yy] = b.card.expiry.split('/').map(Number);
-      const expEnd = new Date(Date.UTC(2000 + yy, mm, 1)); // first day after the expiry month
-      if (expEnd <= now) throw unprocessable('CARD_EXPIRED', 'Card has expired', 'card.expiry');
-      if (digits === DECLINED_CARD) throw new ApiError(402, 'PAYMENT_DECLINED', 'Payment declined by the bank (test card)', 'card.number');
-      if (!APPROVED_CARDS.has(digits)) throw unprocessable('CARD_NOT_TEST', 'Only test cards are accepted on the training stand', 'card.number');
-      const cardLast4 = digits.slice(-4);
-
-      const order = await app.prisma.$transaction(
-        async (tx) => {
-          const cart = await getCart(tx, tenant.id, userId);
-          if (!cart.items.length) throw unprocessable('CART_EMPTY', 'Cart is empty');
-          for (const item of cart.items) {
-            const available = item.product.stock?.quantity ?? 0;
-            if (!item.product.isActive || available < item.quantity) {
-              throw conflict('OUT_OF_STOCK', `Only ${available} unit(s) of ${item.product.sku} left`, 'items');
-            }
-          }
-          const totals = await cartTotals(tx, cart, tenant.id, userId, now);
-          let discount = 0;
-          if (cart.promoCode) {
-            // At checkout an inapplicable promo is an error (the cart only warns).
-            discount = await validatePromo(tx, { tenantId: tenant.id, userId, promo: cart.promoCode, lines: promoLines(cart), now });
-          }
-          const afterDiscount = totals.subtotal - discount;
-          if (afterDiscount < RULES.minOrder * 100) {
-            throw unprocessable('MIN_ORDER_NOT_REACHED', `Minimum order is ${RULES.minOrder} AZN after discount`);
-          }
-          const delivery = await quoteDelivery(tx, {
-            tenantId: tenant.id,
-            districtId: b.districtId,
-            weightKg: totals.weightKg,
-            subtotal: totals.subtotal,
-            discount,
-          });
-          if (!delivery.deliverable) throw unprocessable('OVERWEIGHT', `Orders heavier than ${RULES.maxWeightKg} kg are not delivered by courier`);
-          await assertSlot(tx, { tenantId: tenant.id, zone: delivery.zone, now, slot: b.slot });
-          const total = afterDiscount + delivery.fee;
-
-          // Stock: conditional decrement — two buyers cannot both take the last unit.
-          for (const item of cart.items) {
-            const { count } = await tx.stock.updateMany({
-              where: { tenantId: tenant.id, productId: item.productId, quantity: { gte: item.quantity } },
-              data: { quantity: { decrement: item.quantity } },
-            });
-            if (!count) throw conflict('OUT_OF_STOCK', `${item.product.sku} was just sold out`, 'items');
-          }
-
-          const { orderSeq } = await tx.tenant.update({ where: { id: tenant.id }, data: { orderSeq: { increment: 1 } }, select: { orderSeq: true } });
-          const status: OrderStatus = 'paid';
-          const created = await tx.order.create({
-            data: {
-              tenantId: tenant.id,
-              number: orderSeq,
-              userId,
-              status,
-              districtId: b.districtId,
-              zone: delivery.zone,
-              street: b.street.trim(),
-              apartment: b.apartment?.trim() || null,
-              comment: b.comment?.trim() || null,
-              slotDate: b.slot.date,
-              slotWindow: b.slot.window,
-              promoCode: cart.promoCode?.code ?? null,
-              subtotal: qToDecimalString(totals.subtotal),
-              discount: qToDecimalString(discount),
-              deliveryFee: qToDecimalString(delivery.fee),
-              total: qToDecimalString(total),
-              weightKg: totals.weightKg,
-              items: {
-                create: cart.items.map((i) => ({
-                  tenantId: tenant.id,
-                  productId: i.productId,
-                  sku: i.product.sku,
-                  name: pick(i.product, 'name', lang),
-                  unitPrice: i.product.price,
-                  quantity: i.quantity,
-                  lineTotal: qToDecimalString(toQ(i.product.price) * i.quantity),
-                })),
-              },
-              history: {
-                create: [
-                  { tenantId: tenant.id, fromStatus: null, toStatus: 'created' },
-                  { tenantId: tenant.id, fromStatus: 'created' as const, toStatus: 'paid' as const, reason: 'card payment approved' },
-                ],
-              },
-              payments: {
-                create: {
-                  tenantId: tenant.id,
-                  method: 'card',
-                  status: 'paid',
-                  amount: qToDecimalString(total),
-                  cardLast4,
-                },
-              },
-            },
-          });
-          // PROMO-7: usage is counted when the order becomes paid (here: immediately).
-          if (cart.promoCode) {
-            await tx.promoRedemption.create({
-              data: { tenantId: tenant.id, promoCodeId: cart.promoCode.id, userId, orderId: created.id, discount: qToDecimalString(discount) },
-            });
-            await tx.promoCode.update({ where: { id: cart.promoCode.id }, data: { usedCount: { increment: 1 } } });
-          }
-          await tx.cartItem.deleteMany({ where: { cartId: cart.id, tenantId: tenant.id } });
-          await tx.cart.update({ where: { id: cart.id }, data: { promoCodeId: null } });
-          return tx.order.findUniqueOrThrow({ where: { id: created.id }, include: orderInclude });
-        },
-        { timeout: 15_000 },
-      );
-      reply.status(201);
-      return orderDto(order, lang);
+    handler: async (request) => {
+      const order = await findOrder(app.prisma, ownWhere(request));
+      const paid = await payOrder(app.prisma, request, order, request.body);
+      return orderDto(paid, ctxOf(request).lang);
     },
   });
 
@@ -233,13 +159,14 @@ export async function orderRoutes(app: FastifyInstance) {
     schema: {
       tags: ['Orders'],
       summary: 'My orders (newest first)',
+      description: 'ORD-9: newest first by creation date, 10 per page, filter by status.',
       security: BUYER_SECURITY,
       querystring: {
         type: 'object',
         additionalProperties: false,
         properties: {
           page: { type: 'integer', minimum: 1, default: 1 },
-          limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
+          limit: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
           status: { type: 'string', enum: ['created', 'paid', 'assembling', 'delivering', 'delivered', 'cancelled', 'refunded'] },
           ...langQuery,
         },
@@ -254,7 +181,8 @@ export async function orderRoutes(app: FastifyInstance) {
         app.prisma.order.count({ where }),
         app.prisma.order.findMany({
           where,
-          orderBy: { createdAt: 'desc' },
+          // BUG-ORD-08: orderBy: { createdAt: 'asc' }.
+          orderBy: [{ createdAt: bug('BUG-ORD-08') ? 'asc' : 'desc' }, { number: bug('BUG-ORD-08') ? 'asc' : 'desc' }],
           skip: (page - 1) * limit,
           take: limit,
           include: { items: { select: { quantity: true } } },
@@ -265,9 +193,9 @@ export async function orderRoutes(app: FastifyInstance) {
           id: o.id,
           number: o.number,
           status: o.status,
-          total: fromQ(toQ(o.total)),
+          total: fromQ(shownTotal(o)),
           itemsCount: o.items.reduce((s, i) => s + i.quantity, 0),
-          createdAt: o.createdAt,
+          createdAt: isoBaku(o.createdAt),
         })),
         page,
         limit,
@@ -282,13 +210,17 @@ export async function orderRoutes(app: FastifyInstance) {
     schema: {
       tags: ['Orders'],
       summary: 'Order card',
+      description: 'ORD-10, ORD-14: only your own orders; someone else\'s order → 404.',
       security: BUYER_SECURITY,
       params: idParam,
       querystring: { type: 'object', properties: { ...langQuery } },
       response: { 200: { $ref: 'Order#' }, ...errors(401, 404) },
     },
     handler: async (request) => {
-      const order = await app.prisma.order.findFirst({ where: orderWhere(request), include: orderInclude });
+      const { tenant } = request.lab!;
+      // BUG-API-04: findUnique({ where: { id } }) without the owner — any order of the tenant is returned (IDOR).
+      const where = bug('BUG-API-04') ? idWhere(tenant.id, request.params.id) : ownWhere(request);
+      const order = await app.prisma.order.findFirst({ where, include: orderInclude });
       if (!order) throw notFound('Order');
       return orderDto(order, langOf(request.query, request.headers['accept-language']));
     },
@@ -300,8 +232,8 @@ export async function orderRoutes(app: FastifyInstance) {
       tags: ['Orders'],
       summary: 'Cancel an order',
       description:
-        'ORD-4: the buyer can cancel in statuses created and paid. A paid order gets its payment refunded (ORD-5), ' +
-        'stock is returned and the promo usage is given back (PROMO-7). Otherwise 409 ORDER_NOT_CANCELLABLE.',
+        'ORD-4, API-30: the buyer cancels in statuses created and paid. A paid order is refunded in full, delivery included (ORD-5), ' +
+        'the goods return to stock and the promo usage is given back (PROMO-7). Otherwise 409 MSG-34.',
       security: BUYER_SECURITY,
       params: idParam,
       querystring: { type: 'object', properties: { ...langQuery } },
@@ -309,44 +241,10 @@ export async function orderRoutes(app: FastifyInstance) {
       response: { 200: { $ref: 'Order#' }, ...errors(401, 404, 409) },
     },
     handler: async (request) => {
-      const { tenant } = request.lab!;
       const lang = langOf(request.query, request.headers['accept-language']);
-      const order = await app.prisma.order.findFirst({ where: orderWhere(request), include: orderInclude });
-      if (!order) throw notFound('Order');
-
-      const cancellable: OrderStatus[] = ['created', 'paid'];
-      // BUG-ORD-01: the buyer can also cancel orders that are being assembled or already on the way.
-      if (bug('BUG-ORD-01')) cancellable.push('assembling', 'delivering');
-      if (!cancellable.includes(order.status)) {
-        throw conflict('ORDER_NOT_CANCELLABLE', `Order in status "${order.status}" cannot be cancelled`);
-      }
-
-      const updated = await app.prisma.$transaction(async (tx) => {
-        const moved = await tx.order.updateMany({ where: { id: order.id, tenantId: tenant.id, status: order.status }, data: { status: 'cancelled' } });
-        if (!moved.count) throw conflict('ORDER_CHANGED', 'Order status changed meanwhile, reload it');
-        const paid = order.payments.find((p) => p.status === 'paid');
-        if (paid) await tx.payment.update({ where: { id: paid.id }, data: { status: 'refunded' } });
-        else await tx.payment.updateMany({ where: { orderId: order.id, tenantId: tenant.id, status: 'pending' }, data: { status: 'declined' } });
-        for (const item of order.items) {
-          await tx.stock.updateMany({ where: { tenantId: tenant.id, productId: item.productId }, data: { quantity: { increment: item.quantity } } });
-        }
-        // PROMO-7: a cancelled order gives the promo usage back.
-        const redemptions = await tx.promoRedemption.findMany({ where: { tenantId: tenant.id, orderId: order.id } });
-        for (const r of redemptions) {
-          await tx.promoRedemption.delete({ where: { id: r.id } });
-          await tx.promoCode.updateMany({ where: { id: r.promoCodeId, tenantId: tenant.id, usedCount: { gt: 0 } }, data: { usedCount: { decrement: 1 } } });
-        }
-        await tx.orderStatusHistory.create({
-          data: {
-            tenantId: tenant.id,
-            orderId: order.id,
-            fromStatus: order.status,
-            toStatus: 'cancelled',
-            reason: request.body?.reason?.trim() || (paid ? 'cancelled by buyer, payment refunded' : 'cancelled by buyer'),
-          },
-        });
-        return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
-      });
+      const order = await findOrder(app.prisma, ownWhere(request));
+      if (!buyerCancellable().includes(order.status)) throw msgError(409, 'ORDER_NOT_CANCELLABLE', 'MSG-34');
+      const updated = await cancelOrder(app.prisma, order, 'buyer', request.lab!.buyerId, request.body?.reason?.trim() || null);
       return orderDto(updated, lang);
     },
   });
@@ -357,23 +255,27 @@ export async function orderRoutes(app: FastifyInstance) {
       tags: ['Orders'],
       summary: 'Simulation: move the order to the next fulfilment status',
       description:
-        'Training helper that plays the seller and the courier: paid → assembling → delivering → delivered. ' +
-        'Other statuses → 409 ORDER_FINAL. (The seller-admin API of SRS API-31 comes later.)',
+        'Training helper that plays the warehouse and the courier: paid → assembling → delivering → delivered. ' +
+        'Other statuses → 409 ORDER_FINAL. The seller-admin API is PATCH /admin/orders/{id}/status.',
       security: BUYER_SECURITY,
       params: idParam,
       querystring: { type: 'object', properties: { ...langQuery } },
       response: { 200: { $ref: 'Order#' }, ...errors(401, 404, 409) },
     },
     handler: async (request) => {
-      const { tenant } = request.lab!;
-      const order = await app.prisma.order.findFirst({ where: orderWhere(request), include: orderInclude });
-      if (!order) throw notFound('Order');
+      const { tenant, now } = request.lab!;
+      const order = await findOrder(app.prisma, ownWhere(request));
       const next = NEXT_STATUS[order.status];
       if (!next) throw conflict('ORDER_FINAL', `Order in status "${order.status}" has no next status`);
       const updated = await app.prisma.$transaction(async (tx) => {
-        const moved = await tx.order.updateMany({ where: { id: order.id, tenantId: tenant.id, status: order.status }, data: { status: next } });
+        const moved = await tx.order.updateMany({
+          where: { id: order.id, tenantId: tenant.id, status: order.status },
+          data: { status: next, ...(next === 'delivered' ? { deliveredAt: now } : {}) },
+        });
         if (!moved.count) throw conflict('ORDER_CHANGED', 'Order status changed meanwhile, reload it');
-        await tx.orderStatusHistory.create({ data: { tenantId: tenant.id, orderId: order.id, fromStatus: order.status, toStatus: next, reason: 'simulation' } });
+        await tx.orderStatusHistory.create({
+          data: { tenantId: tenant.id, orderId: order.id, fromStatus: order.status, toStatus: next, reason: 'simulation', actorRole: 'system' },
+        });
         return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
       });
       return orderDto(updated, langOf(request.query, request.headers['accept-language']));

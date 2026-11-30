@@ -6,6 +6,7 @@ import { api, type OrderSummary, type Page } from '@/lib/api';
 import { useLab } from '@/lib/lab-context';
 import { ErrorNote } from '@/components/ErrorNote';
 import { RequireBuyer, StatusPill } from '@/components/RequireBuyer';
+import { bakuDateTime } from '@/lib/format';
 
 function OrdersInner() {
   const { t, locale, money } = useLab();
@@ -13,7 +14,7 @@ function OrdersInner() {
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
-    api<Page<OrderSummary>>('/orders?limit=50').then(setData).catch(setError);
+    api<Page<OrderSummary>>('/orders?limit=10').then(setData).catch(setError);
   }, []);
 
   if (!data) return error ? <ErrorNote error={error} /> : <p className="py-16 text-center text-gray-500">{t('common.loading')}</p>;
@@ -35,7 +36,7 @@ function OrdersInner() {
                   {o.number}
                 </span>
                 <StatusPill status={o.status} />
-                <span className="text-sm text-gray-500">{new Date(o.createdAt).toLocaleString(locale === 'en' ? 'en-GB' : locale)}</span>
+                <span className="text-sm text-gray-500" data-testid="order-row-date">{bakuDateTime(o.createdAt)}</span>
                 <span className="ml-auto font-bold" data-testid="order-row-total">
                   {money(o.total)}
                 </span>

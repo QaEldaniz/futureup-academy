@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, tokens, type Cart, type Tenant, type User } from './api';
 import { formatMoney, translate, type DictKey, type Locale } from '@/i18n/dict';
+import type { Features } from './ui-features';
 
 interface LabState {
   locale: Locale;
@@ -10,6 +11,8 @@ interface LabState {
   money: (v: string | number) => string;
   /** null = not loaded yet; false = no sandbox token */
   tenant: Tenant | null | false;
+  /** Opaque storefront switches of the tenant's release (lib/ui-features.ts). */
+  features: Features;
   user: User | null;
   cartCount: number;
   ready: boolean;
@@ -71,7 +74,7 @@ export function LabProvider({ locale, children }: { locale: Locale; children: Re
     }
     if (tokens.buyer()) {
       try {
-        setUser(await api<User>('/auth/me'));
+        setUser(await api<User>('/me'));
       } catch {
         setUser(null);
       }
@@ -90,6 +93,7 @@ export function LabProvider({ locale, children }: { locale: Locale; children: Re
       t: (key, vars) => translate(locale, key, vars),
       money: (v) => formatMoney(v, locale),
       tenant,
+      features: tenant ? tenant.features : null,
       user,
       cartCount,
       ready,
@@ -97,7 +101,7 @@ export function LabProvider({ locale, children }: { locale: Locale; children: Re
         const r = await api<{ tenant: Tenant; tenantToken: string }>('/tenants/dev', { method: 'POST', body: { name: 'Dev sandbox (lab-web)' } });
         tokens.setTenant(r.tenantToken);
         tokens.setBuyer(null);
-        setTenant(r.tenant);
+        setTenant(await api<Tenant>('/tenant').catch(() => r.tenant));
         setUser(null);
         setCartCount(0);
       },

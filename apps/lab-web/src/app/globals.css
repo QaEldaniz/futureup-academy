@@ -38,6 +38,29 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Product title of a catalog card without the 2-line clamp: fine from 375 px, overlaps the price below that. */
+.fm-title-noclamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@media (max-width: 374px) {
+  .fm-title-noclamp {
+    display: block;
+    -webkit-line-clamp: unset;
+    height: 2.5rem;
+    min-height: 2.5rem;
+    overflow: visible;
+    position: relative;
+    z-index: 1;
+  }
+  .fm-card:has(.fm-title-noclamp) {
+    height: 320px;
+    overflow: hidden;
+  }
+}
+
 /* Tailwind 4: reusable classes are declared with @utility. */
 @utility btn {
   @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;

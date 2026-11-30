@@ -282,9 +282,12 @@ export const PROMO_CODES: PromoDef[] = [
 
 /** SRS §4: test accounts created in every tenant on reset (local/dev credentials, not secrets). */
 export const TEST_ACCOUNTS = [
-  { key: 'aysel', email: 'aysel@futuremart.az', password: 'Aysel2026', name: 'Aysel Məmmədova', phone: '+994501112233', birthDate: '1998-03-21' },
-  { key: 'leyla', email: 'leyla@futuremart.az', password: 'Leyla2026', name: 'Leyla Həsənova', phone: '+994552223344', birthDate: '1995-07-14' },
-  { key: 'tural', email: 'tural@futuremart.az', password: 'Tural2026', name: 'Tural Əliyev', phone: '+994703334455', birthDate: '2001-11-02' },
+  { key: 'aysel', email: 'aysel@futuremart.az', password: 'Aysel2026', firstName: 'Aysel', lastName: 'Məmmədova', role: 'buyer', phone: '+994503001001', birthDate: '1998-03-21' },
+  { key: 'leyla', email: 'leyla@futuremart.az', password: 'Leyla2026', firstName: 'Leyla', lastName: 'Həsənova', role: 'buyer', phone: '+994553002002', birthDate: '1995-07-14' },
+  { key: 'tural', email: 'tural@futuremart.az', password: 'Tural2026', firstName: 'Tural', lastName: 'Əliyev', role: 'buyer', phone: '+994703334455', birthDate: '2001-11-02' },
+  // SRS §4: «Texno Bazar (админ)» — seller-admin who sees every order of the tenant; «Support».
+  { key: 'texno', email: 'texno@futuremart.az', password: 'Texno2026', firstName: 'Texno', lastName: 'Bazar', role: 'seller_admin', phone: '+994124400101', birthDate: '1990-01-01' },
+  { key: 'support', email: 'support@futuremart.az', password: 'Support2026', firstName: 'Support', lastName: 'FutureMart', role: 'support', phone: '+994124400102', birthDate: '1990-01-01' },
 ] as const;
 
 /** Business-rule constants (SRS v1.0). */

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '../db.js';
 import { notFound } from '../lib/errors.js';
+import { isoBaku } from '../lib/time.js';
 import { errors, TENANT_SECURITY } from '../schemas.js';
 
 export async function logRoutes(app: FastifyInstance) {
@@ -37,10 +38,12 @@ export async function logRoutes(app: FastifyInstance) {
         path: r.path,
         status: r.status,
         ms: r.ms,
+        level: r.level,
+        message: r.message,
         errorCode: r.errorCode,
         body: r.bodySnippet,
         userId: r.userId,
-        createdAt: r.createdAt,
+        createdAt: isoBaku(r.createdAt),
       }));
     },
   });
