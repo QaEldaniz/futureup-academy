@@ -8,9 +8,11 @@ export function middleware(request: NextRequest) {
   if ((LOCALES as readonly string[]).includes(first)) return NextResponse.next();
   const preferred = request.headers.get('accept-language')?.slice(0, 2);
   const locale = preferred === 'ru' || preferred === 'en' ? preferred : DEFAULT_LOCALE;
-  // Relative Location: behind nginx the app listens on 127.0.0.1:3100, so nextUrl's host is internal.
-  const location = `/${locale}${pathname === '/' ? '' : pathname}${request.nextUrl.search}`;
-  return new NextResponse(null, { status: 307, headers: { Location: location } });
+  // Behind nginx the app listens on 127.0.0.1:3100, so nextUrl's host is internal: use the public host.
+  const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || request.nextUrl.host;
+  const proto = (request.headers.get('x-forwarded-proto') || request.nextUrl.protocol.replace(':', '')).split(',')[0];
+  const url = new URL(`/${locale}${pathname === '/' ? '' : pathname}${request.nextUrl.search}`, `${proto}://${host}`);
+  return NextResponse.redirect(url);
 }
 
 export const config = {
