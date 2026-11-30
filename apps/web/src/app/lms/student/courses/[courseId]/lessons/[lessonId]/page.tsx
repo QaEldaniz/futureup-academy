@@ -262,7 +262,9 @@ export default function LessonViewPage() {
               return (
                 <Link
                   key={a.id}
-                  href={`/lms/student/courses/${courseId}/assignments?assignment=${a.id}`}
+                  href={`/lms/student/courses/${courseId}/assignments?assignment=${a.id}&from=lesson&lesson=${lessonId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex items-center justify-between gap-4 p-4 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-300 transition-all"
                 >
                   <div className="flex items-start gap-3 min-w-0">
@@ -287,7 +289,9 @@ export default function LessonViewPage() {
               return (
                 <Link
                   key={q.id}
-                  href={`/lms/student/courses/${courseId}/quizzes`}
+                  href={`/lms/student/courses/${courseId}/quizzes?quiz=${q.id}&from=lesson&lesson=${lessonId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex items-center justify-between gap-4 p-4 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-300 transition-all"
                 >
                   <div className="flex items-start gap-3 min-w-0">

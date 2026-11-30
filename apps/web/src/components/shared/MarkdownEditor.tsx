@@ -4,7 +4,7 @@ import { useState, useRef, useCallback } from 'react';
 import {
   Bold, Italic, Heading1, Heading2, Heading3, List, ListOrdered,
   Code, Quote, Image, Link2, Table, Minus, CheckSquare,
-  Eye, EyeOff, FileCode, Braces, Terminal,
+  Eye, EyeOff, FileCode, Braces, Terminal, ImagePlus, Loader2,
 } from 'lucide-react';
 import MarkdownRenderer from './MarkdownRenderer';
 
@@ -14,6 +14,13 @@ interface MarkdownEditorProps {
   placeholder?: string;
   minRows?: number;
   label?: string;
+  /**
+   * Uploads an image and resolves to its URL. When set, the toolbar gets an "insert image" button
+   * that uploads the chosen file and inserts `![](url)` at the cursor.
+   */
+  onUploadImage?: (file: File) => Promise<string>;
+  /** Texts of the upload button (i18n by the caller). */
+  uploadLabels?: { insert: string; uploading: string; failed: string; imageOnly: string };
 }
 
 interface ToolbarButton {
@@ -61,9 +68,45 @@ const TOOLBAR_GROUPS: ToolbarButton[][] = [
   ],
 ];
 
-export default function MarkdownEditor({ value, onChange, placeholder, minRows = 12, label }: MarkdownEditorProps) {
+export default function MarkdownEditor({ value, onChange, placeholder, minRows = 12, label, onUploadImage, uploadLabels }: MarkdownEditorProps) {
   const [showPreview, setShowPreview] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const handleImageFile = async (file: File | undefined) => {
+    if (!file || !onUploadImage) return;
+    setUploadError(null);
+    if (!file.type.startsWith('image/')) {
+      setUploadError(uploadLabels?.imageOnly || 'Please choose an image file');
+      return;
+    }
+    // Remember the cursor before the async upload
+    const textarea = textareaRef.current;
+    const start = textarea ? textarea.selectionStart : value.length;
+    const end = textarea ? textarea.selectionEnd : value.length;
+    setUploading(true);
+    try {
+      const url = await onUploadImage(file);
+      const current = textarea ? textarea.value : value; // text may have changed during the upload
+      const at = Math.min(start, current.length);
+      const to = Math.min(Math.max(end, at), current.length);
+      const snippet = `${at > 0 && current[at - 1] !== '\n' ? '\n' : ''}![](${url})\n`;
+      onChange(current.substring(0, at) + snippet + current.substring(to));
+      requestAnimationFrame(() => {
+        if (!textarea) return;
+        textarea.focus();
+        textarea.setSelectionRange(at + snippet.length, at + snippet.length);
+      });
+    } catch (err) {
+      console.error('Image upload failed:', err);
+      setUploadError(uploadLabels?.failed || 'Could not upload the image');
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
 
   const handleToolbarClick = useCallback((btn: ToolbarButton) => {
     const textarea = textareaRef.current;
@@ -173,7 +216,34 @@ export default function MarkdownEditor({ value, onChange, placeholder, minRows =
                 })}
               </div>
             ))}
+            {onUploadImage && (
+              <div className="flex items-center">
+                <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-1" />
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleImageFile(e.target.files?.[0])}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
+                  title={uploadLabels?.insert || 'Insert image'}
+                  className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-primary-700 dark:text-primary-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors disabled:opacity-60"
+                >
+                  {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />}
+                  {uploading ? (uploadLabels?.uploading || 'Uploading…') : (uploadLabels?.insert || 'Insert image')}
+                </button>
+              </div>
+            )}
           </div>
+          {uploadError && (
+            <div className="px-3 py-1.5 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 border-b border-gray-200 dark:border-gray-700">
+              {uploadError}
+            </div>
+          )}
 
           {/* Textarea */}
           <textarea

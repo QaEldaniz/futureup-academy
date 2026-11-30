@@ -1307,6 +1307,9 @@ export async function quizRoutes(server: FastifyInstance) {
                 correctAnswer: attempt.quiz.showResults ? true : false,
                 explanation: attempt.quiz.showResults ? true : false,
                 points: true,
+                // Module trainer: the lesson a question comes from (results show where mistakes cluster)
+                sourceLessonId: true,
+                sourceLesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
               },
             },
           },
@@ -1409,7 +1412,7 @@ export async function quizRoutes(server: FastifyInstance) {
         },
         answers: {
           include: {
-            question: true,
+            question: { include: { sourceLesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } } } },
           },
         },
       },
@@ -1446,6 +1449,32 @@ export async function quizRoutes(server: FastifyInstance) {
   // ==========================================
   // PRACTICE BOARD (Тренажёр тестов)
   // ==========================================
+
+  // GET /student/practice/courses — how many practice tests each of my courses has (the board pre-selects a
+  // course that has tests). Counts the same tests the per-course board lists: a test tied to a lesson that
+  // is not open for the student's group is not counted; a locked module trainer is (the board shows it).
+  server.get('/student/practice/courses', { preHandler: [studentAuth] }, async (request, reply) => {
+    const { id } = request.user;
+    const enrollments = await server.prisma.studentCourse.findMany({
+      where: { studentId: id },
+      select: { courseId: true },
+    });
+    const courseIds = enrollments.map((e) => e.courseId);
+    if (courseIds.length === 0) return reply.send({ success: true, data: [] });
+
+    const quizzes = await server.prisma.quiz.findMany({
+      where: { courseId: { in: courseIds }, kind: 'PRACTICE', isActive: true, isPublished: true },
+      select: { courseId: true, lessonId: true },
+    });
+    const withLesson = [...new Set(quizzes.filter((q) => q.lessonId).map((q) => q.courseId))];
+    const accessMap = await studentAccessMap(server.prisma, id, withLesson);
+    const counts = new Map<string, number>(courseIds.map((cid) => [cid, 0]));
+    for (const q of quizzes) {
+      if (q.lessonId && !accessMap.get(q.courseId)!.openIds.has(q.lessonId)) continue;
+      counts.set(q.courseId, (counts.get(q.courseId) || 0) + 1);
+    }
+    return reply.send({ success: true, data: [...counts].map(([courseId, count]) => ({ courseId, count })) });
+  });
 
   // GET /student/courses/:courseId/practice — published practice tests of a course grouped by category, with my stats
   server.get('/student/courses/:courseId/practice', { preHandler: [studentAuth] }, async (request, reply) => {

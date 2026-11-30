@@ -73,6 +73,8 @@ export default function StudentPracticePage() {
   const { token } = useAuthStore();
 
   const [courses, setCourses] = useState<CourseOption[]>([]);
+  // Practice tests per course (null when the counts could not be loaded)
+  const [testCounts, setTestCounts] = useState<Record<string, number> | null>(null);
   const [courseId, setCourseId] = useState('');
   const [category, setCategory] = useState<Category>('materials');
   const [tests, setTests] = useState<Record<Category, PracticeTest[]>>({ materials: [], logic: [], interview: [] });
@@ -82,19 +84,36 @@ export default function StudentPracticePage() {
   const readOnly = useViewAsReadOnly();
   const [loadingTests, setLoadingTests] = useState(false);
 
-  // Student's courses (pre-select ?course=<id> when coming back from a test)
+  // Student's courses (pre-select ?course=<id> when coming back from a test, otherwise the first
+  // course that has practice tests — a student with many courses must not land on an empty one)
   useEffect(() => {
     (async () => {
       try {
-        const res = await authFetch(`${API_URL}/api/student/courses`, { headers: { Authorization: `Bearer ${token}` } });
+        const headers = { Authorization: `Bearer ${token}` };
+        const [res, countsRes] = await Promise.all([
+          authFetch(`${API_URL}/api/student/courses`, { headers }),
+          authFetch(`${API_URL}/api/quizzes/student/practice/courses`, { headers }).catch(() => null),
+        ]);
         const data = await res.json();
+        let counts: Record<string, number> | null = null;
+        try {
+          const cj = countsRes && countsRes.ok ? await countsRes.json() : null;
+          if (cj?.success) counts = Object.fromEntries((cj.data || []).map((r: any) => [r.courseId, r.count]));
+        } catch { /* counts are optional */ }
         if (data.success) {
-          const list: CourseOption[] = (data.data || [])
+          let list: CourseOption[] = (data.data || [])
             .filter((e: any) => e.course)
             .map((e: any) => ({ id: e.course.id, titleAz: e.course.titleAz, titleRu: e.course.titleRu, titleEn: e.course.titleEn }));
+          if (counts) {
+            // Courses with tests first (stable: keeps the original order inside each group)
+            const c = counts;
+            list = [...list.filter((x) => (c[x.id] || 0) > 0), ...list.filter((x) => !(c[x.id] > 0))];
+          }
           setCourses(list);
+          setTestCounts(counts);
           const wanted = new URLSearchParams(window.location.search).get('course');
-          setCourseId(list.find((c) => c.id === wanted)?.id || list[0]?.id || '');
+          const firstWithTests = counts ? list.find((x) => (counts![x.id] || 0) > 0) : undefined;
+          setCourseId(list.find((c) => c.id === wanted)?.id || firstWithTests?.id || list[0]?.id || '');
         }
       } catch (err) {
         console.error('Failed to fetch courses:', err);
@@ -114,7 +133,10 @@ export default function StudentPracticePage() {
       const data = await res.json();
       if (data.success) {
         const c = data.data.categories || {};
-        setTests({ materials: c.materials || [], logic: c.logic || [], interview: c.interview || [] });
+        const next: Record<Category, PracticeTest[]> = { materials: c.materials || [], logic: c.logic || [], interview: c.interview || [] };
+        setTests(next);
+        // Stay on the current tab when it has tests, otherwise switch to the first one that has
+        setCategory((prev) => (next[prev].length > 0 ? prev : CATEGORIES.find(({ key }) => next[key].length > 0)?.key ?? prev));
       }
     } catch (err) {
       console.error('Failed to fetch practice tests:', err);
@@ -175,9 +197,13 @@ export default function StudentPracticePage() {
               onChange={(e) => setCourseId(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             >
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>{tField(c, 'title')}</option>
-              ))}
+              {courses.map((c) => {
+                const n = testCounts ? testCounts[c.id] || 0 : null;
+                const suffix = n === null ? '' : n > 0 ? ` · ${t('practiceCourseTests', { n })}` : ` · ${t('practiceCourseNoTests')}`;
+                return (
+                  <option key={c.id} value={c.id}>{tField(c, 'title')}{suffix}</option>
+                );
+              })}
             </select>
           </div>
         )}

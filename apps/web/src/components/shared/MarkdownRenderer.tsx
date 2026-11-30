@@ -11,6 +11,10 @@ import { useState } from 'react';
 interface MarkdownRendererProps {
   content: string;
   className?: string;
+  /** When set, images become zoomable: a click opens them (e.g. in a lightbox) instead of bubbling up. */
+  onImageClick?: (src: string, alt: string) => void;
+  /** Tooltip / accessible label of a zoomable image. */
+  zoomLabel?: string;
 }
 
 function CopyButton({ code }: { code: string }) {
@@ -31,7 +35,7 @@ function CopyButton({ code }: { code: string }) {
   );
 }
 
-export default function MarkdownRenderer({ content, className = '' }: MarkdownRendererProps) {
+export default function MarkdownRenderer({ content, className = '', onImageClick, zoomLabel }: MarkdownRendererProps) {
   if (!content) return null;
 
   return (
@@ -112,16 +116,29 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
           },
 
           // Images with zoom and caption
-          img({ src, alt, ...props }) {
+          img({ src, alt, node, ...props }) {
+            const zoom = onImageClick && typeof src === 'string' && src
+              ? () => onImageClick(src, alt || '')
+              : null;
             return (
               <figure className="my-4">
                 <div className="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
                   <img
                     src={src}
                     alt={alt || ''}
-                    className="max-w-full h-auto mx-auto"
+                    className={`max-w-full h-auto mx-auto ${zoom ? 'max-h-[60vh] object-contain cursor-zoom-in' : ''}`}
                     loading="lazy"
                     {...props}
+                    {...(zoom ? {
+                      role: 'button',
+                      tabIndex: 0,
+                      title: zoomLabel,
+                      'aria-label': alt || zoomLabel,
+                      onClick: (e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault(); zoom(); },
+                      onKeyDown: (e: React.KeyboardEvent) => {
+                        if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); zoom(); }
+                      },
+                    } : {})}
                   />
                 </div>
                 {alt && (
@@ -188,8 +205,11 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
           },
 
           // Paragraphs
-          p({ children }) {
-            return <p className="my-2 text-sm leading-relaxed text-gray-700 dark:text-gray-300">{children}</p>;
+          // (a paragraph holding an image renders as <div>: the image becomes a <figure>, invalid inside <p>)
+          p({ node, children }) {
+            const hasImage = node?.children?.some((c) => c.type === 'element' && c.tagName === 'img');
+            const Tag = hasImage ? 'div' : 'p';
+            return <Tag className="my-2 text-sm leading-relaxed text-gray-700 dark:text-gray-300">{children}</Tag>;
           },
 
           // Checkboxes (GFM task lists)
