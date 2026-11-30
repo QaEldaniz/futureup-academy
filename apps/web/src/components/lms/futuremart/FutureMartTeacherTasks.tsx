@@ -100,10 +100,10 @@ export default function FutureMartTeacherTasks({ courseId, lessonId, groupId, re
             <button onClick={onOpen} disabled={!data.configured} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:opacity-50">
               <ExternalLink className="w-4 h-4" /> {tx.open}
             </button>
-            <a href={data.links.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm">
+            <a href={data.links.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200 hover:border-orange-300">
               <FileCode2 className="w-4 h-4" /> Swagger API
             </a>
-            <Link href={`/lms/teacher/courses/${courseId}/bug-reports`} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm">
+            <Link href={`/lms/teacher/courses/${courseId}/bug-reports`} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200 hover:border-orange-300">
               <Bug className="w-4 h-4" /> {tx.reports}
             </Link>
             {group && (

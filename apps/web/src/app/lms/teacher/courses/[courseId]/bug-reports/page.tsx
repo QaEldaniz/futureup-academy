@@ -104,14 +104,14 @@ export default function BugReportsPage() {
             <option value="">{tx.all}</option>
             {VERDICTS.map((v) => <option key={v} value={v}>{tx.verdict[v]}</option>)}
           </select>
-          <button onClick={downloadCsv} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm"><Download className="w-4 h-4" /> {tx.csv}</button>
+          <button onClick={downloadCsv} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200 hover:border-orange-300"><Download className="w-4 h-4" /> {tx.csv}</button>
         </div>
       </div>
 
       {data && data.students.length > 0 && (
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 overflow-x-auto">
           <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">{tx.students}</h2>
-          <table className="w-full text-sm" data-testid="br-students">
+          <table className="w-full text-sm text-gray-800 dark:text-gray-200" data-testid="br-students">
             <thead><tr className="text-left text-xs text-gray-500">
               <th className="py-1 pr-3">{tx.student}</th><th className="pr-3">{tx.group}</th><th className="pr-3">{tx.total}</th><th className="pr-3">{tx.found}</th>
               <th className="pr-3">{tx.dup}</th><th className="pr-3">{tx.nab}</th><th className="pr-3">{tx.unk}</th><th>{tx.quality}</th>
