@@ -246,3 +246,18 @@ export interface LogEntry {
   userId: string | null;
   createdAt: string;
 }
+
+/** POST /api/lab/sql — read-only console over the data of the sandbox. */
+export interface SqlResult {
+  columns: Array<{ name: string; type: string }>;
+  rows: unknown[][];
+  rowCount: number;
+  truncated: boolean;
+  ms: number;
+}
+export interface SqlSchema {
+  enabled: boolean;
+  rowLimit: number;
+  timeoutMs: number;
+  tables: Array<{ table: string; note: string; columns: Array<{ name: string; type: string }> }>;
+}

@@ -280,14 +280,33 @@ export const PROMO_CODES: PromoDef[] = [
   { code: 'ERZAQ3', type: 'fixed', value: 3, minOrder: 15, categorySlug: 'grocery', validFrom: '2020-01-01T00:00:00+04:00', validTo: '2099-12-31T23:59:59+04:00', descriptionRu: '−3 ₼ на «Ərzaq» от 15 ₼' },
 ];
 
-/** SRS §4: test accounts created in every tenant on reset (local/dev credentials, not secrets). */
+/**
+ * SRS §4: test accounts created in every tenant on reset — fictional stand-only credentials, not secrets.
+ * Single source of truth: the seed uses them, GET /api/lab/test-accounts lists them (the LMS «Стенд FutureMart»
+ * block shows that list to students), apps/lab-api/test/helpers.ts logs in with them.
+ */
 export const TEST_ACCOUNTS = [
-  { key: 'aysel', email: 'aysel@futuremart.az', password: 'Aysel2026', firstName: 'Aysel', lastName: 'Məmmədova', role: 'buyer', phone: '+994503001001', birthDate: '1998-03-21' },
-  { key: 'leyla', email: 'leyla@futuremart.az', password: 'Leyla2026', firstName: 'Leyla', lastName: 'Həsənova', role: 'buyer', phone: '+994553002002', birthDate: '1995-07-14' },
-  { key: 'tural', email: 'tural@futuremart.az', password: 'Tural2026', firstName: 'Tural', lastName: 'Əliyev', role: 'buyer', phone: '+994703334455', birthDate: '2001-11-02' },
+  {
+    key: 'aysel', email: 'aysel@futuremart.az', password: 'Aysel2026', firstName: 'Aysel', lastName: 'Məmmədova', role: 'buyer', phone: '+994503001001', birthDate: '1998-03-21',
+    note: { az: 'Alıcı, sifarişi yoxdur — bütün promokodlar işləyir', ru: 'Покупатель, заказов нет — работают все промокоды', en: 'Buyer, no orders — every promo code works' },
+  },
+  {
+    key: 'leyla', email: 'leyla@futuremart.az', password: 'Leyla2026', firstName: 'Leyla', lastName: 'Həsənova', role: 'buyer', phone: '+994553002002', birthDate: '1995-07-14',
+    note: { az: 'Alıcı, iki çatdırılmış sifariş (5 və 20 gün əvvəl)', ru: 'Покупатель, два доставленных заказа (5 и 20 дней назад)', en: 'Buyer, two delivered orders (5 and 20 days ago)' },
+  },
+  {
+    key: 'tural', email: 'tural@futuremart.az', password: 'Tural2026', firstName: 'Tural', lastName: 'Əliyev', role: 'buyer', phone: '+994703334455', birthDate: '2001-11-02',
+    note: { az: 'Alıcı, sifarişi yoxdur', ru: 'Покупатель, заказов нет', en: 'Buyer, no orders' },
+  },
   // SRS §4: «Texno Bazar (админ)» — seller-admin who sees every order of the tenant; «Support».
-  { key: 'texno', email: 'texno@futuremart.az', password: 'Texno2026', firstName: 'Texno', lastName: 'Bazar', role: 'seller_admin', phone: '+994124400101', birthDate: '1990-01-01' },
-  { key: 'support', email: 'support@futuremart.az', password: 'Support2026', firstName: 'Support', lastName: 'FutureMart', role: 'support', phone: '+994124400102', birthDate: '1990-01-01' },
+  {
+    key: 'texno', email: 'texno@futuremart.az', password: 'Texno2026', firstName: 'Texno', lastName: 'Bazar', role: 'seller_admin', phone: '+994124400101', birthDate: '1990-01-01',
+    note: { az: 'Satıcı-admin «Texno Bazar»: bütün sifarişlər, statuslar, qiymətlər', ru: 'Продавец-админ «Texno Bazar»: все заказы, статусы, цены', en: 'Seller admin "Texno Bazar": all orders, statuses, prices' },
+  },
+  {
+    key: 'support', email: 'support@futuremart.az', password: 'Support2026', firstName: 'Support', lastName: 'FutureMart', role: 'support', phone: '+994124400102', birthDate: '1990-01-01',
+    note: { az: 'Dəstək: ləğvetmə və geri qaytarma', ru: 'Поддержка: отмены и возвраты', en: 'Support: cancellations and refunds' },
+  },
 ] as const;
 
 /** Business-rule constants (SRS v1.0). */

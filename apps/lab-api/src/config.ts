@@ -28,6 +28,21 @@ export interface LabConfig {
   lmsTokenTtl: string;
   /** LMS calls per minute (all students come through the one LMS server IP). */
   lmsRateLimitMax: number;
+  /**
+   * SQL console (POST /api/lab/sql): connection URL of the read-only role `futuremart_sql`
+   * (apps/lab-api/prisma/sql/sql-reader-role.sql). null = the console answers 503 SQL_DISABLED.
+   */
+  sqlDatabaseUrl: string | null;
+  /** statement_timeout of a console query, ms (SRS lessons: 3 s). */
+  sqlTimeoutMs: number;
+  /** Max rows returned by a console query (more → truncated: true). */
+  sqlRowLimit: number;
+  /** Console queries per minute per sandbox. */
+  sqlRateLimitMax: number;
+  /** Max sandboxes reset by one POST /groups/reset (the LMS «Сбросить данные группы»). */
+  groupResetMax: number;
+  /** Max team sandboxes per LMS group. */
+  teamsPerGroupMax: number;
 }
 
 function parseEnvByHost(raw: string | undefined): Map<string, Environment> {
@@ -72,6 +87,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     lmsMaxSkewSec: Number(env.LAB_LMS_MAX_SKEW_SEC || 120),
     lmsTokenTtl: env.LAB_LMS_TOKEN_TTL || '12h',
     lmsRateLimitMax: Number(env.LAB_LMS_RATE_LIMIT_MAX || 600),
+    sqlDatabaseUrl: env.LAB_SQL_DATABASE_URL || null,
+    sqlTimeoutMs: Math.min(Math.max(Number(env.LAB_SQL_TIMEOUT_MS || 3000), 100), 30_000),
+    sqlRowLimit: Math.min(Math.max(Number(env.LAB_SQL_ROW_LIMIT || 500), 1), 5000),
+    sqlRateLimitMax: Number(env.LAB_SQL_RATE_LIMIT_MAX || 30),
+    groupResetMax: Number(env.LAB_GROUP_RESET_MAX || 100),
+    teamsPerGroupMax: Number(env.LAB_TEAMS_PER_GROUP_MAX || 20),
   };
   return { ...cfg, ...overrides };
 }

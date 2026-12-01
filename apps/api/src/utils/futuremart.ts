@@ -60,8 +60,19 @@ export function signLabBody(secret: string, raw: string) {
   return `sha256=${createHmac('sha256', secret).update(raw, 'utf8').digest('hex')}`;
 }
 
+/**
+ * lab-api answers that are about the request itself (not a broken integration) and are passed on to
+ * the client with their code: not a team member, team not found, duplicate team name, rate limit…
+ * 401 (signature / clock) and 5xx stay a generic 502.
+ */
+const PASS_THROUGH = new Set([400, 403, 404, 409, 429]);
+
 /** Signed POST to lab-api (`path` under /api/lab). Throws LabError on any failure. */
-export async function labCall<T = any>(path: string, body: Record<string, unknown>, opts: { tenantToken?: string; signed?: boolean } = {}): Promise<T> {
+export async function labCall<T = any>(
+  path: string,
+  body: Record<string, unknown>,
+  opts: { tenantToken?: string; signed?: boolean; timeoutMs?: number } = {},
+): Promise<T> {
   const c = futuremartConfig();
   if (!c.enabled) throw new LabError(503, 'FUTUREMART_DISABLED', 'FutureMart integration is not configured');
   const signed = opts.signed !== false;
@@ -71,7 +82,7 @@ export async function labCall<T = any>(path: string, body: Record<string, unknow
   if (opts.tenantToken) headers['x-lab-tenant'] = opts.tenantToken;
   let res: Response;
   try {
-    res = await fetch(`${c.apiUrl}/api/lab${path}`, { method: 'POST', headers, body: raw, signal: AbortSignal.timeout(15_000) });
+    res = await fetch(`${c.apiUrl}/api/lab${path}`, { method: 'POST', headers, body: raw, signal: AbortSignal.timeout(opts.timeoutMs ?? 15_000) });
   } catch (err) {
     throw new LabError(502, 'FUTUREMART_UNAVAILABLE', `FutureMart is unavailable: ${(err as Error).message}`);
   }
@@ -82,9 +93,45 @@ export async function labCall<T = any>(path: string, body: Record<string, unknow
     /* empty body */
   }
   if (!res.ok) {
-    throw new LabError(502, 'FUTUREMART_ERROR', `FutureMart answered ${res.status}: ${data?.error?.code ?? 'error'}`);
+    const code = typeof data?.error?.code === 'string' ? data.error.code : null;
+    if (code && PASS_THROUGH.has(res.status)) throw new LabError(res.status, code, String(data.error.message ?? code).slice(0, 300));
+    throw new LabError(502, 'FUTUREMART_ERROR', `FutureMart answered ${res.status}: ${code ?? 'error'}`);
   }
   return data as T;
+}
+
+export interface TestAccount {
+  email: string;
+  password: string;
+  role: 'buyer' | 'seller_admin' | 'support';
+  name: string;
+  note?: { az?: string; ru?: string; en?: string };
+}
+
+let accountsCache: { at: number; accounts: TestAccount[] } | null = null;
+
+/**
+ * Test accounts of every sandbox (SRS §4) — read from lab-api (GET /api/lab/test-accounts, the seed is the
+ * single source), cached for 10 minutes. Fictional stand-only credentials, not secrets.
+ */
+export async function testAccounts(): Promise<TestAccount[]> {
+  if (accountsCache && Date.now() - accountsCache.at < 10 * 60_000) return accountsCache.accounts;
+  const c = futuremartConfig();
+  if (!c.enabled) throw new LabError(503, 'FUTUREMART_DISABLED', 'FutureMart integration is not configured');
+  let res: Response;
+  try {
+    res = await fetch(`${c.apiUrl}/api/lab/test-accounts`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+  } catch (err) {
+    throw new LabError(502, 'FUTUREMART_UNAVAILABLE', `FutureMart is unavailable: ${(err as Error).message}`);
+  }
+  const data = (await res.json().catch(() => null)) as { accounts?: TestAccount[] } | null;
+  if (!res.ok || !Array.isArray(data?.accounts)) throw new LabError(502, 'FUTUREMART_ERROR', `FutureMart answered ${res.status}`);
+  accountsCache = { at: Date.now(), accounts: data!.accounts };
+  return accountsCache.accounts;
+}
+
+export function resetTestAccountsCache() {
+  accountsCache = null;
 }
 
 /** Course slugs with FutureMart enabled (SiteSetting `futuremart.courses` = JSON array, default ["qa-engineering"]). */
@@ -112,14 +159,17 @@ export interface HandoffInput {
   courseId: string;
   groupId: string | null;
   release?: string;
+  /** Team sandbox to open instead of the personal one (lab-api checks membership). */
+  teamId?: string | null;
 }
 
 export interface HandoffResult {
-  tenant: { id: string; release: string };
+  tenant: { id: string; release: string; name?: string; kind?: string };
   tenantToken: string;
   expiresIn: string;
   created: boolean;
   group: { id: string; release: string } | null;
+  team?: { id: string; name: string; release: string };
 }
 
 export const handoff = (input: HandoffInput) =>
@@ -130,7 +180,18 @@ export const handoff = (input: HandoffInput) =>
     courseId: input.courseId,
     groupId: input.groupId,
     ...(input.release ? { release: input.release } : {}),
+    ...(input.teamId ? { teamId: input.teamId } : {}),
   });
+
+/** Team sandbox as the LMS teacher UI sees it (lab-api /teams/list). */
+export interface LabTeam {
+  id: string;
+  name: string;
+  release: string;
+  memberIds: string[];
+  createdAt: string;
+  resetAt: string | null;
+}
 
 /** Effective verdict of a report: the teacher's override wins. */
 export const effectiveVerdict = (r: { verdict: string; teacherVerdict: string | null }) => r.teacherVerdict || r.verdict;

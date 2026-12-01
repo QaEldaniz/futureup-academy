@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { App, bearer, buildTestApp, createCourse, createStudent, createTeacher, enroll, openLessonsForUngrouped, resetDb } from './helpers';
 import { importFutureMartTasks, upsertGuideBlock } from '../src/utils/futuremart-import.js';
+import { resetTestAccountsCache } from '../src/utils/futuremart.js';
 
 // FutureMart ↔ LMS: SSO hand-off, task bank import + «Выдать группе», bug reports.
 // lab-api is replaced by a small HTTP mock that verifies the HMAC exactly like lab-api does.
@@ -14,6 +15,8 @@ import { importFutureMartTasks, upsertGuideBlock } from '../src/utils/futuremart
 const SECRET = 'lms-shared-secret-for-tests-0123456789abcdef';
 type Call = { path: string; body: any; headers: http.IncomingHttpHeaders };
 const calls: Call[] = [];
+type MockTeam = { id: string; groupId: string; name: string; release: string; memberIds: string[]; createdAt: string; resetAt: string | null };
+const teams: MockTeam[] = [];
 let labDown = false;
 let matchVerdict: (body: any) => any = () => ({ verdict: 'found', bugId: 'BUG-CAT-07' });
 
@@ -27,18 +30,54 @@ const lab = http.createServer((req, res) => {
     };
     if (labDown) return send(500, { error: { code: 'INTERNAL_ERROR' } });
     const path = (req.url || '').replace(/^\/api\/lab/, '');
+    if (req.method === 'GET' && path === '/test-accounts') {
+      calls.push({ path, body: null, headers: req.headers });
+      return send(200, { accounts: [
+        { email: 'aysel@futuremart.az', password: 'Aysel2026', role: 'buyer', name: 'Aysel Məmmədova', note: { ru: 'Покупатель, заказов нет' } },
+        { email: 'texno@futuremart.az', password: 'Texno2026', role: 'seller_admin', name: 'Texno Bazar', note: { ru: 'Продавец-админ' } },
+      ] });
+    }
     const body = raw ? JSON.parse(raw) : {};
     calls.push({ path, body, headers: req.headers });
     if (path === '/reset') {
-      return req.headers['x-lab-tenant'] === 'tok-123' ? send(200, { ok: true, ms: 42, products: 300 }) : send(401, { error: { code: 'UNAUTHORIZED' } });
+      return ['tok-123', 'tok-team'].includes(String(req.headers['x-lab-tenant'])) ? send(200, { ok: true, ms: 42, products: 300 }) : send(401, { error: { code: 'UNAUTHORIZED' } });
     }
     const sig = `sha256=${createHmac('sha256', SECRET).update(raw).digest('hex')}`;
     if (req.headers['x-lab-signature'] !== sig) return send(401, { error: { code: 'BAD_SIGNATURE' } });
     if (Math.abs(Date.now() / 1000 - body.ts) > 120 || typeof body.nonce !== 'string') return send(401, { error: { code: 'STALE_REQUEST' } });
     if (path === '/tenants/lms') {
+      if (body.teamId) {
+        const team = teams.find((t) => t.id === body.teamId && t.groupId === body.groupId);
+        if (!team) return send(404, { error: { code: 'TEAM_NOT_FOUND', message: 'Team sandbox not found in this group' } });
+        if (body.role === 'student' && !team.memberIds.includes(body.lmsUserId)) return send(403, { error: { code: 'NOT_A_TEAM_MEMBER', message: 'Not a member of this team' } });
+        return send(200, { tenant: { id: team.id, release: team.release, kind: 'team' }, tenantToken: 'tok-team', expiresIn: '12h', created: false, group: null, team: { id: team.id, name: team.name, release: team.release } });
+      }
       return send(200, { tenant: { id: 'tenant-1', release: '1.0' }, tenantToken: 'tok-123', expiresIn: '12h', created: true, group: null });
     }
     if (path === '/groups/release') return send(200, { groupId: body.groupId, release: body.release, tenantsMoved: 3 });
+    if (path === '/groups/reset') return send(200, { groupId: body.groupId, tenantsReset: 4, teamsReset: 1, ms: 321 });
+    if (path === '/teams/list') return send(200, { groupId: body.groupId, teams: teams.filter((t) => t.groupId === body.groupId) });
+    if (path === '/teams/create') {
+      if (teams.some((t) => t.groupId === body.groupId && t.name === body.name)) return send(409, { error: { code: 'TEAM_EXISTS', message: 'A team with this name already exists in the group' } });
+      const team = { id: `team-${teams.length + 1}`, groupId: body.groupId, name: body.name, release: body.release, memberIds: body.memberIds ?? [], createdAt: new Date().toISOString(), resetAt: null };
+      teams.push(team);
+      return send(201, { team });
+    }
+    if (path === '/teams/update') {
+      const team = teams.find((t) => t.id === body.teamId && t.groupId === body.groupId);
+      if (!team) return send(404, { error: { code: 'TEAM_NOT_FOUND', message: 'nf' } });
+      Object.assign(team, { ...(body.name ? { name: body.name } : {}), ...(body.release ? { release: body.release } : {}), ...(body.memberIds ? { memberIds: body.memberIds } : {}) });
+      return send(200, { team });
+    }
+    if (path === '/teams/delete') {
+      const i = teams.findIndex((t) => t.id === body.teamId && t.groupId === body.groupId);
+      if (i < 0) return send(404, { error: { code: 'TEAM_NOT_FOUND', message: 'nf' } });
+      teams.splice(i, 1);
+      return send(200, { ok: true, teamId: body.teamId });
+    }
+    if (path === '/teams/mine') {
+      return send(200, { teams: teams.filter((t) => t.groupId === body.groupId && t.memberIds.includes(body.lmsUserId)).map((t) => ({ id: t.id, name: t.name, release: t.release, members: t.memberIds.length })) });
+    }
     if (path === '/reports/match') {
       const m = matchVerdict(body);
       return send(200, {
@@ -67,6 +106,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(app.prisma);
   calls.length = 0;
+  teams.length = 0;
+  resetTestAccountsCache();
   labDown = false;
   matchVerdict = () => ({ verdict: 'found', bugId: 'BUG-CAT-07' });
 });
@@ -298,5 +339,120 @@ describe('bug reports', () => {
     const r = await post('/api/futuremart/reports', h, { ...REPORT, courseId: course.id });
     expect(r.statusCode).toBe(201);
     expect(r.json().data.verdict).toBe('unknown');
+  });
+});
+
+describe('«Сбросить данные группы»', () => {
+  it('teacher of the course resets every sandbox of the group with one signed call; others are refused', async () => {
+    const { group, teacher, student } = await setup();
+    const url = `/api/futuremart/groups/${group.id}/reset`;
+    const r = await post(url, bearer(app, teacher.id, 'teacher'));
+    expect(r.statusCode).toBe(200);
+    expect(r.json().data).toMatchObject({ groupId: group.id, tenantsReset: 4, teamsReset: 1 });
+    const call = calls.find((c) => c.path === '/groups/reset')!;
+    expect(call.body).toMatchObject({ groupId: group.id, includeTeams: true });
+    expect(call.headers['x-lab-signature']).toMatch(/^sha256=/);
+
+    await post(url, bearer(app, teacher.id, 'teacher'), { includeTeams: false });
+    expect(calls.filter((c) => c.path === '/groups/reset').at(-1)!.body.includeTeams).toBe(false);
+
+    expect((await post(url, bearer(app, student.id, 'student'))).statusCode).toBe(403);
+    const t2 = await createTeacher(app.prisma);
+    expect((await post(url, bearer(app, t2.id, 'teacher'))).statusCode).toBe(403);
+    // 3 calls per minute per teacher (2 above + the 404 one) → the 4th is rate-limited
+    expect((await post('/api/futuremart/groups/nope/reset', bearer(app, teacher.id, 'teacher'))).statusCode).toBe(404);
+    expect((await post(url, bearer(app, teacher.id, 'teacher'))).statusCode).toBe(429);
+    // stand down → 502 (another teacher of the course, own rate-limit bucket)
+    const co = await createTeacher(app.prisma);
+    await app.prisma.teacherCourse.create({ data: { teacherId: co.id, courseId: group.courseId } });
+    labDown = true;
+    expect((await post(url, bearer(app, co.id, 'teacher'))).statusCode).toBe(502);
+  });
+});
+
+describe('team sandboxes', () => {
+  it('teacher creates / lists / edits / deletes; members must be students of the group', async () => {
+    const { course, group, teacher, student } = await setup();
+    const t = bearer(app, teacher.id, 'teacher');
+    const base = `/api/futuremart/groups/${group.id}/teams`;
+    const stranger = await createStudent(app.prisma);
+
+    expect((await post(base, t, { name: 'Команда 1', release: '1.1', memberIds: [stranger.id] })).json().code).toBe('NOT_IN_GROUP');
+    expect((await post(base, t, { name: '', release: '1.1' })).statusCode).toBe(400);
+    expect((await post(base, t, { name: 'X', release: '9.9' })).statusCode).toBe(400);
+
+    const created = await post(base, t, { name: 'Команда 1', release: '1.1', memberIds: [student.id] });
+    expect(created.statusCode).toBe(201);
+    const team = created.json().data;
+    expect(calls.find((c) => c.path === '/teams/create')!.body).toMatchObject({ groupId: group.id, name: 'Команда 1', release: '1.1', memberIds: [student.id] });
+    const dup = await post(base, t, { name: 'Команда 1', release: '1.0' });
+    expect(dup.statusCode).toBe(409);
+    expect(dup.json().code).toBe('TEAM_EXISTS');
+
+    const list = await app.inject({ method: 'GET', url: base, headers: t });
+    expect(list.statusCode).toBe(200);
+    const d = list.json().data;
+    expect(d.students.map((s: any) => s.id)).toEqual([student.id]);
+    expect(d.teams[0].members).toEqual([{ id: student.id, name: 'Test Student' }]);
+    expect(d.releases).toEqual(['1.0', '1.1', '1.2']);
+
+    const patch = await app.inject({ method: 'PATCH', url: `${base}/${team.id}`, headers: t, payload: { release: '1.0' } });
+    expect(patch.statusCode).toBe(200);
+    expect(patch.json().data.release).toBe('1.0');
+    expect((await app.inject({ method: 'PATCH', url: `${base}/${team.id}`, headers: t, payload: {} })).statusCode).toBe(400);
+
+    // students and foreign teachers cannot manage teams
+    const h = bearer(app, student.id, 'student');
+    expect((await app.inject({ method: 'GET', url: base, headers: h })).statusCode).toBe(403);
+    expect((await post(base, h, { name: 'Y', release: '1.0' })).statusCode).toBe(403);
+    const t2 = await createTeacher(app.prisma);
+    expect((await app.inject({ method: 'GET', url: base, headers: bearer(app, t2.id, 'teacher') })).statusCode).toBe(403);
+
+    const del = await app.inject({ method: 'DELETE', url: `${base}/${team.id}`, headers: t });
+    expect(del.statusCode).toBe(200);
+    expect((await app.inject({ method: 'DELETE', url: `${base}/${team.id}`, headers: t })).statusCode).toBe(404);
+    expect(course.id).toBeTruthy();
+  });
+
+  it('student: «Моя песочница / Команда» — my teams, a token for the team sandbox, reset of the team sandbox', async () => {
+    const { course, group, teacher, student } = await setup();
+    await post(`/api/futuremart/groups/${group.id}/teams`, bearer(app, teacher.id, 'teacher'), { name: 'Команда 2', release: '1.1', memberIds: [student.id] });
+    const h = bearer(app, student.id, 'student');
+    const my = await app.inject({ method: 'GET', url: `/api/futuremart/teams/my?courseId=${course.id}`, headers: h });
+    expect(my.statusCode).toBe(200);
+    expect(my.json().data).toEqual([{ id: 'team-1', name: 'Команда 2', release: '1.1', members: 1 }]);
+    expect(calls.find((c) => c.path === '/teams/mine')!.body).toMatchObject({ groupId: group.id, lmsUserId: student.id });
+
+    const s = await post('/api/futuremart/session', h, { courseId: course.id, locale: 'ru', teamId: 'team-1' });
+    expect(s.statusCode).toBe(200);
+    expect(s.json().data).toMatchObject({ url: 'https://lab-stage.example.test/ru?tenant=tok-team', team: { id: 'team-1', name: 'Команда 2', release: '1.1' } });
+    expect(calls.filter((c) => c.path === '/tenants/lms').at(-1)!.body).toMatchObject({ teamId: 'team-1', groupId: group.id, role: 'student' });
+
+    // another student of the course (same group, not a member) → 403 with the lab code
+    const other = await createStudent(app.prisma);
+    await enroll(app.prisma, other.id, course.id);
+    await app.prisma.studentCourse.update({ where: { studentId_courseId: { studentId: other.id, courseId: course.id } }, data: { groupId: group.id } });
+    const denied = await post('/api/futuremart/session', bearer(app, other.id, 'student'), { courseId: course.id, teamId: 'team-1' });
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().code).toBe('NOT_A_TEAM_MEMBER');
+    expect((await post('/api/futuremart/session', h, { courseId: course.id, teamId: '../x' })).statusCode).toBe(400);
+
+    const reset = await post('/api/futuremart/reset', h, { courseId: course.id, teamId: 'team-1' });
+    expect(reset.statusCode).toBe(200);
+    expect(calls.filter((c) => c.path === '/tenants/lms').at(-1)!.body.teamId).toBe('team-1');
+    expect(calls.filter((c) => c.path === '/reset').at(-1)!.headers['x-lab-tenant']).toBe('tok-team');
+  });
+});
+
+describe('test accounts of the stand', () => {
+  it('student and teacher get the list from lab-api (cached); parents and anonymous do not', async () => {
+    const { student, teacher } = await setup();
+    const r = await app.inject({ method: 'GET', url: '/api/futuremart/test-accounts', headers: bearer(app, student.id, 'student') });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().data.map((a: any) => a.email)).toEqual(['aysel@futuremart.az', 'texno@futuremart.az']);
+    await app.inject({ method: 'GET', url: '/api/futuremart/test-accounts', headers: bearer(app, teacher.id, 'teacher') });
+    expect(calls.filter((c) => c.path === '/test-accounts')).toHaveLength(1);
+    expect((await app.inject({ method: 'GET', url: '/api/futuremart/test-accounts' })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/api/futuremart/test-accounts', headers: bearer(app, 'p1', 'parent') })).statusCode).toBe(403);
   });
 });

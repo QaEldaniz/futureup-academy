@@ -26,12 +26,16 @@ import { orderRoutes } from './routes/orders.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { logRoutes } from './routes/logs.js';
 import { lmsRoutes } from './routes/lms.js';
+import { sqlRoutes } from './routes/sql.js';
+import { SqlConsole } from './lib/sql-console.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
     prisma: PrismaClient;
     labConfig: LabConfig;
     bugs: BugEngine;
+    /** Read-only SQL console (null when LAB_SQL_DATABASE_URL is not set). */
+    sqlConsole: SqlConsole | null;
   }
   interface FastifyRequest {
     lab?: ResolvedTenant;
@@ -90,6 +94,9 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
   app.decorate('bugs', createBugEngine(config.catalogPath));
   app.log.info({ catalog: app.bugs.catalog.source, bugs: app.bugs.catalog.bugs.length }, 'bug catalog loaded');
   if (!opts.prisma) app.addHook('onClose', async () => prisma.$disconnect());
+  const sqlConsole = config.sqlDatabaseUrl ? new SqlConsole(config.sqlDatabaseUrl, prisma, { timeoutMs: config.sqlTimeoutMs, rowLimit: config.sqlRowLimit }) : null;
+  app.decorate('sqlConsole', sqlConsole);
+  if (sqlConsole) app.addHook('onClose', async () => sqlConsole.close());
 
   registerSchemas(app);
 
@@ -143,6 +150,7 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
         { name: 'Delivery', description: 'Districts, slots, delivery price' },
         { name: 'Orders', description: 'Checkout, orders, cancel, fulfilment simulation' },
         { name: 'Logs', description: 'M15: request logs by request id' },
+        { name: 'SQL', description: 'Read-only SQL console over the data of your sandbox (lessons 2.12–2.15)' },
         { name: 'Seller admin', description: 'Seller-admin: order statuses (ORD-3), prices and seller discounts' },
         { name: 'Support', description: 'Support: cancellations and refunds (ORD-6)' },
       ],
@@ -282,6 +290,7 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
   await app.register(deliveryRoutes, { prefix: `${API_PREFIX}/delivery` });
   await app.register(orderRoutes, { prefix: `${API_PREFIX}/orders` });
   await app.register(logRoutes, { prefix: `${API_PREFIX}/logs` });
+  await app.register(sqlRoutes, { prefix: API_PREFIX });
 
   return app;
 }

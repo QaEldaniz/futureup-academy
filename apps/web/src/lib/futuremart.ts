@@ -24,11 +24,11 @@ export async function fmFetch<T = any>(path: string, init: RequestInit = {}): Pr
  * Opens the stand in a new tab. The tab is opened synchronously (inside the click handler, so popup
  * blockers allow it) and navigated once the LMS API returned the hand-off URL.
  */
-export async function openStand(courseId: string, locale: string, opts: { prod?: boolean; groupId?: string } = {}): Promise<string | null> {
+export async function openStand(courseId: string, locale: string, opts: { prod?: boolean; groupId?: string; teamId?: string | null } = {}): Promise<string | null> {
   const w = typeof window !== 'undefined' ? window.open('about:blank', '_blank') : null;
   const r = await fmFetch<{ url: string; prodUrl: string }>('/session', {
     method: 'POST',
-    body: JSON.stringify({ courseId, locale, ...(opts.groupId ? { groupId: opts.groupId } : {}) }),
+    body: JSON.stringify({ courseId, locale, ...(opts.groupId ? { groupId: opts.groupId } : {}), ...(opts.teamId ? { teamId: opts.teamId } : {}) }),
   });
   if (!r.ok || !r.data) {
     w?.close();
@@ -77,6 +77,17 @@ export const fmTexts = {
     byTeacher: 'müəllim tərəfindən',
     verdict: { found: 'Bag tapıldı', duplicate: 'Dublikat — bu bagı artıq tapmısınız', not_a_bug: 'Bag deyil — tələblərə uyğundur', unknown: 'Müəllim yoxlayacaq' } as Record<string, string>,
     required: 'Başlıq, addımlar, gözlənilən və faktiki nəticə mütləqdir',
+    sandbox: 'Qum qutusu',
+    mySandbox: 'Mənim qum qutum',
+    team: 'Komanda',
+    resetTeamConfirm: '«{name}» komanda qum qutusunun məlumatları bütün komanda üçün silinəcək. Davam edilsin?',
+    accountsTitle: 'Stendin test hesabları',
+    accountsHint: 'Hər qum qutusunda var və sıfırlamadan sonra bərpa olunur. Uydurma, yalnız stend üçün məlumatlar.',
+    accountsError: 'Hesabların siyahısını yükləmək alınmadı',
+    role: { buyer: 'Alıcı', seller_admin: 'Satıcı-admin', support: 'Dəstək' } as Record<string, string>,
+    account: 'Hesab',
+    email: 'E-poçt',
+    password: 'Şifrə',
   },
   ru: {
     blockTitle: 'Стенд FutureMart',
@@ -106,6 +117,17 @@ export const fmTexts = {
     byTeacher: 'учитель',
     verdict: { found: 'Баг найден', duplicate: 'Дубликат — этот баг вы уже нашли', not_a_bug: 'Не баг — так по требованиям', unknown: 'Проверит учитель' } as Record<string, string>,
     required: 'Заголовок, шаги, ожидаемый и фактический результат обязательны',
+    sandbox: 'Песочница',
+    mySandbox: 'Моя песочница',
+    team: 'Команда',
+    resetTeamConfirm: 'Данные командной песочницы «{name}» будут удалены для всей команды, магазин пересоздан. Продолжить?',
+    accountsTitle: 'Тестовые аккаунты стенда',
+    accountsHint: 'Есть в каждой песочнице и возвращаются после сброса. Вымышленные данные только для стенда.',
+    accountsError: 'Не удалось загрузить список аккаунтов',
+    role: { buyer: 'Покупатель', seller_admin: 'Продавец-админ', support: 'Поддержка' } as Record<string, string>,
+    account: 'Аккаунт',
+    email: 'E-mail',
+    password: 'Пароль',
   },
   en: {
     blockTitle: 'FutureMart stand',
@@ -135,6 +157,17 @@ export const fmTexts = {
     byTeacher: 'teacher',
     verdict: { found: 'Bug found', duplicate: 'Duplicate — you already found this bug', not_a_bug: 'Not a bug — works as specified', unknown: 'Your teacher will review it' } as Record<string, string>,
     required: 'Title, steps, expected and actual result are required',
+    sandbox: 'Sandbox',
+    mySandbox: 'My sandbox',
+    team: 'Team',
+    resetTeamConfirm: 'The data of the team sandbox "{name}" will be deleted for the whole team and the shop re-created. Continue?',
+    accountsTitle: 'Test accounts of the stand',
+    accountsHint: 'They exist in every sandbox and come back after a reset. Fictional, stand-only data.',
+    accountsError: 'Could not load the accounts',
+    role: { buyer: 'Buyer', seller_admin: 'Seller admin', support: 'Support' } as Record<string, string>,
+    account: 'Account',
+    email: 'E-mail',
+    password: 'Password',
   },
 };
 

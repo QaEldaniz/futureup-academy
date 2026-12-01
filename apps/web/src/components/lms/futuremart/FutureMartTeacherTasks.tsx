@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bug, CheckCircle2, ChevronDown, ExternalLink, FileCode2, Send, Store } from 'lucide-react';
+import { Bug, CheckCircle2, ChevronDown, ExternalLink, FileCode2, RotateCcw, Send, Store } from 'lucide-react';
 import { useLmsT } from '@/hooks/useLmsT';
 import { fmFetch, LEVEL_EMOJI, LEVEL_ORDER, openStand } from '@/lib/futuremart';
+import FutureMartTeams from './FutureMartTeams';
 
 interface Template {
   id: string;
@@ -27,22 +28,28 @@ interface TasksData {
 
 const T = {
   az: {
-    title: 'FutureMart tapşırıqları', issue: 'Qrupa ver', issued: 'artıq verilib', open: 'Stendi aç (müəllim)', reports: 'Bag-reportlar',
+    title: 'FutureMart tapşırıqları', issue: 'Qrupa ver', issued: 'artıq verilib', open: 'Stendi aç (müəllim)', openProd: 'Prod versiyası', reports: 'Bag-reportlar',
     release: 'Qrupun buraxılışı', min: 'dəq', check: { auto: 'avto', teacher: 'müəllim' } as Record<string, string>,
     level: { green: 'Dərsdə', blue: 'Ev tapşırığı', purple: 'Əlavə', yellow: 'Möhkəmləndirmə' } as Record<string, string>,
-    hint: '«Qrupa ver» dərsə bağlı tapşırıq yaradır — dərs açıq olan qruplar onu görür.', err: 'Xəta', notConfigured: 'Stend LMS-ə qoşulmayıb (FUTUREMART_API_URL / LAB_LMS_SHARED_SECRET)',
+    hint: '«Qrupa ver» dərsə bağlı tapşırıq yaradır — dərs açıq olan qruplar onu görür.', err: 'Xəta',
+    resetGroup: 'Qrupun məlumatlarını sıfırla', resetGroupConfirm: '«{group}» qrupunun BÜTÜN qum qutuları (tələbələr, müəllim, komandalar) sıfırlanacaq: sifarişlər, səbətlər və alıcılar silinəcək, mağaza yenidən yaradılacaq. Davam edilsin?',
+    resetGroupDone: 'Sıfırlandı: {n} qum qutusu', notConfigured: 'Stend LMS-ə qoşulmayıb (FUTUREMART_API_URL / LAB_LMS_SHARED_SECRET)',
   },
   ru: {
-    title: 'Задания FutureMart', issue: 'Выдать группе', issued: 'уже выдано', open: 'Открыть стенд (учитель)', reports: 'Баг-репорты',
+    title: 'Задания FutureMart', issue: 'Выдать группе', issued: 'уже выдано', open: 'Открыть стенд (учитель)', openProd: 'Prod-версия', reports: 'Баг-репорты',
     release: 'Релиз группы', min: 'мин', check: { auto: 'авто', teacher: 'учитель' } as Record<string, string>,
     level: { green: 'На уроке', blue: 'ДЗ', purple: 'Доп', yellow: 'Закрепление' } as Record<string, string>,
-    hint: '«Выдать группе» создаёт задание, привязанное к уроку: его видят группы, у которых урок открыт.', err: 'Ошибка', notConfigured: 'Стенд не подключён к LMS (FUTUREMART_API_URL / LAB_LMS_SHARED_SECRET)',
+    hint: '«Выдать группе» создаёт задание, привязанное к уроку: его видят группы, у которых урок открыт.', err: 'Ошибка',
+    resetGroup: 'Сбросить данные группы', resetGroupConfirm: 'Будут сброшены ВСЕ песочницы группы «{group}» (студенты, учитель, команды): заказы, корзины и покупатели удалятся, магазин пересоздастся. Продолжить?',
+    resetGroupDone: 'Сброшено песочниц: {n}', notConfigured: 'Стенд не подключён к LMS (FUTUREMART_API_URL / LAB_LMS_SHARED_SECRET)',
   },
   en: {
-    title: 'FutureMart tasks', issue: 'Assign to group', issued: 'already assigned', open: 'Open the stand (teacher)', reports: 'Bug reports',
+    title: 'FutureMart tasks', issue: 'Assign to group', issued: 'already assigned', open: 'Open the stand (teacher)', openProd: 'Prod version', reports: 'Bug reports',
     release: 'Group release', min: 'min', check: { auto: 'auto', teacher: 'teacher' } as Record<string, string>,
     level: { green: 'In class', blue: 'Homework', purple: 'Extra', yellow: 'Reinforcement' } as Record<string, string>,
-    hint: '«Assign to group» creates an assignment linked to the lesson: groups with the lesson open see it.', err: 'Error', notConfigured: 'The stand is not connected to the LMS (FUTUREMART_API_URL / LAB_LMS_SHARED_SECRET)',
+    hint: '«Assign to group» creates an assignment linked to the lesson: groups with the lesson open see it.', err: 'Error',
+    resetGroup: 'Reset group data', resetGroupConfirm: 'ALL sandboxes of the group "{group}" (students, teacher, teams) will be reset: orders, carts and buyers deleted, the shop re-created. Continue?',
+    resetGroupDone: 'Sandboxes reset: {n}', notConfigured: 'The stand is not connected to the LMS (FUTUREMART_API_URL / LAB_LMS_SHARED_SECRET)',
   },
 };
 
@@ -55,6 +62,8 @@ export default function FutureMartTeacherTasks({ courseId, lessonId, groupId, re
   const [expanded, setExpanded] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [okMsg, setOkMsg] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
 
   const load = useCallback(async () => {
     const r = await fmFetch<TasksData>(`/lessons/${lessonId}/tasks`);
@@ -82,9 +91,21 @@ export default function FutureMartTeacherTasks({ courseId, lessonId, groupId, re
     load();
   };
 
-  const onOpen = async () => {
+  // «Сбросить данные группы»: every sandbox of the group on the stand (rate-limited on the server)
+  const onResetGroup = async () => {
+    if (!group || !window.confirm(tx.resetGroupConfirm.replace('{group}', group.name))) return;
+    setResetting(true);
     setMsg(null);
-    const err = await openStand(courseId, locale, { groupId: group?.id });
+    setOkMsg(null);
+    const r = await fmFetch<{ tenantsReset: number }>(`/groups/${group.id}/reset`, { method: 'POST', body: '{}' });
+    setResetting(false);
+    if (r.ok && r.data) setOkMsg(tx.resetGroupDone.replace('{n}', String(r.data.tenantsReset)));
+    else setMsg(r.status === 429 ? (r.body?.message || tx.err) : (r.body?.code === 'FUTUREMART_DISABLED' ? tx.notConfigured : r.body?.message || tx.err));
+  };
+
+  const onOpen = async (prod = false) => {
+    setMsg(null);
+    const err = await openStand(courseId, locale, { groupId: group?.id, prod });
     if (err) setMsg(err === 'FUTUREMART_DISABLED' ? tx.notConfigured : tx.err);
   };
 
@@ -97,12 +118,21 @@ export default function FutureMartTeacherTasks({ courseId, lessonId, groupId, re
       {open && (
         <div className="px-5 pb-5 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={onOpen} disabled={!data.configured} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:opacity-50">
+            <button onClick={() => onOpen(false)} disabled={!data.configured} data-testid="futuremart-teacher-open" className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:opacity-50">
               <ExternalLink className="w-4 h-4" /> {tx.open}
+            </button>
+            <button onClick={() => onOpen(true)} disabled={!data.configured} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200 hover:border-orange-300 disabled:opacity-50">
+              {tx.openProd}
             </button>
             <a href={data.links.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200 hover:border-orange-300">
               <FileCode2 className="w-4 h-4" /> Swagger API
             </a>
+            {group && !readOnly && (
+              <button onClick={onResetGroup} disabled={!data.configured || resetting} data-testid="futuremart-reset-group"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200 hover:border-red-300 disabled:opacity-50">
+                <RotateCcw className="w-4 h-4" /> {tx.resetGroup}
+              </button>
+            )}
             <Link href={`/lms/teacher/courses/${courseId}/bug-reports`} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200 hover:border-orange-300">
               <Bug className="w-4 h-4" /> {tx.reports}
             </Link>
@@ -119,6 +149,8 @@ export default function FutureMartTeacherTasks({ courseId, lessonId, groupId, re
           {!data.configured && <p className="text-xs text-amber-600">{tx.notConfigured}</p>}
           <p className="text-xs text-gray-500 dark:text-gray-400">{tx.hint}</p>
           {msg && <p className="text-sm text-red-600">{msg}</p>}
+          {okMsg && <p className="text-sm text-green-600" role="status">{okMsg}</p>}
+          {group && data.configured && <FutureMartTeams key={group.id} courseId={courseId} groupId={group.id} locale={locale} readOnly={readOnly} />}
 
           {LEVEL_ORDER.map((level) => {
             const items = data.templates.filter((t) => t.level === level);

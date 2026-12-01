@@ -1,9 +1,24 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Bug, ExternalLink, FileCode2, RotateCcw, Store } from 'lucide-react';
+import { Bug, ChevronDown, ExternalLink, FileCode2, KeyRound, RotateCcw, Store } from 'lucide-react';
 import { useLmsT } from '@/hooks/useLmsT';
 import { fmFetch, fmTexts, openStand, PRIORITIES, SEVERITIES, verdictCls } from '@/lib/futuremart';
+
+interface MyTeam {
+  id: string;
+  name: string;
+  release: string;
+  members: number;
+}
+
+interface TestAccount {
+  email: string;
+  password: string;
+  role: string;
+  name: string;
+  note?: { az?: string; ru?: string; en?: string };
+}
 
 interface MyReport {
   id: string;
@@ -28,6 +43,9 @@ export default function FutureMartStudentBlock({ courseId, lessonId, readOnly }:
   const [form, setForm] = useState(EMPTY);
   const [reports, setReports] = useState<MyReport[]>([]);
   const [last, setLast] = useState<MyReport | null>(null);
+  // «Моя песочница / Команда: …» — team sandboxes the teacher put the student in (empty = no selector)
+  const [teams, setTeams] = useState<MyTeam[]>([]);
+  const [teamId, setTeamId] = useState<string>('');
 
   const loadReports = useCallback(async () => {
     const r = await fmFetch<MyReport[]>(`/reports/my?courseId=${encodeURIComponent(courseId)}&lessonId=${encodeURIComponent(lessonId)}`);
@@ -39,26 +57,34 @@ export default function FutureMartStudentBlock({ courseId, lessonId, readOnly }:
     fmFetch(`/lessons/${lessonId}?locale=${locale}`).then((r) => {
       if (!alive) return;
       setInfo(r.ok && r.data ? r.data : { enabled: false, configured: false });
-      if (r.ok && r.data?.enabled) loadReports();
+      if (r.ok && r.data?.enabled) {
+        loadReports();
+        if (r.data.configured && !readOnly) {
+          fmFetch<MyTeam[]>(`/teams/my?courseId=${encodeURIComponent(courseId)}`).then((t) => {
+            if (alive && t.ok && Array.isArray(t.data)) setTeams(t.data);
+          });
+        }
+      }
     });
     return () => { alive = false; };
-  }, [lessonId, locale, loadReports]);
+  }, [lessonId, locale, loadReports, courseId, readOnly]);
 
   if (!info?.enabled) return null;
 
   const errText = (code: string | null) => (code === 'FUTUREMART_DISABLED' ? tx.notConfigured : tx.error);
+  const team = teams.find((t) => t.id === teamId) || null;
 
   const onOpen = async (prod = false) => {
     setMsg(null);
-    const err = await openStand(courseId, locale, { prod });
+    const err = await openStand(courseId, locale, { prod, teamId: team?.id });
     if (err) setMsg({ kind: 'err', text: errText(err) });
   };
 
   const onReset = async () => {
-    if (!window.confirm(tx.resetConfirm)) return;
+    if (!window.confirm(team ? tx.resetTeamConfirm.replace('{name}', team.name) : tx.resetConfirm)) return;
     setBusy(true);
     setMsg(null);
-    const r = await fmFetch('/reset', { method: 'POST', body: JSON.stringify({ courseId }) });
+    const r = await fmFetch('/reset', { method: 'POST', body: JSON.stringify({ courseId, ...(team ? { teamId: team.id } : {}) }) });
     setBusy(false);
     setMsg(r.ok ? { kind: 'ok', text: tx.resetDone } : { kind: 'err', text: errText(r.body?.code) });
   };
@@ -98,6 +124,17 @@ export default function FutureMartStudentBlock({ courseId, lessonId, readOnly }:
 
       {!info.configured && <p className="text-sm text-amber-600">{tx.notConfigured}</p>}
 
+      {teams.length > 0 && (
+        <label className="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+          {tx.sandbox}:
+          <select value={teamId} onChange={(e) => setTeamId(e.target.value)} data-testid="futuremart-sandbox-select"
+            className="px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white max-w-full">
+            <option value="">{tx.mySandbox}</option>
+            {teams.map((t) => <option key={t.id} value={t.id}>{tx.team}: {t.name} (v{t.release})</option>)}
+          </select>
+        </label>
+      )}
+
       <div className="flex flex-wrap gap-2">
         <button onClick={() => onOpen(false)} disabled={!info.configured || readOnly} data-testid="futuremart-open"
           className={`${btn} bg-orange-500 hover:bg-orange-600 text-white`}>
@@ -124,6 +161,8 @@ export default function FutureMartStudentBlock({ courseId, lessonId, readOnly }:
       </div>
 
       {msg && <p className={`text-sm ${msg.kind === 'ok' ? 'text-green-600' : 'text-red-600'}`} role="status">{msg.text}</p>}
+
+      {info.configured && <TestAccounts tx={tx} />}
 
       {formOpen && (
         <form onSubmit={onSubmit} className="space-y-3 border-t border-gray-100 dark:border-gray-800 pt-4" data-testid="futuremart-report-form">
@@ -176,6 +215,68 @@ export default function FutureMartStudentBlock({ courseId, lessonId, readOnly }:
         <div className="space-y-2 border-t border-gray-100 dark:border-gray-800 pt-4">
           <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">{tx.myReports}</h3>
           {reports.filter((r) => r.id !== last?.id).map((r) => <ReportCard key={r.id} r={r} tx={tx} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** «Тестовые аккаунты стенда» (SRS §4): loaded from lab-api through the LMS on first open. */
+function TestAccounts({ tx }: { tx: (typeof fmTexts)['ru'] }) {
+  const { locale } = useLmsT();
+  const [open, setOpen] = useState(false);
+  const [accounts, setAccounts] = useState<TestAccount[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const toggle = async () => {
+    const next = !open;
+    setOpen(next);
+    if (next && !accounts) {
+      const r = await fmFetch<TestAccount[]>('/test-accounts');
+      if (r.ok && Array.isArray(r.data)) {
+        setAccounts(r.data);
+        setFailed(false);
+      } else setFailed(true);
+    }
+  };
+
+  return (
+    <div className="border-t border-gray-100 dark:border-gray-800 pt-3" data-testid="futuremart-test-accounts">
+      <button type="button" onClick={toggle} aria-expanded={open} className="w-full flex items-center gap-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-200">
+        <KeyRound className="w-4 h-4 text-orange-700 dark:text-orange-500" /> {tx.accountsTitle}
+        <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2">
+          <p className="text-xs text-gray-500 dark:text-gray-400">{tx.accountsHint}</p>
+          {failed && <p className="text-sm text-red-600">{tx.accountsError}</p>}
+          {accounts && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-gray-500 dark:text-gray-400">
+                    <th className="py-1 pr-3 font-medium">{tx.account}</th>
+                    <th className="py-1 pr-3 font-medium">{tx.email}</th>
+                    <th className="py-1 font-medium">{tx.password}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {accounts.map((a) => (
+                    <tr key={a.email} className="border-t border-gray-100 dark:border-gray-800 align-top" data-testid="futuremart-test-account">
+                      <td className="py-1.5 pr-3 text-gray-900 dark:text-white">
+                        <span className="font-medium">{a.name}</span>
+                        <span className="block text-xs text-gray-500 dark:text-gray-400">
+                          {tx.role[a.role] || a.role}{a.note?.[locale as 'az' | 'ru' | 'en'] || a.note?.ru ? ` — ${a.note?.[locale as 'az' | 'ru' | 'en'] || a.note?.ru}` : ''}
+                        </span>
+                      </td>
+                      <td className="py-1.5 pr-3 font-mono text-xs text-gray-800 dark:text-gray-200 select-all [overflow-wrap:anywhere]">{a.email}</td>
+                      <td className="py-1.5 font-mono text-xs text-gray-800 dark:text-gray-200 select-all">{a.password}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
     </div>
