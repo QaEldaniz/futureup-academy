@@ -13,15 +13,15 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 const STATUS_OPTIONS = [
   { value: 'PRESENT', label: 'Present', icon: CheckCircle2, color: 'text-green-700 dark:text-green-500', bg: 'bg-green-50 dark:bg-green-900/20', short: 'P' },
-  { value: 'ABSENT', label: 'Absent', icon: XCircle, color: 'text-red-600 dark:text-red-500', bg: 'bg-red-50 dark:bg-red-900/20', short: 'A' },
+  { value: 'ABSENT', label: 'Absent', icon: XCircle, color: 'text-red-700 dark:text-red-400', bg: 'bg-red-50 dark:bg-red-900/20', short: 'A' },
   { value: 'LATE', label: 'Late', icon: Clock, color: 'text-yellow-700 dark:text-yellow-500', bg: 'bg-yellow-50 dark:bg-yellow-900/20', short: 'L' },
   { value: 'EXCUSED', label: 'Excused', icon: AlertCircle, color: 'text-gray-500 dark:text-gray-400', bg: 'bg-gray-50 dark:bg-gray-900/20', short: 'E' },
 ];
 
 const STATUS_CELL: Record<string, { icon: string; color: string; bg: string; label: string }> = {
-  PRESENT: { icon: '\u2713', color: 'text-green-600 dark:text-green-400', bg: 'bg-green-50 dark:bg-green-900/30', label: 'Present' },
+  PRESENT: { icon: '\u2713', color: 'text-green-700 dark:text-green-400', bg: 'bg-green-50 dark:bg-green-900/30', label: 'Present' },
   ABSENT: { icon: '\u2717', color: 'text-red-600 dark:text-red-400', bg: 'bg-red-50 dark:bg-red-900/30', label: 'Absent' },
-  LATE: { icon: '\u25F7', color: 'text-yellow-600 dark:text-yellow-400', bg: 'bg-yellow-50 dark:bg-yellow-900/30', label: 'Late' },
+  LATE: { icon: '\u25F7', color: 'text-yellow-700 dark:text-yellow-300', bg: 'bg-yellow-50 dark:bg-yellow-900/30', label: 'Late' },
   EXCUSED: { icon: '\u2014', color: 'text-gray-500 dark:text-gray-400', bg: 'bg-gray-50 dark:bg-gray-800/50', label: 'Excused' },
 };
 
@@ -371,7 +371,7 @@ export default function TeacherAttendancePage() {
                 {saving ? t('saving') : t('saveAttendance')}
               </button>
               {message && (
-                <p className={`text-sm font-medium ${message.includes('saved') ? 'text-green-700 dark:text-green-500' : 'text-red-600 dark:text-red-500'}`}>
+                <p className={`text-sm font-medium ${message.includes('saved') ? 'text-green-700 dark:text-green-500' : 'text-red-700 dark:text-red-400'}`}>
                   {messageText}
                 </p>
               )}
@@ -486,8 +486,8 @@ export default function TeacherAttendancePage() {
                             })}
                             <td className="text-center px-3 py-2 sticky right-0 bg-white dark:bg-gray-900 z-10">
                               <span className={`text-xs font-bold ${
-                                stats.rate >= 80 ? 'text-green-600 dark:text-green-400' :
-                                stats.rate >= 60 ? 'text-yellow-600 dark:text-yellow-400' :
+                                stats.rate >= 80 ? 'text-green-700 dark:text-green-400' :
+                                stats.rate >= 60 ? 'text-yellow-700 dark:text-yellow-300' :
                                 'text-red-600 dark:text-red-400'
                               }`}>
                                 {stats.rate}%
@@ -505,9 +505,9 @@ export default function TeacherAttendancePage() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
                   { label: t('totalRecords'), value: historyData.length, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-900/20' },
-                  { label: t('present'), value: historyData.filter((r: any) => r.status === 'PRESENT').length, color: 'text-green-600 dark:text-green-400', bg: 'bg-green-50 dark:bg-green-900/20' },
+                  { label: t('present'), value: historyData.filter((r: any) => r.status === 'PRESENT').length, color: 'text-green-700 dark:text-green-400', bg: 'bg-green-50 dark:bg-green-900/20' },
                   { label: t('absent'), value: historyData.filter((r: any) => r.status === 'ABSENT').length, color: 'text-red-600 dark:text-red-400', bg: 'bg-red-50 dark:bg-red-900/20' },
-                  { label: t('late'), value: historyData.filter((r: any) => r.status === 'LATE').length, color: 'text-yellow-600 dark:text-yellow-400', bg: 'bg-yellow-50 dark:bg-yellow-900/20' },
+                  { label: t('late'), value: historyData.filter((r: any) => r.status === 'LATE').length, color: 'text-yellow-700 dark:text-yellow-300', bg: 'bg-yellow-50 dark:bg-yellow-900/20' },
                 ].map((stat) => (
                   <div key={stat.label} className={`${stat.bg} rounded-xl p-4`}>
                     <p className="text-xs text-gray-500 dark:text-gray-400">{stat.label}</p>

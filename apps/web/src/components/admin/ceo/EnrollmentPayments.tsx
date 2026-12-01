@@ -130,7 +130,7 @@ export function EnrollmentPayments({
             </span>
           )}
         </span>
-        <span className={cn('text-xs font-semibold ml-auto', e.debtMonths.length ? 'text-red-600 dark:text-red-500' : 'text-emerald-700 dark:text-emerald-500')}>
+        <span className={cn('text-xs font-semibold ml-auto', e.debtMonths.length ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-500')}>
           {e.debtMonths.length ? `${t.debt}: ${azn(e.debtAmount)} · ${e.debtMonths.length} ${t.months}` : t.noDebt}
         </span>
       </div>
@@ -165,7 +165,7 @@ export function EnrollmentPayments({
         })}
       </div>
 
-      {error && <p className="text-xs text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-xs text-red-700 dark:text-red-400">{error}</p>}
 
       {open && !canWrite && open.paid && (
         <div className="text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-800 rounded-xl p-3 space-y-0.5">
@@ -205,7 +205,7 @@ export function EnrollmentPayments({
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} {open.paid ? t.save : t.markPaid}
             </button>
             {open.paid && (
-              <button type="button" disabled={busy} onClick={removePayment} className="px-3 py-2 rounded-xl text-sm font-medium border border-red-500/40 text-red-600 dark:text-red-500 hover:bg-red-500/10 disabled:opacity-50">
+              <button type="button" disabled={busy} onClick={removePayment} className="px-3 py-2 rounded-xl text-sm font-medium border border-red-500/40 text-red-700 dark:text-red-400 hover:bg-red-500/10 disabled:opacity-50">
                 {t.markUnpaid}
               </button>
             )}

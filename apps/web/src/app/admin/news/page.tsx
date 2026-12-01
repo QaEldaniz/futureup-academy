@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { getAdminT } from '@/lib/admin-translations';
 import { getLocalized } from '@/lib/admin-locale';
 import { cn } from '@/lib/utils';
 import {
@@ -37,7 +38,10 @@ interface NewsArticle {
 
 export default function AdminNewsPage() {
   const router = useRouter();
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('news', adminLocale);
+  const tCommon = getAdminT('common', adminLocale);
+  const dateLocale = adminLocale === 'ru' ? 'ru-RU' : adminLocale === 'en' ? 'en-US' : 'az-AZ';
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,7 +84,7 @@ export default function AdminNewsPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Are you sure you want to delete this article?')) return;
+    if (!confirm(t.confirmDelete)) return;
     try {
       setDeletingId(id);
       await api.delete(`/admin/news/${id}`, { token: token || undefined });
@@ -105,8 +109,8 @@ export default function AdminNewsPage() {
       {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">News Articles</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">Manage news and blog content.</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-1">{t.subtitle}</p>
         </div>
         <Link
           href="/admin/news/new"
@@ -118,7 +122,7 @@ export default function AdminNewsPage() {
           )}
         >
           <Plus className="w-4 h-4" />
-          New Article
+          {t.newArticle}
         </Link>
       </div>
 
@@ -129,7 +133,7 @@ export default function AdminNewsPage() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search articles..."
+          placeholder={t.searchPlaceholder}
           className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
         />
       </div>
@@ -151,9 +155,9 @@ export default function AdminNewsPage() {
         ) : filteredArticles.length === 0 ? (
           <div className="py-16 text-center">
             <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
-            <p className="text-gray-500 dark:text-gray-400 font-medium">No articles found</p>
+            <p className="text-gray-500 dark:text-gray-400 font-medium">{t.noArticles}</p>
             <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
-              {searchQuery ? 'Try a different search' : 'Create your first article to get started'}
+              {searchQuery ? t.tryDifferentSearch : t.createFirst}
             </p>
           </div>
         ) : (
@@ -200,11 +204,11 @@ export default function AdminNewsPage() {
                       ) : (
                         <EyeOff className="w-3 h-3" />
                       )}
-                      {article.isPublished ? 'Published' : 'Draft'}
+                      {article.isPublished ? t.published : t.draft}
                     </span>
                     <span className="flex items-center gap-1 text-[10px] text-gray-500 dark:text-gray-400">
                       <Calendar className="w-3 h-3" />
-                      {new Date(article.createdAt).toLocaleDateString('en-US', {
+                      {new Date(article.createdAt).toLocaleDateString(dateLocale, {
                         month: 'short',
                         day: 'numeric',
                         year: 'numeric',
@@ -223,7 +227,7 @@ export default function AdminNewsPage() {
                         ? 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10'
                         : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50'
                     )}
-                    title={article.isPublished ? 'Unpublish' : 'Publish'}
+                    title={article.isPublished ? t.unpublish : t.publish}
                   >
                     {article.isPublished ? (
                       <EyeOff className="w-4 h-4" />
@@ -234,7 +238,7 @@ export default function AdminNewsPage() {
                   <Link
                     href={`/admin/news/${article.id}/edit`}
                     className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-500/10 transition-colors"
-                    title="Edit"
+                    title={tCommon.edit}
                   >
                     <Pencil className="w-4 h-4" />
                   </Link>
@@ -242,7 +246,7 @@ export default function AdminNewsPage() {
                     onClick={() => handleDelete(article.id)}
                     disabled={deletingId === article.id}
                     className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
-                    title="Delete"
+                    title={tCommon.delete}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

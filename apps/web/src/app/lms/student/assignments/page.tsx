@@ -119,14 +119,14 @@ export default function StudentAllAssignmentsPage() {
                         )}
                         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
                           {a.dueDate && (
-                            <span className={`flex items-center gap-1 ${a.isOverdue ? 'text-red-600 dark:text-red-500 font-medium' : ''}`}>
+                            <span className={`flex items-center gap-1 ${a.isOverdue ? 'text-red-700 dark:text-red-400 font-medium' : ''}`}>
                               <Calendar className="w-3 h-3" />
                               {new Date(a.dueDate).toLocaleDateString()}
                             </span>
                           )}
                           <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {a.maxScore} {t('pts')}</span>
                           {subStatus(a) === 'GRADED' && a.submission?.grade != null && (
-                            <span className="font-semibold text-green-600 dark:text-green-400">{a.submission.grade}/{a.maxScore}</span>
+                            <span className="font-semibold text-green-700 dark:text-green-400">{a.submission.grade}/{a.maxScore}</span>
                           )}
                         </div>
                       </div>

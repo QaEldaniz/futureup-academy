@@ -182,7 +182,7 @@ function TeacherLive() {
           <ArrowLeft className="w-4 h-4" /> {t('liveBackToLesson')}
         </Link>
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-red-600" data-testid="live-badge">
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-red-600 dark:text-red-400" data-testid="live-badge">
             <Radio className="w-4 h-4" /> {ended ? t('liveEnded') : t('liveInProgress')}
           </span>
           <button onClick={() => setShowPresence((v) => !v)} className="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300" data-testid="live-presence">
@@ -224,8 +224,8 @@ function TeacherLive() {
           <button onClick={() => go(slide + 1)} disabled={(numPages ? slide >= numPages : false) || ended} aria-label={t('liveNext')} data-testid="live-next"
             className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30"><ChevronRight className="w-6 h-6" /></button>
           <button onClick={() => setLaser((v) => !v)} aria-pressed={laser} title={t('liveLaser')} data-testid="laser-toggle"
-            className={`p-2.5 rounded-xl ${laser ? 'bg-red-500 text-white' : 'bg-white/10 hover:bg-white/20'}`}><Crosshair className="w-5 h-5" /></button>
-          <span className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-sm ${confused[slide] ? 'bg-amber-500 text-white' : 'bg-white/10 text-white/60'}`}
+            className={`p-2.5 rounded-xl ${laser ? 'bg-red-600 text-white' : 'bg-white/10 hover:bg-white/20'}`}><Crosshair className="w-5 h-5" /></button>
+          <span className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-sm ${confused[slide] ? 'bg-amber-400 text-gray-900' : 'bg-white/10 text-white/60'}`}
             title={t('liveConfusedCount', { n: confused[slide] || 0 })} data-testid="live-confused-count">
             <HelpCircle className="w-4 h-4" /> {confused[slide] || 0}
           </span>

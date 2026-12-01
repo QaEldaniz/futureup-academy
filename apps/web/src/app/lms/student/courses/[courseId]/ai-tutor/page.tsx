@@ -446,7 +446,7 @@ function StudentAiTutorContent() {
                 </div>
               )}
               {msg.role === 'assistant' && msg.testMeta && (
-                <p className="mt-1 text-[10px] text-amber-600 dark:text-amber-400">
+                <p className="mt-1 text-[10px] text-amber-700 dark:text-amber-300">
                   {t('aiAnsweredBy', { model: msg.testMeta.model, sec: (msg.testMeta.ms / 1000).toFixed(1) })}
                 </p>
               )}
@@ -464,7 +464,7 @@ function StudentAiTutorContent() {
                   <button
                     onClick={() => handleFeedback(idx, -1)}
                     className={`p-2 sm:p-1 rounded transition-all ${
-                      feedbackMap.get(idx) === -1 ? 'text-red-600 dark:text-red-500' : 'text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-500'
+                      feedbackMap.get(idx) === -1 ? 'text-red-700 dark:text-red-400' : 'text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-500'
                     }`}
                   >
                     <ThumbsDown className="w-3.5 h-3.5" />

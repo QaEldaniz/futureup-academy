@@ -16,6 +16,7 @@ export default function ParentChildCourseDetail() {
   const courseId = params.courseId as string;
   const { token } = useAuthStore();
   const { t, tField } = useLmsT();
+  const enumLabel = (prefix: string, v?: string | null) => { if (!v) return ''; const k = prefix + v; const r = t(k); return r === k ? v : r; };
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -44,7 +45,7 @@ export default function ParentChildCourseDetail() {
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
         <h1 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{tField(data, 'title')}</h1>
         <div className="flex items-center justify-between">
-          <span className="text-sm text-gray-500 dark:text-gray-400">{data.level} &bull; {data.duration}</span>
+          <span className="text-sm text-gray-500 dark:text-gray-400">{enumLabel('courseLevel', data.level)} &bull; {data.duration}</span>
           <span className="text-lg font-bold text-primary-600 dark:text-primary-300">{data.courseProgress?.percentage || 0}%</span>
         </div>
         <div className="h-3 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden mt-3">

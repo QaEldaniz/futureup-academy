@@ -230,7 +230,7 @@ export default function StudentCourseAssignmentsPage() {
                 </div>
                 {subStatus(a) === 'GRADED' && (
                   <div className="text-right shrink-0">
-                    <p className="text-lg font-bold text-green-600 dark:text-green-400">{a.submission?.grade}/{a.maxScore}</p>
+                    <p className="text-lg font-bold text-green-700 dark:text-green-400">{a.submission?.grade}/{a.maxScore}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">{t('grade')}</p>
                   </div>
                 )}
@@ -238,7 +238,7 @@ export default function StudentCourseAssignmentsPage() {
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400 mb-3">
                 {a.dueDate && (
-                  <span className={`flex items-center gap-1 ${a.isOverdue ? 'text-red-600 dark:text-red-500 font-medium' : ''}`}>
+                  <span className={`flex items-center gap-1 ${a.isOverdue ? 'text-red-700 dark:text-red-400 font-medium' : ''}`}>
                     <Calendar className="w-3.5 h-3.5" />
                     {t('due')} {new Date(a.dueDate).toLocaleString()}
                     {a.isOverdue && ` ${t('overdueLabel')}`}
@@ -265,7 +265,7 @@ export default function StudentCourseAssignmentsPage() {
                     disabled={readOnly}
                     title={readOnly ? t('vaDisabledHint') : undefined}
                     className={`flex items-center gap-2 px-4 py-2 text-sm font-medium text-white rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                      ['SUBMITTED', 'LATE'].includes(subStatus(a)) ? 'bg-orange-600 hover:bg-orange-700' : 'bg-primary-600 hover:bg-primary-700'
+                      ['SUBMITTED', 'LATE'].includes(subStatus(a)) ? 'bg-orange-700 hover:bg-orange-800' : 'bg-primary-600 hover:bg-primary-700'
                     }`}
                   >
                     <Upload className="w-4 h-4" /> {subStatus(a) === 'NOT_SUBMITTED' ? t('submit') : t('reSubmit')}

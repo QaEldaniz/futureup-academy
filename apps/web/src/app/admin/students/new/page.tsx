@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
+import { getAdminT } from '@/lib/admin-translations';
 import {
   ArrowLeft,
   User,
@@ -36,7 +37,9 @@ interface FormErrors {
 
 export default function AdminNewStudentPage() {
   const router = useRouter();
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('students', adminLocale);
+  const tc = getAdminT('common', adminLocale);
 
   const [formData, setFormData] = useState<FormData>({
     name: '',
@@ -54,21 +57,21 @@ export default function AdminNewStudentPage() {
     const newErrors: FormErrors = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = 'Name is required';
+      newErrors.name = t.errNameRequired;
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
+      newErrors.email = t.errEmailRequired;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = t.errEmailInvalid;
     }
 
     if (formData.phone && !/^[+]?[\d\s()-]{7,20}$/.test(formData.phone)) {
-      newErrors.phone = 'Please enter a valid phone number';
+      newErrors.phone = t.errPhoneInvalid;
     }
 
     if (formData.photo && !/^https?:\/\/.+/.test(formData.photo)) {
-      newErrors.photo = 'Please enter a valid URL';
+      newErrors.photo = t.errUrlInvalid;
     }
 
     setErrors(newErrors);
@@ -108,7 +111,7 @@ export default function AdminNewStudentPage() {
 
       router.push('/admin/students');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create student';
+      const message = err instanceof Error ? err.message : t.errCreate;
       setApiError(message);
     } finally {
       setSubmitting(false);
@@ -124,16 +127,16 @@ export default function AdminNewStudentPage() {
           className="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Students
+          {t.back}
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Add New Student</h1>
-        <p className="text-gray-500 dark:text-gray-400 mt-1">Fill in the details to register a new student.</p>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.newTitle}</h1>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">{t.newSubtitle}</p>
       </div>
 
       {/* Form card */}
       <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800/50">
-          <h2 className="text-base font-semibold text-gray-900 dark:text-white">Student Information</h2>
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t.infoTitle}</h2>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
@@ -147,7 +150,7 @@ export default function AdminNewStudentPage() {
           {/* Name */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Full Name <span className="text-red-700 dark:text-red-400">*</span>
+              {t.fullName} <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <div className="relative">
               <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -155,7 +158,7 @@ export default function AdminNewStudentPage() {
                 type="text"
                 value={formData.name}
                 onChange={(e) => handleChange('name', e.target.value)}
-                placeholder="John Doe"
+                placeholder={t.namePlaceholder}
                 className={cn(
                   'w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm',
                   errors.name
@@ -172,7 +175,7 @@ export default function AdminNewStudentPage() {
           {/* Email */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Email Address <span className="text-red-700 dark:text-red-400">*</span>
+              {t.emailAddress} <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -197,7 +200,7 @@ export default function AdminNewStudentPage() {
           {/* Phone */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Phone Number
+              {t.phoneNumber}
             </label>
             <div className="relative">
               <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -222,7 +225,7 @@ export default function AdminNewStudentPage() {
           {/* Photo URL */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Photo URL
+              {t.photoUrl}
             </label>
             <div className="relative">
               <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -248,14 +251,14 @@ export default function AdminNewStudentPage() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={formData.photo}
-                    alt="Preview"
+                    alt={t.photoPreviewAlt}
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = 'none';
                     }}
                   />
                 </div>
-                <span className="text-xs text-gray-500 dark:text-gray-400">Photo preview</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">{t.photoPreview}</span>
               </div>
             )}
           </div>
@@ -263,7 +266,7 @@ export default function AdminNewStudentPage() {
           {/* Password (optional) */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              LMS Password <span className="text-gray-500 dark:text-gray-400 text-xs">(optional, for student portal login)</span>
+              {t.lmsPassword} <span className="text-gray-500 dark:text-gray-400 text-xs">{t.lmsPasswordHint}</span>
             </label>
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -271,7 +274,7 @@ export default function AdminNewStudentPage() {
                 type="password"
                 value={formData.password}
                 onChange={(e) => handleChange('password', e.target.value)}
-                placeholder="Min 6 characters"
+                placeholder={t.passwordMin}
                 minLength={6}
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all text-sm"
               />
@@ -292,7 +295,7 @@ export default function AdminNewStudentPage() {
               href="/admin/students"
               className="px-5 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
             >
-              Cancel
+              {tc.cancel}
             </Link>
             <button
               type="submit"
@@ -307,12 +310,12 @@ export default function AdminNewStudentPage() {
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Creating...
+                  {t.creating}
                 </>
               ) : (
                 <>
                   <Save className="w-4 h-4" />
-                  Create Student
+                  {t.create}
                 </>
               )}
             </button>

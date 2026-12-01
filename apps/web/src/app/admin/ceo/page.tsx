@@ -44,7 +44,7 @@ export default function CeoOverviewPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <CeoPageHeader title={t.overviewTitle} hint={t.overviewHint} />
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       {!data ? (
         !error && <Loader2 className="w-6 h-6 animate-spin text-primary-500" />
       ) : (
@@ -68,8 +68,8 @@ export default function CeoOverviewPage() {
               )}
             </Link>
             <Link href="/admin/ceo/students?debt=1" className={`${card} hover:border-red-500/40 transition-colors`}>
-              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-500" /> {t.debtTotal}</div>
-              <p className={`text-3xl font-bold mt-2 ${data.debtTotal > 0 ? 'text-red-600 dark:text-red-500' : 'text-gray-900 dark:text-white'}`}>{azn(data.debtTotal)}</p>
+              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><AlertTriangle className="w-4 h-4 text-red-700 dark:text-red-400" /> {t.debtTotal}</div>
+              <p className={`text-3xl font-bold mt-2 ${data.debtTotal > 0 ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-white'}`}>{azn(data.debtTotal)}</p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t.debtors}: {data.debtorsCount}</p>
             </Link>
             <Link href="/admin/ceo/schedule" className={`${card} hover:border-primary-500/40 transition-colors`}>
@@ -96,7 +96,7 @@ export default function CeoOverviewPage() {
                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{d.student.phone || d.student.email}</p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-sm font-semibold text-red-600 dark:text-red-500">{azn(d.debtAmount)}</p>
+                        <p className="text-sm font-semibold text-red-700 dark:text-red-400">{azn(d.debtAmount)}</p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{d.debtMonths} {t.months}</p>
                       </div>
                     </li>

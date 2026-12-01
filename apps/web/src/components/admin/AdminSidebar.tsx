@@ -112,7 +112,7 @@ export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </div>
           <div>
             <span className="text-base font-bold text-gray-900 dark:text-white">FutureUp</span>
-            <span className="text-[10px] ml-1 px-1.5 py-0.5 bg-primary-500/20 text-primary-600 dark:text-primary-300 rounded font-medium">{isCeo ? 'CEO' : 'ADMIN'}</span>
+            <span className="text-[10px] ml-1 px-1.5 py-0.5 bg-primary-500/20 text-primary-700 dark:text-primary-200 rounded font-medium">{isCeo ? 'CEO' : 'ADMIN'}</span>
           </div>
         </Link>
         <button

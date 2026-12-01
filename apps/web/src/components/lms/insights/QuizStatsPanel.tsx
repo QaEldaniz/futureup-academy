@@ -20,7 +20,7 @@ export function QuizStatsPanel({ courseId, quizId }: { courseId: string; quizId:
       .catch((e) => setError(e.message));
   }, [courseId, quizId]);
 
-  if (error) return <p className="p-5 text-sm text-red-600 dark:text-red-500">{error}</p>;
+  if (error) return <p className="p-5 text-sm text-red-700 dark:text-red-400">{error}</p>;
   if (!data) return <div className="p-5"><div className="h-40 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" /></div>;
 
   const a = data.aggregates;
@@ -116,8 +116,8 @@ export function QuizStatsPanel({ courseId, quizId }: { courseId: string; quizId:
                   <td className="py-2 text-xs text-gray-500 dark:text-gray-400">{s.totalTimeSec ? dur(s.totalTimeSec) : '—'}</td>
                   <td className="py-2 text-xs">
                     {s.passed === null ? <span className="text-gray-500 dark:text-gray-400">—</span> : s.passed
-                      ? <span className="text-green-600 dark:text-green-400 font-medium">{t('qsYes')}</span>
-                      : <span className="text-red-600 dark:text-red-500 font-medium">{t('qsNo')}</span>}
+                      ? <span className="text-green-700 dark:text-green-400 font-medium">{t('qsYes')}</span>
+                      : <span className="text-red-700 dark:text-red-400 font-medium">{t('qsNo')}</span>}
                   </td>
                   <td className="py-2 text-xs text-gray-500 dark:text-gray-400">{s.lastAttemptAt ? fmtDateTime(s.lastAttemptAt) : '—'}</td>
                 </tr>

@@ -57,7 +57,7 @@ function RequestCard({ t, locale, r, onProcessed }: { t: MobileT; locale: string
             <dt className="text-gray-500 dark:text-gray-400">{t.reason}</dt>
             <dd className={cn('whitespace-pre-wrap break-words', r.reason ? 'text-gray-800 dark:text-gray-200' : 'text-gray-500 dark:text-gray-400 italic')}>{r.reason || t.noReason}</dd>
             <dt className="text-gray-500 dark:text-gray-400">{t.account}</dt>
-            <dd className={cn(!r.student.exists ? 'text-gray-500 dark:text-gray-400' : r.student.isActive ? 'text-emerald-700 dark:text-emerald-500' : 'text-red-600 dark:text-red-500')}>
+            <dd className={cn(!r.student.exists ? 'text-gray-500 dark:text-gray-400' : r.student.isActive ? 'text-emerald-700 dark:text-emerald-500' : 'text-red-700 dark:text-red-400')}>
               {account}
               {r.student.exists && (
                 <Link href={`/admin/students/${r.student.id}/edit`} className="ml-2 text-primary-600 dark:text-primary-300 hover:underline inline-flex items-center gap-1">
@@ -95,7 +95,7 @@ function RequestCard({ t, locale, r, onProcessed }: { t: MobileT; locale: string
             aria-label={t.notePlaceholder}
             className={cn(input, 'resize-y')}
           />
-          {error && <p role="alert" className="text-xs text-red-600 dark:text-red-500">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p>}
           <div className="flex gap-2 justify-end">
             <button type="button" onClick={() => { setOpen(false); setError(''); }} className={btnGhost}>{t.cancel}</button>
             <button type="button" onClick={submit} disabled={busy || !note.trim()} className={btnPrimary}>
@@ -164,7 +164,7 @@ export function DeleteRequestsPanel({ t, locale, onCounts }: { t: MobileT; local
         </div>
       </div>
 
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       {!list && !error && <Loader2 className="w-6 h-6 animate-spin text-primary-500" />}
       {list && list.data.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-8">{t.noRequests}</p>}
       {list && list.data.length > 0 && (

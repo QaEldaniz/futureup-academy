@@ -237,7 +237,7 @@ export default function AdminTeachersPage() {
                     className="w-14 h-14 rounded-2xl object-cover border border-gray-200 dark:border-gray-700/50"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500/20 to-secondary-600/20 flex items-center justify-center text-primary-400 font-bold text-lg border border-gray-200 dark:border-gray-700/50">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500/20 to-secondary-600/20 flex items-center justify-center text-primary-700 dark:text-primary-200 font-bold text-lg border border-gray-200 dark:border-gray-700/50">
                     {getLocalized(teacher, 'name', adminLocale)?.charAt(0)?.toUpperCase() || 'T'}
                   </div>
                 )}
@@ -306,7 +306,7 @@ export default function AdminTeachersPage() {
                 </Link>
                 <button
                   onClick={() => setDeleteId(teacher.id)}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-red-500/5 text-red-700 dark:text-red-400/80 text-xs font-medium hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-400 transition-all"
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-red-500/5 text-red-700 dark:text-red-300 text-xs font-medium hover:bg-red-500/10 hover:text-red-800 dark:hover:text-red-200 transition-all"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   {tCommon.delete}

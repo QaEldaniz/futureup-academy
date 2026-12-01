@@ -667,7 +667,7 @@ export default function TeacherQuizzesPage() {
                       <Edit3 className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     </button>
                     <button onClick={() => setShowDeleteModal(selectedQuiz.id)} className="p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg">
-                      <Trash2 className="w-4 h-4 text-red-600 dark:text-red-500" />
+                      <Trash2 className="w-4 h-4 text-red-700 dark:text-red-400" />
                     </button>
                   </div>
                 </div>
@@ -699,7 +699,7 @@ export default function TeacherQuizzesPage() {
                       <Award className="w-3 h-3" /> {lt('practicePassMark', { n: selectedQuiz.passingScore })}
                     </span>
                   )}
-                  <span className="flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-lg">
+                  <span className="flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg">
                     {selectedQuiz.showResults ? `✓ ${lt('showResults')}` : `✗ ${lt('hideResults')}`}
                   </span>
                   {selectedQuiz.shuffleQuestions && (
@@ -1149,7 +1149,7 @@ export default function TeacherQuizzesPage() {
                           }}
                           className={`flex-shrink-0 w-7 h-7 rounded-full border-2 flex items-center justify-center transition-colors ${
                             questionForm.correctAnswer.includes(opt.id)
-                              ? 'border-green-500 bg-green-500 text-white'
+                              ? 'border-green-700 bg-green-700 text-white'
                               : 'border-gray-300 dark:border-gray-600 hover:border-green-400'
                           }`}
                         >

@@ -155,7 +155,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
     }
   };
 
-  if (loadError) return <p className="text-sm text-red-600 dark:text-red-500">{loadError}</p>;
+  if (loadError) return <p className="text-sm text-red-700 dark:text-red-400">{loadError}</p>;
   if (!draft || !view || !defaults) return <Loader2 className="w-6 h-6 animate-spin text-primary-500" />;
 
   const liveMatches = live && current ? sameConfig(live, current) : null;
@@ -185,7 +185,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
                   className={cn(input, 'font-mono', errors[k] && inputError)}
                 />
                 {errors[k]
-                  ? <p className="text-xs text-red-600 dark:text-red-500 mt-1.5">{errors[k]}</p>
+                  ? <p className="text-xs text-red-700 dark:text-red-400 mt-1.5">{errors[k]}</p>
                   : <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5">{k === 'minVersion' ? t.minVersionHint : t.latestVersionHint}</p>}
               </div>
             ))}
@@ -219,7 +219,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
                   aria-invalid={!!errors[p]}
                   className={cn(input, errors[p] && inputError)}
                 />
-                {errors[p] && <p className="text-xs text-red-600 dark:text-red-500 mt-1.5">{errors[p]}</p>}
+                {errors[p] && <p className="text-xs text-red-700 dark:text-red-400 mt-1.5">{errors[p]}</p>}
                 {hostHint(p) && <p className="text-xs text-amber-700 dark:text-amber-500 mt-1.5">{hostHint(p)}</p>}
               </div>
             ))}
@@ -280,7 +280,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
                 aria-invalid={!!newFlagError}
                 className={cn(input, 'font-mono', newFlagError && inputError)}
               />
-              {newFlagError && <p className="text-xs text-red-600 dark:text-red-500 mt-1.5">{newFlagError}</p>}
+              {newFlagError && <p className="text-xs text-red-700 dark:text-red-400 mt-1.5">{newFlagError}</p>}
             </div>
             <button type="button" onClick={addFlag} disabled={!newFlagKey || !!newFlagError} className={btnGhost}>
               <Plus className="w-4 h-4" /> {t.addFlag}
@@ -305,7 +305,7 @@ export function AppConfigEditor({ t, locale, summary, onSaved }: {
               <CheckCircle2 className="w-4 h-4" /> {t.saved}
             </span>
           )}
-          {saveError && <span role="alert" className="text-sm text-red-600 dark:text-red-500">{saveError}</span>}
+          {saveError && <span role="alert" className="text-sm text-red-700 dark:text-red-400">{saveError}</span>}
         </div>
       </div>
 

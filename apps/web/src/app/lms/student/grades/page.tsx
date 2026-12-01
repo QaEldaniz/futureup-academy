@@ -72,7 +72,7 @@ export default function StudentGradesPage() {
             </div>
             <div>
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('overallAverage')}</p>
-              <p className={`text-3xl font-bold ${average >= 80 ? 'text-green-700 dark:text-green-500' : average >= 60 ? 'text-yellow-700 dark:text-yellow-500' : average > 0 ? 'text-red-600 dark:text-red-500' : 'text-gray-500 dark:text-gray-400'}`}>
+              <p className={`text-3xl font-bold ${average >= 80 ? 'text-green-700 dark:text-green-500' : average >= 60 ? 'text-yellow-700 dark:text-yellow-500' : average > 0 ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
                 {average > 0 ? `${average}%` : '—'}
               </p>
             </div>
@@ -129,7 +129,7 @@ export default function StudentGradesPage() {
               <div key={g.id} className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
                 <div className="flex items-center gap-4">
                   <div className={`text-xl font-bold min-w-[60px] text-center ${
-                    pct >= 80 ? 'text-green-700 dark:text-green-500' : pct >= 60 ? 'text-yellow-700 dark:text-yellow-500' : 'text-red-600 dark:text-red-500'
+                    pct >= 80 ? 'text-green-700 dark:text-green-500' : pct >= 60 ? 'text-yellow-700 dark:text-yellow-500' : 'text-red-700 dark:text-red-400'
                   }`}>
                     {g.value}/{g.maxValue}
                   </div>

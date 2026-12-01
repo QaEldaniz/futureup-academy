@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { getAdminT } from '@/lib/admin-translations';
 import { cn } from '@/lib/utils';
 import {
   Handshake,
@@ -43,7 +44,9 @@ const emptyForm: PartnerForm = {
 };
 
 export default function AdminPartnersPage() {
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('partners', adminLocale);
+  const tCommon = getAdminT('common', adminLocale);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<{
@@ -114,7 +117,7 @@ export default function AdminPartnersPage() {
       }
     } catch (err) {
       console.error('Upload failed:', err);
-      setError('Failed to upload image. You can paste a direct URL instead.');
+      setError(t.errUpload);
     } finally {
       setUploading(false);
     }
@@ -123,7 +126,7 @@ export default function AdminPartnersPage() {
   async function handleSave() {
     if (!modal) return;
     if (!modal.form.name.trim()) {
-      setError('Name is required');
+      setError(t.errNameRequired);
       return;
     }
 
@@ -156,7 +159,7 @@ export default function AdminPartnersPage() {
         }
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to save partner';
+      const message = err instanceof Error ? err.message : t.errSave;
       setError(message);
     } finally {
       setSaving(false);
@@ -164,7 +167,7 @@ export default function AdminPartnersPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Are you sure you want to delete this partner?')) return;
+    if (!confirm(t.confirmDelete)) return;
     try {
       setDeletingId(id);
       await api.delete(`/admin/partners/${id}`, { token: token || undefined });
@@ -215,8 +218,8 @@ export default function AdminPartnersPage() {
       {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Partners</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">Manage partner logos and ordering.</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-1">{t.subtitle}</p>
         </div>
         <button
           onClick={openAddModal}
@@ -228,7 +231,7 @@ export default function AdminPartnersPage() {
           )}
         >
           <Plus className="w-4 h-4" />
-          Add Partner
+          {t.addPartner}
         </button>
       </div>
 
@@ -245,8 +248,8 @@ export default function AdminPartnersPage() {
       ) : partners.length === 0 ? (
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl py-16 text-center">
           <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
-          <p className="text-gray-500 dark:text-gray-400 font-medium">No partners yet</p>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Add your first partner to get started.</p>
+          <p className="text-gray-500 dark:text-gray-400 font-medium">{t.noPartners}</p>
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">{t.addFirst}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -296,7 +299,7 @@ export default function AdminPartnersPage() {
                     onClick={() => handleReorder(partner.id, 'up')}
                     disabled={idx === 0}
                     className="p-1.5 rounded-lg text-gray-500 hover:text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="Move up"
+                    title={t.moveUp}
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
@@ -304,7 +307,7 @@ export default function AdminPartnersPage() {
                     onClick={() => handleReorder(partner.id, 'down')}
                     disabled={idx === partners.length - 1}
                     className="p-1.5 rounded-lg text-gray-500 hover:text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="Move down"
+                    title={t.moveDown}
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
@@ -313,7 +316,7 @@ export default function AdminPartnersPage() {
                   <button
                     onClick={() => openEditModal(partner)}
                     className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-500/10 transition-colors"
-                    title="Edit"
+                    title={tCommon.edit}
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -321,7 +324,7 @@ export default function AdminPartnersPage() {
                     onClick={() => handleDelete(partner.id)}
                     disabled={deletingId === partner.id}
                     className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
-                    title="Delete"
+                    title={tCommon.delete}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -339,7 +342,7 @@ export default function AdminPartnersPage() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800/50">
               <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <Handshake className="w-5 h-5 text-primary-600 dark:text-primary-300" />
-                {modal.mode === 'add' ? 'Add Partner' : 'Edit Partner'}
+                {modal.mode === 'add' ? t.addPartner : t.editPartner}
               </h3>
               <button
                 onClick={() => setModal(null)}
@@ -357,7 +360,7 @@ export default function AdminPartnersPage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Name <span className="text-red-700 dark:text-red-400">*</span>
+                  {t.name} <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -365,7 +368,7 @@ export default function AdminPartnersPage() {
                   onChange={(e) =>
                     setModal({ ...modal, form: { ...modal.form, name: e.target.value } })
                   }
-                  placeholder="Partner name"
+                  placeholder={t.partnerName}
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
@@ -374,7 +377,7 @@ export default function AdminPartnersPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   <span className="flex items-center gap-1.5">
                     <ImageIcon className="w-3.5 h-3.5" />
-                    Logo
+                    {t.logo}
                   </span>
                 </label>
                 {/* Upload + URL input */}
@@ -404,18 +407,18 @@ export default function AdminPartnersPage() {
                     {uploading ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        Uploading...
+                        {t.uploading}
                       </>
                     ) : (
                       <>
                         <Upload className="w-4 h-4" />
-                        Upload Logo Image
+                        {t.uploadLogo}
                       </>
                     )}
                   </button>
                   <div className="flex items-center gap-3">
                     <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700/30" />
-                    <span className="text-xs text-gray-500 dark:text-gray-400">or paste URL</span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">{t.orPasteUrl}</span>
                     <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700/30" />
                   </div>
                   <input
@@ -432,7 +435,7 @@ export default function AdminPartnersPage() {
                   <div className="mt-3 h-20 rounded-xl bg-gray-100 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700/20 flex items-center justify-center overflow-hidden">
                     <img
                       src={modal.form.logoUrl}
-                      alt="Preview"
+                      alt={t.preview}
                       className="max-h-full max-w-full object-contain p-3"
                       onError={(e) => {
                         (e.target as HTMLImageElement).style.display = 'none';
@@ -446,7 +449,7 @@ export default function AdminPartnersPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   <span className="flex items-center gap-1.5">
                     <ExternalLink className="w-3.5 h-3.5" />
-                    Website URL
+                    {t.websiteUrl}
                   </span>
                 </label>
                 <input
@@ -462,7 +465,7 @@ export default function AdminPartnersPage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Display Order
+                  {t.displayOrder}
                 </label>
                 <input
                   type="number"
@@ -483,7 +486,7 @@ export default function AdminPartnersPage() {
                 onClick={() => setModal(null)}
                 className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-700 dark:text-gray-300 hover:text-white text-sm font-medium transition-all"
               >
-                Cancel
+                {tCommon.cancel}
               </button>
               <button
                 onClick={handleSave}
@@ -500,7 +503,7 @@ export default function AdminPartnersPage() {
                 ) : (
                   <Save className="w-4 h-4" />
                 )}
-                {saving ? 'Saving...' : 'Save'}
+                {saving ? t.saving : tCommon.save}
               </button>
             </div>
           </div>

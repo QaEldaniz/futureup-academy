@@ -263,8 +263,8 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
             className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-100 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700/30 w-64 lg:w-80 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors"
           >
             <Search className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-            <span className="text-sm text-gray-500 dark:text-gray-400 flex-1 text-left">{tCommon.search}</span>
-            <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700/50 text-[10px] text-gray-500 dark:text-gray-400 font-mono">
+            <span className="text-sm text-gray-600 dark:text-gray-400 flex-1 text-left">{tCommon.search}</span>
+            <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700/50 text-[10px] text-gray-700 dark:text-gray-300 font-mono">
               ⌘K
             </kbd>
           </button>}
@@ -361,7 +361,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t.waitingForReview}</p>
                           </div>
                           <span className="text-xs text-amber-700 dark:text-amber-400 font-medium bg-amber-500/10 px-2 py-0.5 rounded-full shrink-0">
-                            NEW
+                            {t.badgeNew}
                           </span>
                         </button>
                       )}
@@ -385,7 +385,7 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t.awaitingModeration}</p>
                           </div>
                           <span className="text-xs text-secondary-600 dark:text-secondary-400 font-medium bg-secondary-500/10 px-2 py-0.5 rounded-full shrink-0">
-                            PENDING
+                            {t.badgePending}
                           </span>
                         </button>
                       )}

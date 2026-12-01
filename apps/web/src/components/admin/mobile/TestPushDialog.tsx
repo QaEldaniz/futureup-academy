@@ -90,7 +90,7 @@ export function TestPushDialog({ t, row, onClose, onSent }: {
             {result.removed > 0 && <p className="text-amber-700 dark:text-amber-500 mt-1">{fill(t.pushRemoved, { n: result.removed })}</p>}
           </div>
         )}
-        {error && <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-500">{error}</p>}
+        {error && <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-400">{error}</p>}
 
         <div className="flex justify-end gap-2 mt-5">
           <button type="button" onClick={onClose} className={btnGhost}>{t.cancel}</button>

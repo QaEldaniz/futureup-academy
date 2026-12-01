@@ -92,7 +92,7 @@ export function LessonCelebration({ data, onClose }: { data: Celebration; onClos
               )}
             </p>
             {data.goalMet && (
-              <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400">
+              <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-green-700 dark:text-green-400">
                 <Target className="w-3.5 h-3.5" aria-hidden="true" />{t('celGoalMet')}
               </p>
             )}

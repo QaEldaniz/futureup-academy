@@ -59,7 +59,7 @@ export default function ParentDashboard() {
         </div>
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3 bg-green-100 dark:bg-green-900/20">
-            <TrendingUp className="w-5 h-5 text-green-600 dark:text-green-400" />
+            <TrendingUp className="w-5 h-5 text-green-700 dark:text-green-400" />
           </div>
           <p className="text-2xl font-bold text-gray-900 dark:text-white">
             {children.length > 0 ? Math.round(children.reduce((sum, c) => sum + c.overallProgress, 0) / children.length) : 0}%

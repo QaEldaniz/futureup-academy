@@ -105,7 +105,7 @@ function TeacherLessonView() {
           </label>
           {!readOnly && (
             <Link href={liveHref} data-testid="live-start-link"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold">
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">
               <Radio className="w-4 h-4" /> {group?.liveSessionId ? t('liveContinue') : t('liveLeadLesson')}
             </Link>
           )}

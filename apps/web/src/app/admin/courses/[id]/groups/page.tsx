@@ -211,7 +211,7 @@ export default function CourseGroupsPage() {
         )}
       </div>
 
-      {error && <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-600 dark:text-red-500">{error}</div>}
+      {error && <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-700 dark:text-red-400">{error}</div>}
 
       {groups.length === 0 && <div className={cn(card, 'p-4 text-sm text-amber-600')}>{t.noGroups}</div>}
 
@@ -422,7 +422,7 @@ export default function CourseGroupsPage() {
                 <input type="date" className={input} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
               </label>
             </div>
-            {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+            {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
             <div className="flex justify-end gap-2">
               <button className={btnGhost} onClick={() => setModal({ open: false, group: null })}>{tCommon.cancel}</button>
               <button className={btnPrimary} disabled={busy || !form.name.trim()} onClick={saveGroup}>

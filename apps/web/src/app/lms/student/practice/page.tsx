@@ -301,7 +301,7 @@ export default function StudentPracticePage() {
 
                     <div className="mt-auto">
                       {test.locked && !test.hasInProgress ? (
-                        <div className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-xl text-sm">
+                        <div className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-xl text-sm">
                           🔒 {t('testLockedShort')}
                         </div>
                       ) : test.hasInProgress ? (
@@ -309,7 +309,7 @@ export default function StudentPracticePage() {
                           onClick={() => startTest(test)}
                           disabled={readOnly}
                           title={readOnly ? t('vaDisabledHint') : undefined}
-                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-500 text-white rounded-xl hover:bg-yellow-600 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-400 text-gray-900 rounded-xl hover:bg-yellow-300 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <RotateCcw className="w-4 h-4" /> {t('continueQuiz')}
                         </button>
@@ -323,7 +323,7 @@ export default function StudentPracticePage() {
                           <Play className="w-4 h-4" /> {test.attemptsUsed > 0 ? t('practiceRetake') : t('practiceStart')}
                         </button>
                       ) : (
-                        <div className="w-full flex items-center justify-center px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-xl text-sm">
+                        <div className="w-full flex items-center justify-center px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-xl text-sm">
                           {t('noAttemptsLeft')}
                         </div>
                       )}
@@ -349,7 +349,7 @@ export default function StudentPracticePage() {
                     className={`flex-1 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
                       period === key
                         ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
-                        : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'
+                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
                     }`}
                   >
                     {t(labelKey)}

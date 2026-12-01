@@ -72,7 +72,7 @@ export function StudentEventsPanel({
         </div>
       </div>
 
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
 
       {summary && (
         <>
@@ -116,7 +116,7 @@ export function StudentEventsPanel({
               <p className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-2">{t('evErrors')}</p>
               <ul className="space-y-1">
                 {summary.errors.slice(0, 5).map((e: any, i: number) => (
-                  <li key={i} className="text-xs text-red-600 dark:text-red-500 truncate">{fmtDateTime(e.at)} · {e.path} · {e.target}</li>
+                  <li key={i} className="text-xs text-red-700 dark:text-red-400 truncate">{fmtDateTime(e.at)} · {e.path} · {e.target}</li>
                 ))}
               </ul>
             </div>
@@ -138,7 +138,7 @@ export function StudentEventsPanel({
                         <td className="py-1.5 pr-3">{d.lessons} {t('evLessons')}</td>
                         <td className="py-1.5 pr-3">{d.quiz} {t('evQuiz')}</td>
                         <td className="py-1.5 pr-3">{d.ai} {t('evAi')}</td>
-                        <td className={`py-1.5 ${d.errors ? 'text-red-600 dark:text-red-500' : ''}`}>{d.errors ? `${d.errors} err` : ''}</td>
+                        <td className={`py-1.5 ${d.errors ? 'text-red-700 dark:text-red-400' : ''}`}>{d.errors ? `${d.errors} err` : ''}</td>
                       </tr>
                     ))}
                   </tbody>

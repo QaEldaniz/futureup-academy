@@ -79,7 +79,7 @@ export default function CeoGradesPage() {
         </select>
       </CeoPageHeader>
       <CeoFiltersBar value={filter} onChange={setFilter} />
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       {sorted === null ? (
         <Loader2 className="w-6 h-6 animate-spin text-primary-500" />
       ) : sorted.length === 0 ? (

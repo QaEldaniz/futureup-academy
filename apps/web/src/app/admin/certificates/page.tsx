@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
+import { getAdminT } from '@/lib/admin-translations';
 import {
   Plus,
   Search,
@@ -38,15 +39,17 @@ interface Certificate {
   teacherName?: string;
 }
 
-const GRADE_CONFIG: Record<string, { label: string; className: string }> = {
-  Excellent: { label: 'Excellent', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
-  'Very Good': { label: 'Very Good', className: 'bg-teal-500/10 text-teal-700 dark:text-teal-400 border-teal-500/20' },
-  Good: { label: 'Good', className: 'bg-primary-500/10 text-primary-600 dark:text-primary-300 border-primary-500/20' },
-  Satisfactory: { label: 'Satisfactory', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
+const GRADE_CONFIG: Record<string, { labelKey: 'gradeExcellent' | 'gradeVeryGood' | 'gradeGood' | 'gradeSatisfactory'; className: string }> = {
+  Excellent: { labelKey: 'gradeExcellent', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
+  'Very Good': { labelKey: 'gradeVeryGood', className: 'bg-teal-500/10 text-teal-700 dark:text-teal-400 border-teal-500/20' },
+  Good: { labelKey: 'gradeGood', className: 'bg-primary-500/10 text-primary-600 dark:text-primary-300 border-primary-500/20' },
+  Satisfactory: { labelKey: 'gradeSatisfactory', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
 };
 
 export default function AdminCertificatesPage() {
   const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('certificates', adminLocale);
+  const dateLocale = adminLocale === 'ru' ? 'ru-RU' : adminLocale === 'en' ? 'en-US' : 'az-AZ';
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -90,7 +93,7 @@ export default function AdminCertificatesPage() {
   }
 
   const getStudentName = (cert: any) =>
-    cert.student?.name || cert.studentName || 'Unknown';
+    cert.student?.name || cert.studentName || t.unknown;
   const getCourseName = (cert: any) =>
     cert.course?.titleEn || cert.course?.titleAz || cert.course?.titleRu || cert.courseName || '—';
   const getTeacherName = (cert: any) =>
@@ -109,9 +112,9 @@ export default function AdminCertificatesPage() {
       {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Certificates</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
-            {total} certificate{total !== 1 ? 's' : ''} generated
+            {total} {t.generatedCount}
           </p>
         </div>
         <Link
@@ -124,7 +127,7 @@ export default function AdminCertificatesPage() {
           )}
         >
           <Plus className="w-4 h-4" />
-          Generate
+          {t.generate}
         </Link>
       </div>
 
@@ -135,7 +138,7 @@ export default function AdminCertificatesPage() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by student, course, or code..."
+          placeholder={t.searchPlaceholder}
           className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
         />
       </div>
@@ -157,11 +160,11 @@ export default function AdminCertificatesPage() {
         ) : filteredCertificates.length === 0 ? (
           <div className="py-16 text-center">
             <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
-            <p className="text-gray-500 dark:text-gray-400 font-medium">No certificates found</p>
+            <p className="text-gray-500 dark:text-gray-400 font-medium">{t.empty}</p>
             <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
               {searchQuery
-                ? 'Try adjusting your search'
-                : 'Generate your first certificate to get started'}
+                ? t.emptySearch
+                : t.emptyStart}
             </p>
           </div>
         ) : (
@@ -171,12 +174,12 @@ export default function AdminCertificatesPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-800/50 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    <th className="text-left px-6 py-3 w-[22%]">Student</th>
-                    <th className="text-left px-4 py-3 w-[24%]">Course</th>
-                    <th className="text-left px-4 py-3 w-[14%]">Grade</th>
-                    <th className="text-left px-4 py-3 w-[14%]">Date</th>
-                    <th className="text-left px-4 py-3 w-[14%]">Status</th>
-                    <th className="text-right px-6 py-3 w-[12%]">Actions</th>
+                    <th className="text-left px-6 py-3 w-[22%]">{t.colStudent}</th>
+                    <th className="text-left px-4 py-3 w-[24%]">{t.colCourse}</th>
+                    <th className="text-left px-4 py-3 w-[14%]">{t.colGrade}</th>
+                    <th className="text-left px-4 py-3 w-[14%]">{t.colDate}</th>
+                    <th className="text-left px-4 py-3 w-[14%]">{t.colStatus}</th>
+                    <th className="text-right px-6 py-3 w-[12%]">{t.colActions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800/30">
@@ -188,7 +191,7 @@ export default function AdminCertificatesPage() {
                       {/* Student */}
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-400 shrink-0">
+                          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-700 dark:text-primary-200 shrink-0">
                             <GraduationCap className="w-4 h-4" />
                           </div>
                           <div className="min-w-0">
@@ -218,7 +221,7 @@ export default function AdminCertificatesPage() {
                               GRADE_CONFIG[cert.grade]?.className || 'bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-500/20'
                             )}
                           >
-                            {GRADE_CONFIG[cert.grade]?.label || cert.grade}
+                            {GRADE_CONFIG[cert.grade] ? t[GRADE_CONFIG[cert.grade].labelKey] : cert.grade}
                           </span>
                         ) : (
                           <span className="text-xs text-gray-500 dark:text-gray-400">—</span>
@@ -228,7 +231,7 @@ export default function AdminCertificatesPage() {
                       {/* Date */}
                       <td className="px-4 py-4">
                         <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                          {new Date(cert.issueDate).toLocaleDateString('en-US', {
+                          {new Date(cert.issueDate).toLocaleDateString(dateLocale, {
                             month: 'short',
                             day: 'numeric',
                             year: 'numeric',
@@ -246,7 +249,7 @@ export default function AdminCertificatesPage() {
                               : 'bg-red-500/10 text-red-700 dark:text-red-400'
                           )}
                         >
-                          {cert.status === 'ACTIVE' ? 'Active' : 'Revoked'}
+                          {cert.status === 'ACTIVE' ? t.statusActive : t.statusRevoked}
                         </span>
                       </td>
 
@@ -256,7 +259,7 @@ export default function AdminCertificatesPage() {
                           <button
                             onClick={() => copyCode(cert.uniqueCode)}
                             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-amber-700 dark:hover:text-amber-400 transition-colors"
-                            title={`Copy code: ${cert.uniqueCode}`}
+                            title={`${t.copyCode}: ${cert.uniqueCode}`}
                           >
                             {copiedCode === cert.uniqueCode ? (
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
@@ -272,7 +275,7 @@ export default function AdminCertificatesPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
-                            title="View public certificate"
+                            title={t.viewPublic}
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
@@ -293,7 +296,7 @@ export default function AdminCertificatesPage() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-400 shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-700 dark:text-primary-200 shrink-0">
                         <GraduationCap className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
@@ -309,7 +312,7 @@ export default function AdminCertificatesPage() {
                       <button
                         onClick={() => copyCode(cert.uniqueCode)}
                         className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-amber-700 dark:hover:text-amber-400 transition-colors"
-                        title="Copy code"
+                        title={t.copyCode}
                       >
                         {copiedCode === cert.uniqueCode ? (
                           <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
@@ -322,7 +325,7 @@ export default function AdminCertificatesPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
-                        title="View"
+                        title={t.view}
                       >
                         <ExternalLink className="w-4 h-4" />
                       </a>
@@ -336,7 +339,7 @@ export default function AdminCertificatesPage() {
                           GRADE_CONFIG[cert.grade]?.className || 'bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-500/20'
                         )}
                       >
-                        {GRADE_CONFIG[cert.grade]?.label || cert.grade}
+                        {GRADE_CONFIG[cert.grade] ? t[GRADE_CONFIG[cert.grade].labelKey] : cert.grade}
                       </span>
                     )}
                     <span
@@ -347,11 +350,11 @@ export default function AdminCertificatesPage() {
                           : 'bg-red-500/10 text-red-700 dark:text-red-400'
                       )}
                     >
-                      {cert.status === 'ACTIVE' ? 'Active' : 'Revoked'}
+                      {cert.status === 'ACTIVE' ? t.statusActive : t.statusRevoked}
                     </span>
                     <span className="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
-                      {new Date(cert.issueDate).toLocaleDateString('en-US', {
+                      {new Date(cert.issueDate).toLocaleDateString(dateLocale, {
                         month: 'short',
                         day: 'numeric',
                         year: 'numeric',
@@ -369,7 +372,7 @@ export default function AdminCertificatesPage() {
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Page {page} of {totalPages} ({total} total)
+            {t.pageOf.replace('{page}', String(page)).replace('{pages}', String(totalPages)).replace('{total}', String(total))}
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -378,14 +381,14 @@ export default function AdminCertificatesPage() {
               className="flex items-center gap-1 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-600/50 text-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <ChevronLeft className="w-4 h-4" />
-              Prev
+              {t.prev}
             </button>
             <button
               onClick={() => setPage(Math.min(totalPages, page + 1))}
               disabled={page >= totalPages}
               className="flex items-center gap-1 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-600/50 text-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             >
-              Next
+              {t.next}
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>

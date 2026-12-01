@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
+import { getAdminT } from '@/lib/admin-translations';
 import {
   Search,
   Plus,
@@ -50,19 +51,21 @@ interface StudentsResponse {
 }
 
 const STATUS_OPTIONS = [
-  { value: '', label: 'All Statuses' },
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Pending Approval' },
-];
+  { value: '', labelKey: 'allStatuses' },
+  { value: 'active', labelKey: 'statusActive' },
+  { value: 'inactive', labelKey: 'statusPendingApproval' },
+] as const;
 
-const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  active: { label: 'Active', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
-  inactive: { label: 'Pending', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
+const STATUS_CONFIG: Record<string, { labelKey: 'statusActive' | 'statusPending' | 'statusUnknown'; className: string }> = {
+  active: { labelKey: 'statusActive', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
+  inactive: { labelKey: 'statusPending', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
 };
 
 export default function AdminStudentsPage() {
   const router = useRouter();
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('students', adminLocale);
+  const tc = getAdminT('common', adminLocale);
   const commonT = useAdminCommonT();
 
   const [students, setStudents] = useState<Student[]>([]);
@@ -159,10 +162,10 @@ export default function AdminStudentsPage() {
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Students</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Manage all enrolled students
-            {!loading && <span className="text-gray-500 dark:text-gray-400"> &middot; {total} total</span>}
+            {t.subtitle}
+            {!loading && <span className="text-gray-500 dark:text-gray-400"> &middot; {total} {t.totalSuffix}</span>}
           </p>
         </div>
         <Link
@@ -175,7 +178,7 @@ export default function AdminStudentsPage() {
           )}
         >
           <Plus className="w-4 h-4" />
-          Add Student
+          {t.add}
         </Link>
       </div>
 
@@ -187,7 +190,7 @@ export default function AdminStudentsPage() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
             <input
               type="text"
-              placeholder="Search by name, email, or phone..."
+              placeholder={t.searchPlaceholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all text-sm"
@@ -213,9 +216,9 @@ export default function AdminStudentsPage() {
             )}
           >
             <Filter className="w-4 h-4" />
-            Filters
+            {tc.filters}
             {activeFiltersCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary-500/20 text-primary-600 dark:text-primary-300 text-[10px] font-bold">
+              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary-500/20 text-primary-700 dark:text-primary-200 text-[10px] font-bold">
                 {activeFiltersCount}
               </span>
             )}
@@ -232,14 +235,14 @@ export default function AdminStudentsPage() {
             >
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t[opt.labelKey]}
                 </option>
               ))}
             </select>
 
             <input
               type="text"
-              placeholder="Filter by course name..."
+              placeholder={t.filterCourse}
               value={courseFilter}
               onChange={(e) => setCourseFilter(e.target.value)}
               className="px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
@@ -254,7 +257,7 @@ export default function AdminStudentsPage() {
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
               >
                 <X className="w-3.5 h-3.5" />
-                Clear filters
+                {t.clearFilters}
               </button>
             )}
           </div>
@@ -268,28 +271,28 @@ export default function AdminStudentsPage() {
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-800/50">
                 <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Student
+                  {t.colStudent}
                 </th>
                 <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden md:table-cell">
-                  Email
+                  {t.colEmail}
                 </th>
                 <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell">
-                  Phone
+                  {t.colPhone}
                 </th>
                 <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden sm:table-cell">
-                  Courses
+                  {t.colCourses}
                 </th>
-                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden xl:table-cell" title="Active / total time in the LMS over the last 7 days">
-                  Time 7d (active / total)
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden xl:table-cell" title={t.colTime7dHint}>
+                  {t.colTime7d}
                 </th>
                 <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden xl:table-cell">
-                  Last visit
+                  {t.colLastVisit}
                 </th>
                 <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Status
+                  {tc.status}
                 </th>
                 <th className="text-right px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Actions
+                  {tc.actions}
                 </th>
               </tr>
             </thead>
@@ -326,7 +329,7 @@ export default function AdminStudentsPage() {
                 students.map((student) => {
                   const statusKey = student.isActive !== false ? 'active' : 'inactive';
                   const statusCfg = STATUS_CONFIG[statusKey] || {
-                    label: 'Unknown',
+                    labelKey: 'statusUnknown' as const,
                     className: 'bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-500/20',
                   };
 
@@ -347,7 +350,7 @@ export default function AdminStudentsPage() {
                               className="w-10 h-10 rounded-xl object-cover"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-400 font-bold text-sm">
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-700 dark:text-primary-200 font-bold text-sm">
                               {getInitials(student.name)}
                             </div>
                           )}
@@ -403,7 +406,7 @@ export default function AdminStudentsPage() {
                             statusCfg.className
                           )}
                         >
-                          {statusCfg.label}
+                          {t[statusCfg.labelKey]}
                         </span>
                       </td>
 
@@ -416,7 +419,8 @@ export default function AdminStudentsPage() {
                               onClick={() => handleToggleActive(student.id, false)}
                               disabled={togglingId === student.id}
                               className="p-2 rounded-lg text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-500/10 transition-all disabled:opacity-50"
-                              title="Approve student"
+                              title={t.approve}
+                              aria-label={t.approve}
                             >
                               <CheckCircle className="w-4 h-4" />
                             </button>
@@ -425,7 +429,8 @@ export default function AdminStudentsPage() {
                               onClick={() => handleToggleActive(student.id, true)}
                               disabled={togglingId === student.id}
                               className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-amber-700 dark:hover:text-amber-400 hover:bg-amber-500/10 transition-all disabled:opacity-50"
-                              title="Deactivate student"
+                              title={t.deactivate}
+                              aria-label={t.deactivate}
                             >
                               <Ban className="w-4 h-4" />
                             </button>
@@ -433,14 +438,16 @@ export default function AdminStudentsPage() {
                           <Link
                             href={`/admin/students/${student.id}/edit`}
                             className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
-                            title="Edit student"
+                            title={t.editStudent}
+                            aria-label={t.editStudent}
                           >
                             <Edit3 className="w-4 h-4" />
                           </Link>
                           <button
                             onClick={() => setDeleteId(student.id)}
                             className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-all"
-                            title="Delete student"
+                            title={t.deleteStudent}
+                            aria-label={t.deleteStudent}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -456,11 +463,11 @@ export default function AdminStudentsPage() {
                       <div className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800/50 flex items-center justify-center mb-4">
                         <Users className="w-7 h-7 text-gray-600 dark:text-gray-400" />
                       </div>
-                      <p className="text-gray-500 dark:text-gray-400 font-medium mb-1">No students found</p>
+                      <p className="text-gray-500 dark:text-gray-400 font-medium mb-1">{t.empty}</p>
                       <p className="text-sm text-gray-500 dark:text-gray-400 text-center max-w-sm">
                         {search || statusFilter || courseFilter
-                          ? 'Try adjusting your search or filters to find what you are looking for.'
-                          : 'Get started by adding your first student.'}
+                          ? t.emptyFiltered
+                          : t.emptyStart}
                       </p>
                       {!search && !statusFilter && !courseFilter && (
                         <Link
@@ -468,7 +475,7 @@ export default function AdminStudentsPage() {
                           className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-300 hover:bg-primary-500/20 text-sm font-medium transition-colors"
                         >
                           <Plus className="w-4 h-4" />
-                          Add Student
+                          {t.add}
                         </Link>
                       )}
                     </div>
@@ -483,7 +490,7 @@ export default function AdminStudentsPage() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800/50">
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Page {page} of {totalPages}
+              {tc.page} {page} {tc.of} {totalPages}
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -519,7 +526,7 @@ export default function AdminStudentsPage() {
                       className={cn(
                         'w-9 h-9 rounded-lg text-sm font-medium transition-all',
                         page === pageNum
-                          ? 'bg-primary-500/20 text-primary-600 dark:text-primary-300 border border-primary-500/30'
+                          ? 'bg-primary-500/20 text-primary-700 dark:text-primary-200 border border-primary-500/30'
                           : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50'
                       )}
                     >
@@ -559,13 +566,12 @@ export default function AdminStudentsPage() {
                 <AlertCircle className="w-5 h-5 text-red-700 dark:text-red-400" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Delete Student</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400">This action cannot be undone.</p>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t.deleteTitle}</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t.deleteIrreversible}</p>
               </div>
             </div>
             <p className="text-sm text-gray-700 dark:text-gray-300 mb-6">
-              Are you sure you want to delete this student? All associated data including
-              enrollments and certificates will be permanently removed.
+              {t.deleteConfirm}
             </p>
             <div className="flex items-center gap-3 justify-end">
               <button
@@ -573,7 +579,7 @@ export default function AdminStudentsPage() {
                 disabled={deleting}
                 className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all disabled:opacity-50"
               >
-                Cancel
+                {tc.cancel}
               </button>
               <button
                 onClick={() => handleDelete(deleteId)}
@@ -584,7 +590,7 @@ export default function AdminStudentsPage() {
                   'disabled:opacity-50 disabled:cursor-not-allowed'
                 )}
               >
-                {deleting ? 'Deleting...' : 'Delete Student'}
+                {deleting ? tc.deleting : t.deleteTitle}
               </button>
             </div>
           </div>

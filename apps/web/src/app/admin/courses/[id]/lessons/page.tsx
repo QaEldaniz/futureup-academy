@@ -541,7 +541,7 @@ export default function CourseLessonsPage() {
               <button
                 onClick={handleDelete}
                 disabled={deleting}
-                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-500 hover:bg-red-600 transition-all shadow-lg shadow-red-500/25 disabled:opacity-50"
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition-all shadow-lg shadow-red-500/25 disabled:opacity-50"
               >
                 {deleting ? (
                   <span className="flex items-center gap-2">
@@ -837,7 +837,7 @@ function MaterialFormModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
-              placeholder="e.g. Intro to HTML — Google Slides"
+              placeholder={getAdminT('courseForm', adminLocale).materialTitlePh}
             />
           </div>
         </div>

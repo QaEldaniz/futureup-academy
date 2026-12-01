@@ -378,7 +378,7 @@ export default function TeacherAssignmentsPage() {
                     <Clock className="w-3.5 h-3.5" />
                     <span>{t('due')} {new Date(a.dueDate).toLocaleDateString()}</span>
                     {new Date(a.dueDate) < new Date() && (
-                      <span className="text-red-600 dark:text-red-500 font-medium ml-1">{t('overdue')}</span>
+                      <span className="text-red-700 dark:text-red-400 font-medium ml-1">{t('overdue')}</span>
                     )}
                   </div>
                 )}
@@ -415,7 +415,7 @@ export default function TeacherAssignmentsPage() {
                     <button
                       onClick={() => setDeleteModal({ open: true, id: selectedAssignment.id, name: selectedAssignment.title })}
                       aria-label={t('deleteAssignment')}
-                      className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-500"
+                      className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-700 dark:text-red-400"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -480,7 +480,7 @@ export default function TeacherAssignmentsPage() {
                           )}
                           {sub.grade !== null && sub.status !== 'RETURNED' && (
                             <div className="mt-1 text-xs">
-                              <span className="font-semibold text-green-600 dark:text-green-400">{sub.grade}/{selectedAssignment.maxScore}</span>
+                              <span className="font-semibold text-green-700 dark:text-green-400">{sub.grade}/{selectedAssignment.maxScore}</span>
                               {sub.grade !== null && sub.feedback && <span className="ml-2 text-gray-500 dark:text-gray-400">— {sub.feedback}</span>}
                             </div>
                           )}
@@ -746,7 +746,7 @@ function GradeModal({ submission, maxScore, saving, error, onSave, onClose }: {
               data-testid="teacher-grade-input"
               className={`w-full px-4 py-2.5 border ${grade.trim() && !gradeValid ? 'border-red-400' : 'border-gray-300 dark:border-gray-700'} rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm`}
             />
-            {grade.trim() !== '' && !gradeValid && <p className="text-xs text-red-600 dark:text-red-500 mt-1">{t('asgGradeInvalid', { max: maxScore })}</p>}
+            {grade.trim() !== '' && !gradeValid && <p className="text-xs text-red-700 dark:text-red-400 mt-1">{t('asgGradeInvalid', { max: maxScore })}</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('feedback')}</label>
@@ -779,7 +779,7 @@ function GradeModal({ submission, maxScore, saving, error, onSave, onClose }: {
             onClick={() => onSave({ grade: num, feedback, status: 'GRADED' })}
             disabled={saving || !gradeValid}
             data-testid="teacher-grade-save"
-            className="px-4 py-2.5 text-sm font-medium bg-green-600 text-white rounded-xl hover:bg-green-700 disabled:opacity-50 flex items-center gap-2"
+            className="px-4 py-2.5 text-sm font-medium bg-green-700 text-white rounded-xl hover:bg-green-800 disabled:opacity-50 flex items-center gap-2"
           >
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
             {t('asgSaveGrade')}

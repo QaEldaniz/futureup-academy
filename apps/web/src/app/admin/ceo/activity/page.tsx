@@ -185,7 +185,7 @@ export default function CeoActivityPage() {
       </div>
       <CeoFiltersBar value={filter} onChange={setFilter} />
 
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
 
       {s && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -211,8 +211,8 @@ export default function CeoActivityPage() {
             <p className={cn('text-2xl sm:text-3xl font-bold mt-2', s.attendancePercent === null ? 'text-gray-900 dark:text-white' : attendanceClass(s.attendancePercent))}>{pct(s.attendancePercent)}</p>
           </div>
           <button type="button" onClick={() => setSort({ key: 'risk', dir: -1 })} className={cn(card, 'text-left hover:border-red-500/40 transition-colors')}>
-            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400"><AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-500" /> {t.atRisk}</div>
-            <p className={cn('text-2xl sm:text-3xl font-bold mt-2', s.atRisk ? 'text-red-600 dark:text-red-500' : 'text-gray-900 dark:text-white')}>{s.atRisk}</p>
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400"><AlertTriangle className="w-4 h-4 text-red-700 dark:text-red-400" /> {t.atRisk}</div>
+            <p className={cn('text-2xl sm:text-3xl font-bold mt-2', s.atRisk ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-white')}>{s.atRisk}</p>
           </button>
         </div>
       )}
@@ -283,13 +283,13 @@ export default function CeoActivityPage() {
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className={cn('font-semibold', scoreClass(r.assignments.avg))}>{pct(r.assignments.avg)}</span>
                       <span className="block text-[11px] text-gray-500 dark:text-gray-400">{r.assignments.submitted}/{r.assignments.total} {t.done}</span>
-                      {r.assignments.overdue > 0 && <span className="block text-[11px] text-red-600 dark:text-red-500">{r.assignments.overdue} {t.overdue}</span>}
+                      {r.assignments.overdue > 0 && <span className="block text-[11px] text-red-700 dark:text-red-400">{r.assignments.overdue} {t.overdue}</span>}
                     </td>
                     <td className="px-3 py-3"><span className={cn('text-lg font-semibold', scoreClass(r.overall))}>{r.overall === null ? '—' : Math.round(r.overall)}</span></td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className={cn('font-semibold', attendanceClass(r.attendance.percent))}>{pct(r.attendance.percent)}</span>
                       <span className="block text-[11px] text-gray-500 dark:text-gray-400" title={`${t.attPresent} / ${t.attLate} / ${t.attAbsent} / ${t.attExcused}`}>
-                        <span className="text-emerald-700 dark:text-emerald-500">{r.attendance.present}</span> / <span className="text-amber-700 dark:text-amber-500">{r.attendance.late}</span> / <span className="text-red-600 dark:text-red-500">{r.attendance.absent}</span> / <span className="text-sky-700 dark:text-sky-500">{r.attendance.excused}</span>
+                        <span className="text-emerald-700 dark:text-emerald-500">{r.attendance.present}</span> / <span className="text-amber-700 dark:text-amber-500">{r.attendance.late}</span> / <span className="text-red-700 dark:text-red-400">{r.attendance.absent}</span> / <span className="text-sky-700 dark:text-sky-500">{r.attendance.excused}</span>
                       </span>
                     </td>
                   </tr>
@@ -331,7 +331,7 @@ export default function CeoActivityPage() {
                   <div>{t.overall}<span className={cn('block text-sm font-semibold', scoreClass(r.overall))}>{r.overall === null ? '—' : Math.round(r.overall)}</span></div>
                   <div>{t.attendance}<span className={cn('block text-sm font-semibold', attendanceClass(r.attendance.percent))}>{pct(r.attendance.percent)}</span></div>
                 </div>
-                {r.assignments.overdue > 0 && <p className="text-[11px] text-red-600 dark:text-red-500 mt-2">{t.assignments}: {r.assignments.overdue} {t.overdue}</p>}
+                {r.assignments.overdue > 0 && <p className="text-[11px] text-red-700 dark:text-red-400 mt-2">{t.assignments}: {r.assignments.overdue} {t.overdue}</p>}
               </button>
             ))}
           </div>

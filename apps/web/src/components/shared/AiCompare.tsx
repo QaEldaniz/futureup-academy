@@ -397,7 +397,7 @@ function AnswerCard({ runId, answer, revealed, source, onUpdate, t }: {
             </button>
           )}
           {saving && <Loader2 className="w-3.5 h-3.5 animate-spin text-violet-500" />}
-          {saved && <span className="text-green-600 dark:text-green-400">{t('aicSaved')}</span>}
+          {saved && <span className="text-green-700 dark:text-green-400">{t('aicSaved')}</span>}
           {err && <span className="text-red-500">{t('aicError')}</span>}
         </div>
         {revealed && answer.ratings && answer.ratings.some((r) => !r.isMe) && (
@@ -441,8 +441,8 @@ function RunView({ run, onBack, onUpdate, t, tf, personName }: {
         </div>
         <div className="mt-3 text-xs">
           {run.revealed
-            ? <span className="text-green-600 dark:text-green-400">{t('aicRatedOf', { n: rated, total: run.answers.length })}</span>
-            : <span className="text-amber-600 dark:text-amber-400">{t('aicRateAll')} · {t('aicRatedOf', { n: rated, total: run.answers.length })}</span>}
+            ? <span className="text-green-700 dark:text-green-400">{t('aicRatedOf', { n: rated, total: run.answers.length })}</span>
+            : <span className="text-amber-700 dark:text-amber-300">{t('aicRateAll')} · {t('aicRatedOf', { n: rated, total: run.answers.length })}</span>}
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
@@ -577,7 +577,7 @@ function SummaryView({ t }: { t: T }) {
             {data.models.map((m) => (
               <tr key={m.model} className="border-b last:border-0 border-gray-100 dark:border-gray-800">
                 <td className={cn(cell, 'font-medium')}>{modelName(m.model)}</td>
-                <td className={cn(cell, 'text-right font-semibold', m.avgScore !== null && m.avgScore === best && best > 0 && 'text-green-600 dark:text-green-400')}>
+                <td className={cn(cell, 'text-right font-semibold', m.avgScore !== null && m.avgScore === best && best > 0 && 'text-green-700 dark:text-green-400')}>
                   {m.avgScore ?? '—'}{m.avgScore !== null && '★'}
                 </td>
                 <td className={cn(cell, 'text-right')}>{m.ratingsCount}</td>

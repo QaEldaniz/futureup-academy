@@ -111,12 +111,12 @@ export default function StudentLivePanel({ lessonId, onSessionChange }: Props) {
         <span className="text-xs text-gray-600 dark:text-gray-300 flex-1 min-w-[12rem]">{t('liveBannerText', { teacher })}</span>
         {following ? (
           <button onClick={() => { setMySlide(teacherSlide); setFollowing(false); }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-600 text-white text-xs font-semibold" data-testid="live-following">
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-700 text-white text-xs font-semibold" data-testid="live-following">
             <Eye className="w-3.5 h-3.5" /> {t('liveFollowing')}
           </button>
         ) : (
           <button onClick={() => setFollowing(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white text-xs font-semibold" data-testid="live-follow">
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold" data-testid="live-follow">
             <Radio className="w-3.5 h-3.5" /> {t('liveFollow')}
           </button>
         )}
@@ -141,7 +141,7 @@ export default function StudentLivePanel({ lessonId, onSessionChange }: Props) {
             </button>
             <div className="text-center text-xs text-gray-600 dark:text-gray-300">
               <span data-testid="live-student-slide">{t('liveSlideOf', { n: page, total: max })}</span>
-              {!following && <span className="block text-[11px] text-red-600 dark:text-red-500">{t('liveTeacherOnSlide', { n: teacherSlide })}</span>}
+              {!following && <span className="block text-[11px] text-red-700 dark:text-red-400">{t('liveTeacherOnSlide', { n: teacherSlide })}</span>}
             </div>
             <div className="flex items-center gap-1">
               <button onClick={toggleFull} aria-label={full ? t('liveExitFullscreen') : t('liveFullscreen')}

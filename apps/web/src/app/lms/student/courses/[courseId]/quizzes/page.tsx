@@ -392,7 +392,7 @@ export default function StudentQuizzesPage() {
     };
 
     return (
-      <div className="max-w-4xl mx-auto space-y-4">
+      <div className="max-w-4xl mx-auto space-y-4 pb-20 sm:pb-0">
         {/* Quiz Header */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-4">
           <div className="flex items-center justify-between gap-3">
@@ -442,7 +442,7 @@ export default function StudentQuizzesPage() {
                     current
                       ? 'bg-primary-600 text-white ring-2 ring-offset-2 ring-primary-300 ring-offset-white dark:bg-primary-400 dark:text-white dark:ring-primary-500 dark:ring-offset-gray-800'
                       : done
-                        ? 'bg-green-500 text-white hover:bg-green-600 dark:bg-green-600'
+                        ? 'bg-green-700 text-white hover:bg-green-800'
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
                   }`}
                 >
@@ -576,7 +576,7 @@ export default function StudentQuizzesPage() {
             <button
               onClick={handleSubmitQuiz}
               disabled={submitting}
-              className="flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-xl hover:bg-green-700 font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 bg-green-700 text-white rounded-xl hover:bg-green-800 font-medium transition-colors disabled:opacity-50"
             >
               <Send className="w-4 h-4" /> {submitting ? t('submitting') : t('submitQuiz')}
             </button>
@@ -719,14 +719,14 @@ export default function StudentQuizzesPage() {
 
         {/* Stat tiles */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <StatTile emoji="✅" label={t('quizStatCorrect')} value={hasReview ? String(correctCount) : '—'} tone="text-green-600 dark:text-green-400" />
+          <StatTile emoji="✅" label={t('quizStatCorrect')} value={hasReview ? String(correctCount) : '—'} tone="text-green-700 dark:text-green-400" />
           <StatTile emoji="❌" label={t('quizStatWrong')} value={hasReview ? String(wrongCount) : '—'} tone="text-red-600 dark:text-red-400" />
           <StatTile emoji="⏱️" label={t('quizStatTime')} value={timeSpent ? fmtSpent(timeSpent) : '—'} tone="text-blue-600 dark:text-blue-400" />
           <StatTile
             emoji="⭐"
             label={t('quizStatPoints')}
             value={results.totalPoints !== null && results.totalPoints !== undefined && results.maxPoints ? `${results.totalPoints}/${results.maxPoints}` : '—'}
-            tone="text-amber-600 dark:text-amber-400"
+            tone="text-amber-700 dark:text-amber-300"
           />
         </div>
 
@@ -742,8 +742,8 @@ export default function StudentQuizzesPage() {
                   onClick={() => scrollToReview(idx)}
                   aria-label={`${t('quizQuestionNav', { n: idx + 1 })}: ${a.isCorrect === true ? t('quizStatCorrect') : a.isCorrect === false ? t('quizStatWrong') : t('pendingGrading')}`}
                   className={`w-8 h-8 rounded-lg text-xs font-bold tabular-nums transition-transform hover:scale-110 motion-reduce:hover:scale-100 ${
-                    a.isCorrect === true ? 'bg-green-500 text-white' :
-                    a.isCorrect === false ? 'bg-red-500 text-white' :
+                    a.isCorrect === true ? 'bg-green-700 text-white' :
+                    a.isCorrect === false ? 'bg-red-700 text-white' :
                     'bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
                   }`}
                 >
@@ -935,7 +935,7 @@ export default function StudentQuizzesPage() {
 
                 {/* Quiz Meta */}
                 <div className="flex flex-wrap gap-2 mb-4 text-xs">
-                  <span className="flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-lg">
+                  <span className="flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg">
                     <FileQuestion className="w-3 h-3" /> {quiz.questionsPerAttempt ? Math.min(quiz.questionsPerAttempt, quiz._count.questions) : quiz._count.questions} {t('questions')}
                   </span>
                   {quiz.timeLimit && (
@@ -968,7 +968,7 @@ export default function StudentQuizzesPage() {
                 {/* Actions */}
                 <div className="flex gap-2">
                   {quiz.locked && !quiz.hasInProgress ? (
-                    <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-xl text-sm">
+                    <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-xl text-sm">
                       🔒 {t('testLockedShort')}
                     </div>
                   ) : quiz.hasInProgress ? (
@@ -976,7 +976,7 @@ export default function StudentQuizzesPage() {
                       onClick={() => handleStartQuiz(quiz)}
                       disabled={readOnly}
                       title={readOnly ? t('vaDisabledHint') : undefined}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-500 text-white rounded-xl hover:bg-yellow-600 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-400 text-gray-900 rounded-xl hover:bg-yellow-300 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <RotateCcw className="w-4 h-4" /> {t('continueQuiz')}
                     </button>
@@ -990,7 +990,7 @@ export default function StudentQuizzesPage() {
                       <Play className="w-4 h-4" /> {quiz.attemptsUsed > 0 ? t('retake') : t('startQuiz')}
                     </button>
                   ) : (
-                    <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-xl text-sm">
+                    <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-xl text-sm">
                       {t('noAttemptsLeft')}
                     </div>
                   )}

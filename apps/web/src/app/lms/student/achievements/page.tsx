@@ -226,7 +226,7 @@ export default function AchievementsPage() {
                     <p className="text-sm font-medium text-gray-900 dark:text-white">{reasonLabels[tx.reason] || tx.reason}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">{new Date(tx.createdAt).toLocaleDateString()}</p>
                   </div>
-                  <span className="text-sm font-bold text-green-600 dark:text-green-400">+{tx.amount} XP</span>
+                  <span className="text-sm font-bold text-green-700 dark:text-green-400">+{tx.amount} XP</span>
                 </div>
               ))}
           </div>

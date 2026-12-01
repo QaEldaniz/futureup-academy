@@ -201,7 +201,7 @@ export function HabitSettings({ state, readOnly = false }: { state: HabitState; 
         ) : error ? (
           <span className="text-red-600 dark:text-red-400" role="alert">{t('habSaveError')}</span>
         ) : saved ? (
-          <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400"><Check className="w-3.5 h-3.5" /> {t('habSaved')}</span>
+          <span className="inline-flex items-center gap-1 text-green-700 dark:text-green-400"><Check className="w-3.5 h-3.5" /> {t('habSaved')}</span>
         ) : null}
       </div>
       {readOnly && <p className="text-xs text-gray-500 dark:text-gray-400">{t('vaDisabledHint')}</p>}

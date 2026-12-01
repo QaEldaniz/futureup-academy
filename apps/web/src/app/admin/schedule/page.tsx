@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
+import { getAdminT } from '@/lib/admin-translations';
 import {
   Calendar,
   Clock,
@@ -65,12 +66,12 @@ interface ScheduleForm {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const DAYS_OF_WEEK = [
-  { value: 1, label: 'Monday', short: 'Mon' },
-  { value: 2, label: 'Tuesday', short: 'Tue' },
-  { value: 3, label: 'Wednesday', short: 'Wed' },
-  { value: 4, label: 'Thursday', short: 'Thu' },
-  { value: 5, label: 'Friday', short: 'Fri' },
-  { value: 6, label: 'Saturday', short: 'Sat' },
+  { value: 1, label: 'day1' as const, short: 'day1s' as const },
+  { value: 2, label: 'day2' as const, short: 'day2s' as const },
+  { value: 3, label: 'day3' as const, short: 'day3s' as const },
+  { value: 4, label: 'day4' as const, short: 'day4s' as const },
+  { value: 5, label: 'day5' as const, short: 'day5s' as const },
+  { value: 6, label: 'day6' as const, short: 'day6s' as const },
 ];
 
 const TIME_SLOTS = Array.from({ length: 13 }, (_, i) => {
@@ -102,11 +103,11 @@ const emptyForm: ScheduleForm = {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function getCourseName(course?: Course): string {
-  return course?.titleAz || course?.titleEn || course?.name || 'Unknown Course';
+  return course?.titleAz || course?.titleEn || course?.name || '—';
 }
 
 function getTeacherName(teacher?: Teacher): string {
-  return teacher?.nameAz || teacher?.nameEn || teacher?.name || 'Unknown Teacher';
+  return teacher?.nameAz || teacher?.nameEn || teacher?.name || '—';
 }
 
 function getCourseColor(courseId: string, courseIds: string[]): string {
@@ -125,7 +126,8 @@ function formatTime(time: string): string {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function AdminSchedulePage() {
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('schedule', adminLocale);
 
   // Data state
   const [schedules, setSchedules] = useState<Schedule[]>([]);
@@ -237,23 +239,23 @@ export default function AdminSchedulePage() {
   async function handleSave() {
     if (!modal) return;
     if (!modal.form.courseId) {
-      setFormError('Course is required');
+      setFormError(t.errCourse);
       return;
     }
     if (!modal.form.teacherId) {
-      setFormError('Teacher is required');
+      setFormError(t.errTeacher);
       return;
     }
     if (!modal.form.room.trim()) {
-      setFormError('Room is required');
+      setFormError(t.errRoom);
       return;
     }
     if (!modal.form.startTime || !modal.form.endTime) {
-      setFormError('Start and end times are required');
+      setFormError(t.errTimes);
       return;
     }
     if (modal.form.startTime >= modal.form.endTime) {
-      setFormError('End time must be after start time');
+      setFormError(t.errOrder);
       return;
     }
 
@@ -287,7 +289,7 @@ export default function AdminSchedulePage() {
         }
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to save schedule';
+      const message = err instanceof Error ? err.message : t.errSave;
       setFormError(message);
     } finally {
       setSaving(false);
@@ -332,9 +334,9 @@ export default function AdminSchedulePage() {
       {/* Page header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Schedule</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Manage weekly class timetable and schedule entries.
+            {t.subtitle}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -343,7 +345,7 @@ export default function AdminSchedulePage() {
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:border-gray-700/50 transition-all"
           >
             <RefreshCw className={cn('w-4 h-4', loading && 'animate-spin')} />
-            Refresh
+            {t.refresh}
           </button>
           <button
             onClick={openAddModal}
@@ -355,7 +357,7 @@ export default function AdminSchedulePage() {
             )}
           >
             <Plus className="w-4 h-4" />
-            Add Schedule
+            {t.add}
           </button>
         </div>
       </div>
@@ -367,7 +369,7 @@ export default function AdminSchedulePage() {
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800/50">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
             <Calendar className="w-5 h-5 text-primary-600 dark:text-primary-300" />
-            Weekly Timetable
+            {t.weekly}
           </h2>
         </div>
 
@@ -386,8 +388,8 @@ export default function AdminSchedulePage() {
                     key={day.value}
                     className="p-2 text-center text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800/30 rounded-lg"
                   >
-                    <span className="hidden sm:inline">{day.label}</span>
-                    <span className="sm:hidden">{day.short}</span>
+                    <span className="hidden sm:inline">{t[day.label]}</span>
+                    <span className="sm:hidden">{t[day.short]}</span>
                   </div>
                 ))}
               </div>
@@ -413,7 +415,7 @@ export default function AdminSchedulePage() {
                           key={`${day.value}-${hour}`}
                           className={cn(
                             'min-h-[48px] rounded-lg border border-gray-200 dark:border-gray-800/20 relative',
-                            slotSchedules.length === 0 && 'bg-gray-900/20 hover:bg-gray-50 dark:hover:bg-gray-800/40 dark:bg-gray-800/20 transition-colors'
+                            slotSchedules.length === 0 && 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-800/20 dark:hover:bg-gray-800/40 transition-colors'
                           )}
                         >
                           {startsHere.map((schedule) => {
@@ -472,10 +474,10 @@ export default function AdminSchedulePage() {
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800/50 flex items-center justify-between">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-primary-600 dark:text-primary-300" />
-            All Schedules
+            {t.all}
           </h2>
           <span className="text-xs text-gray-500 dark:text-gray-400">
-            {schedules.length} {schedules.length === 1 ? 'entry' : 'entries'}
+            {schedules.length} {schedules.length === 1 ? t.entryOne : t.entryMany}
           </span>
         </div>
 
@@ -495,22 +497,22 @@ export default function AdminSchedulePage() {
         ) : schedules.length === 0 ? (
           <div className="py-16 text-center">
             <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
-            <p className="text-gray-500 dark:text-gray-400 font-medium">No schedules yet</p>
+            <p className="text-gray-500 dark:text-gray-400 font-medium">{t.empty}</p>
             <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
-              Add your first schedule entry to get started.
+              {t.emptyHint}
             </p>
           </div>
         ) : (
           <>
             {/* Desktop table header */}
             <div className="hidden lg:grid grid-cols-12 gap-4 px-6 py-3 border-b border-gray-200 dark:border-gray-800/50 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-              <div className="col-span-1">Day</div>
-              <div className="col-span-2">Time</div>
-              <div className="col-span-3">Course</div>
-              <div className="col-span-2">Teacher</div>
-              <div className="col-span-1">Room</div>
-              <div className="col-span-1">Status</div>
-              <div className="col-span-2">Actions</div>
+              <div className="col-span-1">{t.colDay}</div>
+              <div className="col-span-2">{t.colTime}</div>
+              <div className="col-span-3">{t.colCourse}</div>
+              <div className="col-span-2">{t.colTeacher}</div>
+              <div className="col-span-1">{t.colRoom}</div>
+              <div className="col-span-1">{t.colStatus}</div>
+              <div className="col-span-2">{t.colActions}</div>
             </div>
 
             <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
@@ -529,7 +531,7 @@ export default function AdminSchedulePage() {
                       {/* Day */}
                       <div className="col-span-1">
                         <span className="text-sm font-medium text-gray-900 dark:text-white">
-                          {dayInfo?.short || `Day ${schedule.dayOfWeek}`}
+                          {dayInfo ? t[dayInfo.short] : t.dayN.replace('{n}', String(schedule.dayOfWeek))}
                         </span>
                       </div>
 
@@ -575,7 +577,7 @@ export default function AdminSchedulePage() {
                               : 'bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-500/20'
                           )}
                         >
-                          {schedule.isActive ? 'Active' : 'Inactive'}
+                          {schedule.isActive ? t.active : t.inactive}
                         </span>
                       </div>
 
@@ -584,7 +586,7 @@ export default function AdminSchedulePage() {
                         <button
                           onClick={() => openEditModal(schedule)}
                           className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-500/10 transition-colors"
-                          title="Edit"
+                          title={t.edit}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -592,7 +594,7 @@ export default function AdminSchedulePage() {
                           onClick={() => setDeleteConfirm(schedule.id)}
                           disabled={deletingId === schedule.id}
                           className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
-                          title="Delete"
+                          title={t.delete}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -614,7 +616,7 @@ export default function AdminSchedulePage() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800/50 sticky top-0 bg-white dark:bg-[#141927] z-10">
               <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-primary-600 dark:text-primary-300" />
-                {modal.mode === 'add' ? 'Add Schedule' : 'Edit Schedule'}
+                {modal.mode === 'add' ? t.add : t.editTitle}
               </h3>
               <button
                 onClick={() => setModal(null)}
@@ -633,7 +635,7 @@ export default function AdminSchedulePage() {
               {/* Course */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Course <span className="text-red-700 dark:text-red-400">*</span>
+                  {t.colCourse} <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <select
                   value={modal.form.courseId}
@@ -643,7 +645,7 @@ export default function AdminSchedulePage() {
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all appearance-none cursor-pointer"
                 >
                   <option value="" className="bg-white dark:bg-[#141927] text-gray-500 dark:text-gray-400">
-                    Select a course
+                    {t.selectCourse}
                   </option>
                   {courses.map((course) => (
                     <option key={course.id} value={course.id} className="bg-white dark:bg-[#141927] text-gray-900 dark:text-white">
@@ -656,7 +658,7 @@ export default function AdminSchedulePage() {
               {/* Teacher */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Teacher <span className="text-red-700 dark:text-red-400">*</span>
+                  {t.colTeacher} <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <select
                   value={modal.form.teacherId}
@@ -666,7 +668,7 @@ export default function AdminSchedulePage() {
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all appearance-none cursor-pointer"
                 >
                   <option value="" className="bg-white dark:bg-[#141927] text-gray-500 dark:text-gray-400">
-                    Select a teacher
+                    {t.selectTeacher}
                   </option>
                   {teachers.map((teacher) => (
                     <option key={teacher.id} value={teacher.id} className="bg-white dark:bg-[#141927] text-gray-900 dark:text-white">
@@ -679,7 +681,7 @@ export default function AdminSchedulePage() {
               {/* Day of Week */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Day of Week <span className="text-red-700 dark:text-red-400">*</span>
+                  {t.dayOfWeek} <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <select
                   value={modal.form.dayOfWeek}
@@ -693,7 +695,7 @@ export default function AdminSchedulePage() {
                 >
                   {DAYS_OF_WEEK.map((day) => (
                     <option key={day.value} value={day.value} className="bg-white dark:bg-[#141927] text-gray-900 dark:text-white">
-                      {day.label}
+                      {t[day.label]}
                     </option>
                   ))}
                 </select>
@@ -703,7 +705,7 @@ export default function AdminSchedulePage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Start Time <span className="text-red-700 dark:text-red-400">*</span>
+                    {t.startTime} <span className="text-red-700 dark:text-red-400">*</span>
                   </label>
                   <input
                     type="time"
@@ -716,7 +718,7 @@ export default function AdminSchedulePage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    End Time <span className="text-red-700 dark:text-red-400">*</span>
+                    {t.endTime} <span className="text-red-700 dark:text-red-400">*</span>
                   </label>
                   <input
                     type="time"
@@ -733,7 +735,7 @@ export default function AdminSchedulePage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Room <span className="text-red-700 dark:text-red-400">*</span>
+                    {t.colRoom} <span className="text-red-700 dark:text-red-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -741,13 +743,13 @@ export default function AdminSchedulePage() {
                     onChange={(e) =>
                       setModal({ ...modal, form: { ...modal.form, room: e.target.value } })
                     }
-                    placeholder="e.g. A-101"
+                    placeholder={t.roomPh}
                     className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Status
+                    {t.colStatus}
                   </label>
                   <button
                     type="button"
@@ -764,7 +766,7 @@ export default function AdminSchedulePage() {
                         : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 dark:text-gray-400'
                     )}
                   >
-                    {modal.form.isActive ? 'Active' : 'Inactive'}
+                    {modal.form.isActive ? t.active : t.inactive}
                   </button>
                 </div>
               </div>
@@ -774,7 +776,7 @@ export default function AdminSchedulePage() {
                 onClick={() => setModal(null)}
                 className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-700 dark:text-gray-300 hover:text-white text-sm font-medium transition-all"
               >
-                Cancel
+                {t.cancel}
               </button>
               <button
                 onClick={handleSave}
@@ -791,7 +793,7 @@ export default function AdminSchedulePage() {
                 ) : (
                   <Save className="w-4 h-4" />
                 )}
-                {saving ? 'Saving...' : 'Save'}
+                {saving ? t.saving : t.save}
               </button>
             </div>
           </div>
@@ -809,9 +811,9 @@ export default function AdminSchedulePage() {
                 <Trash2 className="w-6 h-6 text-red-700 dark:text-red-400" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Delete Schedule</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">{t.deleteTitle}</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  Are you sure you want to delete this schedule entry? This action cannot be undone.
+                  {t.deleteConfirm}
                 </p>
               </div>
               <div className="flex items-center justify-center gap-3 pt-2">
@@ -819,7 +821,7 @@ export default function AdminSchedulePage() {
                   onClick={() => setDeleteConfirm(null)}
                   className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-700 dark:text-gray-300 hover:text-white text-sm font-medium transition-all"
                 >
-                  Cancel
+                  {t.cancel}
                 </button>
                 <button
                   onClick={() => handleDelete(deleteConfirm)}
@@ -836,7 +838,7 @@ export default function AdminSchedulePage() {
                   ) : (
                     <Trash2 className="w-4 h-4" />
                   )}
-                  {deletingId === deleteConfirm ? 'Deleting...' : 'Delete'}
+                  {deletingId === deleteConfirm ? t.deleting : t.delete}
                 </button>
               </div>
             </div>

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
+import { getAdminT } from '@/lib/admin-translations';
 import {
   GraduationCap,
   Plus,
@@ -104,7 +105,11 @@ function generateSlug(text: string) {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function AdminScholarshipsPage() {
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('scholarships', adminLocale);
+  const tCommon = getAdminT('common', adminLocale);
+  const statusLabel = (st: string) => (t as Record<string, string>)[`status_${st}`] || st;
+  const dateLocale = adminLocale === 'ru' ? 'ru-RU' : adminLocale === 'en' ? 'en-US' : 'az-AZ';
   const [activeTab, setActiveTab] = useState<'programs' | 'applications'>('programs');
 
   // Programs state
@@ -207,11 +212,11 @@ export default function AdminScholarshipsPage() {
   async function handleSave() {
     if (!modal) return;
     if (!modal.form.titleAz.trim()) {
-      setFormError('Title (AZ) is required');
+      setFormError(t.errTitleRequired);
       return;
     }
     if (!modal.form.slug.trim()) {
-      setFormError('Slug is required');
+      setFormError(t.errSlugRequired);
       return;
     }
 
@@ -251,7 +256,7 @@ export default function AdminScholarshipsPage() {
         }
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to save scholarship';
+      const message = err instanceof Error ? err.message : t.errSave;
       setFormError(message);
     } finally {
       setSaving(false);
@@ -259,7 +264,7 @@ export default function AdminScholarshipsPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Are you sure you want to delete this scholarship?')) return;
+    if (!confirm(t.confirmDelete)) return;
     try {
       setDeletingId(id);
       await api.delete(`/admin/scholarships/${id}`, { token: token || undefined });
@@ -336,9 +341,9 @@ export default function AdminScholarshipsPage() {
       {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Scholarships</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Manage scholarship programs and track applications.
+            {t.subtitle}
           </p>
         </div>
         {activeTab === 'programs' ? (
@@ -352,7 +357,7 @@ export default function AdminScholarshipsPage() {
             )}
           >
             <Plus className="w-4 h-4" />
-            Add Scholarship
+            {t.add}
           </button>
         ) : (
           <button
@@ -360,7 +365,7 @@ export default function AdminScholarshipsPage() {
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:border-gray-700/50 transition-all"
           >
             <RefreshCw className={cn('w-4 h-4', loadingApps && 'animate-spin')} />
-            Refresh
+            {tCommon.refresh}
           </button>
         )}
       </div>
@@ -372,13 +377,13 @@ export default function AdminScholarshipsPage() {
           className={cn(
             'px-5 py-2 rounded-lg text-sm font-medium transition-all',
             activeTab === 'programs'
-              ? 'bg-primary-500/20 text-primary-600 dark:text-primary-300 shadow-sm'
+              ? 'bg-primary-500/20 text-primary-700 dark:text-primary-200 shadow-sm'
               : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
           )}
         >
           <span className="flex items-center gap-2">
             <GraduationCap className="w-4 h-4" />
-            Programs
+            {t.tabPrograms}
           </span>
         </button>
         <button
@@ -386,13 +391,13 @@ export default function AdminScholarshipsPage() {
           className={cn(
             'px-5 py-2 rounded-lg text-sm font-medium transition-all',
             activeTab === 'applications'
-              ? 'bg-primary-500/20 text-primary-600 dark:text-primary-300 shadow-sm'
+              ? 'bg-primary-500/20 text-primary-700 dark:text-primary-200 shadow-sm'
               : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
           )}
         >
           <span className="flex items-center gap-2">
             <Users className="w-4 h-4" />
-            Applications
+            {t.tabApplications}
           </span>
         </button>
       </div>
@@ -414,8 +419,8 @@ export default function AdminScholarshipsPage() {
           ) : scholarships.length === 0 ? (
             <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl py-16 text-center">
               <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
-              <p className="text-gray-500 dark:text-gray-400 font-medium">No scholarships yet</p>
-              <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Add your first scholarship program to get started.</p>
+              <p className="text-gray-500 dark:text-gray-400 font-medium">{t.emptyTitle}</p>
+              <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">{t.emptyHint}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -437,7 +442,7 @@ export default function AdminScholarshipsPage() {
                           : 'bg-gray-500/10 text-gray-500 dark:text-gray-400 border-gray-500/20'
                       )}
                     >
-                      {scholarship.isActive ? 'Active' : 'Inactive'}
+                      {scholarship.isActive ? t.active : t.inactive}
                     </span>
                   </div>
 
@@ -451,15 +456,15 @@ export default function AdminScholarshipsPage() {
                     {scholarship.percentage !== undefined && scholarship.percentage !== null && (
                       <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                         <Percent className="w-3 h-3" />
-                        <span>{scholarship.percentage}% discount</span>
+                        <span>{scholarship.percentage}% {t.discount}</span>
                       </div>
                     )}
                     {scholarship.deadline && (
                       <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                         <Clock className="w-3 h-3" />
                         <span>
-                          Deadline:{' '}
-                          {new Date(scholarship.deadline).toLocaleDateString('en-US', {
+                          {t.deadline}:{' '}
+                          {new Date(scholarship.deadline).toLocaleDateString(dateLocale, {
                             month: 'short',
                             day: 'numeric',
                             year: 'numeric',
@@ -469,7 +474,7 @@ export default function AdminScholarshipsPage() {
                     )}
                     <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                       <Users className="w-3 h-3" />
-                      <span>{scholarship._count?.applications ?? 0} applications</span>
+                      <span>{t.applicationsCount}: {scholarship._count?.applications ?? 0}</span>
                     </div>
                   </div>
 
@@ -482,7 +487,8 @@ export default function AdminScholarshipsPage() {
                       <button
                         onClick={() => openEditModal(scholarship)}
                         className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-500/10 transition-colors"
-                        title="Edit"
+                        title={tCommon.edit}
+                        aria-label={tCommon.edit}
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -490,7 +496,8 @@ export default function AdminScholarshipsPage() {
                         onClick={() => handleDelete(scholarship.id)}
                         disabled={deletingId === scholarship.id}
                         className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
-                        title="Delete"
+                        title={tCommon.delete}
+                        aria-label={tCommon.delete}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -516,7 +523,7 @@ export default function AdminScholarshipsPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by name or email..."
+                placeholder={t.searchPlaceholder}
                 className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
             </div>
@@ -527,10 +534,10 @@ export default function AdminScholarshipsPage() {
                 onChange={(e) => setFilterStatus(e.target.value)}
                 className="pl-11 pr-10 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer"
               >
-                <option value="ALL">All Statuses</option>
+                <option value="ALL">{t.allStatuses}</option>
                 {APP_STATUS_OPTIONS.map((status) => (
                   <option key={status} value={status}>
-                    {APP_STATUS_CONFIG[status].label}
+                    {statusLabel(status)}
                   </option>
                 ))}
               </select>
@@ -554,7 +561,7 @@ export default function AdminScholarshipsPage() {
                   )}
                 >
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{count}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{APP_STATUS_CONFIG[status].label}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{statusLabel(status)}</p>
                 </button>
               );
             })}
@@ -578,24 +585,24 @@ export default function AdminScholarshipsPage() {
             ) : filteredApplications.length === 0 ? (
               <div className="py-16 text-center">
                 <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
-                <p className="text-gray-500 dark:text-gray-400 font-medium">No applications found</p>
+                <p className="text-gray-500 dark:text-gray-400 font-medium">{t.noApplications}</p>
                 <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
                   {searchQuery || filterStatus !== 'ALL'
-                    ? 'Try adjusting your filters'
-                    : 'Scholarship applications will appear here'}
+                    ? t.tryFilters
+                    : t.applicationsWillAppear}
                 </p>
               </div>
             ) : (
               <>
                 {/* Desktop table header */}
                 <div className="hidden lg:grid grid-cols-12 gap-4 px-6 py-3 border-b border-gray-200 dark:border-gray-800/50 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  <div className="col-span-2">Applicant</div>
-                  <div className="col-span-2">Contact</div>
-                  <div className="col-span-2">Scholarship</div>
-                  <div className="col-span-2">Motivation</div>
-                  <div className="col-span-2">Status</div>
-                  <div className="col-span-1">Date</div>
-                  <div className="col-span-1">Actions</div>
+                  <div className="col-span-2">{t.colApplicant}</div>
+                  <div className="col-span-2">{t.colContact}</div>
+                  <div className="col-span-2">{t.colScholarship}</div>
+                  <div className="col-span-2">{t.colMotivation}</div>
+                  <div className="col-span-2">{tCommon.status}</div>
+                  <div className="col-span-1">{t.colDate}</div>
+                  <div className="col-span-1">{tCommon.actions}</div>
                 </div>
 
                 <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
@@ -604,7 +611,7 @@ export default function AdminScholarshipsPage() {
                       <div className="px-6 py-4 lg:grid lg:grid-cols-12 lg:gap-4 lg:items-center space-y-3 lg:space-y-0 hover:bg-gray-50 dark:hover:bg-gray-800/40 dark:bg-gray-800/20 transition-colors">
                         {/* Applicant */}
                         <div className="col-span-2 flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-400 font-bold text-sm shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-700 dark:text-primary-200 font-bold text-sm shrink-0">
                             {app.name.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
@@ -630,14 +637,14 @@ export default function AdminScholarshipsPage() {
                         {/* Scholarship */}
                         <div className="col-span-2">
                           <span className="text-sm text-gray-700 dark:text-gray-300">
-                            {app.scholarship?.titleAz || 'N/A'}
+                            {app.scholarship?.titleAz || '—'}
                           </span>
                         </div>
 
                         {/* Motivation preview */}
                         <div className="col-span-2">
                           <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">
-                            {app.motivation || <span className="text-gray-600 dark:text-gray-400 italic">No motivation</span>}
+                            {app.motivation || <span className="text-gray-600 dark:text-gray-400 italic">{t.noMotivation}</span>}
                           </p>
                         </div>
 
@@ -655,7 +662,7 @@ export default function AdminScholarshipsPage() {
                           >
                             {APP_STATUS_OPTIONS.map((status) => (
                               <option key={status} value={status} className="bg-white dark:bg-[#141927] text-gray-900 dark:text-white">
-                                {APP_STATUS_CONFIG[status].label}
+                                {statusLabel(status)}
                               </option>
                             ))}
                           </select>
@@ -665,7 +672,7 @@ export default function AdminScholarshipsPage() {
                         <div className="col-span-1 flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                           <Calendar className="w-3 h-3 hidden lg:block" />
                           <span>
-                            {new Date(app.createdAt).toLocaleDateString('en-US', {
+                            {new Date(app.createdAt).toLocaleDateString(dateLocale, {
                               month: 'short',
                               day: 'numeric',
                             })}
@@ -684,7 +691,7 @@ export default function AdminScholarshipsPage() {
                             )}
                           >
                             <StickyNote className="w-3 h-3" />
-                            Notes
+                            {t.notes}
                             {expandedNotes.has(app.id) ? (
                               <ChevronUp className="w-3 h-3" />
                             ) : (
@@ -705,7 +712,7 @@ export default function AdminScholarshipsPage() {
                                   onChange={(e) =>
                                     setEditingNotes({ ...editingNotes, notes: e.target.value })
                                   }
-                                  placeholder="Add notes about this application..."
+                                  placeholder={t.notesPlaceholder}
                                   rows={3}
                                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                                 />
@@ -714,15 +721,15 @@ export default function AdminScholarshipsPage() {
                                     onClick={() =>
                                       handleSaveNotes(editingNotes.id, editingNotes.notes)
                                     }
-                                    className="px-4 py-1.5 rounded-lg bg-primary-500/20 text-primary-600 dark:text-primary-300 text-xs font-medium hover:bg-primary-500/30 transition-colors"
+                                    className="px-4 py-1.5 rounded-lg bg-primary-500/20 text-primary-700 dark:text-primary-200 text-xs font-medium hover:bg-primary-500/30 transition-colors"
                                   >
-                                    Save
+                                    {tCommon.save}
                                   </button>
                                   <button
                                     onClick={() => setEditingNotes(null)}
                                     className="px-4 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 text-xs font-medium hover:bg-gray-100 dark:hover:bg-gray-800/70 transition-colors"
                                   >
-                                    Cancel
+                                    {tCommon.cancel}
                                   </button>
                                 </div>
                               </div>
@@ -735,7 +742,7 @@ export default function AdminScholarshipsPage() {
                               >
                                 {app.notes || (
                                   <span className="text-gray-600 dark:text-gray-400 italic">
-                                    Click to add notes...
+                                    {t.clickToAddNotes}
                                   </span>
                                 )}
                               </div>
@@ -761,10 +768,11 @@ export default function AdminScholarshipsPage() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800/50 sticky top-0 bg-white dark:bg-[#141927] z-10">
               <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <GraduationCap className="w-5 h-5 text-primary-600 dark:text-primary-300" />
-                {modal.mode === 'add' ? 'Add Scholarship' : 'Edit Scholarship'}
+                {modal.mode === 'add' ? t.add : t.editTitle}
               </h3>
               <button
                 onClick={() => setModal(null)}
+                aria-label={tCommon.close}
                 className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors"
               >
                 <X className="w-4 h-4" />
@@ -780,7 +788,7 @@ export default function AdminScholarshipsPage() {
               {/* Title AZ */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Title (AZ) <span className="text-red-700 dark:text-red-400">*</span>
+                  {t.titleAz} <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -792,7 +800,7 @@ export default function AdminScholarshipsPage() {
                       : modal.form.slug;
                     setModal({ ...modal, form: { ...modal.form, titleAz: newTitle, slug: newSlug } });
                   }}
-                  placeholder="Scholarship title in Azerbaijani"
+                  placeholder={t.titleAzPh}
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
@@ -800,7 +808,7 @@ export default function AdminScholarshipsPage() {
               {/* Slug */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  URL Slug <span className="text-red-700 dark:text-red-400">*</span>
+                  {t.slug} <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -808,16 +816,16 @@ export default function AdminScholarshipsPage() {
                   onChange={(e) =>
                     setModal({ ...modal, form: { ...modal.form, slug: generateSlug(e.target.value) } })
                   }
-                  placeholder="auto-generated-from-title"
+                  placeholder={t.slugPh}
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all font-mono text-sm"
                 />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Auto-generated from title. Edit to customize.</p>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t.slugHint}</p>
               </div>
 
               {/* Title RU */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Title (RU)
+                  {t.titleRu}
                 </label>
                 <input
                   type="text"
@@ -825,7 +833,7 @@ export default function AdminScholarshipsPage() {
                   onChange={(e) =>
                     setModal({ ...modal, form: { ...modal.form, titleRu: e.target.value } })
                   }
-                  placeholder="Scholarship title in Russian"
+                  placeholder={t.titleRuPh}
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
@@ -833,7 +841,7 @@ export default function AdminScholarshipsPage() {
               {/* Title EN */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Title (EN)
+                  {t.titleEn}
                 </label>
                 <input
                   type="text"
@@ -841,7 +849,7 @@ export default function AdminScholarshipsPage() {
                   onChange={(e) =>
                     setModal({ ...modal, form: { ...modal.form, titleEn: e.target.value } })
                   }
-                  placeholder="Scholarship title in English"
+                  placeholder={t.titleEnPh}
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
@@ -849,14 +857,14 @@ export default function AdminScholarshipsPage() {
               {/* Description AZ */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Description (AZ)
+                  {t.descAz}
                 </label>
                 <textarea
                   value={modal.form.descAz}
                   onChange={(e) =>
                     setModal({ ...modal, form: { ...modal.form, descAz: e.target.value } })
                   }
-                  placeholder="Scholarship description in Azerbaijani"
+                  placeholder={t.descAzPh}
                   rows={3}
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                 />
@@ -865,14 +873,14 @@ export default function AdminScholarshipsPage() {
               {/* Description RU */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Description (RU)
+                  {t.descRu}
                 </label>
                 <textarea
                   value={modal.form.descRu}
                   onChange={(e) =>
                     setModal({ ...modal, form: { ...modal.form, descRu: e.target.value } })
                   }
-                  placeholder="Scholarship description in Russian"
+                  placeholder={t.descRuPh}
                   rows={3}
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                 />
@@ -881,14 +889,14 @@ export default function AdminScholarshipsPage() {
               {/* Description EN */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Description (EN)
+                  {t.descEn}
                 </label>
                 <textarea
                   value={modal.form.descEn}
                   onChange={(e) =>
                     setModal({ ...modal, form: { ...modal.form, descEn: e.target.value } })
                   }
-                  placeholder="Scholarship description in English"
+                  placeholder={t.descEnPh}
                   rows={3}
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-none transition-all"
                 />
@@ -898,7 +906,7 @@ export default function AdminScholarshipsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Percentage (%)
+                    {t.percentage}
                   </label>
                   <input
                     type="number"
@@ -914,13 +922,13 @@ export default function AdminScholarshipsPage() {
                     }
                     min={0}
                     max={100}
-                    placeholder="e.g. 50"
+                    placeholder={t.percentagePh}
                     className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Deadline
+                    {t.deadline}
                   </label>
                   <input
                     type="date"
@@ -937,7 +945,7 @@ export default function AdminScholarshipsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Status
+                    {tCommon.status}
                   </label>
                   <button
                     type="button"
@@ -954,12 +962,12 @@ export default function AdminScholarshipsPage() {
                         : 'bg-white dark:bg-gray-900/50 border-gray-200 dark:border-gray-700/50 text-gray-500 dark:text-gray-400'
                     )}
                   >
-                    {modal.form.isActive ? 'Active' : 'Inactive'}
+                    {modal.form.isActive ? t.active : t.inactive}
                   </button>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Display Order
+                    {t.displayOrder}
                   </label>
                   <input
                     type="number"
@@ -981,7 +989,7 @@ export default function AdminScholarshipsPage() {
                 onClick={() => setModal(null)}
                 className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-700 dark:text-gray-300 hover:text-white text-sm font-medium transition-all"
               >
-                Cancel
+                {tCommon.cancel}
               </button>
               <button
                 onClick={handleSave}
@@ -998,7 +1006,7 @@ export default function AdminScholarshipsPage() {
                 ) : (
                   <Save className="w-4 h-4" />
                 )}
-                {saving ? 'Saving...' : 'Save'}
+                {saving ? t.saving : tCommon.save}
               </button>
             </div>
           </div>

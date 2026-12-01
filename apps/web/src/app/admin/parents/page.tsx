@@ -4,13 +4,16 @@ import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
+import { getAdminT } from '@/lib/admin-translations';
 import { Plus, Search, Edit, Trash2, Baby, Mail, Phone } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 export default function AdminParentsPage() {
   const router = useRouter();
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('parents', adminLocale);
+  const tc = getAdminT('common', adminLocale);
   const [parents, setParents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -44,7 +47,7 @@ export default function AdminParentsPage() {
   };
 
   const deleteParent = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this parent?')) return;
+    if (!confirm(t.deleteConfirm)) return;
     try {
       await authFetch(`${API_URL}/api/admin/parents/${id}`, {
         method: 'DELETE',
@@ -57,12 +60,12 @@ export default function AdminParentsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Parents</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
         <button
           onClick={() => router.push('/admin/parents/new')}
           className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600 transition-colors"
         >
-          <Plus className="w-4 h-4" /> Add Parent
+          <Plus className="w-4 h-4" /> {t.add}
         </button>
       </div>
 
@@ -72,7 +75,7 @@ export default function AdminParentsPage() {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search parents..."
+          placeholder={t.searchPlaceholder}
           className="w-full pl-10 pr-4 py-3 rounded-xl bg-white dark:bg-surface-dark border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
         />
       </form>
@@ -83,7 +86,7 @@ export default function AdminParentsPage() {
       ) : parents.length === 0 ? (
         <div className="bg-white dark:bg-surface-dark rounded-xl p-12 text-center">
           <Baby className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-4" />
-          <h3 className="text-gray-900 dark:text-white font-semibold">No parents found</h3>
+          <h3 className="text-gray-900 dark:text-white font-semibold">{t.empty}</h3>
         </div>
       ) : (
         <div className="space-y-2">
@@ -101,17 +104,17 @@ export default function AdminParentsPage() {
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <span className="px-2 py-1 rounded-full bg-primary-900/30 text-primary-600 dark:text-primary-300 font-medium">
-                  {parent._count?.children || 0} children
+                  {t.childrenCount.replace('{n}', String(parent._count?.children || 0))}
                 </span>
-                <span className={`px-2 py-1 rounded-full font-medium ${parent.isActive ? 'bg-green-900/30 text-green-700 dark:text-green-400' : 'bg-red-900/30 text-red-700 dark:text-red-400'}`}>
-                  {parent.isActive ? 'Active' : 'Inactive'}
+                <span className={`px-2 py-1 rounded-full font-medium ${parent.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'}`}>
+                  {parent.isActive ? t.active : t.inactive}
                 </span>
               </div>
               <div className="flex gap-1">
-                <button onClick={() => router.push(`/admin/parents/${parent.id}/edit`)} className="p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 hover:text-white transition-colors">
+                <button onClick={() => router.push(`/admin/parents/${parent.id}/edit`)} className="p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 hover:text-white transition-colors" title={t.editParent} aria-label={t.editParent}>
                   <Edit className="w-4 h-4" />
                 </button>
-                <button onClick={() => deleteParent(parent.id)} className="p-2 rounded-lg hover:bg-red-900/30 text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 transition-colors">
+                <button onClick={() => deleteParent(parent.id)} className="p-2 rounded-lg hover:bg-red-900/30 text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 transition-colors" title={t.deleteParent} aria-label={t.deleteParent}>
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -123,9 +126,9 @@ export default function AdminParentsPage() {
       {/* Pagination */}
       {meta.totalPages > 1 && (
         <div className="flex items-center justify-center gap-2">
-          <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark text-gray-900 dark:text-white text-sm disabled:opacity-50">Previous</button>
-          <span className="text-sm text-gray-500 dark:text-gray-400">Page {page} of {meta.totalPages}</span>
-          <button disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)} className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark text-gray-900 dark:text-white text-sm disabled:opacity-50">Next</button>
+          <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark text-gray-900 dark:text-white text-sm disabled:opacity-50">{tc.previous}</button>
+          <span className="text-sm text-gray-500 dark:text-gray-400">{tc.page} {page} {tc.of} {meta.totalPages}</span>
+          <button disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)} className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark text-gray-900 dark:text-white text-sm disabled:opacity-50">{tc.next}</button>
         </div>
       )}
     </div>

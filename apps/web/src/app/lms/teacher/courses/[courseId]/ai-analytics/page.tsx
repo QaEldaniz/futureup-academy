@@ -177,7 +177,7 @@ export default function TeacherAiAnalyticsPage() {
           {classOverview.topWeaknesses?.length > 0 && (
             <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-5">
               <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                <TrendingDown className="w-4 h-4 text-red-600 dark:text-red-500" /> {t('commonWeakAreas')}
+                <TrendingDown className="w-4 h-4 text-red-700 dark:text-red-400" /> {t('commonWeakAreas')}
               </h3>
               <div className="space-y-2">
                 {classOverview.topWeaknesses.map((w: any, idx: number) => (
@@ -201,7 +201,7 @@ export default function TeacherAiAnalyticsPage() {
           {classOverview.atRisk?.length > 0 && (
             <div className="bg-white dark:bg-gray-900 border border-red-200 dark:border-red-500/20 rounded-xl p-5">
               <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-500" /> {t('studentsAtRisk')}
+                <AlertTriangle className="w-4 h-4 text-red-700 dark:text-red-400" /> {t('studentsAtRisk')}
               </h3>
               <div className="space-y-2">
                 {classOverview.atRisk.map((s: any) => (
@@ -213,7 +213,7 @@ export default function TeacherAiAnalyticsPage() {
                       </div>
                       <div>
                         <p className="text-sm font-medium text-gray-900 dark:text-white">{s.name}</p>
-                        <p className="text-xs text-red-600 dark:text-red-500">{s.engagement} • {t('score')}: {s.score ?? 'N/A'}</p>
+                        <p className="text-xs text-red-700 dark:text-red-400">{s.engagement} • {t('score')}: {s.score ?? 'N/A'}</p>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />

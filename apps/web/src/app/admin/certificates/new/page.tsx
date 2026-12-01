@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
+import { getAdminT } from '@/lib/admin-translations';
 import {
   ArrowLeft,
   Award,
@@ -26,14 +27,15 @@ interface SelectOption {
 }
 
 const GRADE_OPTIONS = [
-  { value: 'Excellent', label: 'Excellent', color: 'text-emerald-700 dark:text-emerald-400' },
-  { value: 'Good', label: 'Good', color: 'text-blue-700 dark:text-blue-400' },
-  { value: 'Satisfactory', label: 'Satisfactory', color: 'text-amber-700 dark:text-amber-400' },
+  { value: 'Excellent', labelKey: 'gradeExcellent' as const, color: 'text-emerald-800 dark:text-emerald-400' },
+  { value: 'Good', labelKey: 'gradeGood' as const, color: 'text-blue-700 dark:text-blue-400' },
+  { value: 'Satisfactory', labelKey: 'gradeSatisfactory' as const, color: 'text-amber-700 dark:text-amber-400' },
 ];
 
 export default function AdminCertificateNewPage() {
   const router = useRouter();
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('certificates', adminLocale);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -88,11 +90,11 @@ export default function AdminCertificateNewPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.studentId) {
-      setError('Please select a student');
+      setError(t.errStudent);
       return;
     }
     if (!form.courseId) {
-      setError('Please select a course');
+      setError(t.errCourse);
       return;
     }
 
@@ -108,7 +110,7 @@ export default function AdminCertificateNewPage() {
         router.push('/admin/certificates');
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to generate certificate';
+      const message = err instanceof Error ? err.message : t.errGenerate;
       setError(message);
     } finally {
       setSaving(false);
@@ -126,8 +128,8 @@ export default function AdminCertificateNewPage() {
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Generate Certificate</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-0.5">Create a new certificate for a student.</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.newTitle}</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-0.5">{t.newSubtitle}</p>
         </div>
       </div>
 
@@ -142,7 +144,7 @@ export default function AdminCertificateNewPage() {
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-5 flex items-center gap-2">
             <Award className="w-4 h-4 text-amber-700 dark:text-amber-400" />
-            Certificate Details
+            {t.details}
           </h3>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -151,7 +153,7 @@ export default function AdminCertificateNewPage() {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 <span className="flex items-center gap-1.5">
                   <GraduationCap className="w-3.5 h-3.5" />
-                  Student <span className="text-red-700 dark:text-red-400">*</span>
+                  {t.colStudent} <span className="text-red-700 dark:text-red-400">*</span>
                 </span>
               </label>
               <div className="relative">
@@ -162,7 +164,7 @@ export default function AdminCertificateNewPage() {
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer disabled:opacity-50"
                 >
                   <option value="" className="bg-white dark:bg-[#141927]">
-                    {loadingOptions ? 'Loading...' : 'Select student'}
+                    {loadingOptions ? t.loading : t.selectStudent}
                   </option>
                   {students.map((s) => (
                     <option key={s.id} value={s.id} className="bg-white dark:bg-[#141927]">
@@ -179,7 +181,7 @@ export default function AdminCertificateNewPage() {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 <span className="flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5" />
-                  Course <span className="text-red-700 dark:text-red-400">*</span>
+                  {t.colCourse} <span className="text-red-700 dark:text-red-400">*</span>
                 </span>
               </label>
               <div className="relative">
@@ -190,7 +192,7 @@ export default function AdminCertificateNewPage() {
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer disabled:opacity-50"
                 >
                   <option value="" className="bg-white dark:bg-[#141927]">
-                    {loadingOptions ? 'Loading...' : 'Select course'}
+                    {loadingOptions ? t.loading : t.selectCourse}
                   </option>
                   {courses.map((c) => (
                     <option key={c.id} value={c.id} className="bg-white dark:bg-[#141927]">
@@ -207,7 +209,7 @@ export default function AdminCertificateNewPage() {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 <span className="flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5" />
-                  Teacher
+                  {t.teacher}
                 </span>
               </label>
               <div className="relative">
@@ -218,7 +220,7 @@ export default function AdminCertificateNewPage() {
                   className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all cursor-pointer disabled:opacity-50"
                 >
                   <option value="" className="bg-white dark:bg-[#141927]">
-                    {loadingOptions ? 'Loading...' : 'Select teacher'}
+                    {loadingOptions ? t.loading : t.selectTeacher}
                   </option>
                   {teachers.map((t) => (
                     <option key={t.id} value={t.id} className="bg-white dark:bg-[#141927]">
@@ -238,7 +240,7 @@ export default function AdminCertificateNewPage() {
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
             <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4 flex items-center gap-2">
               <Star className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-              Grade
+              {t.colGrade}
             </h3>
             <div className="space-y-2">
               {GRADE_OPTIONS.map((grade) => (
@@ -249,7 +251,7 @@ export default function AdminCertificateNewPage() {
                   className={cn(
                     'flex items-center gap-3 w-full px-4 py-3 rounded-xl border transition-all text-left',
                     form.grade === grade.value
-                      ? 'bg-primary-500/10 border-primary-500/30 text-white'
+                      ? 'bg-primary-500/10 border-primary-500/30 text-gray-900 dark:text-white'
                       : 'bg-gray-50 dark:bg-gray-900/30 border-gray-200 dark:border-gray-800/30 text-gray-500 dark:text-gray-400 hover:border-gray-200 dark:border-gray-700/50'
                   )}
                 >
@@ -266,7 +268,7 @@ export default function AdminCertificateNewPage() {
                     )}
                   </div>
                   <span className={cn('text-sm font-medium', grade.color)}>
-                    {grade.label}
+                    {t[grade.labelKey]}
                   </span>
                 </button>
               ))}
@@ -277,13 +279,13 @@ export default function AdminCertificateNewPage() {
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
             <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4 flex items-center gap-2">
               <Calendar className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-              Issue Date
+              {t.issueDate}
             </h3>
             <input
               type="date"
               value={form.issueDate}
               onChange={(e) => updateField('issueDate', e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all [color-scheme:dark]"
+              className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all dark:[color-scheme:dark]"
             />
           </div>
         </div>
@@ -292,12 +294,12 @@ export default function AdminCertificateNewPage() {
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4 flex items-center gap-2">
             <User className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-            Teacher Review
+            {t.teacherReview}
           </h3>
           <textarea
             value={form.teacherReview}
             onChange={(e) => updateField('teacherReview', e.target.value)}
-            placeholder="Teacher's review of the student's performance..."
+            placeholder={t.teacherReviewPh}
             rows={4}
             className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-y transition-all"
           />
@@ -309,7 +311,7 @@ export default function AdminCertificateNewPage() {
             href="/admin/certificates"
             className="px-6 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:border-gray-600/50 text-sm font-medium transition-all"
           >
-            Cancel
+            {t.cancel}
           </Link>
           <button
             type="submit"
@@ -326,7 +328,7 @@ export default function AdminCertificateNewPage() {
             ) : (
               <Award className="w-4 h-4" />
             )}
-            {saving ? 'Generating...' : 'Generate Certificate'}
+            {saving ? t.generating : t.newTitle}
           </button>
         </div>
       </form>

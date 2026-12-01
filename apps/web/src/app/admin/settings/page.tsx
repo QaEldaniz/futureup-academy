@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
+import { getAdminT } from '@/lib/admin-translations';
 import {
   Settings,
   Save,
@@ -45,42 +46,42 @@ interface SiteSettings {
 const CONTACT_FIELDS = [
   {
     key: 'phone',
-    label: 'Phone Number',
+    label: 'phone' as const,
     icon: Phone,
     placeholder: '+994 50 123 45 67',
     type: 'tel',
   },
   {
     key: 'email',
-    label: 'Email Address',
+    label: 'email' as const,
     icon: Mail,
     placeholder: 'info@futureup.az',
     type: 'email',
   },
   {
     key: 'whatsapp',
-    label: 'WhatsApp Number',
+    label: 'whatsapp' as const,
     icon: MessageCircle,
     placeholder: '+994 50 123 45 67',
     type: 'tel',
-    hint: 'Number for WhatsApp chat button (floating on all pages)',
+    hint: 'whatsappHint' as const,
   },
 ];
 
 const ADDRESS_FIELDS = [
   {
     key: 'addressAz',
-    label: 'Address (Azerbaijani)',
+    label: 'addressAz' as const,
     placeholder: 'Bakı, Azərbaycan, Nizami küç. 42',
   },
   {
     key: 'addressRu',
-    label: 'Address (Russian)',
+    label: 'addressRu' as const,
     placeholder: 'Баку, Азербайджан, ул. Низами 42',
   },
   {
     key: 'addressEn',
-    label: 'Address (English)',
+    label: 'addressEn' as const,
     placeholder: 'Baku, Azerbaijan, Nizami Street 42',
   },
 ];
@@ -88,17 +89,17 @@ const ADDRESS_FIELDS = [
 const HOURS_FIELDS = [
   {
     key: 'workingHoursAz',
-    label: 'Working Hours (Azerbaijani)',
+    label: 'hoursAz' as const,
     placeholder: 'B.e - Cümə: 09:00 - 18:00, Şənbə: 10:00 - 15:00',
   },
   {
     key: 'workingHoursRu',
-    label: 'Working Hours (Russian)',
+    label: 'hoursRu' as const,
     placeholder: 'Пн - Пт: 09:00 - 18:00, Сб: 10:00 - 15:00',
   },
   {
     key: 'workingHoursEn',
-    label: 'Working Hours (English)',
+    label: 'hoursEn' as const,
     placeholder: 'Mon - Fri: 09:00 - 18:00, Sat: 10:00 - 15:00',
   },
 ];
@@ -163,7 +164,8 @@ const defaultSettings: SiteSettings = {
 };
 
 export default function AdminSettingsPage() {
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('settings', adminLocale);
   const [settings, setSettings] = useState<SiteSettings>(defaultSettings);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -218,7 +220,7 @@ export default function AdminSettingsPage() {
         setTimeout(() => setSaved(false), 3000);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to save settings';
+      const message = err instanceof Error ? err.message : t.errSave;
       setError(message);
     } finally {
       setSaving(false);
@@ -242,8 +244,8 @@ export default function AdminSettingsPage() {
     <div className="space-y-6">
       {/* Page header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Settings</h1>
-        <p className="text-gray-500 dark:text-gray-400 mt-1">Manage site-wide configuration and contact details.</p>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">{t.subtitle}</p>
       </div>
 
       {error && (
@@ -255,7 +257,7 @@ export default function AdminSettingsPage() {
       {saved && (
         <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-sm flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
-          Settings saved successfully!
+          {t.savedOk}
         </div>
       )}
 
@@ -264,10 +266,10 @@ export default function AdminSettingsPage() {
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
             <Phone className="w-4 h-4 text-primary-600 dark:text-primary-300" />
-            Contact Information
+            {t.contactTitle}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
-            Public contact details displayed on the website.
+            {t.contactHint}
           </p>
 
           <div className="space-y-5">
@@ -278,7 +280,7 @@ export default function AdminSettingsPage() {
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <span className="flex items-center gap-1.5">
                       <Icon className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
-                      {field.label}
+                      {t[field.label]}
                     </span>
                   </label>
                   <input
@@ -289,7 +291,7 @@ export default function AdminSettingsPage() {
                     className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                   {'hint' in field && field.hint && (
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 ml-1">{field.hint}</p>
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 ml-1">{t[field.hint]}</p>
                   )}
                 </div>
               );
@@ -301,17 +303,17 @@ export default function AdminSettingsPage() {
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
             <MapPin className="w-4 h-4 text-accent-700 dark:text-accent-400" />
-            Address (Multilingual)
+            {t.addressTitle}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
-            Office address in all supported languages.
+            {t.addressHint}
           </p>
 
           <div className="space-y-4">
             {ADDRESS_FIELDS.map((field) => (
               <div key={field.key}>
                 <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                  {field.label}
+                  {t[field.label]}
                 </label>
                 <input
                   type="text"
@@ -329,17 +331,17 @@ export default function AdminSettingsPage() {
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
             <Clock className="w-4 h-4 text-orange-700 dark:text-orange-400" />
-            Working Hours (Multilingual)
+            {t.hoursTitle}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
-            Business working hours in all supported languages.
+            {t.hoursHint}
           </p>
 
           <div className="space-y-4">
             {HOURS_FIELDS.map((field) => (
               <div key={field.key}>
                 <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                  {field.label}
+                  {t[field.label]}
                 </label>
                 <input
                   type="text"
@@ -360,13 +362,13 @@ export default function AdminSettingsPage() {
             Google Maps
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
-            Embedded map for the contact page. Get embed URL from Google Maps &rarr; Share &rarr; Embed a map.
+            {t.mapsHint}
           </p>
 
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                Google Maps Embed URL
+                {t.mapsEmbedUrl}
               </label>
               <input
                 type="url"
@@ -376,13 +378,13 @@ export default function AdminSettingsPage() {
                 className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
               <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 ml-1">
-                Go to Google Maps &rarr; Find your location &rarr; Share &rarr; Embed a map &rarr; Copy the src URL from iframe code
+                {t.mapsEmbedHint}
               </p>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                Google Maps Link (optional)
+                {t.mapsLink}
               </label>
               <input
                 type="url"
@@ -392,7 +394,7 @@ export default function AdminSettingsPage() {
                 className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
               <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 ml-1">
-                Direct link to open in Google Maps app (for the address card click)
+                {t.mapsLinkHint}
               </p>
             </div>
 
@@ -400,7 +402,7 @@ export default function AdminSettingsPage() {
             {settings.googleMapsEmbed && (
               <div className="mt-4">
                 <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">
-                  Preview
+                  {t.preview}
                 </label>
                 <div className="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700/50 h-48">
                   <iframe
@@ -422,10 +424,10 @@ export default function AdminSettingsPage() {
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
             <Globe className="w-4 h-4 text-secondary-600 dark:text-secondary-400" />
-            Social Media
+            {t.socialTitle}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
-            Links to your social media profiles.
+            {t.socialHint}
           </p>
 
           <div className="space-y-4">
@@ -477,7 +479,7 @@ export default function AdminSettingsPage() {
             ) : (
               <Save className="w-4 h-4" />
             )}
-            {saving ? 'Saving...' : saved ? 'Saved!' : 'Save Settings'}
+            {saving ? t.saving : saved ? t.saved : t.save}
           </button>
         </div>
       </form>

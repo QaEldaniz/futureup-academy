@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { getAdminT } from '@/lib/admin-translations';
 import { cn } from '@/lib/utils';
 import {
   MessageSquare,
@@ -36,7 +37,8 @@ interface Testimonial {
 
 export default function AdminTestimonialsPage() {
   const router = useRouter();
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('testimonials', adminLocale);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,7 +81,7 @@ export default function AdminTestimonialsPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Are you sure you want to delete this testimonial?')) return;
+    if (!confirm(t.confirmDelete)) return;
     try {
       setDeletingId(id);
       await api.delete(`/admin/testimonials/${id}`, { token: token || undefined });
@@ -119,8 +121,8 @@ export default function AdminTestimonialsPage() {
       {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Testimonials</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">Manage student testimonials and reviews.</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-1">{t.subtitle}</p>
         </div>
         <Link
           href="/admin/testimonials/new"
@@ -132,7 +134,7 @@ export default function AdminTestimonialsPage() {
           )}
         >
           <Plus className="w-4 h-4" />
-          Add Testimonial
+          {t.addTestimonial}
         </Link>
       </div>
 
@@ -143,7 +145,7 @@ export default function AdminTestimonialsPage() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by name or course..."
+          placeholder={t.searchPlaceholder}
           className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
         />
       </div>
@@ -170,9 +172,9 @@ export default function AdminTestimonialsPage() {
       ) : filteredTestimonials.length === 0 ? (
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl py-16 text-center">
           <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
-          <p className="text-gray-500 dark:text-gray-400 font-medium">No testimonials found</p>
+          <p className="text-gray-500 dark:text-gray-400 font-medium">{t.noTestimonials}</p>
           <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
-            {searchQuery ? 'Try a different search' : 'Add your first testimonial'}
+            {searchQuery ? t.tryDifferentSearch : t.addFirst}
           </p>
         </div>
       ) : (
@@ -206,7 +208,7 @@ export default function AdminTestimonialsPage() {
                 <button
                   onClick={() => handleToggleActive(testimonial.id, testimonial.isActive)}
                   className="shrink-0"
-                  title={testimonial.isActive ? 'Deactivate' : 'Activate'}
+                  title={testimonial.isActive ? t.deactivate : t.activate}
                 >
                   {testimonial.isActive ? (
                     <ToggleRight className="w-8 h-8 text-emerald-700 dark:text-emerald-400" />
@@ -234,7 +236,7 @@ export default function AdminTestimonialsPage() {
                       : 'bg-gray-500/10 text-gray-500 dark:text-gray-400'
                   )}
                 >
-                  {testimonial.isActive ? 'Active' : 'Inactive'}
+                  {testimonial.isActive ? t.active : t.inactive}
                 </span>
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <Link

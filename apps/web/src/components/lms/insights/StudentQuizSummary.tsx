@@ -20,7 +20,7 @@ export function StudentQuizSummary({ courseId, studentId }: { courseId: string; 
   const pct = (v: number | null) => (v === null || v === undefined ? '—' : `${v}%`);
   const dur = (s: number) => fmtDuration(s, t('tsH'), t('tsM'));
 
-  if (error) return <div className={`${card} p-6 text-sm text-red-600 dark:text-red-500`}>{error}</div>;
+  if (error) return <div className={`${card} p-6 text-sm text-red-700 dark:text-red-400`}>{error}</div>;
   if (!data) return <div className={`${card} p-6`}><div className="h-24 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" /></div>;
 
   return (
@@ -60,7 +60,7 @@ export function StudentQuizSummary({ courseId, studentId }: { courseId: string; 
                   <td className={`py-2 text-xs font-semibold ${scoreColor(q.lastScore)}`}>{pct(q.lastScore)}</td>
                   <td className="py-2 text-xs text-gray-500 dark:text-gray-400">{q.attemptsCount}</td>
                   <td className="py-2 text-xs text-gray-500 dark:text-gray-400">{q.totalTimeSec ? dur(q.totalTimeSec) : '—'}</td>
-                  <td className="py-2 text-xs">{q.passed === null ? '—' : q.passed ? <span className="text-green-600 dark:text-green-400">{t('qsYes')}</span> : <span className="text-red-600 dark:text-red-500">{t('qsNo')}</span>}</td>
+                  <td className="py-2 text-xs">{q.passed === null ? '—' : q.passed ? <span className="text-green-700 dark:text-green-400">{t('qsYes')}</span> : <span className="text-red-700 dark:text-red-400">{t('qsNo')}</span>}</td>
                 </tr>
                 {open === q.id && q.attempts.map((a: any, i: number) => (
                   <tr key={a.id} className="text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/40">

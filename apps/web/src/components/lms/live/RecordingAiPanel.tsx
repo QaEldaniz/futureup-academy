@@ -88,7 +88,7 @@ export default function RecordingAiPanel({ rec, staff, canEdit, seek, currentMs,
           </button>
         )}
       </div>
-      {staff && aiError && <p className="text-[11px] text-red-600 dark:text-red-500 break-words">{aiError}</p>}
+      {staff && aiError && <p className="text-[11px] text-red-700 dark:text-red-400 break-words">{aiError}</p>}
       {staff && status === 'READY' && (
         <div className="flex flex-wrap items-center gap-2 text-xs rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-2" data-testid="catchup-quiz-staff">
           <span className="font-medium text-gray-700 dark:text-gray-200">{t('liveCatchUpQuiz')}:</span>

@@ -38,7 +38,7 @@ export function StudentPayments({ studentId }: { studentId: string }) {
         <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2"><Banknote className="w-5 h-5 text-primary-500" /> {t.paymentsTitle}</h2>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t.paymentsHint}</p>
       </div>
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       {row === undefined ? (
         <Loader2 className="w-5 h-5 animate-spin text-primary-500" />
       ) : !row || row.enrollments.length === 0 ? (

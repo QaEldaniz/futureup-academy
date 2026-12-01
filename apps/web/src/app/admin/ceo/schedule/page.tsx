@@ -71,7 +71,7 @@ export default function CeoSchedulePage() {
           <button type="button" className={btn} onClick={() => setFrom(addDays(from, 7))} aria-label={t.nextWeek} title={t.nextWeek}><ChevronRight className="w-4 h-4" /></button>
         </div>
       </CeoPageHeader>
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       {days === null ? (
         <Loader2 className="w-6 h-6 animate-spin text-primary-500" />
       ) : empty ? (

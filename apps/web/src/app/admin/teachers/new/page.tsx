@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
+import { getAdminT } from '@/lib/admin-translations';
 import {
   Users,
   ArrowLeft,
@@ -71,7 +72,9 @@ const initialFormData: FormData = {
 
 export default function AdminNewTeacherPage() {
   const router = useRouter();
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('teacherForm', adminLocale);
+  const langName = (k: LangTab) => t[k === 'az' ? 'langAz' : k === 'ru' ? 'langRu' : 'langEn'];
   const [form, setForm] = useState<FormData>(initialFormData);
   const [activeLang, setActiveLang] = useState<LangTab>('az');
   const [saving, setSaving] = useState(false);
@@ -87,18 +90,18 @@ export default function AdminNewTeacherPage() {
     setError(null);
 
     if (!form.nameAz.trim()) {
-      setError('Teacher name (AZ) is required.');
+      setError(t.errNameRequired);
       setActiveLang('az');
       return;
     }
 
     if (!form.email.trim()) {
-      setError('Email is required for Teacher Portal login.');
+      setError(t.errEmailRequired);
       return;
     }
 
     if (!form.password.trim()) {
-      setError('Password is required for new teacher account.');
+      setError(t.errPasswordRequired);
       return;
     }
 
@@ -109,7 +112,7 @@ export default function AdminNewTeacherPage() {
       });
       router.push('/admin/teachers');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create teacher.');
+      setError(err instanceof Error ? err.message : t.errCreate);
     } finally {
       setSaving(false);
     }
@@ -130,10 +133,10 @@ export default function AdminNewTeacherPage() {
             <div className="p-2 rounded-xl bg-secondary-500/10">
               <Users className="w-5 h-5 text-secondary-600 dark:text-secondary-400" />
             </div>
-            Add New Teacher
+            {t.createTitle}
           </h1>
           <p className="text-gray-500 dark:text-gray-400 mt-0.5 text-sm">
-            Create a new teacher profile for the academy
+            {t.createSubtitle}
           </p>
         </div>
       </div>
@@ -151,7 +154,7 @@ export default function AdminNewTeacherPage() {
           <div className="px-6 pt-5 pb-0">
             <h2 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-4">
               <Globe className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-              Localized Information
+              {t.localizedInfo}
             </h2>
 
             {/* Tabs */}
@@ -164,14 +167,14 @@ export default function AdminNewTeacherPage() {
                   className={cn(
                     'px-4 py-2 rounded-lg text-xs font-medium transition-all duration-200',
                     activeLang === tab.key
-                      ? 'bg-gradient-to-r from-primary-500/20 to-secondary-600/20 text-white shadow-sm border border-gray-200 dark:border-gray-700/30'
+                      ? 'bg-gradient-to-r from-primary-500/20 to-secondary-600/20 text-gray-900 dark:text-white shadow-sm border border-gray-200 dark:border-gray-700/30'
                       : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                   )}
                 >
                   <span className="mr-1.5 text-[10px] font-bold opacity-60">
                     {tab.flag}
                   </span>
-                  {tab.label}
+                  {langName(tab.key)}
                 </button>
               ))}
             </div>
@@ -181,7 +184,7 @@ export default function AdminNewTeacherPage() {
             {/* Name field for active language */}
             <div>
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                Full Name ({activeLang.toUpperCase()}) {activeLang === 'az' && <span className="text-red-700 dark:text-red-400">*</span>}
+                {t.fullName} ({activeLang.toUpperCase()}) {activeLang === 'az' && <span className="text-red-700 dark:text-red-400">*</span>}
               </label>
               <div className="relative">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -194,7 +197,7 @@ export default function AdminNewTeacherPage() {
                       e.target.value
                     )
                   }
-                  placeholder={`Teacher's full name in ${langTabs.find((t) => t.key === activeLang)?.label}`}
+                  placeholder={t.fullNamePh.replace('{lang}', langName(activeLang))}
                   className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
                 />
               </div>
@@ -203,7 +206,7 @@ export default function AdminNewTeacherPage() {
             {/* Bio field for active language */}
             <div>
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                Biography ({activeLang.toUpperCase()})
+                {t.bio} ({activeLang.toUpperCase()})
               </label>
               <div className="relative">
                 <FileText className="absolute left-3.5 top-3 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -215,7 +218,7 @@ export default function AdminNewTeacherPage() {
                       e.target.value
                     )
                   }
-                  placeholder={`Teacher's biography in ${langTabs.find((t) => t.key === activeLang)?.label}`}
+                  placeholder={t.bioPh.replace('{lang}', langName(activeLang))}
                   rows={4}
                   className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all resize-none"
                 />
@@ -249,20 +252,20 @@ export default function AdminNewTeacherPage() {
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6 space-y-4">
           <h2 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-2">
             <Briefcase className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-            General Information
+            {t.generalInfo}
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Specialization */}
             <div>
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                Specialization
+                {t.specialization}
               </label>
               <input
                 type="text"
                 value={form.specialization}
                 onChange={(e) => updateField('specialization', e.target.value)}
-                placeholder="e.g. Frontend Development"
+                placeholder={t.specializationPh}
                 className="w-full px-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
               />
             </div>
@@ -270,7 +273,7 @@ export default function AdminNewTeacherPage() {
             {/* Photo URL */}
             <div>
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                Photo URL
+                {t.photoUrl}
               </label>
               <div className="relative">
                 <Image className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -324,9 +327,9 @@ export default function AdminNewTeacherPage() {
           {/* Active Toggle */}
           <div className="flex items-center justify-between pt-2">
             <div>
-              <p className="text-sm font-medium text-gray-900 dark:text-white">Active Status</p>
+              <p className="text-sm font-medium text-gray-900 dark:text-white">{t.activeStatus}</p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Inactive teachers won&apos;t appear on the public website
+                {t.activeHint}
               </p>
             </div>
             <button
@@ -354,17 +357,17 @@ export default function AdminNewTeacherPage() {
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6 space-y-4">
           <h2 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-2">
             <Lock className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-            Teacher Portal Credentials
+            {t.portalCreds}
           </h2>
           <p className="text-xs text-gray-500 dark:text-gray-400 -mt-2">
-            These credentials allow the teacher to log into the Teacher Portal.
+            {t.portalCredsHintNew}
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Email */}
             <div>
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                Email <span className="text-red-700 dark:text-red-400">*</span>
+                {t.email} <span className="text-red-700 dark:text-red-400">*</span>
               </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -381,7 +384,7 @@ export default function AdminNewTeacherPage() {
             {/* Password */}
             <div>
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                Password <span className="text-red-700 dark:text-red-400">*</span>
+                {t.password} <span className="text-red-700 dark:text-red-400">*</span>
               </label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -389,7 +392,7 @@ export default function AdminNewTeacherPage() {
                   type="password"
                   value={form.password}
                   onChange={(e) => updateField('password', e.target.value)}
-                  placeholder="Minimum 6 characters"
+                  placeholder={t.passwordPh}
                   className="w-full pl-11 pr-4 py-2.5 bg-gray-50/60 dark:bg-[#0b0f1a]/60 border border-gray-200 dark:border-gray-800/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500/50 transition-all"
                 />
               </div>
@@ -407,9 +410,9 @@ export default function AdminNewTeacherPage() {
         <div className="flex items-center justify-end gap-3 pt-2">
           <Link
             href="/admin/teachers"
-            className="px-5 py-2.5 rounded-xl bg-gray-800/50 text-gray-700 dark:text-gray-300 text-sm font-medium hover:bg-gray-200 dark:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white transition-all"
+            className="px-5 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white transition-all"
           >
-            Cancel
+            {t.cancel}
           </Link>
           <button
             type="submit"
@@ -419,12 +422,12 @@ export default function AdminNewTeacherPage() {
             {saving ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Creating...
+                {t.creating}
               </>
             ) : (
               <>
                 <Save className="w-4 h-4" />
-                Create Teacher
+                {t.createTeacher}
               </>
             )}
           </button>

@@ -23,7 +23,7 @@ export function PollBars({ poll, results, correct }: { poll: Poll; results: Poll
         return (
           <div key={o.id} className="text-sm">
             <div className="flex justify-between gap-2">
-              <span className={`truncate ${isCorrect ? 'font-semibold text-green-600 dark:text-green-400' : 'text-gray-700 dark:text-gray-200'}`}>
+              <span className={`truncate ${isCorrect ? 'font-semibold text-green-700 dark:text-green-400' : 'text-gray-700 dark:text-gray-200'}`}>
                 {isCorrect && '✓ '}{o.text}
               </span>
               <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{n} · {pct}%</span>

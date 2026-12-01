@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { Sparkles } from 'lucide-react';
 import { authFetch } from '@/lib/auth-fetch';
+import { getAdminT } from '@/lib/admin-translations';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -14,7 +15,8 @@ const ceoAllowed = (p: string) => p.startsWith('/admin/ceo') || p.startsWith('/a
 export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isAuthenticated, token, setLoading, user, logout } = useAuthStore();
+  const { isAuthenticated, token, setLoading, user, logout, adminLocale } = useAuthStore();
+  const tMisc = getAdminT('misc', adminLocale);
   // CEO (read-only role): only the simplified dashboard /admin/ceo/* (the API refuses every change anyway)
   // and «Сравнение ИИ» /admin/ai-compare (rating is explicitly allowed for the CEO).
   const ceoOutsideDashboard = user?.type === 'admin' && user?.role === 'CEO' && !ceoAllowed(pathname);
@@ -58,7 +60,7 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
             <div className="w-1.5 h-1.5 rounded-full bg-primary-400 animate-bounce [animation-delay:150ms]" />
             <div className="w-1.5 h-1.5 rounded-full bg-primary-400 animate-bounce [animation-delay:300ms]" />
           </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Loading...</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{tMisc.loading}</p>
         </div>
       </div>
     );

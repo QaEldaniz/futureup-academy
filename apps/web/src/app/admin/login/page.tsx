@@ -6,10 +6,12 @@ import { Eye, EyeOff, Lock, Mail, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { getAdminT } from '@/lib/admin-translations';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { login } = useAuthStore();
+  const { login, adminLocale } = useAuthStore();
+  const t = getAdminT('misc', adminLocale);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -43,7 +45,7 @@ export default function AdminLoginPage() {
         router.push(res.data.user.mustChangePassword ? '/lms/change-password' : res.data.user.role === 'CEO' ? '/admin/ceo' : '/admin');
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Login failed';
+      const message = err instanceof Error ? err.message : t.loginFailed;
       setError(message);
     } finally {
       setIsLoading(false);
@@ -64,10 +66,10 @@ export default function AdminLoginPage() {
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-500/10 border border-primary-500/20 mb-6">
             <Sparkles className="w-4 h-4 text-primary-400" />
-            <span className="text-sm font-medium text-primary-300">Admin Panel</span>
+            <span className="text-sm font-medium text-primary-300">{t.loginBadge}</span>
           </div>
           <h1 className="text-3xl font-extrabold text-white mb-2">FutureUp Academy</h1>
-          <p className="text-gray-400">Sign in to your admin account</p>
+          <p className="text-gray-400">{t.loginSubtitle}</p>
         </div>
 
         {/* Login Card */}
@@ -82,7 +84,7 @@ export default function AdminLoginPage() {
 
             {/* Email */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Email</label>
+              <label className="block text-sm font-medium text-gray-300 mb-2">{t.loginEmail}</label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <input
@@ -90,7 +92,7 @@ export default function AdminLoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  placeholder="Enter your email"
+                  placeholder={t.loginEmailPh}
                   className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#0b0f1a]/80 border border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
               </div>
@@ -98,7 +100,7 @@ export default function AdminLoginPage() {
 
             {/* Password */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
+              <label className="block text-sm font-medium text-gray-300 mb-2">{t.loginPassword}</label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <input
@@ -106,12 +108,13 @@ export default function AdminLoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  placeholder="Enter your password"
+                  placeholder={t.loginPasswordPh}
                   className="w-full pl-11 pr-12 py-3 rounded-xl bg-[#0b0f1a]/80 border border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? t.hidePassword : t.showPassword}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -136,10 +139,10 @@ export default function AdminLoginPage() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
-                  Signing in...
+                  {t.loginSigningIn}
                 </span>
               ) : (
-                'Sign In'
+                t.loginSignIn
               )}
             </button>
           </form>

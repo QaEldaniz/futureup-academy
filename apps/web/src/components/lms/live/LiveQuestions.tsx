@@ -40,7 +40,7 @@ export function StudentQuestions({ sessionId, page, snapshot, on }: { sessionId:
       {list.map((q) => (
         <div key={q.id} className="text-xs rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-2" data-testid="my-question">
           <span className="font-mono text-gray-500 dark:text-gray-400 mr-1">{t('liveSlide')} {q.slide}</span> {q.text}
-          {q.answeredAt && <p className="mt-1 text-green-600 dark:text-green-400" data-testid="my-question-answered">✓ {q.answer || t('liveQuestionAnswered')}</p>}
+          {q.answeredAt && <p className="mt-1 text-green-700 dark:text-green-400" data-testid="my-question-answered">✓ {q.answer || t('liveQuestionAnswered')}</p>}
         </div>
       ))}
     </div>
@@ -68,7 +68,7 @@ export function TeacherQuestions({ snapshot, on, go }: { snapshot: any; on: Live
       <div className="flex items-center gap-2">
         <MessageCircleQuestion className="w-4 h-4 text-primary-500 dark:text-primary-300" />
         <span className="text-sm font-semibold text-gray-900 dark:text-white">{t('liveQuestions')}</span>
-        {open > 0 && <span className="px-2 py-0.5 rounded-full bg-red-500 text-white text-xs" data-testid="questions-open">{open}</span>}
+        {open > 0 && <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-xs" data-testid="questions-open">{open}</span>}
       </div>
       {sorted.length === 0 && <p className="text-xs text-gray-500 dark:text-gray-400">{t('liveNoQuestions')}</p>}
       <div className="space-y-2 max-h-96 overflow-y-auto">
@@ -86,7 +86,7 @@ export function TeacherQuestions({ snapshot, on, go }: { snapshot: any; on: Live
                 <input value={drafts[q.id] || ''} onChange={(e) => setDrafts({ ...drafts, [q.id]: e.target.value })}
                   placeholder={t('liveAnswerOptional')} className="flex-1 min-w-0 px-2 py-1 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs" />
                 <button onClick={() => answer(q)} data-testid="question-mark-answered"
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-green-600 text-white text-xs"><Check className="w-3.5 h-3.5" /> {t('liveMarkAnswered')}</button>
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-green-700 text-white text-xs"><Check className="w-3.5 h-3.5" /> {t('liveMarkAnswered')}</button>
               </div>
             )}
           </div>
@@ -131,7 +131,7 @@ export function RecordingQuestionsAndBookmarks({ rec, seek, currentMs }: { rec: 
             </button>
             <span className="text-gray-800 dark:text-gray-100">{q.text}</span>
             {q.studentName && <span className="text-xs text-gray-500 dark:text-gray-400"> — {q.studentName}</span>}
-            {q.answeredAt && <p className="text-xs text-green-600 dark:text-green-400 mt-0.5">✓ {q.answer || t('liveQuestionAnswered')}</p>}
+            {q.answeredAt && <p className="text-xs text-green-700 dark:text-green-400 mt-0.5">✓ {q.answer || t('liveQuestionAnswered')}</p>}
           </div>
         ))}
       </div>

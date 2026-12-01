@@ -58,8 +58,8 @@ const TIER_RING: Record<ScoreTier, string> = {
 };
 const TIER_TEXT: Record<ScoreTier, string> = {
   top: 'text-emerald-600 dark:text-emerald-400',
-  pass: 'text-green-600 dark:text-green-400',
-  mid: 'text-amber-600 dark:text-amber-400',
+  pass: 'text-green-700 dark:text-green-400',
+  mid: 'text-amber-700 dark:text-amber-300',
   low: 'text-red-600 dark:text-red-400',
 };
 

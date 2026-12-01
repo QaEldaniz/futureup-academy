@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { getAdminT } from '@/lib/admin-translations';
 import { cn } from '@/lib/utils';
 import {
   ArrowLeft,
@@ -27,7 +28,10 @@ type LangKey = (typeof TABS)[number]['key'];
 export default function AdminNewsEditPage() {
   const router = useRouter();
   const params = useParams();
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('news', adminLocale);
+  const tCommon = getAdminT('common', adminLocale);
+  const langName: Record<LangKey, string> = { az: t.langAz, ru: t.langRu, en: t.langEn };
   const [activeTab, setActiveTab] = useState<LangKey>('az');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -65,7 +69,7 @@ export default function AdminNewsEditPage() {
         }
       } catch (err) {
         console.error('Failed to fetch article:', err);
-        setError('Failed to load article');
+        setError(t.errLoad);
       } finally {
         setLoading(false);
       }
@@ -80,7 +84,7 @@ export default function AdminNewsEditPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.titleAz.trim()) {
-      setError('Title (AZ) is required');
+      setError(t.errTitleRequired);
       setActiveTab('az');
       return;
     }
@@ -97,7 +101,7 @@ export default function AdminNewsEditPage() {
         router.push('/admin/news');
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update article';
+      const message = err instanceof Error ? err.message : t.errUpdate;
       setError(message);
     } finally {
       setSaving(false);
@@ -130,8 +134,8 @@ export default function AdminNewsEditPage() {
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Edit Article</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-0.5">Update news article details.</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.editArticle}</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-0.5">{t.editSubtitle}</p>
         </div>
       </div>
 
@@ -171,7 +175,7 @@ export default function AdminNewsEditPage() {
               >
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Title ({tab.full}) {tab.key === 'az' && <span className="text-red-700 dark:text-red-400">*</span>}
+                    {t.fieldTitle} ({langName[tab.key]}) {tab.key === 'az' && <span className="text-red-700 dark:text-red-400">*</span>}
                   </label>
                   <input
                     type="text"
@@ -182,14 +186,14 @@ export default function AdminNewsEditPage() {
                         e.target.value
                       )
                     }
-                    placeholder={`Article title in ${tab.full}...`}
+                    placeholder={`${t.titlePlaceholder} (${langName[tab.key]})`}
                     className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Content ({tab.full})
+                    {t.fieldContent} ({langName[tab.key]})
                   </label>
                   <textarea
                     value={form[`content${tab.key.charAt(0).toUpperCase() + tab.key.slice(1)}` as keyof typeof form] as string}
@@ -199,7 +203,7 @@ export default function AdminNewsEditPage() {
                         e.target.value
                       )
                     }
-                    placeholder={`Article content in ${tab.full}...`}
+                    placeholder={`${t.contentPlaceholder} (${langName[tab.key]})`}
                     rows={10}
                     className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-y transition-all"
                   />
@@ -216,7 +220,7 @@ export default function AdminNewsEditPage() {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
               <div className="flex items-center gap-2 mb-3">
                 <ImageIcon className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-                Cover Image
+                {t.coverImage}
               </div>
             </label>
             <input
@@ -230,7 +234,7 @@ export default function AdminNewsEditPage() {
               <div className="mt-4 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700/30">
                 <img
                   src={form.image}
-                  alt="Preview"
+                  alt={t.preview}
                   className="w-full h-40 object-cover"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = 'none';
@@ -242,7 +246,7 @@ export default function AdminNewsEditPage() {
 
           {/* Settings */}
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
-            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">Publishing</h3>
+            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">{t.publishing}</h3>
             <button
               type="button"
               onClick={() => updateField('isPublished', !form.isPublished)}
@@ -260,12 +264,12 @@ export default function AdminNewsEditPage() {
               )}
               <div className="text-left">
                 <p className="text-sm font-medium">
-                  {form.isPublished ? 'Published' : 'Draft'}
+                  {form.isPublished ? t.published : t.draft}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
+                <p className="text-xs text-gray-600 dark:text-gray-400">
                   {form.isPublished
-                    ? 'This article is visible to the public'
-                    : 'This article is only visible to admins'}
+                    ? t.visiblePublic
+                    : t.visibleAdmins}
                 </p>
               </div>
             </button>
@@ -278,7 +282,7 @@ export default function AdminNewsEditPage() {
             href="/admin/news"
             className="px-6 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:border-gray-600/50 text-sm font-medium transition-all"
           >
-            Cancel
+            {tCommon.cancel}
           </Link>
           <button
             type="submit"
@@ -295,7 +299,7 @@ export default function AdminNewsEditPage() {
             ) : (
               <Save className="w-4 h-4" />
             )}
-            {saving ? 'Saving...' : 'Save Changes'}
+            {saving ? t.saving : t.saveChanges}
           </button>
         </div>
       </form>

@@ -352,7 +352,7 @@ export function GroupLessonsManager({
                       <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{tField(l, 'title')}</p>
                     )}
                     <p className="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap items-center gap-x-2">
-                      <span className={open ? 'text-green-600 dark:text-green-400' : ''}>
+                      <span className={open ? 'text-green-700 dark:text-green-400' : ''}>
                         {open ? t('glOpenedSince', { date: fmt(l.openedAt!) }) : t('glClosed')}
                       </span>
                       {!l.isPublished && (
@@ -381,7 +381,7 @@ export function GroupLessonsManager({
                       </button>
                     ) : (
                       <button disabled={busy} onClick={() => act('/open', 'POST', { lessonIds: [l.lessonId] })}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-xs font-medium text-white disabled:opacity-50">
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-green-700 hover:bg-green-800 text-xs font-medium text-white disabled:opacity-50">
                         <Unlock className="w-3.5 h-3.5" /> {t('glOpen')}
                       </button>
                     )}

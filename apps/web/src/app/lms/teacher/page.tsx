@@ -47,7 +47,7 @@ export default function TeacherDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: t('myCourses'), value: data?.courses?.length || 0, icon: BookOpen, bg: 'bg-blue-100 dark:bg-blue-900/20', text: 'text-blue-600 dark:text-blue-400' },
-          { label: t('totalStudents'), value: data?.courses?.reduce((s: number, c: any) => s + (c.course?._count?.students || 0), 0) || 0, icon: Users, bg: 'bg-green-100 dark:bg-green-900/20', text: 'text-green-600 dark:text-green-400' },
+          { label: t('totalStudents'), value: data?.courses?.reduce((s: number, c: any) => s + (c.course?._count?.students || 0), 0) || 0, icon: Users, bg: 'bg-green-100 dark:bg-green-900/20', text: 'text-green-700 dark:text-green-400' },
         ].map((stat) => (
           <div key={stat.label} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-5">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${stat.bg}`}>

@@ -88,7 +88,7 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
             />
           </div>
 
-          {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+          {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
           {!data ? (
             !error && <Loader2 className="w-6 h-6 animate-spin text-primary-500" />
           ) : (
@@ -175,7 +175,7 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
                             {q.attempts ? `${q.attempts} ${t.attempts}${q.lastAt ? ` · ${shortDate(q.lastAt)}` : ''}` : t.notAttempted}
                           </p>
                         </div>
-                        <span className={cn('font-semibold shrink-0', q.best === null ? 'text-gray-500 dark:text-gray-400' : q.passed ? 'text-emerald-700 dark:text-emerald-500' : 'text-red-600 dark:text-red-500')}>
+                        <span className={cn('font-semibold shrink-0', q.best === null ? 'text-gray-500 dark:text-gray-400' : q.passed ? 'text-emerald-700 dark:text-emerald-500' : 'text-red-700 dark:text-red-400')}>
                           {q.best === null ? '—' : `${Math.round(q.best)}%`}
                         </span>
                       </li>
@@ -195,7 +195,7 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
                           <p className="text-[11px] text-gray-500 dark:text-gray-400">
                             {multiCourse ? `${courseTitle(a.courseId)} · ` : ''}
                             {a.dueDate ? `${t.due}: ${shortDate(a.dueDate)} · ` : ''}
-                            <span className={a.overdue ? 'text-red-600 dark:text-red-500 font-medium' : ''}>
+                            <span className={a.overdue ? 'text-red-700 dark:text-red-400 font-medium' : ''}>
                               {a.status === 'NOT_SUBMITTED' ? (a.overdue ? t.overdue : t.notSubmitted) : t.submitted}
                             </span>
                           </p>

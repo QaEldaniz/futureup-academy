@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { getAdminT } from '@/lib/admin-translations';
 import { cn } from '@/lib/utils';
 import {
   MessageSquare,
@@ -37,10 +38,10 @@ interface Review {
   aboutStudent?: { id: string; name: string };
 }
 
-function getAuthorName(review: Review): string {
+function getAuthorName(review: Review, unknown: string): string {
   if (review.studentAuthor) return review.studentAuthor.name;
   if (review.teacherAuthor) return review.teacherAuthor.nameEn || review.teacherAuthor.nameAz;
-  return 'Unknown';
+  return unknown;
 }
 
 function getTargetName(review: Review): string {
@@ -62,20 +63,23 @@ function getAuthorType(review: Review): 'STUDENT' | 'TEACHER' {
 }
 
 const TAB_OPTIONS = [
-  { key: 'ALL', label: 'All', icon: MessageSquare },
-  { key: 'PENDING', label: 'Pending', icon: Clock },
-  { key: 'APPROVED', label: 'Approved', icon: CheckCircle2 },
-  { key: 'REJECTED', label: 'Rejected', icon: XCircle },
+  { key: 'ALL', label: 'tabAll', icon: MessageSquare },
+  { key: 'PENDING', label: 'statusPending', icon: Clock },
+  { key: 'APPROVED', label: 'statusApproved', icon: CheckCircle2 },
+  { key: 'REJECTED', label: 'statusRejected', icon: XCircle },
 ] as const;
 
-const REVIEW_TYPE_CONFIG: Record<string, { label: string; icon: typeof User; color: string }> = {
-  COURSE: { label: 'Course Review', icon: BookOpen, color: 'text-primary-600 dark:text-primary-300' },
-  TEACHER: { label: 'Teacher Review', icon: User, color: 'text-secondary-600 dark:text-secondary-400' },
-  STUDENT: { label: 'Student Review', icon: GraduationCap, color: 'text-accent-700 dark:text-accent-400' },
+const REVIEW_TYPE_CONFIG: Record<string, { label: 'typeCourse' | 'typeTeacher' | 'typeStudent'; icon: typeof User; color: string }> = {
+  COURSE: { label: 'typeCourse', icon: BookOpen, color: 'text-primary-600 dark:text-primary-300' },
+  TEACHER: { label: 'typeTeacher', icon: User, color: 'text-secondary-600 dark:text-secondary-400' },
+  STUDENT: { label: 'typeStudent', icon: GraduationCap, color: 'text-accent-700 dark:text-accent-400' },
 };
 
 export default function AdminReviewsPage() {
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('reviews', adminLocale);
+  const tCommon = getAdminT('common', adminLocale);
+  const dateLocale = adminLocale === 'ru' ? 'ru-RU' : adminLocale === 'en' ? 'en-US' : 'az-AZ';
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string>('ALL');
@@ -171,9 +175,9 @@ export default function AdminReviewsPage() {
 
   function getStatusBadge(status: string) {
     const config: Record<string, { label: string; className: string }> = {
-      PENDING: { label: 'Pending', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
-      APPROVED: { label: 'Approved', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
-      REJECTED: { label: 'Rejected', className: 'bg-red-500/10 text-red-700 dark:text-red-400' },
+      PENDING: { label: t.statusPending, className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
+      APPROVED: { label: t.statusApproved, className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
+      REJECTED: { label: t.statusRejected, className: 'bg-red-500/10 text-red-700 dark:text-red-400' },
     };
     const c = config[status] || { label: status, className: 'bg-gray-500/10 text-gray-500 dark:text-gray-400' };
     return (
@@ -188,12 +192,12 @@ export default function AdminReviewsPage() {
       {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Review Moderation</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Approve or reject student and teacher reviews.
+            {t.subtitle}
             {pendingCount > 0 && (
               <span className="text-amber-700 dark:text-amber-400 ml-1">
-                ({pendingCount} pending)
+                ({pendingCount} {t.pendingSuffix})
               </span>
             )}
           </p>
@@ -203,7 +207,7 @@ export default function AdminReviewsPage() {
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:border-gray-700/50 transition-all"
         >
           <RefreshCw className={cn('w-4 h-4', loading && 'animate-spin')} />
-          Refresh
+          {tCommon.refresh}
         </button>
       </div>
 
@@ -227,12 +231,12 @@ export default function AdminReviewsPage() {
               )}
             >
               <Icon className="w-4 h-4" />
-              {tab.label}
+              {t[tab.label]}
               <span
                 className={cn(
                   'text-[10px] px-1.5 py-0.5 rounded-full font-bold',
                   activeTab === tab.key
-                    ? 'bg-primary-500/20 text-primary-600 dark:text-primary-300'
+                    ? 'bg-primary-500/20 text-primary-700 dark:text-primary-200'
                     : 'bg-gray-100 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400'
                 )}
               >
@@ -265,17 +269,17 @@ export default function AdminReviewsPage() {
       ) : filteredReviews.length === 0 ? (
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl py-16 text-center">
           <Inbox className="w-12 h-12 text-gray-600 dark:text-gray-400 mx-auto mb-3" />
-          <p className="text-gray-500 dark:text-gray-400 font-medium">No reviews found</p>
+          <p className="text-gray-500 dark:text-gray-400 font-medium">{t.noReviews}</p>
           <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
             {activeTab !== 'ALL'
-              ? `No ${activeTab.toLowerCase()} reviews`
-              : 'Reviews will appear here'}
+              ? t.noReviewsInTab
+              : t.reviewsWillAppear}
           </p>
         </div>
       ) : (
         <div className="space-y-3">
           {filteredReviews.map((review) => {
-            const authorName = getAuthorName(review);
+            const authorName = getAuthorName(review, t.unknown);
             const authorType = getAuthorType(review);
             const targetType = getTargetType(review);
             const targetName = getTargetName(review);
@@ -294,7 +298,7 @@ export default function AdminReviewsPage() {
                 {/* Header */}
                 <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-400 font-bold text-sm shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-700 dark:text-primary-200 font-bold text-sm shrink-0">
                       {authorName.charAt(0).toUpperCase()}
                     </div>
                     <div>
@@ -303,13 +307,13 @@ export default function AdminReviewsPage() {
                           {authorName}
                         </p>
                         <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 font-medium">
-                          {authorType === 'STUDENT' ? 'Student' : 'Teacher'}
+                          {authorType === 'STUDENT' ? t.student : t.teacher}
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2 mt-0.5">
                         <span className={cn('flex items-center gap-1 text-xs', typeConfig?.color || 'text-gray-500 dark:text-gray-400')}>
                           <TypeIcon className="w-3 h-3" />
-                          {typeConfig?.label || targetType}
+                          {typeConfig ? t[typeConfig.label] : targetType}
                         </span>
                         {targetName && (
                           <>
@@ -336,7 +340,7 @@ export default function AdminReviewsPage() {
                   <div className="ml-[52px] mb-3 p-3 rounded-xl bg-red-500/5 border border-red-500/10">
                     <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-1.5">
                       <AlertTriangle className="w-3 h-3" />
-                      Rejection reason:
+                      {t.rejectionReason}:
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{review.adminNote}</p>
                   </div>
@@ -345,7 +349,7 @@ export default function AdminReviewsPage() {
                 {/* Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-2 sm:pl-[52px]">
                   <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                    {new Date(review.createdAt).toLocaleDateString('en-US', {
+                    {new Date(review.createdAt).toLocaleDateString(dateLocale, {
                       month: 'short',
                       day: 'numeric',
                       year: 'numeric',
@@ -361,7 +365,7 @@ export default function AdminReviewsPage() {
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-medium hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        Approve
+                        {t.approve}
                       </button>
                       <button
                         onClick={() => setRejectModal({ id: review.id, reason: '' })}
@@ -369,7 +373,7 @@ export default function AdminReviewsPage() {
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-700 dark:text-red-400 text-xs font-medium hover:bg-red-500/20 transition-colors disabled:opacity-50"
                       >
                         <XCircle className="w-3.5 h-3.5" />
-                        Reject
+                        {t.reject}
                       </button>
                     </div>
                   )}
@@ -387,7 +391,7 @@ export default function AdminReviewsPage() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800/50">
               <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <XCircle className="w-5 h-5 text-red-700 dark:text-red-400" />
-                Reject Review
+                {t.rejectReview}
               </h3>
               <button
                 onClick={() => setRejectModal(null)}
@@ -398,14 +402,14 @@ export default function AdminReviewsPage() {
             </div>
             <div className="p-6">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Rejection Reason <span className="text-red-700 dark:text-red-400">*</span>
+                {t.rejectionReason} <span className="text-red-700 dark:text-red-400">*</span>
               </label>
               <textarea
                 value={rejectModal.reason}
                 onChange={(e) =>
                   setRejectModal({ ...rejectModal, reason: e.target.value })
                 }
-                placeholder="Explain why this review is being rejected..."
+                placeholder={t.rejectPlaceholder}
                 rows={4}
                 autoFocus
                 className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500/50 resize-none transition-all"
@@ -416,7 +420,7 @@ export default function AdminReviewsPage() {
                 onClick={() => setRejectModal(null)}
                 className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-700 dark:text-gray-300 hover:text-white text-sm font-medium transition-all"
               >
-                Cancel
+                {tCommon.cancel}
               </button>
               <button
                 onClick={handleReject}
@@ -424,7 +428,7 @@ export default function AdminReviewsPage() {
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/20 text-red-700 dark:text-red-400 text-sm font-medium hover:bg-red-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <XCircle className="w-4 h-4" />
-                Reject Review
+                {t.rejectReview}
               </button>
             </div>
           </div>

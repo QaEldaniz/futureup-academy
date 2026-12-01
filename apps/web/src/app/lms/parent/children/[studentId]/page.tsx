@@ -18,6 +18,7 @@ export default function ParentChildDetail() {
   const studentId = params.studentId as string;
   const { token } = useAuthStore();
   const { t, tField } = useLmsT();
+  const enumLabel = (prefix: string, v?: string | null) => { if (!v) return ''; const k = prefix + v; const r = t(k); return r === k ? v : r; };
   const [courses, setCourses] = useState<any[]>([]);
   const [comments, setComments] = useState<any[]>([]);
   const [stats, setStats] = useState<any>(null);
@@ -131,12 +132,12 @@ export default function ParentChildDetail() {
                 <div className="flex-1 min-w-0">
                   <h3 className="font-bold text-gray-900 dark:text-white truncate">{tField(enrollment.course, 'title')}</h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    {enrollment.course?.level} &bull; {enrollment.course?.duration} &bull; {enrollment.status}
+                    {enumLabel('courseLevel', enrollment.course?.level)} &bull; {enrollment.course?.duration} &bull; {enumLabel('enrollStatus', enrollment.status)}
                   </p>
                   <div className="mt-2">
                     <div className="flex justify-between text-xs mb-1">
                       <span className="text-gray-500 dark:text-gray-400">{t('lessonsOpenOf', { open: enrollment.openLessons ?? 0, total: enrollment.course?._count?.lessons || 0 })}</span>
-                      <span className="font-semibold text-primary-600">{enrollment.progress?.percentage || 0}%</span>
+                      <span className="font-semibold text-primary-600 dark:text-primary-300">{enrollment.progress?.percentage || 0}%</span>
                     </div>
                     <div className="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
                       <div className="h-full bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full" style={{ width: `${enrollment.progress?.percentage || 0}%` }} />
@@ -157,7 +158,7 @@ export default function ParentChildDetail() {
           </h2>
           <button
             onClick={() => router.push(`/lms/parent/children/${studentId}/comments`)}
-            className="text-sm font-medium text-primary-600 hover:underline"
+            className="text-sm font-medium text-primary-600 dark:text-primary-300 hover:underline"
           >
             {t('viewAll')}
           </button>

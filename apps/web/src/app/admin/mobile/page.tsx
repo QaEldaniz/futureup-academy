@@ -101,7 +101,7 @@ export default function AdminMobilePage() {
             {badge !== undefined && badge !== null && (
               <span className={cn(
                 'text-[11px] px-1.5 py-0.5 rounded-full',
-                id === 'delete-requests' && badge > 0 ? 'bg-amber-500/20 text-amber-700 dark:text-amber-500' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400',
+                id === 'delete-requests' && badge > 0 ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400',
               )}>
                 {badge}
               </span>

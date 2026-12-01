@@ -77,7 +77,7 @@ export function AssignmentFilterCards({ items, value, onChange }: {
     { key: 'all', label: t('total'), color: 'text-gray-900 dark:text-white' },
     { key: 'pending', label: t('statusPending'), color: 'text-orange-600 dark:text-orange-400' },
     { key: 'submitted', label: t('statusSubmitted'), color: 'text-blue-600 dark:text-blue-400' },
-    { key: 'graded', label: t('statusGraded'), color: 'text-green-600 dark:text-green-400' },
+    { key: 'graded', label: t('statusGraded'), color: 'text-green-700 dark:text-green-400' },
     { key: 'overdue', label: t('statusOverdue'), color: 'text-red-600 dark:text-red-400' },
   ];
   return (
@@ -99,7 +99,7 @@ export function AssignmentFilterCards({ items, value, onChange }: {
             }`}
           >
             <p className={`text-xl sm:text-2xl font-bold ${c.color}`}>{items.filter((a) => matchesFilter(a, c.key)).length}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{c.label}</p>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5 truncate">{c.label}</p>
           </button>
         );
       })}
@@ -137,7 +137,7 @@ export function AssignmentLessonLink({ a, courseId }: { a: StudentAssignment; co
     <Link
       href={`/lms/student/courses/${courseId}/lessons/${a.lesson.id}`}
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-300 hover:underline min-w-0"
+      className="inline-flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-300 hover:underline min-w-0 max-w-full"
     >
       <BookOpen className="w-3.5 h-3.5 shrink-0" />
       <span className="truncate">{t('lesson')} {a.lessonNumber ? `${a.lessonNumber}: ` : ''}{tField(a.lesson, 'title')}</span>
@@ -278,7 +278,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
         <div className="overflow-y-auto p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
             {a.dueDate && (
-              <span className={`flex items-center gap-1.5 ${a.isOverdue ? 'text-red-600 dark:text-red-500 font-medium' : ''}`}>
+              <span className={`flex items-center gap-1.5 ${a.isOverdue ? 'text-red-700 dark:text-red-400 font-medium' : ''}`}>
                 <Calendar className="w-4 h-4" /> {t('due')} {new Date(a.dueDate).toLocaleString()} {a.isOverdue && t('overdueLabel')}
               </span>
             )}
@@ -299,7 +299,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
               : 'bg-amber-50 dark:bg-amber-900/10 border-amber-200 dark:border-amber-800/30'}`} data-testid="asg-feedback">
               {status === 'RETURNED' && <p className="text-sm font-medium text-amber-800 dark:text-amber-300 mb-1">{t('asgReturnedHint')}</p>}
               {sub?.grade != null && status === 'GRADED' && (
-                <p className="text-lg font-bold text-green-600 dark:text-green-400">{t('asgScore')}: {sub.grade}/{a.maxScore}</p>
+                <p className="text-lg font-bold text-green-700 dark:text-green-400">{t('asgScore')}: {sub.grade}/{a.maxScore}</p>
               )}
               {sub?.feedback && (
                 <>
@@ -356,7 +356,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
                 </label>
                 <input id="asg-link" type="url" inputMode="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)}
                   placeholder="https://docs.google.com/..." className={inputCls(linkInvalid)} />
-                <p className={`text-xs mt-1 ${linkInvalid ? 'text-red-600 dark:text-red-500' : 'text-gray-500 dark:text-gray-400'}`}>
+                <p className={`text-xs mt-1 ${linkInvalid ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
                   {linkInvalid ? t('asgInvalidUrl') : t('asgLinkHint')}
                 </p>
               </div>
@@ -375,7 +375,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
                 </label>
                 <MarkdownEditor value={text} onChange={setText} label={t('textAnswer')} placeholder={t('writeAnswerHere')} minRows={6} />
               </div>
-              {a.isOverdue && <p className="text-xs text-red-600 dark:text-red-500">{t('overdueLateMark')}</p>}
+              {a.isOverdue && <p className="text-xs text-red-700 dark:text-red-400">{t('overdueLateMark')}</p>}
             </div>
           )}
 

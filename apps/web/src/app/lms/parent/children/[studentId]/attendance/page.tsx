@@ -11,7 +11,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 const STATUS_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
   PRESENT: { icon: CheckCircle2, color: 'text-green-700 dark:text-green-500', bg: 'bg-green-50 dark:bg-green-900/20' },
-  ABSENT: { icon: XCircle, color: 'text-red-600 dark:text-red-500', bg: 'bg-red-50 dark:bg-red-900/20' },
+  ABSENT: { icon: XCircle, color: 'text-red-700 dark:text-red-400', bg: 'bg-red-50 dark:bg-red-900/20' },
   LATE: { icon: Clock, color: 'text-yellow-700 dark:text-yellow-500', bg: 'bg-yellow-50 dark:bg-yellow-900/20' },
   EXCUSED: { icon: AlertCircle, color: 'text-gray-500 dark:text-gray-400', bg: 'bg-gray-50 dark:bg-gray-800' },
 };
@@ -66,9 +66,9 @@ export default function ParentChildAttendancePage() {
         {[
           { label: t('total'), value: summary.total || 0, color: 'text-gray-900 dark:text-white' },
           { label: t('present'), value: summary.present || 0, color: 'text-green-700 dark:text-green-500' },
-          { label: t('absent'), value: summary.absent || 0, color: 'text-red-600 dark:text-red-500' },
+          { label: t('absent'), value: summary.absent || 0, color: 'text-red-700 dark:text-red-400' },
           { label: t('late'), value: summary.late || 0, color: 'text-yellow-700 dark:text-yellow-500' },
-          { label: t('rate'), value: `${summary.rate || 0}%`, color: (summary.rate || 0) >= 80 ? 'text-green-700 dark:text-green-500' : 'text-red-600 dark:text-red-500' },
+          { label: t('rate'), value: `${summary.rate || 0}%`, color: (summary.rate || 0) >= 80 ? 'text-green-700 dark:text-green-500' : 'text-red-700 dark:text-red-400' },
         ].map((stat) => (
           <div key={stat.label} className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 text-center">
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{stat.label}</p>

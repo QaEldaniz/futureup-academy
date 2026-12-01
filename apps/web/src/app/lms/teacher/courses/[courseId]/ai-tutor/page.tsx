@@ -266,7 +266,7 @@ export default function TeacherAiTutorPage() {
             <div>
               <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 {t('socraticMode')}
-                <span className="text-[10px] px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded font-medium">
+                <span className="text-[10px] px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded font-medium">
                   {t('recommended')}
                 </span>
               </h3>
@@ -384,7 +384,7 @@ export default function TeacherAiTutorPage() {
                       {mat.tags && mat.tags.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-2">
                           {mat.tags.map(tag => (
-                            <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-500/20">
+                            <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/20">
                               <Tag className="w-2.5 h-2.5" /> {tag}
                             </span>
                           ))}
@@ -446,7 +446,7 @@ export default function TeacherAiTutorPage() {
                 <span className="text-sm text-gray-500 dark:text-gray-400">{t('positive')}</span>
               </div>
               <div className="flex items-center gap-2">
-                <ThumbsDown className="w-5 h-5 text-red-600 dark:text-red-500" />
+                <ThumbsDown className="w-5 h-5 text-red-700 dark:text-red-400" />
                 <span className="text-lg font-bold text-gray-900 dark:text-white">{feedback.thumbsDown}</span>
                 <span className="text-sm text-gray-500 dark:text-gray-400">{t('negative')}</span>
               </div>
@@ -617,7 +617,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
                 {isExtracting ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('extracting')}</> : <><Download className="w-4 h-4" /> {t('extract')}</>}
               </button>
             </div>
-            {extractError && <p className="text-xs text-red-600 dark:text-red-500 mt-1.5">{extractError}</p>}
+            {extractError && <p className="text-xs text-red-700 dark:text-red-400 mt-1.5">{extractError}</p>}
             {extractSuccess && <p className="text-xs text-green-700 dark:text-green-500 mt-1.5">{t('contentExtracted')}</p>}
             {sourceUrl && !extractError && !extractSuccess && !isExtracting && (
               <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">{t('supportsGoogleDocs')}</p>
@@ -653,7 +653,7 @@ function MaterialFormModal({ material, lessons, saving, onSave, onClose }: {
                   onClick={() => toggleTag(tag)}
                   className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
                     tags.includes(tag)
-                      ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-500/20'
+                      ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/20'
                       : 'bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700 hover:border-gray-300'
                   }`}
                 >

@@ -16,6 +16,7 @@ import {
   Star,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getAdminT } from '@/lib/admin-translations';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import Link from 'next/link';
@@ -61,7 +62,8 @@ const defaultStats: DashboardStats = {
 };
 
 export default function AdminDashboardPage() {
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('dashboard', adminLocale);
   const [stats, setStats] = useState<DashboardStats>(defaultStats);
   const [enrollmentData, setEnrollmentData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,7 +120,7 @@ export default function AdminDashboardPage() {
 
   const statCards = [
     {
-      label: 'Total Courses',
+      label: t.totalCourses,
       value: stats.totalCourses,
       icon: BookOpen,
       color: 'from-primary-500 to-primary-600',
@@ -129,7 +131,7 @@ export default function AdminDashboardPage() {
       up: true,
     },
     {
-      label: 'Teachers',
+      label: t.teachers,
       value: stats.totalTeachers,
       icon: Users,
       color: 'from-secondary-500 to-secondary-600',
@@ -140,7 +142,7 @@ export default function AdminDashboardPage() {
       up: true,
     },
     {
-      label: 'Students',
+      label: t.students,
       value: stats.totalStudents,
       icon: GraduationCap,
       color: 'from-accent-500 to-accent-600',
@@ -151,18 +153,18 @@ export default function AdminDashboardPage() {
       up: true,
     },
     {
-      label: 'Applications',
+      label: t.applications,
       value: stats.totalApplications,
       icon: FileText,
       color: 'from-emerald-500 to-emerald-600',
       bgColor: 'bg-emerald-500/10',
       textColor: 'text-emerald-700 dark:text-emerald-400',
       href: '/admin/applications',
-      change: stats.pendingApplications > 0 ? `${stats.pendingApplications} new` : '0',
+      change: stats.pendingApplications > 0 ? t.newCount.replace('{n}', String(stats.pendingApplications)) : '0',
       up: stats.pendingApplications > 0,
     },
     {
-      label: 'Certificates',
+      label: t.certificates,
       value: stats.totalCertificates,
       icon: Award,
       color: 'from-amber-500 to-amber-600',
@@ -173,7 +175,7 @@ export default function AdminDashboardPage() {
       up: true,
     },
     {
-      label: 'News Articles',
+      label: t.news,
       value: stats.totalNews,
       icon: Newspaper,
       color: 'from-rose-500 to-rose-600',
@@ -189,8 +191,8 @@ export default function AdminDashboardPage() {
     <div className="space-y-8">
       {/* Page header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-        <p className="text-gray-500 dark:text-gray-400 mt-1">Welcome back! Here&apos;s what&apos;s happening at FutureUp Academy.</p>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h1>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">{t.welcome}</p>
       </div>
 
       {/* Stats grid */}
@@ -243,11 +245,11 @@ export default function AdminDashboardPage() {
       <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
         <div className="flex items-center gap-2 mb-4">
           <TrendingUp className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-          <h2 className="text-base font-semibold text-gray-900 dark:text-white">Enrollment Trend</h2>
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t.enrollmentTrend}</h2>
         </div>
         {enrollmentData.length === 0 ? (
           <div className="flex items-center justify-center h-[250px] text-sm text-gray-500 dark:text-gray-400">
-            No enrollment data available
+            {t.noEnrollment}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height={250}>
@@ -269,7 +271,7 @@ export default function AdminDashboardPage() {
               <Area
                 type="monotone"
                 dataKey="count"
-                name="Enrollments"
+                name={t.enrollments}
                 stroke="#8b5cf6"
                 strokeWidth={2.5}
                 fill="url(#enrollmentGradient)"
@@ -288,13 +290,13 @@ export default function AdminDashboardPage() {
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800/50">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-              <h2 className="text-base font-semibold text-gray-900 dark:text-white">Recent Applications</h2>
+              <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t.recentApplications}</h2>
             </div>
             <Link
               href="/admin/applications"
               className="text-xs text-primary-600 dark:text-primary-300 hover:text-primary-600 dark:hover:text-primary-300 font-medium transition-colors"
             >
-              View All →
+              {t.viewAll}
             </Link>
           </div>
           <div className="divide-y divide-gray-100 dark:divide-gray-800/30">
@@ -311,7 +313,7 @@ export default function AdminDashboardPage() {
             ) : stats.recentApplications.length > 0 ? (
               stats.recentApplications.slice(0, 5).map((app) => (
                 <div key={app.id} className="px-6 py-4 flex items-center gap-4 hover:bg-gray-50 dark:hover:bg-gray-800/40 dark:bg-gray-800/20 transition-colors">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-400 font-bold text-sm">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-700 dark:text-primary-200 font-bold text-sm">
                     {app.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -320,13 +322,13 @@ export default function AdminDashboardPage() {
                       {app.email} {app.courseName ? `· ${app.courseName}` : ''}
                     </p>
                   </div>
-                  <StatusBadge status={app.status} />
+                  <StatusBadge status={app.status} t={t} />
                 </div>
               ))
             ) : (
               <div className="px-6 py-12 text-center">
                 <FileText className="w-8 h-8 text-gray-600 dark:text-gray-400 mx-auto mb-2" />
-                <p className="text-sm text-gray-500 dark:text-gray-400">No applications yet</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t.noApplications}</p>
               </div>
             )}
           </div>
@@ -338,7 +340,7 @@ export default function AdminDashboardPage() {
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
             <div className="flex items-center gap-2 mb-4">
               <MessageSquare className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-              <h2 className="text-base font-semibold text-gray-900 dark:text-white">Pending Reviews</h2>
+              <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t.pendingReviews}</h2>
             </div>
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-amber-500/10 flex items-center justify-center">
@@ -352,7 +354,7 @@ export default function AdminDashboardPage() {
                     stats.pendingReviews
                   )}
                 </p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Awaiting moderation</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t.awaitingModeration}</p>
               </div>
             </div>
             {stats.pendingReviews > 0 && (
@@ -360,7 +362,7 @@ export default function AdminDashboardPage() {
                 href="/admin/reviews"
                 className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 text-sm font-medium transition-colors"
               >
-                Review Now
+                {t.reviewNow}
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             )}
@@ -370,14 +372,14 @@ export default function AdminDashboardPage() {
           <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
             <div className="flex items-center gap-2 mb-4">
               <TrendingUp className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-              <h2 className="text-base font-semibold text-gray-900 dark:text-white">Quick Actions</h2>
+              <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t.quickActions}</h2>
             </div>
             <div className="space-y-2">
               {[
-                { label: 'Add New Course', href: '/admin/courses/new', icon: BookOpen, color: 'text-primary-600 dark:text-primary-300' },
-                { label: 'Add Teacher', href: '/admin/teachers/new', icon: Users, color: 'text-secondary-600 dark:text-secondary-400' },
-                { label: 'Add News Article', href: '/admin/news/new', icon: Newspaper, color: 'text-rose-700 dark:text-rose-400' },
-                { label: 'Generate Certificate', href: '/admin/certificates/new', icon: Award, color: 'text-amber-700 dark:text-amber-400' },
+                { label: t.addCourse, href: '/admin/courses/new', icon: BookOpen, color: 'text-primary-600 dark:text-primary-300' },
+                { label: t.addTeacher, href: '/admin/teachers/new', icon: Users, color: 'text-secondary-600 dark:text-secondary-400' },
+                { label: t.addNews, href: '/admin/news/new', icon: Newspaper, color: 'text-rose-700 dark:text-rose-400' },
+                { label: t.generateCertificate, href: '/admin/certificates/new', icon: Award, color: 'text-amber-700 dark:text-amber-400' },
               ].map((action) => {
                 const ActionIcon = action.icon;
                 return (
@@ -402,12 +404,12 @@ export default function AdminDashboardPage() {
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ status, t }: { status: string; t: ReturnType<typeof getAdminT<'dashboard'>> }) {
   const config = {
-    NEW: { label: 'New', className: 'bg-primary-500/10 text-primary-600 dark:text-primary-300' },
-    CONTACTED: { label: 'Contacted', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
-    ENROLLED: { label: 'Enrolled', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
-    REJECTED: { label: 'Rejected', className: 'bg-red-500/10 text-red-700 dark:text-red-400' },
+    NEW: { label: t.statusNew, className: 'bg-primary-500/10 text-primary-600 dark:text-primary-300' },
+    CONTACTED: { label: t.statusContacted, className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
+    ENROLLED: { label: t.statusEnrolled, className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
+    REJECTED: { label: t.statusRejected, className: 'bg-red-500/10 text-red-700 dark:text-red-400' },
   }[status] || { label: status, className: 'bg-gray-500/10 text-gray-500 dark:text-gray-400' };
 
   return (

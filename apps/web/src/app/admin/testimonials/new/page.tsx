@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { getAdminT } from '@/lib/admin-translations';
 import { cn } from '@/lib/utils';
 import {
   ArrowLeft,
@@ -28,7 +29,10 @@ type LangKey = (typeof TABS)[number]['key'];
 
 export default function AdminTestimonialNewPage() {
   const router = useRouter();
-  const { token } = useAuthStore();
+  const { token, adminLocale } = useAuthStore();
+  const t = getAdminT('testimonials', adminLocale);
+  const tCommon = getAdminT('common', adminLocale);
+  const langName: Record<LangKey, string> = { az: t.langAz, ru: t.langRu, en: t.langEn };
   const [activeTab, setActiveTab] = useState<LangKey>('az');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -53,11 +57,11 @@ export default function AdminTestimonialNewPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) {
-      setError('Name is required');
+      setError(t.errNameRequired);
       return;
     }
     if (!form.textAz.trim()) {
-      setError('Text (AZ) is required');
+      setError(t.errTextRequired);
       setActiveTab('az');
       return;
     }
@@ -74,7 +78,7 @@ export default function AdminTestimonialNewPage() {
         router.push('/admin/testimonials');
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create testimonial';
+      const message = err instanceof Error ? err.message : t.errCreate;
       setError(message);
     } finally {
       setSaving(false);
@@ -92,8 +96,8 @@ export default function AdminTestimonialNewPage() {
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">New Testimonial</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-0.5">Add a new student testimonial.</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.newTestimonial}</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-0.5">{t.newSubtitle}</p>
         </div>
       </div>
 
@@ -108,18 +112,18 @@ export default function AdminTestimonialNewPage() {
         <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl p-6">
           <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-5 flex items-center gap-2">
             <User className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-            Basic Information
+            {t.basicInfo}
           </h3>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Name <span className="text-red-700 dark:text-red-400">*</span>
+                {t.name} <span className="text-red-700 dark:text-red-400">*</span>
               </label>
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => updateField('name', e.target.value)}
-                placeholder="Student name"
+                placeholder={t.studentName}
                 className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
               />
             </div>
@@ -127,7 +131,7 @@ export default function AdminTestimonialNewPage() {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 <span className="flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5" />
-                  Photo URL
+                  {t.photoUrl}
                 </span>
               </label>
               <input
@@ -142,7 +146,7 @@ export default function AdminTestimonialNewPage() {
 
           {/* Rating */}
           <div className="mt-5">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Rating</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{t.rating}</label>
             <div className="flex items-center gap-1">
               {Array.from({ length: 5 }).map((_, i) => (
                 <button
@@ -183,7 +187,7 @@ export default function AdminTestimonialNewPage() {
                 <ToggleLeft className="w-6 h-6" />
               )}
               <span className="text-sm font-medium">
-                {form.isActive ? 'Active' : 'Inactive'}
+                {form.isActive ? t.active : t.inactive}
               </span>
             </button>
           </div>
@@ -220,26 +224,26 @@ export default function AdminTestimonialNewPage() {
                 >
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Testimonial Text ({tab.full}){' '}
+                      {t.textLabel} ({langName[tab.key]}){' '}
                       {tab.key === 'az' && <span className="text-red-700 dark:text-red-400">*</span>}
                     </label>
                     <textarea
                       value={form[`text${suffix}` as keyof typeof form] as string}
                       onChange={(e) => updateField(`text${suffix}`, e.target.value)}
-                      placeholder={`Testimonial text in ${tab.full}...`}
+                      placeholder={`${t.textPlaceholder} (${langName[tab.key]})`}
                       rows={5}
                       className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 resize-y transition-all"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Course Name ({tab.full})
+                      {t.courseLabel} ({langName[tab.key]})
                     </label>
                     <input
                       type="text"
                       value={form[`course${suffix}` as keyof typeof form] as string}
                       onChange={(e) => updateField(`course${suffix}`, e.target.value)}
-                      placeholder={`Course name in ${tab.full}...`}
+                      placeholder={`${t.coursePlaceholder} (${langName[tab.key]})`}
                       className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all"
                     />
                   </div>
@@ -255,7 +259,7 @@ export default function AdminTestimonialNewPage() {
             href="/admin/testimonials"
             className="px-6 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700/50 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:border-gray-600/50 text-sm font-medium transition-all"
           >
-            Cancel
+            {tCommon.cancel}
           </Link>
           <button
             type="submit"
@@ -272,7 +276,7 @@ export default function AdminTestimonialNewPage() {
             ) : (
               <Save className="w-4 h-4" />
             )}
-            {saving ? 'Creating...' : 'Create Testimonial'}
+            {saving ? t.creating : t.createTestimonial}
           </button>
         </div>
       </form>

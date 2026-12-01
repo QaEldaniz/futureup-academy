@@ -95,6 +95,12 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   // ─── Statuses ──────────────────────────────────────────
   statusActive: { en: 'Active', az: 'Aktiv', ru: 'Активный' },
   statusCompleted: { en: 'Completed', az: 'Tamamlandı', ru: 'Завершён' },
+  courseLevelBEGINNER: { en: 'Beginner', az: 'Başlanğıc', ru: 'Начальный' },
+  courseLevelINTERMEDIATE: { en: 'Intermediate', az: 'Orta', ru: 'Средний' },
+  courseLevelADVANCED: { en: 'Advanced', az: 'İrəli', ru: 'Продвинутый' },
+  enrollStatusACTIVE: { en: 'Active', az: 'Aktiv', ru: 'Активен' },
+  enrollStatusCOMPLETED: { en: 'Completed', az: 'Tamamlanıb', ru: 'Завершён' },
+  enrollStatusDROPPED: { en: 'Dropped', az: 'Dayandırılıb', ru: 'Прекращён' },
   statusPending: { en: 'Pending', az: 'Gözləyir', ru: 'Ожидание' },
   statusSubmitted: { en: 'Submitted', az: 'Göndərilib', ru: 'Отправлено' },
   statusGraded: { en: 'Graded', az: 'Qiymətləndirilib', ru: 'Оценено' },

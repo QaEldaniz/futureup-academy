@@ -50,7 +50,7 @@ export default function StudentCertificatesPage() {
             <div key={cert.id} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 hover:shadow-lg transition-shadow">
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/20 flex items-center justify-center flex-shrink-0">
-                  <Award className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+                  <Award className="w-6 h-6 text-amber-700 dark:text-amber-300" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-bold text-gray-900 dark:text-white truncate">{tField(cert.course, 'title')}</h3>

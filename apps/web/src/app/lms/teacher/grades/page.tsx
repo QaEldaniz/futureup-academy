@@ -167,7 +167,7 @@ export default function TeacherGradesPage() {
                   <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{tField(s.student, 'name')}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">{count} {t('grades')}</p>
                 </div>
-                <div className={`text-lg font-bold ${avg >= 80 ? 'text-green-700 dark:text-green-500' : avg >= 60 ? 'text-yellow-700 dark:text-yellow-500' : avg > 0 ? 'text-red-600 dark:text-red-500' : 'text-gray-500 dark:text-gray-400'}`}>
+                <div className={`text-lg font-bold ${avg >= 80 ? 'text-green-700 dark:text-green-500' : avg >= 60 ? 'text-yellow-700 dark:text-yellow-500' : avg > 0 ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
                   {avg > 0 ? `${avg}%` : '—'}
                 </div>
               </div>
@@ -204,7 +204,7 @@ export default function TeacherGradesPage() {
                     <td className="px-4 py-3 text-center">
                       <span className={`text-sm font-bold ${
                         (g.value / g.maxValue) * 100 >= 80 ? 'text-green-700 dark:text-green-500' :
-                        (g.value / g.maxValue) * 100 >= 60 ? 'text-yellow-700 dark:text-yellow-500' : 'text-red-600 dark:text-red-500'
+                        (g.value / g.maxValue) * 100 >= 60 ? 'text-yellow-700 dark:text-yellow-500' : 'text-red-700 dark:text-red-400'
                       }`}>
                         {g.value}/{g.maxValue}
                       </span>

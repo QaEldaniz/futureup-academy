@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
+import { getAdminT } from '@/lib/admin-translations';
 import {
   ArrowLeft,
   User,
@@ -57,7 +58,9 @@ export default function AdminEditStudentPage() {
   const router = useRouter();
   const params = useParams();
   const studentId = params.id as string;
-  const { token, user } = useAuthStore();
+  const { token, user, adminLocale } = useAuthStore();
+  const t = getAdminT('students', adminLocale);
+  const tc = getAdminT('common', adminLocale);
   const isSuperAdmin = user?.type === 'admin' && user?.role === 'SUPER_ADMIN';
   const adminCommonT = useAdminCommonT();
   const [courses, setCourses] = useState<Array<{ id: string; titleAz: string; titleRu: string; titleEn: string }>>([]);
@@ -117,21 +120,21 @@ export default function AdminEditStudentPage() {
     const newErrors: FormErrors = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = 'Name is required';
+      newErrors.name = t.errNameRequired;
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
+      newErrors.email = t.errEmailRequired;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = t.errEmailInvalid;
     }
 
     if (formData.phone && !/^[+]?[\d\s()-]{7,20}$/.test(formData.phone)) {
-      newErrors.phone = 'Please enter a valid phone number';
+      newErrors.phone = t.errPhoneInvalid;
     }
 
     if (formData.photo && !/^https?:\/\/.+/.test(formData.photo)) {
-      newErrors.photo = 'Please enter a valid URL';
+      newErrors.photo = t.errUrlInvalid;
     }
 
     setErrors(newErrors);
@@ -176,7 +179,7 @@ export default function AdminEditStudentPage() {
 
       router.push('/admin/students');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update student';
+      const message = err instanceof Error ? err.message : t.errUpdate;
       setApiError(message);
     } finally {
       setSubmitting(false);
@@ -212,16 +215,16 @@ export default function AdminEditStudentPage() {
           <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-7 h-7 text-red-700 dark:text-red-400" />
           </div>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Student Not Found</h2>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{t.notFoundTitle}</h2>
           <p className="text-gray-500 dark:text-gray-400 mb-6">
-            The student you are looking for does not exist or has been removed.
+            {t.notFoundText}
           </p>
           <Link
             href="/admin/students"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-300 hover:bg-primary-500/20 text-sm font-medium transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Students
+            {t.back}
           </Link>
         </div>
       </div>
@@ -238,16 +241,16 @@ export default function AdminEditStudentPage() {
           className="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Students
+          {t.back}
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Edit Student</h1>
-        <p className="text-gray-500 dark:text-gray-400 mt-1">Update the student&apos;s information below.</p>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.editTitle}</h1>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">{t.editSubtitle}</p>
       </div>
 
       {/* Form card */}
       <div className="bg-white dark:bg-[#141927]/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/50 rounded-2xl overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800/50">
-          <h2 className="text-base font-semibold text-gray-900 dark:text-white">Student Information</h2>
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t.infoTitle}</h2>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
@@ -261,7 +264,7 @@ export default function AdminEditStudentPage() {
           {/* Name */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Full Name <span className="text-red-700 dark:text-red-400">*</span>
+              {t.fullName} <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <div className="relative">
               <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -269,7 +272,7 @@ export default function AdminEditStudentPage() {
                 type="text"
                 value={formData.name}
                 onChange={(e) => handleChange('name', e.target.value)}
-                placeholder="John Doe"
+                placeholder={t.namePlaceholder}
                 className={cn(
                   'w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all text-sm',
                   errors.name
@@ -286,7 +289,7 @@ export default function AdminEditStudentPage() {
           {/* Email */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Email Address <span className="text-red-700 dark:text-red-400">*</span>
+              {t.emailAddress} <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -311,7 +314,7 @@ export default function AdminEditStudentPage() {
           {/* Phone */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Phone Number
+              {t.phoneNumber}
             </label>
             <div className="relative">
               <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -336,7 +339,7 @@ export default function AdminEditStudentPage() {
           {/* Photo URL */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Photo URL
+              {t.photoUrl}
             </label>
             <div className="relative">
               <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -362,14 +365,14 @@ export default function AdminEditStudentPage() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={formData.photo}
-                    alt="Preview"
+                    alt={t.photoPreviewAlt}
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = 'none';
                     }}
                   />
                 </div>
-                <span className="text-xs text-gray-500 dark:text-gray-400">Photo preview</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">{t.photoPreview}</span>
               </div>
             )}
           </div>
@@ -377,7 +380,7 @@ export default function AdminEditStudentPage() {
           {/* Active Status */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Status
+              {t.status}
             </label>
             <button
               type="button"
@@ -389,7 +392,7 @@ export default function AdminEditStudentPage() {
                   : 'bg-red-500/10 border-red-500/20 text-red-700 dark:text-red-400'
               )}
             >
-              {formData.isActive ? 'Active' : 'Inactive'}
+              {formData.isActive ? t.statusActive : t.statusInactive}
             </button>
           </div>
 
@@ -403,7 +406,7 @@ export default function AdminEditStudentPage() {
           {/* New Password (optional) */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              New LMS Password <span className="text-gray-500 dark:text-gray-400 text-xs">(leave empty to keep current)</span>
+              {t.newLmsPassword} <span className="text-gray-500 dark:text-gray-400 text-xs">{t.keepPasswordHint}</span>
             </label>
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -411,7 +414,7 @@ export default function AdminEditStudentPage() {
                 type="password"
                 value={formData.password}
                 onChange={(e) => handleChange('password', e.target.value)}
-                placeholder="Min 6 characters"
+                placeholder={t.passwordMin}
                 minLength={6}
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700/50 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition-all text-sm"
               />
@@ -433,7 +436,7 @@ export default function AdminEditStudentPage() {
               href="/admin/students"
               className="px-5 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all"
             >
-              Cancel
+              {tc.cancel}
             </Link>
             <button
               type="submit"
@@ -448,12 +451,12 @@ export default function AdminEditStudentPage() {
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Saving...
+                  {t.saving}
                 </>
               ) : (
                 <>
                   <Save className="w-4 h-4" />
-                  Save Changes
+                  {t.saveChanges}
                 </>
               )}
             </button>

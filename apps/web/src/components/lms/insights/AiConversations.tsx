@@ -26,7 +26,7 @@ export function AiMessageList({ messages }: { messages: any[] }) {
           </div>
           {m.content && <p className="whitespace-pre-wrap text-gray-900 dark:text-gray-100">{m.content}</p>}
           {m.error && (
-            <p className="flex items-center gap-1 text-xs text-red-600 dark:text-red-500 mt-1"><AlertTriangle className="w-3 h-3" /> {t('aiConvError')}: {String(m.error).slice(0, 200)}</p>
+            <p className="flex items-center gap-1 text-xs text-red-700 dark:text-red-400 mt-1"><AlertTriangle className="w-3 h-3" /> {t('aiConvError')}: {String(m.error).slice(0, 200)}</p>
           )}
         </div>
       ))}
@@ -132,7 +132,7 @@ export function AiConversationsPanel({ studentId, courses = [], fixedCourseId }:
         )}
       </div>
 
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
 
       {topics && (
         <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
@@ -171,7 +171,7 @@ export function AiConversationsPanel({ studentId, courses = [], fixedCourseId }:
                 <tr key={i} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer align-top" onClick={() => openFeed(d)}>
                   <td className="py-2 pr-3 font-medium text-gray-900 dark:text-white whitespace-nowrap">{d.student.name}</td>
                   <td className="py-2 pr-3 text-gray-500 dark:text-gray-400">{d.course?.titleEn || d.course?.titleRu ? tField(d.course, 'title') : ''}<br />{d.lesson ? tField(d.lesson, 'title') : t('aiConvNoLesson')}</td>
-                  <td className="py-2 pr-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{d.messageCount} {t('aiConvMessages')}{d.errorCount ? <span className="text-red-600 dark:text-red-500"> · {t('aiConvErrN', { n: d.errorCount })}</span> : null}</td>
+                  <td className="py-2 pr-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{d.messageCount} {t('aiConvMessages')}{d.errorCount ? <span className="text-red-700 dark:text-red-400"> · {t('aiConvErrN', { n: d.errorCount })}</span> : null}</td>
                   <td className="py-2 pr-3 text-gray-700 dark:text-gray-300 max-w-md"><span className="line-clamp-2">{d.lastQuestion}</span></td>
                   <td className="py-2 text-gray-500 dark:text-gray-400 whitespace-nowrap">{fmtDateTime(d.lastAt)}</td>
                 </tr>
@@ -204,7 +204,7 @@ export function AiTopicsSummary({ courseId }: { courseId: string }) {
         </select>
       </div>
       <p className="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400"><ShieldCheck className="w-3.5 h-3.5" /> {t('aiConvPrivacy')}</p>
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       {!data ? <div className="h-24 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" /> : (
         <div className="grid md:grid-cols-2 gap-5">
           <div>
@@ -264,7 +264,7 @@ export function ParentAiAccessToggle({ studentId }: { studentId: string }) {
   return (
     <div className={`${card} p-6`}>
       <h2 className="text-base font-bold text-gray-900 dark:text-white mb-3 flex items-center gap-2"><ShieldCheck className="w-5 h-5" /> {t('aiConvParentAccess')}</h2>
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       {links === null ? null : links.length === 0 ? <p className="text-xs text-gray-500 dark:text-gray-400">{t('aiConvParentAccessNone')}</p> : (
         <ul className="space-y-2">
           {links.map((l) => (

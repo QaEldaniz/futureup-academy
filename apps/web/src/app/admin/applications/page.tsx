@@ -298,7 +298,7 @@ export default function AdminApplicationsPage() {
                   <div className="px-6 py-4 lg:grid lg:grid-cols-12 lg:gap-4 lg:items-center space-y-3 lg:space-y-0 hover:bg-gray-50 dark:hover:bg-gray-800/40 dark:bg-gray-800/20 transition-colors">
                     {/* Applicant */}
                     <div className="col-span-3 flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-400 font-bold text-sm shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-700 dark:text-primary-200 font-bold text-sm shrink-0">
                         {app.name.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0">
@@ -366,7 +366,7 @@ export default function AdminApplicationsPage() {
                     <div className="col-span-1 flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                       <Calendar className="w-3 h-3 hidden lg:block" />
                       <span>
-                        {new Date(app.createdAt).toLocaleDateString('en-US', {
+                        {new Date(app.createdAt).toLocaleDateString(adminLocale === 'ru' ? 'ru-RU' : adminLocale === 'en' ? 'en-US' : 'az-AZ', {
                           month: 'short',
                           day: 'numeric',
                         })}
@@ -435,7 +435,7 @@ export default function AdminApplicationsPage() {
                                 onClick={() =>
                                   handleSaveNotes(editingNotes.id, editingNotes.notes)
                                 }
-                                className="px-4 py-1.5 rounded-lg bg-primary-500/20 text-primary-600 dark:text-primary-300 text-xs font-medium hover:bg-primary-500/30 transition-colors"
+                                className="px-4 py-1.5 rounded-lg bg-primary-500/20 text-primary-700 dark:text-primary-200 text-xs font-medium hover:bg-primary-500/30 transition-colors"
                               >
                                 {tCommon.save}
                               </button>

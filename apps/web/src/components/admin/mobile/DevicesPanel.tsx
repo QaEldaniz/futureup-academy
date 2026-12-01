@@ -85,7 +85,7 @@ export function DevicesPanel({ t, tc, locale, summary, summaryError, onChanged }
   return (
     <div className="space-y-4">
       {/* Summary */}
-      {summaryError && <p className="text-sm text-red-600 dark:text-red-500">{summaryError}</p>}
+      {summaryError && <p className="text-sm text-red-700 dark:text-red-400">{summaryError}</p>}
       {summary && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -207,7 +207,7 @@ export function DevicesPanel({ t, tc, locale, summary, summaryError, onChanged }
           )}
         </div>
 
-        {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+        {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
         {loading && !list && <Loader2 className="w-6 h-6 animate-spin text-primary-500" />}
         {list && list.total === 0 && !loading && (
           filtered
@@ -229,7 +229,7 @@ export function DevicesPanel({ t, tc, locale, summary, summaryError, onChanged }
                   <p className="text-sm font-medium text-gray-900 dark:text-white truncate flex items-center gap-2">
                     {row.student.name}
                     {row.student.isTest && <span className="text-[10px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-500">{tc.testBadge}</span>}
-                    {!row.student.isActive && <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-600 dark:text-red-500">{t.deactivated}</span>}
+                    {!row.student.isActive && <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-700 dark:text-red-400">{t.deactivated}</span>}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{row.student.email}</p>
                   <Link href={`/admin/students/${row.student.id}/edit`} className="text-xs text-primary-600 dark:text-primary-300 hover:underline inline-flex items-center gap-1 mt-1">

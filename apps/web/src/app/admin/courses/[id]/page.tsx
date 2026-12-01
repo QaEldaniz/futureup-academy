@@ -71,7 +71,7 @@ export default function AdminCourseOverviewPage() {
 
   const viewer: Viewer = info?.viewer || { role: 'EDITOR', canWrite: false, canViewAs: false, isSuperAdmin: false };
 
-  if (error) return <div className={`${card} p-6 text-red-600 dark:text-red-500`}>{t('coLoadError')}: {error}</div>;
+  if (error) return <div className={`${card} p-6 text-red-700 dark:text-red-400`}>{t('coLoadError')}: {error}</div>;
   if (!info) return <div className="space-y-4 animate-pulse"><div className="h-8 w-1/3 rounded bg-gray-200 dark:bg-gray-800" /><div className="h-64 rounded-2xl bg-gray-200 dark:bg-gray-800" /></div>;
 
   const c = info.course;
@@ -161,7 +161,7 @@ function StudentsTab({ courseId, viewer }: { courseId: string; viewer: Viewer })
   if (!rows) return <Spinner />;
   return (
     <div className="space-y-3">
-      {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       <div className="flex flex-col sm:flex-row gap-2">
         <label className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />

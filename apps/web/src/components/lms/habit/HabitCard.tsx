@@ -79,7 +79,7 @@ export function HabitCard() {
           </GoalRing>
           <div className="min-w-0">
             <p className="text-xs text-gray-500 dark:text-gray-400">{t('habGoalToday')}</p>
-            <p className={`text-sm font-semibold ${g.met ? 'text-green-600 dark:text-green-400' : 'text-gray-900 dark:text-white'}`}>
+            <p className={`text-sm font-semibold ${g.met ? 'text-green-700 dark:text-green-400' : 'text-gray-900 dark:text-white'}`}>
               {g.met ? t('habGoalMet') : habit.dailyGoal.type === 'lessons' ? t('habGoalLeftLesson') : t('habGoalLeftMin', { n: left })}
             </p>
           </div>

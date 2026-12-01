@@ -64,10 +64,10 @@ interface Lesson {
 
 // ---- Material type config ----
 const MATERIAL_TYPES = [
-  { value: 'SLIDES', labelKey: 'matSlides', icon: Presentation, color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20' },
+  { value: 'SLIDES', labelKey: 'matSlides', icon: Presentation, color: 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20' },
   { value: 'DOCUMENT', labelKey: 'matDocument', icon: FileText, color: 'text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-primary-500/10 border-primary-200 dark:border-primary-500/20' },
   { value: 'VIDEO', labelKey: 'matVideo', icon: Video, color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/20' },
-  { value: 'SPREADSHEET', labelKey: 'matSpreadsheet', icon: Table2, color: 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/20' },
+  { value: 'SPREADSHEET', labelKey: 'matSpreadsheet', icon: Table2, color: 'text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/20' },
   { value: 'LINK', labelKey: 'matLink', icon: Link2, color: 'text-secondary-600 dark:text-secondary-400 bg-secondary-50 dark:bg-secondary-500/10 border-secondary-200 dark:border-secondary-500/20' },
   { value: 'FILE', labelKey: 'matFile', icon: File, color: 'text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-500/10 border-gray-200 dark:border-gray-500/20' },
 ] as const;
@@ -532,7 +532,7 @@ export default function TeacherLessonsPage() {
                           className="w-full flex items-center gap-2 px-5 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100/60 dark:hover:bg-gray-800/40 transition-colors"
                         >
                           <span className="pl-8 flex items-center gap-2 flex-1">
-                            <NotebookText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                            <NotebookText className="w-4 h-4 text-amber-700 dark:text-amber-300" />
                             {t('coTeacherGuide')}
                           </span>
                           {openGuides.has(lesson.id) ? (

@@ -367,7 +367,7 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
       {(phase === 'idle' || phase === 'error' || phase === 'saved') && (
         choosing ? (
           <span className="inline-flex flex-wrap items-center gap-2">
-            <button onClick={() => start('screen')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-semibold" data-testid="rec-start-screen">
+            <button onClick={() => start('screen')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold" data-testid="rec-start-screen">
               <MonitorPlay className="w-4 h-4" /> {t('liveRecModeScreen')}
             </button>
             <button onClick={() => start('audio')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-300 text-red-600 text-sm font-semibold" data-testid="rec-start-audio">
@@ -376,7 +376,7 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
             <button onClick={() => setChoosing(false)} className="text-xs text-gray-500 dark:text-gray-400">{t('cancel')}</button>
           </span>
         ) : (
-          <button onClick={() => setChoosing(true)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-semibold" data-testid="rec-start">
+          <button onClick={() => setChoosing(true)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold" data-testid="rec-start">
             <Mic className="w-4 h-4" /> {t('liveRecord')}
           </button>
         )
@@ -384,7 +384,7 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
       {phase === 'starting' && <Loader2 className="w-5 h-5 animate-spin text-gray-500 dark:text-gray-400" />}
       {(phase === 'recording' || phase === 'paused') && (
         <>
-          <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${phase === 'recording' ? 'text-red-600 dark:text-red-500' : 'text-amber-700 dark:text-amber-500'}`}>
+          <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${phase === 'recording' ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-500'}`}>
             <span className={`w-2.5 h-2.5 rounded-full ${phase === 'recording' ? 'bg-red-500 animate-pulse' : 'bg-amber-500'}`} />
             {mode === 'screen' && <MonitorPlay className="w-4 h-4" />}
             {phase === 'recording' ? t('liveRecOn') : t('liveRecPaused')}

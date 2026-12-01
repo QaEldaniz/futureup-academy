@@ -56,7 +56,7 @@ export function CeoFiltersBar({ value, onChange, withDebt }: { value: FilterStat
           {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
         </select>
       )}
-      <select className={sel} value={value.status} onChange={(e) => onChange({ ...value, status: e.target.value })} aria-label="status">
+      <select className={sel} value={value.status} onChange={(e) => onChange({ ...value, status: e.target.value })} aria-label={t.statusFilter}>
         <option value="">{t.statusActive}</option>
         <option value="COMPLETED">{t.statusCompleted}</option>
         <option value="DROPPED">{t.statusDropped}</option>

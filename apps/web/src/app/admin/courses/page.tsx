@@ -382,12 +382,12 @@ export default function AdminCoursesPage() {
                   {course.audience === 'KIDS' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20">
                       <Baby className="w-3 h-3" />
-                      Kids
+                      {getAdminT('courseForm', adminLocale).kids}
                     </span>
                   )}
                   {course.ageGroup && (
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
-                      {course.ageGroup === 'AGE_6_8' ? '6-8' : course.ageGroup === 'AGE_9_11' ? '9-11' : course.ageGroup === 'AGE_12_14' ? '12-14' : '15-17'} yaş
+                      {course.ageGroup === 'AGE_6_8' ? '6-8' : course.ageGroup === 'AGE_9_11' ? '9-11' : course.ageGroup === 'AGE_12_14' ? '12-14' : '15-17'} {getAdminT('courseForm', adminLocale).yearsSuffix}
                     </span>
                   )}
                 </div>
@@ -437,7 +437,7 @@ export default function AdminCoursesPage() {
                   <button
                     onClick={() => router.push(`/admin/courses/${course.id}/lessons`)}
                     className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-amber-700 dark:hover:text-amber-400 hover:bg-amber-500/10 transition-all"
-                    title="Lessons & Materials"
+                    title={getAdminT('courseForm', adminLocale).lessonsAndMaterials}
                   >
                     <BookOpen className="w-4 h-4" />
                   </button>
@@ -503,7 +503,7 @@ export default function AdminCoursesPage() {
                     className={cn(
                       'w-9 h-9 rounded-lg text-sm font-medium transition-all',
                       page === pageNum
-                        ? 'bg-primary-500/20 text-primary-600 dark:text-primary-300 border border-primary-500/30'
+                        ? 'bg-primary-500/20 text-primary-700 dark:text-primary-200 border border-primary-500/30'
                         : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:bg-gray-800/30'
                     )}
                   >
@@ -568,7 +568,7 @@ export default function AdminCoursesPage() {
               <button
                 onClick={handleDelete}
                 disabled={deleting}
-                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-500 hover:bg-red-600 transition-all shadow-lg shadow-red-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition-all shadow-lg shadow-red-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {deleting ? (
                   <span className="flex items-center gap-2">
