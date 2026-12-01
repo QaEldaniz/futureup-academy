@@ -29,3 +29,15 @@ export function testDatabaseUrl(): string {
   }
   return url;
 }
+
+/** Local test copy of the read-only console role (local only, not a secret). */
+export const SQL_TEST_ROLE = { name: 'futuremart_sql', password: 'futuremart_sql_local_test' } as const;
+
+/** Same test database, logged in as the read-only console role (created by global-setup). */
+export function sqlTestDatabaseUrl(): string {
+  const u = new URL(testDatabaseUrl());
+  u.username = SQL_TEST_ROLE.name;
+  u.password = SQL_TEST_ROLE.password;
+  u.search = '';
+  return u.toString();
+}

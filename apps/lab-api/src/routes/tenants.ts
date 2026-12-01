@@ -5,6 +5,7 @@ import { SUPPORTED_RELEASES } from '../lib/bugs.js';
 import { tenantDto } from '../lib/dto.js';
 import { ApiError, forbidden } from '../lib/errors.js';
 import { environmentFor, type TenantTokenPayload } from '../lib/tenant.js';
+import { TEST_ACCOUNTS } from '../seed/data.js';
 import { seedTenant } from '../seed/seed.js';
 import { errors, TENANT_SECURITY } from '../schemas.js';
 
@@ -24,6 +25,45 @@ function assertAdmin(app: FastifyInstance, request: FastifyRequest) {
 }
 
 export async function tenantRoutes(app: FastifyInstance) {
+  // SRS §4 «Тестовые аккаунты»: the same fictional logins exist in every sandbox (re-created by every reset).
+  // Public on purpose (no tenant needed): the LMS lists them in the «Стенд FutureMart» block.
+  app.get('/test-accounts', {
+    config: { tenant: false, log: false },
+    schema: {
+      tags: ['Sandbox'],
+      summary: 'Test accounts of every sandbox (SRS §4)',
+      description: 'Fictional stand-only logins: three buyers, the seller-admin and support. They exist in every sandbox and come back after «Сбросить мои данные».',
+      response: {
+        200: {
+          type: 'object',
+          required: ['accounts'],
+          properties: {
+            accounts: {
+              type: 'array',
+              items: {
+                type: 'object',
+                required: ['email', 'password', 'role', 'name'],
+                properties: {
+                  email: { type: 'string' },
+                  password: { type: 'string' },
+                  role: { type: 'string', enum: ['buyer', 'seller_admin', 'support'] },
+                  name: { type: 'string' },
+                  note: { type: 'object', properties: { az: { type: 'string' }, ru: { type: 'string' }, en: { type: 'string' } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    handler: async (_request, reply) => {
+      reply.header('Cache-Control', 'public, max-age=300');
+      return {
+        accounts: TEST_ACCOUNTS.map((a) => ({ email: a.email, password: a.password, role: a.role, name: `${a.firstName} ${a.lastName}`, note: a.note })),
+      };
+    },
+  });
+
   app.post<{ Body: { name?: string; release?: string; environment?: 'stage' | 'prod'; seed?: number } }>('/tenants/dev', {
     config: { tenant: false, rateLimit: { max: app.labConfig.seedRateLimitMax, timeWindow: '1 minute' } },
     schema: {

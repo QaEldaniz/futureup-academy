@@ -48,6 +48,11 @@ export function Header() {
               {t('badge.release')} {tenant.release}
             </span>
           ) : null}
+          {tenant && tenant.kind === 'team' ? (
+            <span data-testid="team-badge" title={tenant.name} className="max-w-40 truncate rounded-full bg-sea-600/10 px-2 py-0.5 text-[11px] font-semibold text-sea-600">
+              {t('badge.team')}: {tenant.name.replace(/^Команда:\s*/, '')}
+            </span>
+          ) : null}
         </div>
 
         <form
@@ -92,6 +97,9 @@ export function Header() {
           ) : null}
           <Link href={`/${locale}/logs`} className="hidden rounded-lg px-2 py-1.5 font-medium hover:bg-brand-50 md:inline" data-testid="nav-logs">
             {t('nav.logs')}
+          </Link>
+          <Link href={`/${locale}/sql`} className="hidden rounded-lg px-2 py-1.5 font-medium hover:bg-brand-50 md:inline" data-testid="nav-sql">
+            {t('nav.sql')}
           </Link>
           {user ? (
             <Link href={`/${locale}/orders`} className="flex items-center gap-1 rounded-lg px-2 py-1.5 font-medium hover:bg-brand-50" data-testid="nav-orders">

@@ -59,7 +59,8 @@ enum PromoType {
 model Tenant {
   id           String         @id @default(uuid())
   name         String
-  /// dev = created by POST /tenants/dev; lms = provisioned by the LMS (SSO, later)
+  /// dev = created by POST /tenants/dev; lms = a student's / teacher's sandbox provisioned by the LMS (SSO);
+  /// team = shared sandbox of an LMS team (members in lab_team_members, release independent from the group)
   kind         String         @default("dev")
   /// External id in the LMS (student / team / group), unique when set
   externalId   String?        @unique
@@ -73,7 +74,8 @@ model Tenant {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   resetAt      DateTime?
-  /// LMS group (lab_groups.id) whose release this tenant follows; null = dev tenant / teacher without a group
+  /// LMS group (lab_groups.id) whose release this tenant follows (kind = team: the group the team belongs to,
+  /// its release is NOT moved with the group); null = dev tenant / teacher without a group
   groupId      String?
   /// LMS role of the owner: student | teacher (kind = lms)
   lmsRole      String?
@@ -99,6 +101,7 @@ model Tenant {
   payments      Payment[]
   requestLogs   RequestLog[]
   slotLoads     SlotLoad[]
+  teamMembers   LabTeamMember[]
 
   @@index([groupId])
   @@map("tenants")
@@ -116,6 +119,19 @@ model LabGroup {
   tenants   Tenant[]
 
   @@map("lab_groups")
+}
+
+/// Members of a team sandbox (Tenant.kind = team): LMS user ids (students of the team's group).
+model LabTeamMember {
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// LMS Student.id
+  lmsUserId String
+  createdAt DateTime @default(now())
+
+  @@id([tenantId, lmsUserId])
+  @@index([lmsUserId])
+  @@map("lab_team_members")
 }
 
 /// Nonces of HMAC-signed LMS requests (replay protection). Rows older than the allowed clock skew

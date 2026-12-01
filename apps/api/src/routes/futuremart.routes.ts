@@ -13,9 +13,11 @@ import {
   isFutureMartCourse,
   labCall,
   LabError,
+  type LabTeam,
   lessonCode,
   publicLinks,
   RELEASES,
+  testAccounts,
   VERDICTS,
 } from '../utils/futuremart.js';
 
@@ -44,10 +46,15 @@ async function studentOrTeacherAuth(request: FastifyRequest, reply: FastifyReply
 function labFail(reply: FastifyReply, err: unknown, request: FastifyRequest) {
   if (err instanceof LabError) {
     request.log.warn({ code: err.code, msg: err.message }, 'futuremart call failed');
-    return reply.status(err.status).send({ success: false, code: err.code, message: err.status === 503 ? 'FutureMart is not configured' : 'FutureMart is unavailable, try again later' });
+    // 4xx of lab-api about the request itself (NOT_A_TEAM_MEMBER, TEAM_NOT_FOUND, TEAM_EXISTS…) keep their code.
+    const message = err.status < 500 ? err.message : err.status === 503 ? 'FutureMart is not configured' : 'FutureMart is unavailable, try again later';
+    return reply.status(err.status).send({ success: false, code: err.code, message });
   }
   throw err;
 }
+
+const TEAM_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const teamIdOf = (v: unknown) => (typeof v === 'string' && TEAM_ID_RE.test(v) ? v : null);
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const optStr = (v: unknown, max: number) => {
@@ -86,20 +93,25 @@ export async function futuremartRoutes(server: FastifyInstance) {
     preHandler: [studentOrTeacherAuth],
     config: { rateLimit: perUserRateLimit(server, 'futuremart-session', 20) },
   }, async (request, reply) => {
-    const body = (request.body || {}) as { courseId?: string; locale?: string; groupId?: string };
+    const body = (request.body || {}) as { courseId?: string; locale?: string; groupId?: string; teamId?: string };
     const courseId = str(body.courseId, 64);
     const locale = LOCALES.has(body.locale || '') ? body.locale! : 'az';
     if (!courseId) return reply.status(400).send({ success: false, message: 'courseId is required' });
+    if (body.teamId !== undefined && body.teamId !== null && !teamIdOf(body.teamId)) return reply.status(400).send({ success: false, message: 'Invalid teamId' });
     if (!(await isFutureMartCourse(prisma, courseId))) return reply.status(404).send({ success: false, code: 'FUTUREMART_NOT_ENABLED', message: 'FutureMart is not enabled for this course' });
     const actor = await actorFor(request, courseId, body.groupId);
     if (!actor) return reply.status(403).send({ success: false, message: 'Not enrolled in this course' });
     try {
-      const r = await handoff({ lmsUserId: request.user.id, role: actor.role, displayName: actor.name, courseId, groupId: actor.groupId });
+      // teamId → the shared team sandbox; lab-api checks that the student is a member of that team of their group.
+      const r = await handoff({ lmsUserId: request.user.id, role: actor.role, displayName: actor.name, courseId, groupId: actor.groupId, teamId: teamIdOf(body.teamId) });
       const links = publicLinks(locale);
       const q = `?tenant=${encodeURIComponent(r.tenantToken)}`;
       return reply.send({
         success: true,
-        data: { url: `${links.stageUrl}${q}`, prodUrl: `${links.prodUrl}${q}`, docsUrl: links.docsUrl, release: r.tenant.release, expiresIn: r.expiresIn },
+        data: {
+          url: `${links.stageUrl}${q}`, prodUrl: `${links.prodUrl}${q}`, docsUrl: links.docsUrl, release: r.tenant.release, expiresIn: r.expiresIn,
+          team: r.team ? { id: r.team.id, name: r.team.name, release: r.team.release } : null,
+        },
       });
     } catch (err) {
       return labFail(reply, err, request);
@@ -111,13 +123,15 @@ export async function futuremartRoutes(server: FastifyInstance) {
     preHandler: [studentOrTeacherAuth],
     config: { rateLimit: perUserRateLimit(server, 'futuremart-reset', 5) },
   }, async (request, reply) => {
-    const body = (request.body || {}) as { courseId?: string; groupId?: string };
+    const body = (request.body || {}) as { courseId?: string; groupId?: string; teamId?: string };
     const courseId = str(body.courseId, 64);
     if (!courseId || !(await isFutureMartCourse(prisma, courseId))) return reply.status(404).send({ success: false, message: 'FutureMart is not enabled for this course' });
+    if (body.teamId !== undefined && body.teamId !== null && !teamIdOf(body.teamId)) return reply.status(400).send({ success: false, message: 'Invalid teamId' });
     const actor = await actorFor(request, courseId, body.groupId);
     if (!actor) return reply.status(403).send({ success: false, message: 'Not enrolled in this course' });
     try {
-      const r = await handoff({ lmsUserId: request.user.id, role: actor.role, displayName: actor.name, courseId, groupId: actor.groupId });
+      // With teamId a member resets the shared team sandbox (the selector «Команда: …» in the block).
+      const r = await handoff({ lmsUserId: request.user.id, role: actor.role, displayName: actor.name, courseId, groupId: actor.groupId, teamId: teamIdOf(body.teamId) });
       const reset = await labCall<{ ok: boolean; ms: number; products: number }>('/reset', {}, { tenantToken: r.tenantToken, signed: false });
       return reply.send({ success: true, data: { ok: reset.ok, ms: reset.ms } });
     } catch (err) {
@@ -249,6 +263,186 @@ export async function futuremartRoutes(server: FastifyInstance) {
       const r = await labCall<{ release: string; tenantsMoved: number }>('/groups/release', { groupId, release });
       await prisma.siteSetting.upsert({ where: { key: groupReleaseKey(groupId) }, update: { value: r.release }, create: { key: groupReleaseKey(groupId), value: r.release } });
       return reply.send({ success: true, data: { groupId, release: r.release, tenantsMoved: r.tenantsMoved } });
+    } catch (err) {
+      return labFail(reply, err, request);
+    }
+  });
+
+  /** Real (non-default) group the caller teaches / administers; replies 404/403 itself and returns null. */
+  async function staffGroup(request: FastifyRequest, reply: FastifyReply, groupId: string) {
+    const group = await prisma.group.findFirst({ where: { id: groupId, isDefault: false }, select: { id: true, name: true, courseId: true } });
+    if (!group) {
+      reply.status(404).send({ success: false, message: 'Group not found' });
+      return null;
+    }
+    if (!(await isCourseStaff(server, request.user, group.courseId))) {
+      reply.status(403).send({ success: false, message: 'Access denied' });
+      return null;
+    }
+    if (!(await isFutureMartCourse(prisma, group.courseId))) {
+      reply.status(404).send({ success: false, code: 'FUTUREMART_NOT_ENABLED', message: 'FutureMart is not enabled for this course' });
+      return null;
+    }
+    return group;
+  }
+
+  /** Students of the group (enrollment not dropped) — the pool of team members. */
+  async function groupStudents(courseId: string, groupId: string) {
+    const rows = await prisma.studentCourse.findMany({
+      where: { courseId, groupId, status: { not: 'DROPPED' } },
+      select: { student: { select: { id: true, name: true } } },
+    });
+    return rows.map((r) => r.student).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  // «Сбросить данные группы»: every sandbox of the group on the stand (students, teacher, teams) is re-seeded.
+  server.post('/groups/:groupId/reset', {
+    preHandler: [adminOrTeacherAuth],
+    config: { rateLimit: perUserRateLimit(server, 'futuremart-group-reset', 3) },
+  }, async (request, reply) => {
+    const group = await staffGroup(request, reply, (request.params as { groupId: string }).groupId);
+    if (!group) return reply;
+    const includeTeams = (request.body as { includeTeams?: unknown } | null)?.includeTeams !== false;
+    try {
+      // Seeding is sequential on the stand (~0.1–0.3 s per sandbox) — allow up to a minute for a big group.
+      const r = await labCall<{ tenantsReset: number; teamsReset: number; ms: number }>('/groups/reset', { groupId: group.id, includeTeams }, { timeoutMs: 60_000 });
+      request.log.info({ groupId: group.id, tenantsReset: r.tenantsReset, by: request.user.id }, 'futuremart group reset');
+      return reply.send({ success: true, data: { groupId: group.id, tenantsReset: r.tenantsReset, teamsReset: r.teamsReset, ms: r.ms } });
+    } catch (err) {
+      return labFail(reply, err, request);
+    }
+  });
+
+  // ---- team sandboxes (teacher) ------------------------------------------------------------------
+  server.get('/groups/:groupId/teams', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
+    const group = await staffGroup(request, reply, (request.params as { groupId: string }).groupId);
+    if (!group) return reply;
+    const students = await groupStudents(group.courseId, group.id);
+    try {
+      const r = await labCall<{ teams: LabTeam[] }>('/teams/list', { groupId: group.id });
+      const nameOf = new Map(students.map((s) => [s.id, s.name]));
+      return reply.send({
+        success: true,
+        data: {
+          group: { id: group.id, name: group.name },
+          releases: RELEASES,
+          students,
+          teams: r.teams.map((t) => ({ ...t, members: t.memberIds.map((id) => ({ id, name: nameOf.get(id) ?? null })) })),
+        },
+      });
+    } catch (err) {
+      return labFail(reply, err, request);
+    }
+  });
+
+  /** Validates name / release / members of a team body; replies 400 itself and returns null. */
+  async function teamInput(reply: FastifyReply, group: { id: string; courseId: string }, b: Record<string, unknown>, partial: boolean) {
+    const out: { name?: string; release?: string; memberIds?: string[] } = {};
+    if (!partial || b.name !== undefined) {
+      const name = str(b.name, 61);
+      if (!name || name.length > 60) {
+        reply.status(400).send({ success: false, code: 'VALIDATION', message: 'name is required (1–60 characters)' });
+        return null;
+      }
+      out.name = name;
+    }
+    if (!partial || b.release !== undefined) {
+      if (typeof b.release !== 'string' || !(RELEASES as readonly string[]).includes(b.release)) {
+        reply.status(400).send({ success: false, code: 'VALIDATION', message: `release must be one of ${RELEASES.join(', ')}` });
+        return null;
+      }
+      out.release = b.release;
+    }
+    if (b.memberIds !== undefined || !partial) {
+      const raw = b.memberIds ?? [];
+      if (!Array.isArray(raw) || raw.length > 50 || raw.some((x) => typeof x !== 'string')) {
+        reply.status(400).send({ success: false, code: 'VALIDATION', message: 'memberIds must be an array of student ids' });
+        return null;
+      }
+      const ids = [...new Set(raw as string[])];
+      const allowed = new Set((await groupStudents(group.courseId, group.id)).map((s) => s.id));
+      const foreign = ids.filter((id) => !allowed.has(id));
+      if (foreign.length) {
+        reply.status(400).send({ success: false, code: 'NOT_IN_GROUP', message: 'Every member must be a student of this group' });
+        return null;
+      }
+      out.memberIds = ids;
+    }
+    return out;
+  }
+
+  server.post('/groups/:groupId/teams', {
+    preHandler: [adminOrTeacherAuth],
+    config: { rateLimit: perUserRateLimit(server, 'futuremart-teams', 20) },
+  }, async (request, reply) => {
+    const group = await staffGroup(request, reply, (request.params as { groupId: string }).groupId);
+    if (!group) return reply;
+    const input = await teamInput(reply, group, (request.body || {}) as Record<string, unknown>, false);
+    if (!input) return reply;
+    try {
+      const r = await labCall<{ team: LabTeam }>('/teams/create', { groupId: group.id, ...input }, { timeoutMs: 30_000 });
+      return reply.status(201).send({ success: true, data: r.team });
+    } catch (err) {
+      return labFail(reply, err, request);
+    }
+  });
+
+  server.patch('/groups/:groupId/teams/:teamId', {
+    preHandler: [adminOrTeacherAuth],
+    config: { rateLimit: perUserRateLimit(server, 'futuremart-teams', 20) },
+  }, async (request, reply) => {
+    const { groupId, teamId } = request.params as { groupId: string; teamId: string };
+    if (!teamIdOf(teamId)) return reply.status(400).send({ success: false, message: 'Invalid teamId' });
+    const group = await staffGroup(request, reply, groupId);
+    if (!group) return reply;
+    const input = await teamInput(reply, group, (request.body || {}) as Record<string, unknown>, true);
+    if (!input) return reply;
+    if (!Object.keys(input).length) return reply.status(400).send({ success: false, code: 'VALIDATION', message: 'Nothing to change' });
+    try {
+      const r = await labCall<{ team: LabTeam }>('/teams/update', { groupId: group.id, teamId, ...input });
+      return reply.send({ success: true, data: r.team });
+    } catch (err) {
+      return labFail(reply, err, request);
+    }
+  });
+
+  server.delete('/groups/:groupId/teams/:teamId', {
+    preHandler: [adminOrTeacherAuth],
+    config: { rateLimit: perUserRateLimit(server, 'futuremart-teams', 20) },
+  }, async (request, reply) => {
+    const { groupId, teamId } = request.params as { groupId: string; teamId: string };
+    if (!teamIdOf(teamId)) return reply.status(400).send({ success: false, message: 'Invalid teamId' });
+    const group = await staffGroup(request, reply, groupId);
+    if (!group) return reply;
+    try {
+      await labCall('/teams/delete', { groupId: group.id, teamId });
+      return reply.send({ success: true, data: { teamId } });
+    } catch (err) {
+      return labFail(reply, err, request);
+    }
+  });
+
+  // ---- student: my teams (selector «Моя песочница / Команда: …») -----------------------------------
+  server.get('/teams/my', { preHandler: [studentAuth] }, async (request, reply) => {
+    const courseId = str((request.query as { courseId?: string }).courseId, 64);
+    if (!courseId) return reply.status(400).send({ success: false, message: 'courseId is required' });
+    if (!(await isFutureMartCourse(prisma, courseId))) return reply.send({ success: true, data: [] });
+    const enr = await prisma.studentCourse.findUnique({ where: { studentId_courseId: { studentId: request.user.id, courseId } }, select: { status: true } });
+    if (!enr || enr.status === 'DROPPED') return reply.status(403).send({ success: false, message: 'Not enrolled in this course' });
+    const groupId = await studentGroupId(prisma, request.user.id, courseId);
+    if (!groupId) return reply.send({ success: true, data: [] });
+    try {
+      const r = await labCall<{ teams: Array<{ id: string; name: string; release: string; members: number }> }>('/teams/mine', { groupId, lmsUserId: request.user.id });
+      return reply.send({ success: true, data: r.teams });
+    } catch (err) {
+      return labFail(reply, err, request);
+    }
+  });
+
+  // ---- test accounts of the stand (SRS §4: listed «на странице Стенд») -----------------------------
+  server.get('/test-accounts', { preHandler: [studentOrTeacherAuth] }, async (request, reply) => {
+    try {
+      return reply.send({ success: true, data: await testAccounts() });
     } catch (err) {
       return labFail(reply, err, request);
     }
