@@ -36,6 +36,8 @@
   not_a_bug_lookalikes:
     - 'Имя из 1 буквы («A») отклоняется — по ACC-2 минимум 2 символа.'
     - 'Цифры в имени («Rəşad2») отклоняются — цифры не входят в допустимые символы.'
+    - '1 hərfli ad («A») rədd edilir — ACC-2-yə görə minimum 2 simvol.'
+    - 'Addakı rəqəmlər («Rəşad2») rədd edilir — rəqəmlər icazə verilən simvollara daxil deyil.'
   implementation_hint: 'NAME_RE в validators/name.ts: в класс символов не добавлены əƏ и ı (ə, Ə, ı); остальные az-буквы есть.'
   teacher_note: 'Хороший первый баг на уроке тест-кейсов: попросите группу придумать имя «как у себя в паспорте». Половина группы найдёт сама.'
 
@@ -60,6 +62,7 @@
   keywords: ['фамилия', 'пустое', 'обязательное поле', 'без фамилии', 'soyad', 'boş', 'məcburi', 'last name', 'surname', 'empty', 'required', 'MSG-1']
   not_a_bug_lookalikes:
     - 'Фамилия из пробелов «   » отклоняется с MSG-1 — пробелы обрезаются (ACC-2), это правильно.'
+    - 'Yalnız boşluqlardan ibarət soyad «   » MSG-1 ilə rədd edilir — boşluqlar kəsilir (ACC-2), bu düzgündür.'
   implementation_hint: 'В релизе 1.1 при переносе схемы формы на zod фамилия помечена .optional(); на сервере required убран из DTO.'
   teacher_note: 'Регрессия релиза 1.1: на v1.0 не воспроизводится. Используйте на уроке 1.23 для импакт-анализа «что сломал рефакторинг формы».'
 
@@ -85,6 +88,8 @@
   not_a_bug_lookalikes:
     - 'Номер с кодом 12 (+994 12 …) — городской, отклоняется по ACC-4.'
     - 'Номер с дефисами «+994-50-123-45-67» отклоняется — этого формата нет в ACC-4.'
+    - '12 kodlu nömrə (+994 12 …) şəhər nömrəsidir, ACC-4-ə görə rədd edilir.'
+    - 'Defisli nömrə «+994-50-123-45-67» rədd edilir — bu format ACC-4-də yoxdur.'
   implementation_hint: 'normalizePhone() вызывается после проверки регулярным выражением, а не до неё; RE не допускает пробелы.'
   teacher_note: 'Ирония бага: сообщение об ошибке подсказывает ровно тот формат, который отклоняется. Отличный пример для заголовка «Что — где — при каком условии».'
 
@@ -110,6 +115,8 @@
   not_a_bug_lookalikes:
     - '65 символов отклоняются — правильно (больше 64).'
     - '7 символов отклоняются — правильно (меньше 8).'
+    - '65 simvol rədd edilir — düzgündür (64-dən çox).'
+    - '7 simvol rədd edilir — düzgündür (8-dən az).'
   implementation_hint: 'validatePassword: условие pwd.length < 64 вместо pwd.length <= 64.'
   teacher_note: 'Классика урока 1.30: выпишите вместе границы 7/8/9 и 63/64/65, дайте прогнать — группа находит сама. Частый вопрос на собеседовании.'
 
@@ -135,6 +142,8 @@
   not_a_bug_lookalikes:
     - 'Пароль с пробелом («Bakı 2026») принимается — по ACC-5 пробел допустим.'
     - 'Пароль без заглавных букв («parol2026») принимается — заглавная буква в ACC-5 не требуется.'
+    - 'Boşluqlu parol («Bakı 2026») qəbul edilir — ACC-5-ə görə boşluq icazəlidir.'
+    - 'Böyük hərfsiz parol («parol2026») qəbul edilir — ACC-5 böyük hərf tələb etmir.'
   implementation_hint: 'validatePassword проверяет только длину; regex /\d/ и /\p{L}/u не вызываются.'
   teacher_note: 'Исправлен в 1.2 — на уроке 1.23 студенты проверяют фикс по release notes (ретест).'
 
@@ -159,6 +168,7 @@
   keywords: ['возраст', '16 лет', 'день рождения', 'сегодня', 'дата рождения', 'граница', 'yaş', 'doğum tarixi', 'age', 'birthday today', 'boundary', 'MSG-9']
   not_a_bug_lookalikes:
     - 'Дата на день позже (01.12.2010 при сегодня 30.11.2026) отклоняется с MSG-9 — человеку ещё 15.'
+    - 'Bir gün sonrakı tarix (bu gün 30.11.2026 olanda 01.12.2010) MSG-9 ilə rədd edilir — şəxsin hələ 15 yaşı var.'
   implementation_hint: 'ageInYears(birth) > 16 вместо >= 16 (сравнение строгое).'
   teacher_note: 'Исправлен в 1.2, но фикс внёс BUG-ACC-09 (расчёт по UTC). Пара BUG-ACC-06 → BUG-ACC-09 — материал для урока про регресс.'
 
@@ -183,6 +193,7 @@
   keywords: ['повтор пароля', 'не совпадают', 'подтверждение пароля', 'Parol123', 'şifrənin təkrarı', 'uyğun gəlmir', 'confirm password', 'mismatch', 'MSG-8']
   not_a_bug_lookalikes:
     - 'Повтор пароля с другим регистром («parol123») тоже должен давать MSG-8 — если даёт, это правильно.'
+    - 'Fərqli registrlə təkrar parol («parol123») da MSG-8 verməlidir — verirsə, bu düzgündür.'
   implementation_hint: 'Проверка confirmPassword удалена из клиентской схемы, сервер поле не получает.'
   teacher_note: 'Чтобы доказать баг, нужен второй шаг (вход с паролем из второго поля). Хороший пример «проверки состояния после действия».'
 
@@ -207,6 +218,7 @@
   keywords: ['email', 'регистр', 'заглавные', 'дубль', 'два аккаунта', 'уникальность', 'böyük hərf', 'dublikat', 'case-insensitive', 'duplicate account', 'unique', 'MSG-4']
   not_a_bug_lookalikes:
     - 'Email с точкой в другом месте (aysel.m@ и ayselm@) — это разные адреса, два аккаунта допустимы.'
+    - 'Nöqtəsi başqa yerdə olan email (aysel.m@ və ayselm@) — bunlar fərqli ünvanlardır, iki hesab icazəlidir.'
   implementation_hint: 'UNIQUE-индекс на users.email без lower(); проверка дубля в сервисе через WHERE email = $1.'
   teacher_note: 'В UI заметен как «зарегистрировался второй раз», но доказательство — SQL. Дайте на уроке по SQL как «найди дубли»: SELECT lower(email), count(*) … HAVING count(*) > 1.'
 
@@ -232,6 +244,7 @@
   keywords: ['возраст', 'часовой пояс', 'UTC', 'полночь', '16 лет', 'X-Test-Now', 'saat qurşağı', 'yaş', 'timezone', 'midnight', 'age', 'Baku time']
   not_a_bug_lookalikes:
     - 'Регистрация 01.12.2010 при X-Test-Now 2026-11-30T23:59:00+04:00 отклоняется — по Баку ещё 30 ноября, человеку 15.'
+    - 'X-Test-Now 2026-11-30T23:59:00+04:00 olanda 01.12.2010 ilə qeydiyyat rədd edilir — Bakı vaxtı ilə hələ 30 noyabrdır, şəxsin 15 yaşı var.'
   implementation_hint: 'Фикс BUG-ACC-06 в 1.2 заменил сравнение на new Date().toISOString().slice(0,10) — дата в UTC.'
   teacher_note: '4★: нужна идея «граница суток в другом часовом поясе» и заголовок X-Test-Now. Хорош для 🟣 и для разговора о том, что фикс одного бага рождает другой.'
 
@@ -256,6 +269,7 @@
   keywords: ['перевод', 'локализация', 'кнопка', 'не переведено', 'Зарегистрироваться', 'az', 'tərcümə', 'düymə', 'Qeydiyyatdan keç', 'translation', 'untranslated', 'localization']
   not_a_bug_lookalikes:
     - 'Названия товаров и продавцов на азербайджанском в ru/en интерфейсе — это пользовательские данные, они не переводятся.'
+    - 'ru/en interfeysdə məhsul və satıcı adlarının azərbaycanca olması — bunlar istifadəçi məlumatlarıdır, tərcümə edilmir.'
   implementation_hint: 'В az.json отсутствует ключ auth.register.submit, fallback-локаль — ru.'
   teacher_note: 'Видно с первого взгляда, годится для «экскурсии по стенду» на 1.3–1.4. На 3.5 — пример fallback-локали.'
 
@@ -280,6 +294,7 @@
   keywords: ['название', 'обрезается', 'налезает', 'перекрывает', 'цена', '360', 'мобильн', 'ad', 'qiymət', 'üst-üstə', 'overlap', 'long title', 'mobile', 'responsive', 'ellipsis']
   not_a_bug_lookalikes:
     - 'Название обрезается многоточием после 2 строк — так и должно быть по CAT-2.'
+    - 'Ad 2 sətirdən sonra üç nöqtə ilə kəsilir — CAT-2-yə görə belə olmalıdır.'
   implementation_hint: 'У .product-title убран -webkit-line-clamp: 2, высота карточки фиксирована 320px.'
   teacher_note: 'Первый баг для экскурсии по стенду (1.3) — видно без знаний. На 2.5 — как оформлять баг вёрстки: ширина, устройство, браузер, скриншот.'
 
@@ -305,6 +320,8 @@
   not_a_bug_lookalikes:
     - 'Товар ровно за 10,00 ₼ показывается при «до 10» — граница включительно.'
     - 'Товар со старой ценой 12,00 и новой 9,50 показывается при «до 10» — фильтр по текущей цене (CAT-5).'
+    - 'Qiyməti düz 10,00 ₼ olan məhsul «10-a qədər» filtrində göstərilir — sərhəd daxildir.'
+    - 'Köhnə qiyməti 12,00, yeni qiyməti 9,50 olan məhsul «10-a qədər» filtrində göstərilir — filtr cari qiymətə görədir (CAT-5).'
   implementation_hint: 'priceMax применяется как Math.floor(price) <= priceMax.'
   teacher_note: 'Пример из PLAN §6а для урока 1.9 (🟣 «Три бага каталога»).'
 
@@ -329,6 +346,7 @@
   keywords: ['фильтр', 'цена', 'от 20 до 20', 'граница', 'включительно', 'Termos', 'sərhəd', 'daxil olmaqla', 'inclusive', 'boundary', 'price range']
   not_a_bug_lookalikes:
     - '«от 25 до 20» → MSG-19 и фильтр не применяется — это правильно.'
+    - '«25-dən 20-yə qədər» → MSG-19 və filtr tətbiq olunmur — bu düzgündür.'
   implementation_hint: 'В 1.1 фильтр переписан на Prisma: gt/lt вместо gte/lte.'
   teacher_note: 'Появился в 1.1 — регрессия. Хорошо ложится на урок про граничные значения: «равные границы» — забытый класс.'
 
@@ -353,6 +371,8 @@
   not_a_bug_lookalikes:
     - 'Запрос из двух символов «ça» выполняется — правильно (минимум 2).'
     - 'Запрос из одного пробела «  » не выполняется с MSG-17 — правильно.'
+    - 'İki simvollu sorğu «ça» icra olunur — düzgündür (minimum 2).'
+    - 'Bir boşluqdan ibarət sorğu «  » MSG-17 ilə icra olunmur — düzgündür.'
   implementation_hint: 'Проверка длины q.trim().length < 2 отсутствует на клиенте; сервер принимает q от 1 символа.'
   teacher_note: 'Исправлен в 1.2. Подходит для 🟢 на 1.3–1.4 (идея теста «граница длины запроса» в чек-листе).'
 
@@ -375,6 +395,7 @@
   keywords: ['поиск', 'ничего не найдено', 'пустая страница', 'нет сообщения', 'популярные', 'heç nə tapılmadı', 'boş səhifə', 'no results', 'empty page', 'blank', 'MSG-18']
   not_a_bug_lookalikes:
     - 'Поиск «velosiped» (без цифр) находит FM-1007 — правильно (подстрока в названии).'
+    - '«velosiped» axtarışı (rəqəmsiz) FM-1007-ni tapır — düzgündür (adda alt sətir).'
   implementation_hint: 'Компонент EmptySearch ждёт data.popular, API при total=0 его не присылает.'
   teacher_note: 'Пример из PLAN §6а (урок 1.9). Покажите, что ошибка в Console — дополнительное доказательство в репорте.'
 
@@ -398,6 +419,7 @@
   keywords: ['формат цены', 'AZN', 'точка', 'запятая', 'символ ₼', 'валюта', 'qiymət formatı', 'manat', 'currency format', 'decimal separator', 'price format']
   not_a_bug_lookalikes:
     - 'В ответах API цена «"64.99"» с точкой — так требует API-6.'
+    - 'API cavablarında qiymət nöqtə ilə «"64.99"» gəlir — API-6 belə tələb edir.'
   implementation_hint: 'В 1.2 ProductPrice переписан на Intl.NumberFormat(''en-US'', {style: ''currency'', currency: ''AZN''}).'
   teacher_note: 'Появился в 1.2. Мелкий, но заметный — пример Trivial/Low; обсудите, почему priority может подняться (маркетинг).'
 
@@ -422,6 +444,7 @@
   keywords: ['сортировка', 'по цене', 'дешёвые', 'неправильный порядок', 'строки', 'çeşidləmə', 'ucuz', 'sort', 'price ascending', 'string sort', 'order']
   not_a_bug_lookalikes:
     - 'Товары «Нет в наличии» стоят в списке на своих местах по цене — по CAT-15 они не скрываются и не переносятся в конец.'
+    - '«Stokda yoxdur» məhsulları siyahıda qiymətə görə öz yerlərində durur — CAT-15-ə görə gizlədilmir və sona keçirilmir.'
   implementation_hint: 'ORDER BY price::text в SQL списка.'
   teacher_note: 'Пример из PLAN §6а (2★). Ключевой вопрос: «Какой ожидаемый порядок? Выпишите 5 цен и проверьте».'
 
@@ -446,6 +469,7 @@
   keywords: ['количество', '99', '100', 'максимум', 'граница', 'Quba alması', 'miqdar', 'maksimum', 'quantity', 'max 99', 'boundary', 'MSG-42']
   not_a_bug_lookalikes:
     - '81 шт. FM-1002 при остатке 80 → MSG-20 «Доступно только 80 шт.» — это ограничение по остатку, правильно.'
+    - 'Stok 80 olanda FM-1002-dən 81 ədəd → MSG-20 «Yalnız 80 ədəd mövcuddur» — stok məhdudiyyətidir, düzgündür.'
   implementation_hint: 'Ограничение input maxLength=3 вместо проверки value <= 99; сервер проверяет только остаток.'
   teacher_note: 'Граница 99/100 — для урока 1.30. Обратите внимание группы: для товара с остатком меньше 99 граница другая (по остатку) — два класса эквивалентности.'
 
@@ -470,6 +494,7 @@
   keywords: ['промокод', 'строчные', 'регистр', 'маленькие буквы', 'не найден', 'baku5', 'promokod', 'kiçik hərf', 'promo code', 'lowercase', 'case sensitive', 'MSG-22']
   not_a_bug_lookalikes:
     - '«BAKU 5» (с пробелом внутри) → MSG-22 — правильно, игнорируются только пробелы по краям.'
+    - '«BAKU 5» (içində boşluq) → MSG-22 — düzgündür, yalnız kənarlardakı boşluqlar nəzərə alınmır.'
   implementation_hint: 'Поиск промокода WHERE code = $1 без upper(trim($1)).'
   teacher_note: 'Простой баг для 🟡 и для класса эквивалентности «регистр ввода».'
 
@@ -494,6 +519,7 @@
   keywords: ['подытог', 'не обновляется', 'плюс', 'количество', 'перезагрузка', 'итого', 'ara cəm', 'yenilənmir', 'subtotal', 'not updated', 'refresh', 'plus button']
   not_a_bug_lookalikes:
     - 'В строке «Доставка» написано «рассчитывается при оформлении» — по CART-6 так и должно быть, пока не выбран адрес.'
+    - '«Çatdırılma» sətrində «sifariş zamanı hesablanır» yazılıb — ünvan seçilməyibsə, CART-6-ya görə belə olmalıdır.'
   implementation_hint: 'Обработчик increment обновляет локальный state строки, но не инвалидирует запрос cart summary.'
   teacher_note: 'Виден на экране, но только если смотреть на ВСЕ суммы. Повод поговорить о том, что ожидаемый результат проверяется полностью.'
 
@@ -519,6 +545,8 @@
   not_a_bug_lookalikes:
     - 'Сумма товаров ровно 10,00 ₼ разрешает оформление — граница включительно.'
     - 'Доставка не учитывается в минимальной сумме — так по CART-7.'
+    - 'Məhsulların cəmi düz 10,00 ₼ olanda sifarişə icazə verilir — sərhəd daxildir.'
+    - 'Çatdırılma minimum məbləğə daxil edilmir — CART-7-yə görə belədir.'
   implementation_hint: 'В 1.1 checkMinOrder(cart.subtotal) вместо checkMinOrder(cart.subtotal - cart.discount).'
   teacher_note: 'Появился в 1.1. Отличный пример для таблицы решений «промокод × сумма × минималка».'
 
@@ -544,6 +572,8 @@
   not_a_bug_lookalikes:
     - 'В зоне C (Xəzər, Qaradağ, Pirallahı) доставка платная даже при 30+ ₼ — так в DLV-8 (хотя главная обещает «по всему Баку»: это дефект документа, не продукта).'
     - 'Надбавка за вес взимается при бесплатной доставке — так в DLV-8.'
+    - 'C zonasında (Xəzər, Qaradağ, Pirallahı) 30+ ₼-da da çatdırılma ödənişlidir — DLV-8-də belədir (əsas səhifə «bütün Bakı üzrə» vəd etsə də: bu sənəd qüsurudur, məhsul qüsuru deyil).'
+    - 'Pulsuz çatdırılmada çəki əlavəsi alınır — DLV-8-də belədir.'
   implementation_hint: 'deliveryQuote(subtotal) вместо deliveryQuote(subtotal - discount).'
   teacher_note: 'Реальный инцидент: «бесплатная доставка считается без скидки». Не давайте пример в зоне C — там вмешивается противоречие SRS (SD-04).'
 
@@ -568,6 +598,7 @@
   keywords: ['два промокода', 'оба промокода', 'суммируются', 'складываются', 'FIRST10', 'BAKU5', 'iki promokod', 'two promo codes', 'stacking', 'both applied', 'MSG-37']
   not_a_bug_lookalikes:
     - 'Скидка продавца + промокод (например, FIRST10 на мёд FM-1004) — допустимо: FIRST10 суммируется со скидкой продавца.'
+    - 'Satıcı endirimi + promokod (məsələn, FM-1004 balına FIRST10) — icazəlidir: FIRST10 satıcı endirimi ilə toplanır.'
   implementation_hint: 'cart.promos — массив; applyPromo делает push вместо замены.'
   teacher_note: 'Исправлен в 1.2, но при рефакторинге промо-движка появился BUG-CART-10 — материал для регресса.'
 
@@ -592,6 +623,7 @@
   keywords: ['FIRST10', 'первый заказ', 'второй заказ', 'повторно', 'доставленный', 'ilk sifariş', 'ikinci sifariş', 'first order', 'second order', 'already delivered', 'MSG-24']
   not_a_bug_lookalikes:
     - 'Тот же покупатель второй раз вводит FIRST10 после использования → MSG-26 — это лимит «1 раз», правильно.'
+    - 'Eyni alıcı istifadədən sonra FIRST10-u ikinci dəfə daxil edir → MSG-26 — bu «1 dəfə» limitidir, düzgündür.'
   implementation_hint: 'В 1.1 проверка isFirstOrder заменена на проверку per-user лимита; запрос по orders.status = delivered удалён.'
   teacher_note: 'Не используйте покупателя, у которого есть только оплаченный, но не доставленный заказ, — там определения SRS противоречат друг другу (SD-05).'
 
@@ -615,6 +647,7 @@
   keywords: ['истёкший', 'просроченный', 'YAY20', 'срок действия', 'промокод', 'müddəti bitib', 'expired', 'promo code', 'validity', 'MSG-23']
   not_a_bug_lookalikes:
     - 'BAKU5 работает 31.12.2026 в 23:59 — граница включительно по PROMO-6.'
+    - 'BAKU5 31.12.2026 saat 23:59-da işləyir — PROMO-6-ya görə sərhəd daxildir.'
   implementation_hint: 'validatePromo не сравнивает now с promo.validTo (проверяется только validFrom).'
   teacher_note: '1★: промокод и срок есть в таблице 8.3 SRS. Хорошо для первого баг-репорта по требованиям.'
 
@@ -638,6 +671,7 @@
   keywords: ['максимальная скидка', '15 ₼', 'потолок', 'FIRST10', 'ковёр', 'Xalça', '38,90', 'maksimal endirim', 'max discount', 'cap', 'discount limit']
   not_a_bug_lookalikes:
     - 'На корзину 100,00 ₼ FIRST10 даёт 10,00 ₼ — меньше максимума, правильно.'
+    - '100,00 ₼ səbətə FIRST10 10,00 ₼ endirim verir — maksimumdan azdır, düzgündür.'
   implementation_hint: 'Поле promo.maxDiscount не используется в calcDiscount.'
   teacher_note: 'Critical: прямые денежные потери. Обсудите severity против priority на этом примере.'
 
@@ -661,6 +695,7 @@
   keywords: ['NOVRUZ25', 'не суммируется', 'скидка продавца', 'самовар', 'двойная скидка', 'satıcı endirimi', 'cəmlənmir', 'non-stackable', 'seller discount', 'double discount', 'MSG-28']
   not_a_bug_lookalikes:
     - 'FIRST10 на самовар со скидкой продавца применяется — FIRST10 не помечен «не суммируется», это правильно.'
+    - 'Satıcı endirimli samovara FIRST10 tətbiq olunur — FIRST10 «toplanmır» kimi işarələnməyib, bu düzgündür.'
   implementation_hint: 'При переносе промо-движка в 1.2 флаг promo.nonStackable не передаётся в eligibleItems().'
   teacher_note: 'Регрессия 1.2 после фикса BUG-CART-06. Студент, который составил таблицу решений «тип промокода × скидка продавца», найдёт за 5 минут.'
 
@@ -684,6 +719,7 @@
   keywords: ['ERZAQ3', 'категория', 'Ərzaq', 'продукты', 'не та категория', 'kateqoriya', 'category restricted', 'wrong category', 'MSG-28']
   not_a_bug_lookalikes:
     - '1 × Qoz (7,35) + 1 × Çay dəsti (24,90) с ERZAQ3 → MSG-25 (позиций Ərzaq на 7,35 < 15,00) — правильно.'
+    - 'ERZAQ3 ilə 1 × Qoz (7,35) + 1 × Çay dəsti (24,90) → MSG-25 (Ərzaq mövqeləri 7,35 < 15,00) — düzgündür.'
   implementation_hint: 'promo.categoryId не учитывается в eligibleItems(); проверка minSum по cart.subtotal.'
   teacher_note: 'Для таблицы решений по промокодам: условие «категория» — отдельный столбец.'
 
@@ -709,6 +745,7 @@
   keywords: ['NOVRUZ25', 'изменение цены', 'скидка продавца', 'пересчёт', 'промокод не снят', 'qiymət dəyişdi', 'yenidən hesablama', 'price change', 'recalculate', 'promo revalidation', 'MSG-35']
   not_a_bug_lookalikes:
     - 'Сообщение MSG-35 о смене цены показывается — это правильно по CART-8.'
+    - 'Qiymət dəyişməsi barədə MSG-35 mesajı göstərilir — CART-8-ə görə düzgündür.'
   implementation_hint: 'onCartChange пересчитывает строки, но не вызывает revalidatePromo(); при POST /orders промокод не перепроверяется.'
   teacher_note: '5★: нужны две роли, две вкладки и знание PROMO-9 + PROMO-10. Для сильных студентов и командного баг-ханта.'
 
@@ -732,6 +769,7 @@
   keywords: ['кнопка', 'оформить заказ', 'обрезается', 'горизонтальная прокрутка', '360', 'мобильный', 'düymə', 'kəsilir', 'horizontal scroll', 'checkout button', 'mobile', 'responsive']
   not_a_bug_lookalikes:
     - 'На 320 px вёрстка может ломаться — GEN-5 гарантирует ширину от 360 px.'
+    - '320 px-də dizayn poza bilər — GEN-5 yalnız 360 px-dən başlayan eni təmin edir.'
   implementation_hint: 'В 1.1 блоку промокода задан min-width: 400px.'
   teacher_note: 'Регрессия 1.1. Пример для урока по вёрстке: всегда указывать ширину и устройство.'
 
@@ -757,6 +795,7 @@
   keywords: ['двойной клик', 'дважды', 'гонка', 'параллельные запросы', 'BAKU5', '10,00', 'iki dəfə', 'cüt klik', 'double click', 'race condition', 'applied twice', 'concurrent']
   not_a_bug_lookalikes:
     - 'Повторное «Применить» с тем же кодом после ответа сервера ничего не меняет — правильно.'
+    - 'Server cavab verəndən sonra eyni kodla təkrar «Tətbiq et» heç nəyi dəyişmir — düzgündür.'
   implementation_hint: 'applyPromo: SELECT … затем INSERT без уникального индекса (cart_id, promo_id) и без транзакции; кнопка не блокируется на время запроса.'
   teacher_note: 'Реальный инцидент e-commerce. Подсказка студентам: «что будет, если пользователь нетерпеливый, а сеть медленная?».'
 
@@ -782,6 +821,8 @@
   not_a_bug_lookalikes:
     - 'Aysel повторно вводит BAKU5 → MSG-26 «Вы уже использовали этот промокод» — это личный лимит, правильно.'
     - 'Использование засчитывается только при оплате: неоплаченный заказ с BAKU5 лимит не уменьшает (PROMO-7).'
+    - 'Aysel BAKU5-i təkrar daxil edir → MSG-26 «Siz artıq bu promokoddan istifadə etmisiniz» — bu şəxsi limitdir, düzgündür.'
+    - 'İstifadə yalnız ödənişdə sayılır: BAKU5 ilə ödənilməmiş sifariş limiti azaltmır (PROMO-7).'
   implementation_hint: 'if (usedCount > limit) reject — должно быть >=.'
   teacher_note: 'Нужно 2 аккаунта и SQL для доказательства. Связка «граничные значения + БД» — для урока 2.15.'
 
@@ -805,6 +846,7 @@
   keywords: ['скидка продавца', 'двойная скидка', 'цена в корзине', 'отличается', 'мёд', 'Qəbələ', '14,40', 'satıcı endirimi', 'səbət', 'seller discount', 'discount applied twice', 'cart price']
   not_a_bug_lookalikes:
     - 'Старая цена 22,50 ₼ в корзине не показывается — CART-4 не требует показывать её в корзине.'
+    - 'Köhnə qiymət 22,50 ₼ səbətdə göstərilmir — CART-4 onu səbətdə göstərməyi tələb etmir.'
   implementation_hint: 'cartLine.price = product.price * (1 - product.discountPercent/100), а product.price уже со скидкой.'
   teacher_note: 'Реальный инцидент «скидка считается от уже уменьшенной суммы». Видно на экране, если сравнить карточку и корзину.'
 
@@ -828,6 +870,7 @@
   keywords: ['округление', '0,01', 'копейка', 'qəpik', '2,325', '2,33', 'FIRST10', 'yuvarlaqlaşdırma', 'rounding', 'half-up', 'floor', 'one cent']
   not_a_bug_lookalikes:
     - 'Скидка 4,98 ₼ от 49,80 ₼ — округлять нечего, правильно.'
+    - '49,80 ₼-dan 4,98 ₼ endirim — yuvarlaqlaşdırmağa ehtiyac yoxdur, düzgündür.'
   implementation_hint: 'discount = Math.floor(sum * pct) / 100 при сумме в копейках.'
   teacher_note: 'Найдёт тот, кто сам считает ожидаемый результат с калькулятором. Связь с pytest-уроком 4.6 (тест на округление).'
 
@@ -851,6 +894,7 @@
   keywords: ['доставка', 'тариф', 'зона', 'Binəqədi', '6,00', 'район', 'çatdırılma', 'tarif', 'rayon', 'delivery fee', 'zone', 'district']
   not_a_bug_lookalikes:
     - 'Xəzər, Qaradağ, Pirallahı — 6,00 ₼: это зона C, правильно.'
+    - 'Xəzər, Qaradağ, Pirallahı — 6,00 ₼: bu C zonasıdır, düzgündür.'
   implementation_hint: 'В справочнике districts у Binəqədi zone = ''C''.'
   teacher_note: 'Исправлен в 1.1 (hotfix). На v1.0 — простой 1★ баг для оракула «таблица тарифов». Хорош для урока 1.6 (кейсы по таблице).'
 
@@ -874,6 +918,7 @@
   keywords: ['вес', '30 кг', 'граница', 'превышает', 'Düyü', 'курьер', 'çəki', '30 kq', 'weight', 'boundary', '30 kg', 'MSG-29']
   not_a_bug_lookalikes:
     - '7 × Düyü (35 кг) → MSG-29 — правильно.'
+    - '7 × Düyü (35 kq) → MSG-29 — düzgündür.'
   implementation_hint: 'if (weight >= 30) вместо if (weight > 30).'
   teacher_note: 'Пример из PLAN §6а (урок 1.30). Не тестируйте границы 5 и 15 кг как баги — в v1.0 они не определены (SD-06).'
 
@@ -898,6 +943,7 @@
   keywords: ['телефон получателя', '050', 'формат', 'оформление', 'получатель', 'alıcının telefonu', 'format', 'recipient phone', 'local format', 'MSG-5']
   not_a_bug_lookalikes:
     - '«050 123 45 67» с пробелами отклоняется — такого формата нет в ACC-4.'
+    - 'Boşluqlu «050 123 45 67» rədd edilir — bu format ACC-4-də yoxdur.'
   implementation_hint: 'В checkout свой regex ^\+994\d{9}$ вместо общего validators/phone.ts.'
   teacher_note: 'Хороший пример «одно и то же поле в двух местах проверяется по-разному».'
 
@@ -921,6 +967,7 @@
   keywords: ['надбавка за вес', 'бесплатная доставка', 'вес', 'Sirab', '23 кг', 'çəki əlavəsi', 'pulsuz çatdırılma', 'weight surcharge', 'free delivery', 'heavy order']
   not_a_bug_lookalikes:
     - 'Заказ ровно 5 или 15 кг — граница в v1.0 не определена (SD-06); не засчитывайте как баг до ответа аналитика.'
+    - 'Düz 5 və ya 15 kq sifariş — sərhəd v1.0-da müəyyən edilməyib (SD-06); analitikin cavabına qədər baq kimi saymayın.'
   implementation_hint: 'В 1.1 при freeDelivery возвращается fee = 0 до вызова weightSurcharge().'
   teacher_note: 'Регрессия 1.1. Для таблицы решений «сумма ≥ 30 × вес × зона».'
 
@@ -944,6 +991,7 @@
   keywords: ['слот', 'время доставки', '2 часа', 'сегодня', '18:00', 'vaxt aralığı', 'çatdırılma vaxtı', 'delivery slot', 'two hours', 'cut-off', 'time window']
   not_a_bug_lookalikes:
     - 'В 16:00 ровно слот 18:00–20:00 доступен — до начала ровно 2 часа, граница включительно.'
+    - 'Düz 16:00-da 18:00–20:00 slotu əlçatandır — başlanğıca düz 2 saat qalıb, sərhəd daxildir.'
   implementation_hint: 'В 1.2 isSlotAvailable: slot.end - now >= 2h вместо slot.start - now >= 2h.'
   teacher_note: 'Зависит от времени суток — на дневном уроке используйте X-Test-Now в Postman.'
 
@@ -969,6 +1017,7 @@
   keywords: ['слот', 'нет мест', '20 заказов', 'вместимость', 'зона', 'район', 'Yasamal', 'Nəsimi', 'yer yoxdur', 'tutum', 'slot capacity', 'zone', 'overbooking']
   not_a_bug_lookalikes:
     - 'Отменённые заказы не занимают слот — так в DLV-11.'
+    - 'Ləğv edilmiş sifarişlər slot tutmur — DLV-11-də belədir.'
   implementation_hint: 'countOrdersInSlot группирует по address.district вместо district.zone.'
   teacher_note: '4★: нужно заметить, что правило про зону, а данные — по району. Хорош для SQL-урока с GROUP BY.'
 
@@ -994,6 +1043,8 @@
   not_a_bug_lookalikes:
     - 'Отмена в статусе «Оплачен» доступна — правильно (ORD-4).'
     - 'Отмена в статусе «Собирается» у некоторых покупателей — спорно: SRS v1.0 упоминает «надёжного покупателя» без определения (SD-08). Не засчитывать без ответа аналитика.'
+    - '«Ödənilib» statusunda ləğv etmək mümkündür — düzgündür (ORD-4).'
+    - 'Bəzi alıcılarda «Yığılır» statusunda ləğv — mübahisəlidir: SRS v1.0 «etibarlı alıcı»nı tərifsiz xatırladır (SD-08). Analitikin cavabı olmadan saymayın.'
   implementation_hint: 'CANCELLABLE = [''created'',''paid'',''assembling'',''delivering''] на клиенте и сервере.'
   teacher_note: 'Лучший первый баг для диаграммы переходов: нарисуйте 7 статусов и спросите «откуда можно отменить?».'
 
@@ -1018,6 +1069,7 @@
   keywords: ['15 минут', 'резерв', 'не отменился', 'неоплаченный', 'истёк', 'оплата позже', 'rezerv', 'ödənilməmiş', 'reservation', 'timeout', 'unpaid order', 'expired', 'MSG-32']
   not_a_bug_lookalikes:
     - 'Оплата через 20 минут — спорно: SRS v1.0 одновременно говорит про 15 минут резерва (ORD-8) и 30 минут ссылки на оплату (ORD-15), это дефект документа (SD-10). Для бага берите 40+ минут.'
+    - '20 dəqiqədən sonra ödəniş — mübahisəlidir: SRS v1.0 eyni vaxtda 15 dəqiqəlik rezerv (ORD-8) və 30 dəqiqəlik ödəniş linkindən (ORD-15) danışır, bu sənəd qüsurudur (SD-10). Baq üçün 40+ dəqiqə götürün.'
   implementation_hint: 'Cron-задача expireReservations не зарегистрирована в планировщике stage.'
   teacher_note: 'Повод показать, как противоречие в требованиях мешает баг-репорту: на 20 минутах студенты спорят, на 40 — нет.'
 
@@ -1044,6 +1096,8 @@
   not_a_bug_lookalikes:
     - 'PATCH с {"status": "assembling"} из paid → 200 — разрешённый переход.'
     - 'Тот же запрос токеном покупателя → 403 — правильно.'
+    - 'paid-dən {"status": "assembling"} ilə PATCH → 200 — icazəli keçiddir.'
+    - 'Eyni sorğu alıcı tokeni ilə → 403 — düzgündür.'
   implementation_hint: 'adminSetStatus проверяет роль, но не ALLOWED_TRANSITIONS[from].includes(to).'
   teacher_note: 'Проверка переходов, которых нет в UI. Задание для 2.10: «пройдите таблицу 10.3 через Postman».'
 
@@ -1067,6 +1121,7 @@
   keywords: ['отменённый', 'cancelled', 'финальный статус', 'assembling', 'вернуть', 'ожил', 'ləğv edilmiş', 'final status', 'reopen', 'state machine', '409']
   not_a_bug_lookalikes:
     - 'Поддержка отменяет заказ в assembling — разрешено (таблица 10.3).'
+    - 'Dəstək assembling statusunda sifarişi ləğv edir — icazəlidir (cədvəl 10.3).'
   implementation_hint: 'В 1.1 добавили переход cancelled → assembling «для восстановления ошибочно отменённых» без согласования с аналитиком.'
   teacher_note: 'Регрессия 1.1. Пример «фича разработчика, которой нет в требованиях».'
 
@@ -1091,6 +1146,8 @@
   not_a_bug_lookalikes:
     - 'Возврат заказа, доставленного 5 дней назад, проходит — правильно.'
     - 'При возврате не возвращается стоимость доставки — так по ORD-6.'
+    - '5 gün əvvəl çatdırılmış sifarişin qaytarılması keçir — düzgündür.'
+    - 'Qaytarmada çatdırılma dəyəri geri qaytarılmır — ORD-6-ya görə belədir.'
   implementation_hint: 'refundOrder не сравнивает deliveredAt + 14 дней с now.'
   teacher_note: 'Для сценария возврата (урок 1.7 🟣) и для границы 14/15 дней.'
 
@@ -1115,6 +1172,7 @@
   keywords: ['отмена', 'возврат денег', 'деньги не вернулись', 'оплачен', 'статус платежа', 'pul qaytarılmadı', 'ləğv', 'refund', 'money not returned', 'payment status', 'cancelled paid order']
   not_a_bug_lookalikes:
     - 'Отмена неоплаченного заказа (created) без возврата — правильно, платить было нечего.'
+    - 'Ödənilməmiş sifarişin (created) geri ödənişsiz ləğvi — düzgündür, ödəniləcək bir şey yox idi.'
   implementation_hint: 'cancelOrder меняет статус, но не вызывает payments.refund() для paid.'
   teacher_note: 'Пример из PLAN §3.2. Не спорьте о стоимости доставки в сумме возврата — в SRS v1.0 противоречие (SD-12); баг в том, что возврата нет вообще.'
 
@@ -1138,6 +1196,7 @@
   keywords: ['отказ банка', 'отклонена', 'отменён', 'повторить оплату', '4000 0000 0000 0002', 'ödəniş rədd edildi', 'decline', 'declined card', 'retry payment', 'MSG-33']
   not_a_bug_lookalikes:
     - 'Сам отказ с картой 4000 0000 0000 0002 — это поведение тестовой карты, не баг.'
+    - '4000 0000 0000 0002 kartı ilə imtinanın özü — bu test kartının davranışıdır, baq deyil.'
   implementation_hint: 'onPaymentFailed переводит заказ в cancelled вместо сохранения created.'
   teacher_note: 'Исправлен в 1.2. Учит различать «ожидаемый отказ тестовой карты» и «неправильную реакцию системы».'
 
@@ -1161,6 +1220,7 @@
   keywords: ['мои заказы', 'порядок', 'сортировка', 'новые внизу', 'старые сверху', 'sifarişlərim', 'sıralama', 'order history', 'sorting', 'newest last']
   not_a_bug_lookalikes:
     - 'В списке 10 заказов на странице — так по ORD-9.'
+    - 'Səhifədə 10 sifariş göstərilir — ORD-9-a görə belədir.'
   implementation_hint: 'orderBy: { createdAt: ''asc'' }.'
   teacher_note: '1★ для экскурсии и чек-листа «Мои заказы».'
 
@@ -1185,6 +1245,7 @@
   keywords: ['total', 'итого в базе', 'доставка', 'не совпадает', 'SQL', 'orders', 'cəm', 'verilənlər bazası', 'database', 'mismatch', 'delivery fee', 'data integrity']
   not_a_bug_lookalikes:
     - 'Суммы в БД хранятся с точкой (12.80) — это формат хранения, не интерфейса.'
+    - 'Məbləğlər bazada nöqtə ilə saxlanılır (12.80) — bu saxlama formatıdır, interfeys formatı deyil.'
   implementation_hint: 'createOrder пишет total = subtotal - discount; доставка добавляется только в сумму платежа.'
   teacher_note: 'Найти можно только через SQL — показательный баг для уроков 2.13–2.15: «UI правильный, данные — нет».'
 
@@ -1209,6 +1270,7 @@
   keywords: ['история статусов', 'нет записи', 'assembling', 'delivering', 'order_status_history', 'status tarixçəsi', 'status history', 'missing rows', 'audit']
   not_a_bug_lookalikes:
     - 'Время в истории на экране по Баку, а в БД в UTC (+00:00) — это формат хранения, если момент времени совпадает.'
+    - 'Tarixçədə ekranda vaxt Bakı vaxtı ilə, bazada isə UTC (+00:00) ilə — an eynidirsə, bu saxlama formatıdır.'
   implementation_hint: 'В 1.2 adminSetStatus переписан на прямой UPDATE без вызова recordStatusChange().'
   teacher_note: 'Регрессия 1.2. Видна и в UI (пропущенные шаги истории), но доказательство — SQL.'
 
@@ -1234,6 +1296,7 @@
   keywords: ['двойное списание', 'дважды оплачен', 'повторная оплата', 'обрыв сети', 'offline', 'payments', 'iki dəfə ödəniş', 'double charge', 'duplicate payment', 'idempotency', 'retry']
   not_a_bug_lookalikes:
     - 'Повторное нажатие «Оплатить» после того, как заказ уже показан «Оплачен», даёт 409 — правильно (проверка есть в UI, но не на сервере при гонке).'
+    - 'Sifariş artıq «Ödənilib» göstəriləndən sonra «Ödə» düyməsinə təkrar basmaq 409 verir — düzgündür (yoxlama UI-da var, amma yarışda serverdə yoxdur).'
   implementation_hint: 'payOrder проверяет order.status до вызова шлюза, но не блокирует строку (SELECT … FOR UPDATE) и не использует ключ идемпотентности.'
   teacher_note: '5★: DevTools Offline + повтор + SQL. Реальный инцидент «повтор оплаты при обрыве сети». Blocker: деньги клиента.'
 
@@ -1259,6 +1322,7 @@
   keywords: ['последний товар', 'продан дважды', 'одновременно', 'остаток', 'минус', 'гонка', 'Qəbələ', 'sonuncu məhsul', 'iki dəfə satıldı', 'oversell', 'race condition', 'negative stock', 'MSG-31']
   not_a_bug_lookalikes:
     - 'Если второй покупатель оформляет через минуту, он получает MSG-31 — правильно; баг только при одновременных запросах.'
+    - 'İkinci alıcı bir dəqiqə sonra sifariş verirsə, MSG-31 alır — düzgündür; baq yalnız eyni vaxtda gələn sorğularda olur.'
   implementation_hint: 'reserveStock: SELECT available, затем UPDATE без условия WHERE stock - reserved >= qty и без блокировки.'
   teacher_note: 'Классика собеседований: «как проверить, что последний товар не продадут дважды?». Удобно делать парой студентов.'
 
@@ -1284,6 +1348,7 @@
   keywords: ['цена из запроса', 'подмена цены', 'unitPrice', 'Postman', 'манипуляция', 'клиентская цена', 'qiymət dəyişdirilməsi', 'price tampering', 'client-side price', 'trusted input', 'security']
   not_a_bug_lookalikes:
     - 'Если в запросе поменять productId на несуществующий — 404, это правильно.'
+    - 'Sorğuda productId mövcud olmayana dəyişdirilsə — 404, bu düzgündür.'
   implementation_hint: 'createOrder использует item.unitPrice из DTO, если он передан (остаток от прототипа).'
   teacher_note: 'Реальный инцидент «цена берётся из запроса клиента». Blocker. Покажите, почему фронтенд-проверки не защищают.'
 
@@ -1309,6 +1374,7 @@
   keywords: ['отменённый заказ', 'оплачен после отмены', 'две вкладки', 'ожил', 'cancelled', 'paid', 'ləğv edilmiş sifariş ödənildi', 'paid after cancel', 'two tabs', 'resurrected order', 'final status']
   not_a_bug_lookalikes:
     - 'Если сначала оплатить, а потом отменить — заказ «Отменён» с возвратом денег; это правильный путь paid → cancelled.'
+    - 'Əvvəlcə ödəyib, sonra ləğv etsəniz — sifariş pulun qaytarılması ilə «Ləğv edilib» olur; bu düzgün paid → cancelled yoludur.'
   implementation_hint: 'Обработчик ответа шлюза ставит status = paid без проверки текущего статуса (логирует WARN и продолжает).'
   teacher_note: '5★: аналог реального бага «вебхук оплачено пришёл после отменено». Нужны две вкладки, SQL и логи.'
 
@@ -1333,6 +1399,7 @@
   keywords: ['201', '200', 'код ответа', 'register', 'регистрация', 'статус-код', 'status kodu', 'status code', 'created', 'HTTP', 'contract']
   not_a_bug_lookalikes:
     - 'POST /auth/login → 200 — правильно, вход ничего не создаёт.'
+    - 'POST /auth/login → 200 — düzgündür, giriş heç nə yaratmır.'
   implementation_hint: 'reply.send(user) без reply.code(201).'
   teacher_note: 'Первый контрактный баг для Postman-урока: тест pm.response.to.have.status(201) падает.'
 
@@ -1356,6 +1423,7 @@
   keywords: ['limit=0', 'пагинация', 'весь каталог', 'limit', '400', 'səhifələmə', 'pagination', 'limit zero', 'all items', 'boundary', 'performance']
   not_a_bug_lookalikes:
     - 'Без параметра limit возвращается 24 товара — значение по умолчанию.'
+    - 'limit parametri olmadan 24 məhsul qaytarılır — standart dəyərdir.'
   implementation_hint: 'if (limit) take = limit — 0 и отрицательные значения трактуются как «без лимита».'
   teacher_note: 'Связь с нагрузочным уроком 2.16: такой запрос легко положит сервер.'
 
@@ -1380,6 +1448,7 @@
   keywords: ['500', 'пустое тело', 'internal server error', '422', 'валидация', 'cart/items', 'boş body', 'server xətası', 'empty body', 'validation', 'server error']
   not_a_bug_lookalikes:
     - 'Тело с productId: 99999 (нет такого товара) → 404 — правильно.'
+    - 'productId: 99999 olan gövdə (belə məhsul yoxdur) → 404 — düzgündür.'
   implementation_hint: 'В 1.1 из роута убрали JSON-schema валидацию body (перенесли в сервис, но сервис ждёт объект product).'
   teacher_note: 'Регрессия 1.1. По API-5 любой 5xx — дефект. Учите прикладывать request-id и лог.'
 
@@ -1404,6 +1473,7 @@
   keywords: ['чужой заказ', 'IDOR', 'доступ', 'другой пользователь', '404', 'personal data', 'başqasının sifarişi', 'icazə', 'access control', 'other user order', 'data leak']
   not_a_bug_lookalikes:
     - 'Продавец-админ видит заказ со своими товарами — так по разделу 3.'
+    - 'Satıcı-admin öz məhsulları olan sifarişi görür — bölmə 3-ə görə belədir.'
   implementation_hint: 'findUnique({ where: { id } }) без условия userId.'
   teacher_note: 'Базовая безопасность (IDOR) — тур «Злоумышленник» (3.4). Работает только внутри тенанта студента.'
 
@@ -1426,6 +1496,7 @@
   keywords: ['passwordHash', 'хэш пароля', 'утечка', 'ответ API', '/me', 'şifrə heşi', 'sızma', 'password hash', 'sensitive data', 'leak', 'response body']
   not_a_bug_lookalikes:
     - 'В ответе есть email и телефон — это данные самого пользователя, допустимо.'
+    - 'Cavabda email və telefon var — bunlar istifadəçinin öz məlumatlarıdır, icazəlidir.'
   implementation_hint: 'GET /me возвращает prisma.user целиком без select/omit.'
   teacher_note: 'Находится за минуту во вкладке Network — для урока DevTools (2.6).'
 
@@ -1450,5 +1521,6 @@
   keywords: ['лог', 'номер карты', 'маска', 'не замаскирован', 'cvv', 'request-id', 'kart nömrəsi', 'log', 'card number', 'masking', 'PCI', 'sensitive data in logs']
   not_a_bug_lookalikes:
     - 'В логе виден id пользователя и путь запроса — так по LOG-3.'
+    - 'Loqda istifadəçinin id-si və sorğu yolu görünür — LOG-3-ə görə belədir.'
   implementation_hint: 'В ветке catch(PaymentDeclined) логируется сырой DTO вместо maskCard(dto).'
   teacher_note: '4★: надо догадаться посмотреть лог именно неуспешной оплаты. Пример «доказательства из логов» для баг-репорта.'

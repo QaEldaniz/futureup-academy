@@ -169,7 +169,7 @@ npm run test:lab                      # оба
 ```
 Интеграционные тесты работают только с БД, чьё имя оканчивается на `_test`, и только на localhost (`LAB_TEST_DATABASE_URL=postgresql://<user>@localhost:5432/futuremart_xxx_test`). `test/global-setup.ts` под локальным суперпользователем создаёт роль `futuremart_sql` (LOGIN, пароль `futuremart_sql_local_test` — только локально) и выдаёт ей права на `sql_lab`; тесты консоли подключаются этой ролью.
 
-Локально SQL-консоль: `psql -d futuremart -v sql_password="'local'" -f apps/lab-api/prisma/sql/sql-reader-role.sql`, в `apps/lab-api/.env` — `LAB_SQL_DATABASE_URL=postgresql://futuremart_sql:local@localhost:5432/futuremart`.
+Локально SQL-консоль: `psql -d futuremart -v sql_password=local -f apps/lab-api/prisma/sql/sql-reader-role.sql`, в `apps/lab-api/.env` — `LAB_SQL_DATABASE_URL=postgresql://futuremart_sql:local@localhost:5432/futuremart`.
 
 ## 6. Окружения
 
@@ -304,7 +304,7 @@ npm run build -w packages/lab-bugs
 npm run db:deploy -w apps/lab-api && npm run build -w apps/lab-api                # таблица lab_team_members, схемы sql_lab / sql_lab_private
 # Роль консоли (суперпользователь, ПОСЛЕ миграции; идемпотентно, повторный запуск = смена пароля):
 SQL_PW=$(openssl rand -hex 24)
-sudo -u postgres psql -d futuremart -v sql_password="'$SQL_PW'" -f /root/app/apps/lab-api/prisma/sql/sql-reader-role.sql
+sudo -u postgres psql -d futuremart -v sql_password="$SQL_PW" < /root/app/apps/lab-api/prisma/sql/sql-reader-role.sql   # stdin: postgres can't read /root
 #   последняя строка вывода должна быть:  f | f | t   (не суперпользователь | не читает public.users | читает sql_lab.orders)
 echo "LAB_SQL_DATABASE_URL=postgresql://futuremart_sql:$SQL_PW@127.0.0.1:5432/futuremart" >> /root/app/apps/lab-api/.env
 npm run build -w apps/api && npm run build -w apps/web && npm run build -w apps/lab-web   # LMS: команды/сброс/аккаунты; витрина: страница SQL

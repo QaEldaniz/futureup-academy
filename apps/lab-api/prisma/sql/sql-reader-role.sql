@@ -1,9 +1,10 @@
 -- Read-only Postgres role of the FutureMart SQL console (POST /api/lab/sql). Run as a SUPERUSER, on the
 -- lab database, AFTER `npm run db:deploy -w apps/lab-api` (migration 20261201140000_teams_sql_console):
 --
---   sudo -u postgres psql -d futuremart -v sql_password="'<openssl rand -hex 24>'" \
---        -f /root/app/apps/lab-api/prisma/sql/sql-reader-role.sql
+--   sudo -u postgres psql -d futuremart -v sql_password="<openssl rand -hex 24>" \
+--        < /root/app/apps/lab-api/prisma/sql/sql-reader-role.sql   (stdin: the postgres user cannot read /root)
 --
+-- No extra quotes around the value: :'sql_password' quotes it itself (or the quotes become part of the password).
 -- Idempotent: safe to run again (e.g. to rotate the password). Does not touch the app role `futuremart`.
 -- Then set in apps/lab-api/.env:
 --   LAB_SQL_DATABASE_URL=postgresql://futuremart_sql:<password>@127.0.0.1:5432/futuremart
