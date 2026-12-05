@@ -196,7 +196,7 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
                             {multiCourse ? `${courseTitle(a.courseId)} · ` : ''}
                             {a.dueDate ? `${t.due}: ${shortDate(a.dueDate)} · ` : ''}
                             <span className={a.overdue ? 'text-red-700 dark:text-red-400 font-medium' : ''}>
-                              {a.status === 'NOT_SUBMITTED' ? (a.overdue ? t.overdue : t.notSubmitted) : t.submitted}
+                              {a.status === 'NOT_SUBMITTED' ? (a.overdue ? t.overdue : t.notSubmitted) : a.pendingReview ? t.pendingReview : t.submitted}
                             </span>
                           </p>
                         </div>

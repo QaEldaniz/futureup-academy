@@ -12,7 +12,7 @@ export interface TimeStat {
   lastSeenAt: string | null; lastWebAt: string | null; lastMobileAt: string | null;
 }
 
-export type RiskReason = 'inactive' | 'attendance' | 'grade' | 'overdue';
+export type RiskReason = 'never_logged_in' | 'inactive' | 'attendance' | 'grade' | 'overdue';
 export type RiskLevel = 'ok' | 'medium' | 'high';
 
 export interface CourseActivity {
@@ -21,29 +21,48 @@ export interface CourseActivity {
   status: string;
   lessons: { opened: number; completed: number; percent: number | null };
   quizAvg: number | null; quizzesDone: number; quizzesPassed: number; quizzesTotal: number;
-  assignmentAvg: number | null; assignmentsSubmitted: number; assignmentsGraded: number; assignmentsTotal: number; assignmentsOverdue: number;
+  assignmentAvg: number | null; assignmentsSubmitted: number; assignmentsGraded: number; assignmentsPending: number;
+  assignmentsTotal: number; assignmentsOverdue: number;
   journalAvg: number | null; journalCount: number; overall: number | null;
+  aiQuestions: number; bugReports: number; bugReportsFound: number;
   attendance: AttendanceCounts;
 }
 
-export interface StudentActivityRow {
-  student: CeoStudent;
+/**
+ * One student of the progress report (CEO /admin/ceo/activity and teacher /lms/teacher/courses/:id/progress).
+ * Quizzes / assignments totals = only those available to the student (lesson opened for the group, or no lesson).
+ */
+export interface ProgressRow<S = CeoStudent> {
+  student: S;
   courses: CourseActivity[];
   time: TimeStat;
+  /** no login and no activity ever */
+  neverLoggedIn: boolean;
   lessons: { opened: number; completed: number; percent: number | null };
   quizzes: { avg: number | null; done: number; passed: number; total: number };
-  assignments: { avg: number | null; submitted: number; total: number; overdue: number };
+  assignments: { avg: number | null; submitted: number; total: number; overdue: number; pendingReview: number };
+  /** questions to the AI tutor in the period */
+  ai: { questions: number };
+  /** FutureMart bug reports (all time); found = teacher verdict, else the automatic one */
+  bugReports: { total: number; found: number };
   overall: number | null;
   attendance: AttendanceCounts;
   risk: { level: RiskLevel; reasons: RiskReason[] };
 }
 
+export type StudentActivityRow = ProgressRow<CeoStudent>;
+
+export interface ProgressSummary {
+  students: number; activeStudents: number; totalSeconds: number; webSeconds: number; mobileSeconds: number;
+  unsplitSeconds: number; attendancePercent: number | null; atRisk: number;
+  /** submitted works waiting for the teacher's grade */
+  pendingReview: number;
+  neverLoggedIn: number;
+}
+
 export interface ActivityResponse {
   range: Range;
-  summary: {
-    students: number; activeStudents: number; totalSeconds: number; webSeconds: number; mobileSeconds: number;
-    unsplitSeconds: number; attendancePercent: number | null; atRisk: number;
-  };
+  summary: ProgressSummary;
   students: StudentActivityRow[];
 }
 
@@ -53,7 +72,7 @@ export interface ActivityDetail {
   courses: Array<{ course: LocalizedTitle; group: { id: string; name: string } | null; status: string }>;
   days: Array<{ date: string; webSeconds: number; mobileSeconds: number; activeSeconds: number; totalSeconds: number; quizzes: number; assignments: number; attendance: string | null }>;
   quizzes: Array<{ id: string; title: string; courseId: string; kind: string; passingScore: number; best: number | null; attempts: number; lastAt: string | null; passed: boolean | null }>;
-  assignments: Array<{ id: string; title: string; courseId: string; dueDate: string | null; maxScore: number; status: string; submittedAt: string | null; grade: number | null; percent: number | null; overdue: boolean }>;
+  assignments: Array<{ id: string; title: string; courseId: string; dueDate: string | null; maxScore: number; status: string; submittedAt: string | null; grade: number | null; percent: number | null; pendingReview?: boolean; overdue: boolean }>;
   attendance: Array<{ date: string; status: string; courseId: string }>;
 }
 
