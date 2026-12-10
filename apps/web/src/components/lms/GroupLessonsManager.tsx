@@ -7,7 +7,7 @@ import { useLmsT } from '@/hooks/useLmsT';
 import { openViewAs } from '@/lib/view-as';
 import {
   Eye, ArrowUp, ArrowDown, GripVertical, Lock, Unlock, Loader2, RotateCcw, ChevronsDown, SkipForward,
-  GraduationCap, Dumbbell, EyeOff, Users, ChevronDown, ChevronRight,
+  GraduationCap, Dumbbell, EyeOff, Users, ChevronDown, ChevronRight, CalendarClock, X,
 } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -18,6 +18,8 @@ interface LessonRow {
   lessonId: string; index: number; position: number; number: string; courseOrder: number;
   titleAz: string; titleRu: string; titleEn: string; isPublished: boolean;
   openedAt: string | null;
+  /** Deadline of the lesson's assignments for this group (null = none). */
+  dueAt: string | null;
   counts: { materials: number; assignments: number; quizzes: number };
 }
 interface ExamRow { quizId: string; title: string; isPublished: boolean; questions: number; openedAt: string | null }
@@ -57,6 +59,8 @@ export function GroupLessonsManager({
   const [error, setError] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  // Deadline editor: lesson being edited + "YYYY-MM-DD" draft (Baku calendar day; the API sets 23:59:59 Baku)
+  const [dueEdit, setDueEdit] = useState<{ lessonId: string; value: string } | null>(null);
 
   const base = `${API_URL}/api/teacher/courses/${courseId}/lesson-groups`;
   const dateLocale = locale === 'ru' ? 'ru-RU' : locale === 'en' ? 'en-US' : 'az-AZ';
@@ -147,6 +151,13 @@ export function GroupLessonsManager({
   };
 
   const fmt = (d: string) => new Date(d).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' });
+  // Deadlines are Baku end-of-day instants: always shown in Baku time
+  const fmtDue = (d: string) => new Date(d).toLocaleString(dateLocale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baku' });
+  const bakuDay = (d: string) => new Date(new Date(d).getTime() + 4 * 3600_000).toISOString().slice(0, 10);
+  const saveDue = async (lessonId: string, dueAt: string | null) => {
+    await act(`/lessons/${lessonId}/due`, 'PUT', { dueAt });
+    setDueEdit(null);
+  };
 
   if (loading) {
     return <div className="animate-pulse space-y-4"><div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3" /><div className="h-96 bg-gray-200 dark:bg-gray-700 rounded-2xl" /></div>;
@@ -361,6 +372,21 @@ export function GroupLessonsManager({
                         </span>
                       )}
                       {l.index !== l.courseOrder && <span className="text-gray-500 dark:text-gray-400">{t('glCourseOrder', { n: l.courseOrder })}</span>}
+                      {open && (
+                        <span className={`inline-flex items-center gap-1 ${l.dueAt && new Date(l.dueAt) < new Date() ? 'text-red-700 dark:text-red-400' : ''}`}
+                          title={t('glDueHint')} data-testid="gl-due">
+                          <CalendarClock className="w-3 h-3" />
+                          {l.dueAt ? t('glDue', { date: fmtDue(l.dueAt) }) : t('glNoDue')}
+                          {l.dueAt && new Date(l.dueAt) < new Date() && <> ({t('glDuePassed')})</>}
+                          {!readOnly && (
+                            <button type="button" disabled={busy} data-testid="gl-due-edit"
+                              onClick={() => setDueEdit(dueEdit?.lessonId === l.lessonId ? null : { lessonId: l.lessonId, value: l.dueAt ? bakuDay(l.dueAt) : '' })}
+                              className="text-primary-600 dark:text-primary-300 hover:underline disabled:opacity-50">
+                              {l.dueAt ? t('glEditDue') : t('glSetDue')}
+                            </button>
+                          )}
+                        </span>
+                      )}
                       <a href={`/lms/teacher/courses/${courseId}/lessons/${l.lessonId}?group=${encodeURIComponent(groupId)}`}
                         className="text-primary-600 dark:text-primary-300 hover:underline" data-testid="gl-open-lesson-view">
                         {t('liveOpenLesson')}
@@ -387,6 +413,27 @@ export function GroupLessonsManager({
                     )}
                   </div>}
                 </div>
+                {dueEdit?.lessonId === l.lessonId && !readOnly && (
+                  <div className="ml-4 sm:ml-12 flex flex-wrap items-center gap-2 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60" data-testid="gl-due-editor">
+                    <CalendarClock className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+                    <input type="date" value={dueEdit.value} aria-label={t('glSetDue')}
+                      onChange={(e) => setDueEdit({ lessonId: l.lessonId, value: e.target.value })}
+                      className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white" />
+                    <span className="text-xs text-gray-500 dark:text-gray-400">23:59</span>
+                    <button type="button" disabled={busy || !dueEdit.value} onClick={() => saveDue(l.lessonId, dueEdit.value)}
+                      className="px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-xs font-semibold text-white disabled:opacity-50">
+                      {t('save')}
+                    </button>
+                    {l.dueAt && (
+                      <button type="button" disabled={busy} onClick={() => saveDue(l.lessonId, null)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50">
+                        <X className="w-3.5 h-3.5" /> {t('glClearDue')}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => setDueEdit(null)} className="text-xs text-gray-500 dark:text-gray-400 hover:underline">{t('cancel')}</button>
+                    <p className="basis-full text-xs text-gray-500 dark:text-gray-400">{t('glDueHint')}</p>
+                  </div>
+                )}
                 {selectedLessonId === l.lessonId && renderLessonDetails && (
                   <div className="ml-4 sm:ml-12">{renderLessonDetails(l.lessonId)}</div>
                 )}

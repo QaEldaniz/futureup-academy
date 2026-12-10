@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { anyAuth } from '../middleware/auth.middleware.js';
 import { studentAccessMap, assignmentOpen, quizOpen } from '../utils/lesson-access.js';
+import { effectiveDueDate } from '../utils/deadlines.js';
 
 export async function calendarRoutes(server: FastifyInstance) {
   // GET /events — Get all calendar events for the current user
@@ -69,7 +70,11 @@ export async function calendarRoutes(server: FastifyInstance) {
         where: {
           courseId: { in: courseIds },
           isActive: true,
-          dueDate: { gte: fromDate, lte: toDate },
+          // students: lesson assignments without an own dueDate may have their group's lesson deadline
+          OR: [
+            { dueDate: { gte: fromDate, lte: toDate } },
+            ...(type === 'student' ? [{ dueDate: null, lessonId: { not: null } }] : []),
+          ],
         },
       }),
       server.prisma.quiz.findMany({
@@ -158,12 +163,14 @@ export async function calendarRoutes(server: FastifyInstance) {
     // Students: nothing from lessons/exams not opened for their group
     const accessMap = type === 'student' ? await studentAccessMap(server.prisma, id, courseIds) : null;
 
-    // --- b) Assignments with dueDate ---
+    // --- b) Assignments with a deadline (students: effective deadline of their group) ---
     for (const assignment of assignments) {
-      if (!assignment.dueDate) continue;
-      if (accessMap && !assignmentOpen(assignment, accessMap.get(assignment.courseId)!)) continue;
+      const access = accessMap?.get(assignment.courseId);
+      if (access && !assignmentOpen(assignment, access)) continue;
+      const due = access ? effectiveDueDate(assignment, access) : assignment.dueDate;
+      if (!due || due < fromDate || due > toDate) continue;
 
-      const dueDate = new Date(assignment.dueDate);
+      const dueDate = new Date(due);
       const timeStr = `${String(dueDate.getHours()).padStart(2, '0')}:${String(dueDate.getMinutes()).padStart(2, '0')}`;
       const hasTime = dueDate.getHours() !== 0 || dueDate.getMinutes() !== 0;
 

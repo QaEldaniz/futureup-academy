@@ -4,6 +4,7 @@ import { awardXP } from '../utils/gamification.js';
 import { logServerEvent } from '../utils/events.js';
 import { studentAccess, lessonNumbers, LOCKED_MESSAGE, progressFromAccess, GroupProgress } from '../utils/lesson-access.js';
 import { gradeFeed, gradeAverage } from '../utils/grade-feed.js';
+import { studentDeadline } from '../utils/deadlines.js';
 import { recordStudySafe, habitView } from '../utils/habit.js';
 
 /** XP for completing a lesson. */
@@ -295,6 +296,10 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       success: true,
       data: {
         ...lessonForStudent,
+        // dueDate = effective deadline for the student's group (assignment's own ?? the group's lesson deadline)
+        assignments: lesson.assignments.map((a) => ({
+          ...a, ...studentDeadline({ dueDate: a.dueDate, lessonId }, access, a.submissions[0]?.status),
+        })),
         number: numbers.get(lessonId) || String(lesson.order),
         // Lesson quizzes follow the lesson (already open here)
         progress: progress || { status: 'NOT_STARTED', completedAt: null, timeSpentSec: 0 },

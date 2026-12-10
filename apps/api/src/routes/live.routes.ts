@@ -4,6 +4,7 @@ import path from 'path';
 import { anyAuth, adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { auditLog } from '../utils/audit.js';
 import { syncGroupLessons, lessonNumbers } from '../utils/lesson-access.js';
+import { openGroupLessons } from '../utils/deadlines.js';
 import { channelKey, openStream, publish, studentPresence, onPresence, allowUserRequest, closeAll, LiveClient } from '../utils/live-hub.js';
 import { lessonViewer, isCourseStaff, resolveCourseGroup, actorName, Viewer } from '../utils/live-access.js';
 import { extendSnapshot } from '../utils/live-session.js';
@@ -308,10 +309,7 @@ export async function liveRoutes(server: FastifyInstance) {
     const rows = await syncGroupLessons(server.prisma, groupId, r.lesson.courseId);
     const row = rows.find((x) => x.lessonId === lessonId);
     if (row && !row.openedAt) {
-      await server.prisma.groupLesson.update({
-        where: { groupId_lessonId: { groupId, lessonId } },
-        data: { openedAt: new Date(), openedById: request.user.id },
-      });
+      await openGroupLessons(server.prisma, groupId, [lessonId], request.user.id);
       warnings.push('LESSON_OPENED');
     }
 

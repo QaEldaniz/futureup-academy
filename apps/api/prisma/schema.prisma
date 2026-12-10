@@ -218,6 +218,7 @@ model Student {
   attendance      Attendance[]
   grades          Grade[]
   submissions     AssignmentSubmission[]
+  assignmentDueReminders AssignmentDueReminder[]
   quizAttempts    QuizAttempt[]
   studentBadges   StudentBadge[]
   xpTransactions  XPTransaction[]
@@ -433,6 +434,9 @@ model GroupLesson {
   position   Int
   openedAt   DateTime?
   openedById String? // teacher/admin id who opened it
+  // Deadline of the lesson's assignments for this group (an assignment's own dueDate wins).
+  // Set on opening (end of day Asia/Baku, 7 days later) unless already set; the teacher can edit/clear it.
+  dueAt      DateTime?
 
   group  Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
   lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
@@ -1200,7 +1204,7 @@ model Assignment {
   maxScore    Float    @default(100)
   isActive    Boolean  @default(true)
   lessonId    String?  // optional: lesson this assignment belongs to (shown inside the lesson)
-  // dueDate for which the "due within 24 h" reminder (ASSIGNMENT_DUE) was sent; a moved deadline is reminded again
+  // Legacy: dueDate for which ASSIGNMENT_DUE was sent before per-student reminders (AssignmentDueReminder); read only
   dueNotifiedFor DateTime?
   // FutureMart task bank: template this assignment was issued from («Выдать группе»), one assignment per template
   taskTemplateId String? @unique
@@ -1210,12 +1214,29 @@ model Assignment {
   lesson      Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
   teacher     Teacher? @relation(fields: [teacherId], references: [id])
   submissions AssignmentSubmission[]
+  dueReminders AssignmentDueReminder[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([lessonId])
   @@map("assignments")
+}
+
+// ASSIGNMENT_DUE ("due within 24 h") sent to a student for one effective deadline of an assignment
+// (assignment.dueDate or the group's GroupLesson.dueAt). A moved deadline is a new row = reminded again.
+model AssignmentDueReminder {
+  assignmentId String
+  studentId    String
+  dueAt        DateTime
+  createdAt    DateTime @default(now())
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([assignmentId, studentId, dueAt])
+  @@index([studentId])
+  @@map("assignment_due_reminders")
 }
 
 model AssignmentSubmission {

@@ -84,14 +84,21 @@ function useLessonLabel() {
     l ? `${number ?? l.number ?? ''}${(number ?? l.number) ? ' · ' : ''}${tField(l, 'title')}` : '';
 }
 
-/** Deep link from notifications: ?assignment=<id> opens that assignment's submissions. */
+/**
+ * Deep link from notifications: ?assignment=<id> opens that assignment's submissions;
+ * &submission=<id> (the dashboard's «На проверку» queue) also opens that submission's grade dialog.
+ */
 function linkedAssignmentId() {
   return typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('assignment');
+}
+function linkedSubmissionId() {
+  return typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('submission');
 }
 function setLinkedAssignmentId(id: string | null) {
   const url = new URL(window.location.href);
   if (id) url.searchParams.set('assignment', id);
   else url.searchParams.delete('assignment');
+  url.searchParams.delete('submission'); // one-shot: the grade dialog opens once
   window.history.replaceState(window.history.state, '', url.toString());
 }
 
@@ -104,6 +111,7 @@ export default function TeacherAssignmentsPage() {
   const lessonLabel = useLessonLabel();
   const detailRef = useRef<HTMLDivElement>(null);
   const deepLinkDone = useRef(false);
+  const pendingSubmission = useRef<string | null>(null);
 
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -192,10 +200,23 @@ export default function TeacherAssignmentsPage() {
     deepLinkDone.current = true;
     const id = linkedAssignmentId();
     if (id && assignments.some((a) => a.id === id)) {
+      pendingSubmission.current = linkedSubmissionId();
       fetchAssignmentDetail(id);
       requestAnimationFrame(() => document.getElementById(`ta-${id}`)?.scrollIntoView({ block: 'nearest' }));
     }
   }, [loading, assignments, fetchAssignmentDetail]);
+
+  // &submission=<id>: open its grade dialog once the assignment's submissions are loaded
+  useEffect(() => {
+    const sid = pendingSubmission.current;
+    if (!sid || !selectedAssignment) return;
+    pendingSubmission.current = null;
+    const sub = selectedAssignment.submissions.find((x) => x.id === sid);
+    if (sub) {
+      setGradeError(null);
+      setGradeModal({ open: true, submission: sub, maxScore: selectedAssignment.maxScore });
+    }
+  }, [selectedAssignment]);
 
   // ---- Create / Update assignment ----
   const handleSaveAssignment = async (data: { title: string; description: string; dueDate: string; maxScore: number; lessonId: string | null }) => {

@@ -28,6 +28,7 @@ const lessonTasksTexts = {
     assignment: 'Tapşırıq',
     quiz: 'Quiz',
     due: 'Son tarix',
+    overdue: 'Gecikmiş',
     notSubmitted: 'Təhvil verilməyib',
     submitted: 'Təhvil verilib',
     returned: 'Yenidən işləməyə qaytarılıb',
@@ -47,6 +48,7 @@ const lessonTasksTexts = {
     assignment: 'Задание',
     quiz: 'Квиз',
     due: 'Срок',
+    overdue: 'Просрочено',
     notSubmitted: 'Не сдано',
     submitted: 'Сдано',
     returned: 'Возвращено на доработку',
@@ -66,6 +68,7 @@ const lessonTasksTexts = {
     assignment: 'Assignment',
     quiz: 'Quiz',
     due: 'Due',
+    overdue: 'Overdue',
     notSubmitted: 'Not submitted',
     submitted: 'Submitted',
     returned: 'Returned for revision',
@@ -274,8 +277,9 @@ export default function LessonViewPage() {
                       <p className="text-xs text-gray-500 dark:text-gray-400">{lt.assignment}</p>
                       <p className="font-medium text-gray-900 dark:text-white truncate">{a.title}</p>
                       {a.dueDate && (
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                          {lt.due}: {new Date(a.dueDate).toLocaleDateString(dateLocale)}
+                        <p className={`text-xs mt-0.5 ${a.isOverdue ? 'text-red-700 dark:text-red-400 font-medium' : 'text-gray-500 dark:text-gray-400'}`}>
+                          {lt.due}: {new Date(a.dueDate).toLocaleString(dateLocale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                          {a.isOverdue && ` · ${lt.overdue}`}
                         </p>
                       )}
                     </div>

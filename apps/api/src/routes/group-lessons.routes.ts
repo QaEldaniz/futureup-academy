@@ -3,6 +3,7 @@ import { adminOrTeacherAuth } from '../middleware/auth.middleware.js';
 import { auditLog } from '../utils/audit.js';
 import { logServerEvent } from '../utils/events.js';
 import { notifyLessonsOpened } from '../utils/course-events.js';
+import { openGroupLessons, parseDueInput } from '../utils/deadlines.js';
 import {
   syncGroupLessons, lessonNumbers, isTrainer, courseProgressMap, REAL_STUDENT,
 } from '../utils/lesson-access.js';
@@ -109,6 +110,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
           isPublished: l.isPublished,
           openedAt: r.openedAt,
           openedById: r.openedById,
+          dueAt: r.dueAt,
           counts: l._count,
         };
       }),
@@ -237,10 +239,8 @@ export async function groupLessonRoutes(server: FastifyInstance) {
       target = ids.filter((id) => closed.has(id));
     }
     if (target.length) {
-      await server.prisma.groupLesson.updateMany({
-        where: { groupId: r.groupId, lessonId: { in: target } },
-        data: { openedAt: new Date(), openedById: request.user.id },
-      });
+      // openedAt + a default deadline (end of the Baku day, 7 days later) unless one is already set
+      await openGroupLessons(server.prisma, r.groupId, target, request.user.id);
       journal(request, r.courseId, r.groupId, 'open', { mode, lessonIds: target });
       // Tell the group's students (bell + push). Never fails the teacher's action.
       try {
@@ -252,7 +252,23 @@ export async function groupLessonRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data: { changed: target, ...(await groupState(r.courseId, r.groupId)) } });
   });
 
+  // PUT /courses/:courseId/lesson-groups/:groupId/lessons/:lessonId/due — { dueAt: "YYYY-MM-DD" | ISO | null }
+  // Deadline of the lesson's assignments for this group (null = no deadline). An assignment's own dueDate wins.
+  server.put('/courses/:courseId/lesson-groups/:groupId/lessons/:lessonId/due', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
+    const r = await resolve(request, reply);
+    if (!r) return;
+    const { lessonId } = request.params as { lessonId: string };
+    const dueAt = parseDueInput((request.body as { dueAt?: unknown } | undefined)?.dueAt);
+    if (dueAt === undefined) return reply.status(400).send({ success: false, message: 'dueAt must be a date (YYYY-MM-DD), an ISO date-time or null' });
+    const rows = await syncGroupLessons(server.prisma, r.groupId, r.courseId);
+    if (!rows.some((x) => x.lessonId === lessonId)) return reply.status(404).send({ success: false, message: 'Lesson not found in this course' });
+    await server.prisma.groupLesson.update({ where: { groupId_lessonId: { groupId: r.groupId, lessonId } }, data: { dueAt } });
+    journal(request, r.courseId, r.groupId, 'due', { lessonId, dueAt: dueAt?.toISOString() ?? null });
+    return reply.send({ success: true, data: await groupState(r.courseId, r.groupId) });
+  });
+
   // POST /courses/:courseId/lesson-groups/:groupId/close — { lessonIds: [...] } or { all: true }
+  // (the lesson's deadline is kept: closing is often temporary, and reopening refreshes a past deadline)
   server.post('/courses/:courseId/lesson-groups/:groupId/close', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const r = await resolve(request, reply);
     if (!r) return;

@@ -142,7 +142,9 @@ describe('ASSIGNMENT_DUE job', () => {
 
     expect(await runAssignmentDueJob(app.prisma, new Date(s.now.getTime() + H))).toBe(0);
     expect(await app.prisma.notification.count({ where: { type: 'ASSIGNMENT_DUE' } })).toBe(2);
-    expect((await app.prisma.assignment.findUnique({ where: { id: s.a.id } }))?.dueNotifiedFor?.getTime()).toBe(s.a.dueDate!.getTime());
+    const claims = await app.prisma.assignmentDueReminder.findMany({ where: { assignmentId: s.a.id } });
+    expect(claims.map((c) => c.studentId).sort()).toEqual([s.todo.id, s.returned.id].sort());
+    expect(claims.every((c) => c.dueAt.getTime() === s.a.dueDate!.getTime())).toBe(true);
   });
 
   it('parallel runs (two processes) do not duplicate', async () => {

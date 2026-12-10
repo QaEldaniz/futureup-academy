@@ -7,6 +7,7 @@ import { isStudentUploadUrl, parsePrivateFileUrl, studentFolderKey } from '../ut
 import { recordStudySafe } from '../utils/habit.js';
 import { studentAccess, assignmentOpen, lessonNumbers, LOCKED_MESSAGE, REAL_STUDENT, StudentAccess } from '../utils/lesson-access.js';
 import { sendEmail, emailAssignmentGraded, emailNewAssignment } from '../utils/email.js';
+import { studentDeadline, effectiveDueDate } from '../utils/deadlines.js';
 
 
 /** A lesson may only be linked if it belongs to the same course. Returns an error message or null. */
@@ -51,14 +52,21 @@ function validUrl(v: string | undefined | null) {
 /** Submission statuses that wait for the teacher. */
 const AWAITING_GRADE = ['SUBMITTED', 'LATE'];
 
-/** Student-facing shape: single submission, overdue flag, lesson number. */
+/**
+ * Student-facing shape: single submission, lesson number, and the effective deadline for the student's group
+ * as `dueDate` (assignment.dueDate ?? the group's lesson deadline; see utils/deadlines.ts) + overdue flag.
+ */
 function forStudent<T extends { dueDate: Date | null; lessonId: string | null; submissions: Array<{ status: string }> }>(
-  a: T, numbers: Map<string, string>,
+  a: T, numbers: Map<string, string>, access: StudentAccess,
 ) {
   const { submissions, ...rest } = a;
   const submission: T['submissions'][number] | null = submissions[0] || null;
-  const isOverdue = !!a.dueDate && a.dueDate < new Date() && (!submission || submission.status === 'NOT_SUBMITTED');
-  return { ...rest, submission, isOverdue, lessonNumber: a.lessonId ? numbers.get(a.lessonId) ?? null : null };
+  return {
+    ...rest,
+    ...studentDeadline(a, access, submission?.status),
+    submission,
+    lessonNumber: a.lessonId ? numbers.get(a.lessonId) ?? null : null,
+  };
 }
 
 export async function assignmentRoutes(server: FastifyInstance) {
@@ -513,7 +521,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       if (!own.length) continue;
       const [access, numbers] = await Promise.all([studentAccess(server.prisma, id, cid), lessonNumbers(server.prisma, cid)]);
       const visible = own.filter((a) => assignmentOpen(a, access));
-      for (const a of byLessonOrder(visible, groupPositions(access))) data.push(forStudent(a, numbers));
+      for (const a of byLessonOrder(visible, groupPositions(access))) data.push(forStudent(a, numbers, access));
     }
 
     // Optional status filter (pending = needs the student's work: not submitted or returned for revision)
@@ -557,7 +565,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
     ]);
 
     const visible = assignments.filter((a) => assignmentOpen(a, access));
-    const data = byLessonOrder(visible, groupPositions(access)).map((a) => forStudent(a, numbers));
+    const data = byLessonOrder(visible, groupPositions(access)).map((a) => forStudent(a, numbers, access));
 
     return reply.send({ success: true, data });
   });
@@ -601,7 +609,8 @@ export async function assignmentRoutes(server: FastifyInstance) {
     if (!assignment) {
       return reply.status(404).send({ success: false, message: 'Assignment not found or inactive' });
     }
-    if (!assignmentOpen(assignment, await studentAccess(server.prisma, id, courseId))) {
+    const access = await studentAccess(server.prisma, id, courseId);
+    if (!assignmentOpen(assignment, access)) {
       return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
     }
 
@@ -618,8 +627,9 @@ export async function assignmentRoutes(server: FastifyInstance) {
       return reply.status(400).send({ success: false, code: 'EMPTY', message: 'At least one of fileUrl, linkUrl, or text is required' });
     }
 
-    // Determine if late
-    const isLate = assignment.dueDate && new Date() > new Date(assignment.dueDate);
+    // Late = after the effective deadline (the assignment's own or the group's lesson deadline)
+    const due = effectiveDueDate(assignment, access);
+    const isLate = !!due && new Date() > due;
     const submissionStatus = isLate ? 'LATE' : 'SUBMITTED';
 
     const submission = await server.prisma.assignmentSubmission.upsert({
@@ -711,10 +721,11 @@ export async function assignmentRoutes(server: FastifyInstance) {
     if (!assignment) {
       return reply.status(404).send({ success: false, message: 'Assignment not found' });
     }
-    if (!assignmentOpen(assignment, await studentAccess(server.prisma, id, courseId))) {
+    const access = await studentAccess(server.prisma, id, courseId);
+    if (!assignmentOpen(assignment, access)) {
       return reply.status(403).send({ success: false, locked: true, message: LOCKED_MESSAGE });
     }
 
-    return reply.send({ success: true, data: forStudent(assignment, await lessonNumbers(server.prisma, courseId)) });
+    return reply.send({ success: true, data: forStudent(assignment, await lessonNumbers(server.prisma, courseId), access) });
   });
 }

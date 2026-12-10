@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
 import { BookOpen, Users, MessageSquare, TrendingUp, ArrowRight } from 'lucide-react';
+import { ReviewQueue } from '@/components/lms/ReviewQueue';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -42,6 +43,9 @@ export default function TeacherDashboard() {
         </h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">{isAdmin ? t('manageAllCourses') : t('manageCourseStudents')}</p>
       </div>
+
+      {/* «На проверку»: submissions waiting for a grade */}
+      <ReviewQueue />
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

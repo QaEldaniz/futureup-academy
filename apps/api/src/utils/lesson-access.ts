@@ -63,6 +63,8 @@ export interface GroupLessonRow {
   position: number;
   openedAt: Date | null;
   openedById: string | null;
+  /** Per-group deadline of the lesson's assignments (see utils/deadlines.ts). */
+  dueAt: Date | null;
 }
 
 /**
@@ -92,7 +94,7 @@ export async function syncGroupLessons(prisma: PrismaClient, groupId: string, co
   return rows
     .filter((r) => courseIdx.has(r.lessonId))
     .sort((a, b) => a.position - b.position || courseIdx.get(a.lessonId)! - courseIdx.get(b.lessonId)!)
-    .map((r) => ({ lessonId: r.lessonId, position: r.position, openedAt: r.openedAt, openedById: r.openedById }));
+    .map((r) => ({ lessonId: r.lessonId, position: r.position, openedAt: r.openedAt, openedById: r.openedById, dueAt: r.dueAt }));
 }
 
 export interface StudentAccess {
@@ -172,7 +174,7 @@ async function testStudentAccess(prisma: PrismaClient, studentId: string, course
     prisma.quiz.findMany({ where: { courseId, kind: 'EXAM' }, select: { id: true } }),
   ]);
   const now = new Date();
-  const ordered = lessons.map((l, i) => ({ lessonId: l.id, position: i + 1, openedAt: now, openedById: null, open: true }));
+  const ordered = lessons.map((l, i) => ({ lessonId: l.id, position: i + 1, openedAt: now, openedById: null, dueAt: null, open: true }));
   return {
     groupId,
     noGroup: false,
@@ -195,7 +197,7 @@ export async function studentAccess(prisma: PrismaClient, studentId: string, cou
     return {
       groupId: null,
       noGroup: true,
-      ordered: lessons.map((l, i) => ({ lessonId: l.id, position: i + 1, openedAt: null, openedById: null, open: false })),
+      ordered: lessons.map((l, i) => ({ lessonId: l.id, position: i + 1, openedAt: null, openedById: null, dueAt: null, open: false })),
       openIds: new Set(),
       openQuizIds: new Set(),
     };

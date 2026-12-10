@@ -223,6 +223,82 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data: courses });
   });
 
+  // GET /review-queue — «На проверку»: submissions waiting for a grade (SUBMITTED / LATE; a resubmission after
+  // RETURNED is SUBMITTED / LATE again), oldest first. Teacher: courses they teach; admin: every course (same
+  // scope as GET /courses). Test students are excluded. ?courseId= narrows down, ?limit= (1..200, default 50).
+  server.get('/review-queue', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
+    const { id } = request.user;
+    const isAdmin = request.user.type === 'admin';
+    const q = request.query as { courseId?: string; limit?: string };
+    const limit = Math.min(200, Math.max(1, Number.parseInt(q.limit || '', 10) || 50));
+
+    let courseFilter: { in: string[] } | string | undefined;
+    if (!isAdmin) {
+      const own = (await server.prisma.teacherCourse.findMany({ where: { teacherId: id }, select: { courseId: true } }))
+        .map((tc) => tc.courseId);
+      if (q.courseId && !own.includes(q.courseId)) {
+        return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+      }
+      courseFilter = q.courseId || { in: own };
+    } else if (q.courseId) courseFilter = q.courseId;
+
+    const where = {
+      status: { in: ['SUBMITTED', 'LATE'] as Array<'SUBMITTED' | 'LATE'> },
+      student: REAL_STUDENT,
+      ...(courseFilter ? { assignment: { courseId: courseFilter } } : {}),
+    };
+    const [total, rows] = await Promise.all([
+      server.prisma.assignmentSubmission.count({ where }),
+      server.prisma.assignmentSubmission.findMany({
+        where,
+        orderBy: [{ submittedAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'asc' }],
+        take: limit,
+        select: {
+          id: true, status: true, submittedAt: true,
+          student: { select: { id: true, name: true, photo: true } },
+          assignment: {
+            select: {
+              id: true, title: true, courseId: true, maxScore: true,
+              course: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
+              lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+    // Group of each student in the submission's course (real groups only)
+    const enrollments = rows.length
+      ? await server.prisma.studentCourse.findMany({
+          where: { OR: rows.map((r) => ({ studentId: r.student.id, courseId: r.assignment.courseId })) },
+          select: { studentId: true, courseId: true, group: { select: { id: true, name: true, courseId: true, isDefault: true } } },
+        })
+      : [];
+    const groupOf = new Map(enrollments.map((e) => [
+      `${e.studentId}:${e.courseId}`,
+      e.group && e.group.courseId === e.courseId && !e.group.isDefault ? { id: e.group.id, name: e.group.name } : null,
+    ]));
+
+    return reply.send({
+      success: true,
+      data: {
+        total,
+        items: rows.map((r) => ({
+          submissionId: r.id,
+          status: r.status,
+          submittedAt: r.submittedAt,
+          student: r.student,
+          assignment: { id: r.assignment.id, title: r.assignment.title, maxScore: r.assignment.maxScore },
+          course: r.assignment.course,
+          lesson: r.assignment.lesson,
+          group: groupOf.get(`${r.student.id}:${r.assignment.courseId}`) ?? null,
+          // the grading UI: the assignment's submissions with this one's grade dialog open
+          link: `/lms/teacher/courses/${r.assignment.courseId}/assignments?assignment=${r.assignment.id}&submission=${r.id}`,
+        })),
+      },
+    });
+  });
+
   // GET /courses/:courseId - Course detail with students and progress
   server.get('/courses/:courseId', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
     const { id } = request.user;
