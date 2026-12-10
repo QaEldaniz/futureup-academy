@@ -91,19 +91,25 @@ export const RISK_ATTENDANCE = 70;
 export const RISK_OVERALL = 60;
 export const RISK_OVERDUE = 2;
 
-export type RiskReason = 'inactive' | 'attendance' | 'grade' | 'overdue';
+export type RiskReason = 'never_logged_in' | 'inactive' | 'attendance' | 'grade' | 'overdue';
 
-/** Simple risk flag: no activity 7+ days, attendance < 70%, overall < 60, 2+ overdue assignments. */
+/**
+ * Simple risk flag: no activity 7+ days, attendance < 70%, overall < 60, 2+ overdue assignments.
+ * A student who never logged in (no login, no activity at all) is always high risk; `never_logged_in`
+ * replaces `inactive` then.
+ */
 export function riskOf(
-  s: { lastSeenAt: Date | null; attendancePercent: number | null; overall: number | null; overdue: number },
+  s: { lastSeenAt: Date | null; attendancePercent: number | null; overall: number | null; overdue: number; neverLoggedIn?: boolean },
   now: Date = new Date(),
 ): { level: 'ok' | 'medium' | 'high'; reasons: RiskReason[] } {
   const reasons: RiskReason[] = [];
-  if (!s.lastSeenAt || now.getTime() - s.lastSeenAt.getTime() >= RISK_INACTIVE_DAYS * DAY_MS) reasons.push('inactive');
+  if (s.neverLoggedIn) reasons.push('never_logged_in');
+  else if (!s.lastSeenAt || now.getTime() - s.lastSeenAt.getTime() >= RISK_INACTIVE_DAYS * DAY_MS) reasons.push('inactive');
   if (s.attendancePercent !== null && s.attendancePercent < RISK_ATTENDANCE) reasons.push('attendance');
   if (s.overall !== null && s.overall < RISK_OVERALL) reasons.push('grade');
   if (s.overdue >= RISK_OVERDUE) reasons.push('overdue');
-  return { level: reasons.length >= 2 ? 'high' : reasons.length === 1 ? 'medium' : 'ok', reasons };
+  const level = s.neverLoggedIn || reasons.length >= 2 ? 'high' : reasons.length === 1 ? 'medium' : 'ok';
+  return { level, reasons };
 }
 
 /** Default pass mark of a quiz without passingScore. */

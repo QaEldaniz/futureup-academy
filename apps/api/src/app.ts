@@ -24,6 +24,7 @@ import { settingsRoutes } from './routes/settings.routes.js';
 import { dashboardRoutes } from './routes/dashboard.routes.js';
 import { teacherPortalRoutes } from './routes/teacher-portal.routes.js';
 import { groupLessonRoutes } from './routes/group-lessons.routes.js';
+import { teacherProgressRoutes } from './routes/teacher-progress.routes.js';
 import { adminGroupRoutes } from './routes/admin-groups.routes.js';
 import { scholarshipRoutes, scholarshipApplicationRoutes } from './routes/scholarships.routes.js';
 import { corporateServiceRoutes, corporateInquiryRoutes } from './routes/corporate.routes.js';
@@ -239,6 +240,7 @@ export async function buildApp() {
   await app.register(dashboardRoutes, { prefix: '/api/admin/dashboard' });
   await app.register(teacherPortalRoutes, { prefix: '/api/teacher' });
   await app.register(groupLessonRoutes, { prefix: '/api/teacher' });
+  await app.register(teacherProgressRoutes, { prefix: '/api/teacher' }); // «Прогресс студентов» of a course
   await app.register(studentPortalRoutes, { prefix: '/api/student' });
   await app.register(parentPortalRoutes, { prefix: '/api/parent' });
   // Time on site + activity journal: /api/student/activity/ping, /api/activity/*, /api/parent/children/:id/activity

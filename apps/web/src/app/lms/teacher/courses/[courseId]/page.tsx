@@ -59,6 +59,13 @@ export default function TeacherCourseDetail() {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <button
+              onClick={() => router.push(`/lms/teacher/courses/${courseId}/progress`)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-sm font-semibold transition-colors"
+            >
+              <TrendingUp className="w-4 h-4" />
+              {t('studentProgress')}
+            </button>
+            <button
               onClick={() => router.push(`/lms/teacher/courses/${courseId}/ai-tutor`)}
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-semibold transition-colors"
             >

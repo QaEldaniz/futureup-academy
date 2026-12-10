@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/auth';
 import { getAdminT } from '@/lib/admin-translations';
 import { getLocalized } from '@/lib/admin-locale';
 import { cn } from '@/lib/utils';
-import { AlertTriangle, ArrowDown, ArrowUp, Clock, Download, Globe, Loader2, Smartphone, Users, CalendarCheck } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Clock, Download, Globe, Loader2, Smartphone, Users, CalendarCheck, ClipboardCheck, UserX } from 'lucide-react';
 import { CeoPageHeader } from '@/components/admin/ceo/CeoPageHeader';
 import { CeoFiltersBar, filterQuery, type FilterState } from '@/components/admin/ceo/CeoFiltersBar';
 import { intlLocale, scoreClass } from '@/components/admin/ceo/shared';
@@ -16,7 +16,7 @@ import {
 } from '@/components/admin/ceo/activity';
 import { ActivityDrawer } from '@/components/admin/ceo/ActivityDrawer';
 
-type SortKey = 'name' | 'time' | 'lastSeen' | 'lessons' | 'quizzes' | 'assignments' | 'overall' | 'attendance' | 'risk';
+type SortKey = 'name' | 'time' | 'lastSeen' | 'lessons' | 'quizzes' | 'assignments' | 'ai' | 'bugs' | 'overall' | 'attendance' | 'risk';
 
 const card = 'bg-white dark:bg-[#141927]/60 border border-gray-200 dark:border-gray-800/50 rounded-2xl p-5';
 const sel = 'text-sm px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white';
@@ -35,6 +35,8 @@ function sortValue(r: StudentActivityRow, k: SortKey): number | string | null {
     case 'lessons': return r.lessons.percent;
     case 'quizzes': return r.quizzes.avg;
     case 'assignments': return r.assignments.avg;
+    case 'ai': return r.ai.questions;
+    case 'bugs': return r.bugReports.found;
     case 'overall': return r.overall;
     case 'attendance': return r.attendance.percent;
     case 'risk': return RISK_RANK[r.risk.level] * 10 + r.risk.reasons.length;
@@ -100,16 +102,19 @@ export default function CeoActivityPage() {
         t.student, 'E-mail', t.course, `${t.totalTime} (h)`, `${t.web} (h)`, `${t.app} (h)`, t.activeDays, t.perDay,
         t.lastSeen, `${t.lastSeen} (${t.web})`, `${t.lastSeen} (${t.app})`,
         `${t.lessons} ${t.lessonsHint}`, `${t.lessons} %`, `${t.quizzes} %`, `${t.quizzes} ${t.passed}`,
-        `${t.assignments} %`, `${t.assignments} ${t.submitted}`, `${t.assignments} ${t.overdue}`, t.overall,
-        `${t.attendance} %`, t.attPresent, t.attLate, t.attAbsent, t.attExcused, t.risk,
+        `${t.assignments} %`, `${t.assignments} ${t.submitted}`, `${t.assignments} ${t.overdue}`, `${t.assignments} ${t.pendingReview}`,
+        t.aiQuestions, `${t.bugReports} ${t.bugsFound}`, t.bugReports, t.overall,
+        `${t.attendance} %`, t.attPresent, t.attLate, t.attAbsent, t.attExcused, t.neverLoggedIn, t.risk,
       ],
       rows.map((r) => [
         r.student.name, r.student.email, courseLine(r), h(r.time.totalSeconds), h(r.time.webSeconds), h(r.time.mobileSeconds),
         r.time.activeDays, r.time.avgMinutesPerDay ?? '',
         r.time.lastSeenAt?.slice(0, 16).replace('T', ' ') ?? '', r.time.lastWebAt?.slice(0, 16).replace('T', ' ') ?? '', r.time.lastMobileAt?.slice(0, 16).replace('T', ' ') ?? '',
         `${r.lessons.completed}/${r.lessons.opened}`, r.lessons.percent ?? '', r.quizzes.avg ?? '', `${r.quizzes.passed}/${r.quizzes.total}`,
-        r.assignments.avg ?? '', `${r.assignments.submitted}/${r.assignments.total}`, r.assignments.overdue, r.overall ?? '',
+        r.assignments.avg ?? '', `${r.assignments.submitted}/${r.assignments.total}`, r.assignments.overdue, r.assignments.pendingReview,
+        r.ai.questions, r.bugReports.found, r.bugReports.total, r.overall ?? '',
         r.attendance.percent ?? '', r.attendance.present, r.attendance.late, r.attendance.absent, r.attendance.excused,
+        r.neverLoggedIn ? 1 : 0,
         [riskLabel(r), ...r.risk.reasons.map((x) => t[`risk_${x}`])].join('; '),
       ]),
     );
@@ -144,6 +149,7 @@ export default function CeoActivityPage() {
   );
 
   const s = data?.summary;
+  const showBugs = !!rows?.some((r) => r.bugReports.total > 0);
 
   return (
     <div className="max-w-7xl mx-auto space-y-5">
@@ -188,7 +194,7 @@ export default function CeoActivityPage() {
       {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
 
       {s && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
           <div className={card}>
             <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400"><Users className="w-4 h-4 text-primary-500" /> {t.activeInPeriod}</div>
             <p className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mt-2">{s.activeStudents}</p>
@@ -214,6 +220,14 @@ export default function CeoActivityPage() {
             <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400"><AlertTriangle className="w-4 h-4 text-red-700 dark:text-red-400" /> {t.atRisk}</div>
             <p className={cn('text-2xl sm:text-3xl font-bold mt-2', s.atRisk ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-white')}>{s.atRisk}</p>
           </button>
+          <div className={card}>
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400"><UserX className="w-4 h-4 text-red-700 dark:text-red-400" /> {t.neverLoggedIn}</div>
+            <p className={cn('text-2xl sm:text-3xl font-bold mt-2', s.neverLoggedIn ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-white')}>{s.neverLoggedIn}</p>
+          </div>
+          <div className={card}>
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400"><ClipboardCheck className="w-4 h-4 text-amber-700 dark:text-amber-400" /> {t.pendingReviewTotal}</div>
+            <p className={cn('text-2xl sm:text-3xl font-bold mt-2', s.pendingReview ? 'text-amber-700 dark:text-amber-400' : 'text-gray-900 dark:text-white')}>{s.pendingReview}</p>
+          </div>
         </div>
       )}
       {s && s.unsplitSeconds > 0 && <p className="text-xs text-gray-500 dark:text-gray-400">{t.splitNote}</p>}
@@ -235,6 +249,8 @@ export default function CeoActivityPage() {
                   <Th k="lessons">{t.lessons}</Th>
                   <Th k="quizzes">{t.quizzes}</Th>
                   <Th k="assignments">{t.assignments}</Th>
+                  <Th k="ai">{t.aiQuestions}</Th>
+                  {showBugs && <Th k="bugs">{t.bugReports}</Th>}
                   <Th k="overall">{t.overall}</Th>
                   <Th k="attendance">{t.attendance}</Th>
                 </tr>
@@ -284,7 +300,15 @@ export default function CeoActivityPage() {
                       <span className={cn('font-semibold', scoreClass(r.assignments.avg))}>{pct(r.assignments.avg)}</span>
                       <span className="block text-[11px] text-gray-500 dark:text-gray-400">{r.assignments.submitted}/{r.assignments.total} {t.done}</span>
                       {r.assignments.overdue > 0 && <span className="block text-[11px] text-red-700 dark:text-red-400">{r.assignments.overdue} {t.overdue}</span>}
+                      {r.assignments.pendingReview > 0 && <span className="block text-[11px] text-amber-700 dark:text-amber-400">{r.assignments.pendingReview} {t.pendingReview}</span>}
                     </td>
+                    <td className="px-3 py-3 whitespace-nowrap font-semibold text-gray-900 dark:text-white">{r.ai.questions}</td>
+                    {showBugs && (
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <span className="font-semibold text-gray-900 dark:text-white">{r.bugReports.found}</span>
+                        <span className="block text-[11px] text-gray-500 dark:text-gray-400">{r.bugReports.found}/{r.bugReports.total} {t.bugsFound}</span>
+                      </td>
+                    )}
                     <td className="px-3 py-3"><span className={cn('text-lg font-semibold', scoreClass(r.overall))}>{r.overall === null ? '—' : Math.round(r.overall)}</span></td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className={cn('font-semibold', attendanceClass(r.attendance.percent))}>{pct(r.attendance.percent)}</span>
@@ -332,6 +356,11 @@ export default function CeoActivityPage() {
                   <div>{t.attendance}<span className={cn('block text-sm font-semibold', attendanceClass(r.attendance.percent))}>{pct(r.attendance.percent)}</span></div>
                 </div>
                 {r.assignments.overdue > 0 && <p className="text-[11px] text-red-700 dark:text-red-400 mt-2">{t.assignments}: {r.assignments.overdue} {t.overdue}</p>}
+                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-2 flex flex-wrap gap-x-3">
+                  {r.assignments.pendingReview > 0 && <span className="text-amber-700 dark:text-amber-400">{r.assignments.pendingReview} {t.pendingReview}</span>}
+                  <span>{t.aiQuestions}: {r.ai.questions}</span>
+                  {r.bugReports.total > 0 && <span>{t.bugReports}: {r.bugReports.found}/{r.bugReports.total}</span>}
+                </p>
               </button>
             ))}
           </div>

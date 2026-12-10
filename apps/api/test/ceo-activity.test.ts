@@ -125,7 +125,7 @@ describe('GET /api/admin/ceo/activity', () => {
     expect(a.time.lastMobileAt).toBeTruthy();
     expect(a.lessons).toEqual({ opened: 2, completed: 1, percent: 50 });
     expect(a.quizzes).toEqual({ avg: 80, done: 1, passed: 1, total: 2 });
-    expect(a.assignments).toEqual({ avg: 50, submitted: 1, total: 3, overdue: 1 });
+    expect(a.assignments).toEqual({ avg: 50, submitted: 1, total: 3, overdue: 1, pendingReview: 0 });
     // overall = mean(quiz 80, assignments 50) = 65
     expect(a.overall).toBe(65);
     // 30d: present 1, late 1, absent 1, excused 1 → (1+1)/3
