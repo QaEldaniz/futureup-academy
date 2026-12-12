@@ -14,6 +14,8 @@ interface Group {
   id: string;
   name: string;
   isDefault: boolean;
+  /** «Самостоятельное обучение»: per-student lessons, AI grading, hidden from teachers */
+  selfPaced?: boolean;
   startDate: string | null;
   endDate: string | null;
   studentCount: number;
@@ -62,7 +64,7 @@ export default function CourseGroupsPage() {
   const [busy, setBusy] = useState(false);
 
   const [modal, setModal] = useState<{ open: boolean; group: Group | null }>({ open: false, group: null });
-  const [form, setForm] = useState({ name: '', startDate: '', endDate: '' });
+  const [form, setForm] = useState({ name: '', startDate: '', endDate: '', selfPaced: false });
 
   const [selected, setSelected] = useState<string>('');
   const [enrolled, setEnrolled] = useState<Member[]>([]);
@@ -125,12 +127,14 @@ export default function CourseGroupsPage() {
   };
 
   const openModal = (group: Group | null) => {
-    setForm(group ? { name: group.name, startDate: toInputDate(group.startDate), endDate: toInputDate(group.endDate) } : { name: '', startDate: '', endDate: '' });
+    setForm(group
+      ? { name: group.name, startDate: toInputDate(group.startDate), endDate: toInputDate(group.endDate), selfPaced: !!group.selfPaced }
+      : { name: '', startDate: '', endDate: '', selfPaced: false });
     setModal({ open: true, group });
   };
 
   const saveGroup = () => run(async () => {
-    const body = { name: form.name, startDate: form.startDate || null, endDate: form.endDate || null };
+    const body = { name: form.name, startDate: form.startDate || null, endDate: form.endDate || null, selfPaced: form.selfPaced };
     if (modal.group) await api.put(`/admin/groups/${modal.group.id}`, body, opts);
     else {
       const res = await api.post<any>(`/admin/groups/courses/${courseId}`, body, opts);
@@ -226,6 +230,11 @@ export default function CourseGroupsPage() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="font-semibold text-gray-900 dark:text-white truncate">{groupLabel(g)}</h3>
+                {g.selfPaced && (
+                  <span title={t.selfPacedHint} className="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                    {t.selfPacedBadge}
+                  </span>
+                )}
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 inline-flex items-center gap-1">
                   <CalendarDays className="w-3 h-3" /> {fmt(g.startDate)} — {fmt(g.endDate)}
                 </p>
@@ -422,6 +431,13 @@ export default function CourseGroupsPage() {
                 <input type="date" className={input} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
               </label>
             </div>
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" className="mt-1" checked={form.selfPaced} onChange={(e) => setForm({ ...form, selfPaced: e.target.checked })} />
+              <span>
+                <span className="block text-sm font-medium text-gray-900 dark:text-white">{t.selfPaced}</span>
+                <span className="block text-xs text-gray-500 dark:text-gray-400">{t.selfPacedHint}</span>
+              </span>
+            </label>
             {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
             <div className="flex justify-end gap-2">
               <button className={btnGhost} onClick={() => setModal({ open: false, group: null })}>{tCommon.cancel}</button>

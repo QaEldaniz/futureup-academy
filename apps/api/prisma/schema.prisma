@@ -232,6 +232,9 @@ model Student {
   habit              StudentHabit?
   studyDays          StudyDay[]
   bugReports         BugReport[]
+  lessonUnlocks      StudentLessonUnlock[]
+  quizUnlocks        StudentQuizUnlock[]
+  aiGradingRuns      AiGradingRun[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -411,6 +414,13 @@ model Group {
   // Kept only for backward compatibility; the code never creates such a group and ignores rows where it is true.
   isDefault Boolean @default(false)
 
+  // Self-paced group («Самостоятельное обучение»): no teacher, no live lessons. Lessons unlock per student
+  // (StudentLessonUnlock) as the previous one is done, module exams open per student (StudentQuizUnlock),
+  // no deadlines / reminders, assignments are graded by AI (services/ai-grading.ts). Its students are hidden
+  // from the course teachers (utils/self-paced.ts); admins / CEO see them. GroupLesson.openedAt of such a
+  // group still opens a lesson for all its students (manual override by an admin).
+  selfPaced Boolean @default(false)
+
   course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
   students Student[] // legacy Student.groupId
   enrollments StudentCourse[]
@@ -463,6 +473,37 @@ model GroupQuizAccess {
   @@id([groupId, quizId])
   @@index([quizId])
   @@map("group_quiz_access")
+}
+
+// Self-paced groups (Group.selfPaced): lessons unlocked for ONE student (sequential progression, see
+// utils/self-paced.ts). Monotonic: a row is never removed by the progression (only by cascade).
+model StudentLessonUnlock {
+  studentId  String
+  lessonId   String
+  unlockedAt DateTime @default(now())
+  // "first" (first lesson of the course) | "progress" (previous lesson done) | "admin"
+  reason     String   @default("progress")
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lesson  Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, lessonId])
+  @@index([lessonId])
+  @@map("student_lesson_unlocks")
+}
+
+// Self-paced groups: module exams (EXAM without lesson) opened for ONE student when the module is done.
+model StudentQuizUnlock {
+  studentId  String
+  quizId     String
+  unlockedAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  quiz    Quiz    @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, quizId])
+  @@index([quizId])
+  @@map("student_quiz_unlocks")
 }
 
 // Archive (read-only): lesson openings of the removed per-course default groups, copied by migration
@@ -833,6 +874,7 @@ model Lesson {
   recordings       LessonRecording[]
   taskTemplates    LessonTaskTemplate[]
   bugReports       BugReport[]
+  studentUnlocks   StudentLessonUnlock[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1211,6 +1253,9 @@ model Assignment {
   // «Доп.» — extra work (e.g. issued from the FutureMart task bank): can be submitted and graded, but is not
   // required (no overdue / pending / reminders / «Сделать сейчас», not in the required progress totals)
   isOptional  Boolean  @default(false)
+  // Shown ONLY to students of self-paced groups («Если вы учитесь самостоятельно»): how to do a pair/team
+  // task alone. Also given to the AI grader.
+  soloNote    String?  @db.Text
 
   course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   taskTemplate LessonTaskTemplate? @relation(fields: [taskTemplateId], references: [id], onDelete: SetNull)
@@ -1252,9 +1297,23 @@ model AssignmentSubmission {
   grade        Float?           // Teacher's grade
   feedback     String?          @db.Text // Teacher's feedback
   status       SubmissionStatus @default(NOT_SUBMITTED)
+  // Who set the current grade / return: "ai" | "teacher" | "admin" (null = not graded / before this field)
+  gradedByType String?
+  gradedById   String?  // teacher / admin id (null for AI)
+  // Current grade / return comes from the AI grader (self-paced groups); an admin override sets it to false
+  gradedByAi   Boolean  @default(false)
+  // AI grading of the current version (services/ai-grading.ts):
+  //   aiState null = not tried yet | "PENDING" = claimed by a run | "DONE" | "RETURNED" | "FAILED" (left for admin)
+  //   aiAttemptedAt = claim time (a claim older than 10 min is stale and is taken again), aiAttempts = claims
+  //   aiGradeMeta = { model, inputTokens, outputTokens, score, criteria, source, error, ... }
+  aiState       String?
+  aiAttemptedAt DateTime?
+  aiAttempts    Int      @default(0)
+  aiGradeMeta   Json?
 
   assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  aiRuns     AiGradingRun[]
 
   submittedAt DateTime?
   gradedAt    DateTime?
@@ -1262,7 +1321,28 @@ model AssignmentSubmission {
   updatedAt   DateTime @updatedAt
 
   @@unique([assignmentId, studentId])
+  @@index([status, aiState])
   @@map("assignment_submissions")
+}
+
+// One call of the AI grader (cost control: daily cap per student, token usage).
+model AiGradingRun {
+  id           String   @id @default(cuid())
+  submissionId String
+  studentId    String
+  model        String
+  ok           Boolean
+  inputTokens  Int?
+  outputTokens Int?
+  error        String?
+  createdAt    DateTime @default(now())
+
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  student    Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@index([submissionId])
+  @@map("ai_grading_runs")
 }
 
 enum SubmissionStatus {
@@ -1338,6 +1418,7 @@ model Quiz {
   questions QuizQuestion[]
   attempts  QuizAttempt[]
   groupAccess GroupQuizAccess[]
+  studentUnlocks StudentQuizUnlock[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

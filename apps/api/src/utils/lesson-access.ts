@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { selfPacedAccess, notifySelfPacedAdvance } from './self-paced.js';
 
 /**
  * Per-group lesson order and access ("the teacher opens lessons for the group").
@@ -108,6 +109,11 @@ export interface StudentAccess {
   openIds: Set<string>;
   /** EXAM quizzes (without lesson) opened for the group. */
   openQuizIds: Set<string>;
+  /**
+   * Self-paced group (Group.selfPaced, utils/self-paced.ts): lessons / exams are unlocked per student by
+   * their own progress, there are no deadlines (effectiveDueDate() = null) and progress counts all lessons.
+   */
+  selfPaced?: boolean;
 }
 
 /**
@@ -186,7 +192,17 @@ async function testStudentAccess(prisma: PrismaClient, studentId: string, course
 
 export async function studentAccess(prisma: PrismaClient, studentId: string, courseId: string): Promise<StudentAccess> {
   if (await isTestStudent(prisma, studentId)) return testStudentAccess(prisma, studentId, courseId);
-  const groupId = await studentGroupId(prisma, studentId, courseId);
+  const sc = await prisma.studentCourse.findUnique({
+    where: { studentId_courseId: { studentId, courseId } },
+    select: { group: { select: { id: true, courseId: true, isDefault: true, selfPaced: true } } },
+  });
+  const groupId = sc?.group && sc.group.courseId === courseId && !sc.group.isDefault ? sc.group.id : null;
+  if (groupId && sc?.group?.selfPaced) {
+    // Self-paced: per-student sequential unlock (advanced here, so it is always up to date)
+    const { advanced, ...access } = await selfPacedAccess(prisma, studentId, courseId, groupId);
+    if (advanced.lessons.length || advanced.exams.length) await notifySelfPacedAdvance(prisma, studentId, courseId, advanced);
+    return access;
+  }
   if (!groupId) {
     // Not in a group: every published lesson is listed in course order but closed; no module exam is open.
     const lessons = await prisma.lesson.findMany({
@@ -263,13 +279,18 @@ export interface GroupProgress {
   total: number;
 }
 
-/** Course progress of one student = completed lessons among lessons opened for their group. */
+/**
+ * Course progress of one student = completed lessons among lessons opened for their group.
+ * Self-paced students: among ALL published lessons (lessons open one by one, so «of the open ones» would
+ * read 100 % after every lesson).
+ */
 export async function progressFromAccess(prisma: PrismaClient, studentId: string, access: StudentAccess): Promise<GroupProgress> {
   const open = access.openIds.size;
   const completed = open
     ? await prisma.lessonProgress.count({ where: { studentId, lessonId: { in: [...access.openIds] }, status: 'COMPLETED' } })
     : 0;
-  return { percentage: open ? Math.round((completed / open) * 100) : 0, completed, open, total: access.ordered.length };
+  const base = access.selfPaced ? access.ordered.length : open;
+  return { percentage: base ? Math.round((completed / base) * 100) : 0, completed, open, total: access.ordered.length };
 }
 
 export async function studentProgress(prisma: PrismaClient, studentId: string, courseId: string): Promise<GroupProgress> {
@@ -283,19 +304,27 @@ export async function courseProgressMap(prisma: PrismaClient, courseId: string, 
   const [enrollments, published] = await Promise.all([
     prisma.studentCourse.findMany({
       where: { courseId, studentId: { in: studentIds } },
-      select: { studentId: true, ...enrollmentGroupSelect },
+      select: { studentId: true, groupId: true, group: { select: { courseId: true, isDefault: true, selfPaced: true } } },
     }),
     prisma.lesson.findMany({ where: { courseId, isPublished: true }, select: { id: true } }),
   ]);
   const pub = new Set(published.map((l) => l.id));
   const groupOf = new Map(enrollments.map((e) => [e.studentId, effectiveGroupId(courseId, e.groupId, e.group?.courseId ?? null, e.group?.isDefault)]));
+  // Self-paced students: their own unlocks (read-only), progress over all published lessons
+  const selfPaced = new Map<string, Set<string>>();
+  for (const e of enrollments) {
+    const gid = groupOf.get(e.studentId);
+    if (gid && e.group?.selfPaced) {
+      selfPaced.set(e.studentId, (await selfPacedAccess(prisma, e.studentId, courseId, gid, { write: false })).openIds);
+    }
+  }
   const openByGroup = new Map<string, Set<string>>();
   for (const gid of new Set(groupOf.values())) {
     if (!gid) continue;
     const rows = await syncGroupLessons(prisma, gid, courseId);
     openByGroup.set(gid, new Set(rows.filter((r) => r.openedAt && pub.has(r.lessonId)).map((r) => r.lessonId)));
   }
-  const allOpen = [...new Set([...openByGroup.values()].flatMap((s) => [...s]))];
+  const allOpen = [...new Set([...openByGroup.values(), ...selfPaced.values()].flatMap((s) => [...s]))];
   const done = allOpen.length
     ? await prisma.lessonProgress.findMany({
         where: { studentId: { in: studentIds }, lessonId: { in: allOpen }, status: 'COMPLETED' },
@@ -304,11 +333,13 @@ export async function courseProgressMap(prisma: PrismaClient, courseId: string, 
     : [];
   for (const sid of studentIds) {
     const gid = groupOf.get(sid) ?? null;
-    const openSet = (gid && openByGroup.get(gid)) || new Set<string>();
+    const own = selfPaced.get(sid);
+    const openSet = own || (gid && openByGroup.get(gid)) || new Set<string>();
     const completed = done.filter((d) => d.studentId === sid && openSet.has(d.lessonId)).length;
+    const base = own ? pub.size : openSet.size;
     out.set(sid, {
       groupId: gid,
-      percentage: openSet.size ? Math.round((completed / openSet.size) * 100) : 0,
+      percentage: base ? Math.round((completed / base) * 100) : 0,
       completed, open: openSet.size, total: pub.size,
     });
   }

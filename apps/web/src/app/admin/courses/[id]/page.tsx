@@ -386,7 +386,18 @@ function AssignmentsTab({ courseId }: { courseId: string }) {
                 {subs.map((s) => (
                   <tr key={s.id}>
                     <td className={td}><p className="font-medium text-gray-900 dark:text-white">{s.student?.name}</p><p className="text-xs text-gray-500 dark:text-gray-400">{s.student?.email}</p></td>
-                    <td className={td}>{s.status}</td>
+                    <td className={td}>
+                      {s.status}
+                      {s.gradedByAi && (
+                        <span title={t('aiGradedTitle')} className="ml-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">{t('aiGradedBadge')}</span>
+                      )}
+                      {!s.gradedByAi && s.aiState === 'FAILED' && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300">{t('aiFailedBadge')}</span>
+                      )}
+                      {!s.gradedByAi && (s.gradedByType === 'admin' || s.gradedByType === 'teacher') && (
+                        <span className="block text-[10px] text-gray-500 dark:text-gray-400">{t('gradedByLabel')}: {t(s.gradedByType === 'admin' ? 'gradedByAdmin' : 'gradedByTeacher')}</span>
+                      )}
+                    </td>
                     <td className={td}>{s.grade != null ? `${s.grade}/${open.maxScore}` : '—'}</td>
                     <td className={td}>{fmtDateTime(s.submittedAt || s.updatedAt)}</td>
                   </tr>
@@ -449,7 +460,12 @@ function GroupsTab({ courseId }: { courseId: string }) {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {groups.map((g) => (
             <div key={g.id} className={`${card} p-4`}>
-              <p className="font-medium text-gray-900 dark:text-white">{g.name}</p>
+              <p className="font-medium text-gray-900 dark:text-white">
+                {g.name}
+                {g.selfPaced && (
+                  <span title={t('selfPacedGroupHint')} className="ml-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">{t('selfPacedBadge')}</span>
+                )}
+              </p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('glStudentsCount', { n: g.studentCount })}</p>
               {(g.startDate || g.endDate) && (
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">

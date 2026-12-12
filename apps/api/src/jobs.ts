@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { runAssignmentDueJob } from './utils/course-events.js';
 import { runStreakReminderJob } from './utils/habit.js';
+import { runAiGradingJob } from './services/ai-grading.js';
 
 /**
  * In-process interval jobs, started by server.ts after listen (never in tests: JOBS_ENABLED=false).
@@ -17,6 +18,8 @@ export interface Job {
 export const JOBS: Job[] = [
   { name: 'assignment-due', everyMs: 60 * 60_000, run: (app) => runAssignmentDueJob(app.prisma) },
   { name: 'streak-reminders', everyMs: 15 * 60_000, run: (app) => runStreakReminderJob(app.prisma) },
+  // AI grading of self-paced students' submissions that were not graded right after submit (restart, daily cap)
+  { name: 'ai-grading', everyMs: 5 * 60_000, run: (app) => runAiGradingJob(app.prisma) },
 ];
 
 export function startJobs(app: FastifyInstance, jobs: Job[] = JOBS): () => void {

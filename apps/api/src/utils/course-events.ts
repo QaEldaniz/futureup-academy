@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { notify } from './notify.js';
 import { effectiveGroupId, enrollmentGroupSelect, syncGroupLessons } from './lesson-access.js';
+import { NOT_SELF_PACED_ENROLLMENT } from './self-paced.js';
 
 /**
  * Notification events of the LMS that have no single request behind them:
@@ -84,13 +85,15 @@ export async function openLessonsByStudent(prisma: PrismaClient, courseId: strin
   return out;
 }
 
-/** Active real students of the course (optionally of one group) who have not handed the assignment in. */
+/** Active real students of the course (optionally of one group, never self-paced) who have not handed the assignment in. */
 async function pendingStudents(prisma: PrismaClient, assignmentId: string, courseId: string, groupId?: string) {
   const [enrollments, handedIn] = await Promise.all([
     prisma.studentCourse.findMany({
       where: {
         courseId, status: 'ACTIVE', student: { isActive: true, isTest: false },
         ...(groupId ? { groupId } : {}),
+        // self-paced groups have no deadlines and get no ASSIGNMENT_DUE
+        AND: [NOT_SELF_PACED_ENROLLMENT],
       },
       select: { studentId: true },
     }),
@@ -161,7 +164,7 @@ export async function runAssignmentDueJob(prisma: PrismaClient, now: Date = new 
   }
 
   const groupDeadlines = await prisma.groupLesson.findMany({
-    where: { dueAt: { gt: now, lte: end }, openedAt: { not: null }, group: { isDefault: false }, lesson: { isPublished: true } },
+    where: { dueAt: { gt: now, lte: end }, openedAt: { not: null }, group: { isDefault: false, selfPaced: false }, lesson: { isPublished: true } },
     select: {
       groupId: true, dueAt: true,
       group: { select: { courseId: true } },

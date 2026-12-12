@@ -1,13 +1,17 @@
 import { FastifyInstance } from 'fastify';
 import { adminAuth, teacherAuth, studentAuth, adminOrTeacherAuth, anyAuth } from '../middleware/auth.middleware.js';
 import { awardXP } from '../utils/gamification.js';
+const SOLO_NOTE_MAX = 20_000;
 import { logServerEvent } from '../utils/events.js';
 import { notify } from '../utils/notify.js';
 import { isStudentUploadUrl, parsePrivateFileUrl, studentFolderKey } from '../utils/file-storage.js';
 import { recordStudySafe } from '../utils/habit.js';
 import { studentAccess, assignmentOpen, lessonNumbers, LOCKED_MESSAGE, REAL_STUDENT, StudentAccess } from '../utils/lesson-access.js';
-import { sendEmail, emailAssignmentGraded, emailNewAssignment } from '../utils/email.js';
+import { sendEmail, emailNewAssignment } from '../utils/email.js';
 import { studentDeadline, effectiveDueDate } from '../utils/deadlines.js';
+import { advanceSelfPaced, hidesSelfPaced, isSelfPacedEnrollment, staffStudentWhere } from '../utils/self-paced.js';
+import { notifySubmissionGraded } from '../utils/grade-notify.js';
+import { kickAiGrading } from '../services/ai-grading.js';
 
 
 /** A lesson may only be linked if it belongs to the same course. Returns an error message or null. */
@@ -57,13 +61,16 @@ const AWAITING_GRADE = ['SUBMITTED', 'LATE'];
  * Student-facing shape: single submission, lesson number, and the effective deadline for the student's group
  * as `dueDate` (assignment.dueDate ?? the group's lesson deadline; see utils/deadlines.ts) + overdue flag.
  */
-function forStudent<T extends { dueDate: Date | null; lessonId: string | null; submissions: Array<{ status: string }> }>(
+function forStudent<T extends { dueDate: Date | null; lessonId: string | null; soloNote?: string | null; submissions: Array<{ status: string }> }>(
   a: T, numbers: Map<string, string>, access: StudentAccess,
 ) {
-  const { submissions, ...rest } = a;
+  const { submissions, soloNote, ...rest } = a;
   const submission: T['submissions'][number] | null = submissions[0] || null;
   return {
     ...rest,
+    // «Если вы учитесь самостоятельно»: only for students of self-paced groups
+    soloNote: access.selfPaced ? soloNote ?? null : null,
+    selfPaced: !!access.selfPaced,
     ...studentDeadline(a, access, submission?.status),
     submission,
     lessonNumber: a.lessonId ? numbers.get(a.lessonId) ?? null : null,
@@ -96,14 +103,14 @@ export async function assignmentRoutes(server: FastifyInstance) {
         include: {
           teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
           lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
-          _count: { select: { submissions: { where: { student: REAL_STUDENT } } } },
+          _count: { select: { submissions: { where: { student: staffStudentWhere(request.user, courseId) } } } },
         },
       }),
       coursePositions(server, courseId),
       lessonNumbers(server.prisma, courseId),
       server.prisma.assignmentSubmission.groupBy({
         by: ['assignmentId', 'status'],
-        where: { assignment: { courseId }, student: REAL_STUDENT },
+        where: { assignment: { courseId }, student: staffStudentWhere(request.user, courseId) },
         _count: { _all: true },
       }),
     ]);
@@ -139,6 +146,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       dueDate?: string;
       maxScore?: number;
       isOptional?: boolean;
+      soloNote?: string | null;
     };
 
     if (!body.title) {
@@ -146,6 +154,9 @@ export async function assignmentRoutes(server: FastifyInstance) {
     }
     const lessonError = await checkLesson(server, courseId, body.lessonId);
     if (lessonError) return reply.status(400).send({ success: false, message: lessonError });
+    if (body.soloNote != null && (typeof body.soloNote !== 'string' || body.soloNote.length > SOLO_NOTE_MAX)) {
+      return reply.status(400).send({ success: false, message: `soloNote must be a string up to ${SOLO_NOTE_MAX} chars` });
+    }
 
     // Verify teacher access (admin skips)
     if (!isAdmin) {
@@ -173,6 +184,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
         dueDate: body.dueDate ? new Date(body.dueDate) : null,
         maxScore: body.maxScore || 100,
         isOptional: body.isOptional === true,
+        soloNote: body.soloNote?.trim() || null,
       },
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
@@ -239,7 +251,8 @@ export async function assignmentRoutes(server: FastifyInstance) {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
         lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         submissions: {
-          where: { student: REAL_STUDENT },
+          // teachers: without students of self-paced groups (graded by AI, reviewed by admins)
+          where: { student: staffStudentWhere(request.user, courseId) },
           include: {
             student: { select: { id: true, name: true, email: true, photo: true } },
           },
@@ -276,6 +289,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       maxScore?: number;
       isActive?: boolean;
       isOptional?: boolean;
+      soloNote?: string | null;
     };
 
     // Verify teacher access (admin skips)
@@ -310,6 +324,12 @@ export async function assignmentRoutes(server: FastifyInstance) {
     if (body.maxScore !== undefined) updateData.maxScore = body.maxScore;
     if (body.isActive !== undefined) updateData.isActive = body.isActive;
     if (typeof body.isOptional === 'boolean') updateData.isOptional = body.isOptional;
+    if (body.soloNote !== undefined) {
+      if (body.soloNote !== null && (typeof body.soloNote !== 'string' || body.soloNote.length > SOLO_NOTE_MAX)) {
+        return reply.status(400).send({ success: false, message: `soloNote must be a string up to ${SOLO_NOTE_MAX} chars` });
+      }
+      updateData.soloNote = body.soloNote?.trim() || null;
+    }
 
     const assignment = await server.prisma.assignment.update({
       where: { id: assignmentId },
@@ -398,6 +418,10 @@ export async function assignmentRoutes(server: FastifyInstance) {
       if (!tc) {
         return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
       }
+      // Self-paced students are not the teacher's (AI grades them, admins override)
+      if (hidesSelfPaced(request.user) && await isSelfPacedEnrollment(server.prisma, submission.studentId, submission.assignment.courseId)) {
+        return reply.status(404).send({ success: false, message: 'Submission not found' });
+      }
     }
 
     if (!returned && (body.grade < 0 || body.grade > submission.assignment.maxScore)) {
@@ -411,6 +435,10 @@ export async function assignmentRoutes(server: FastifyInstance) {
         feedback: body.feedback || null,
         status: returned ? 'RETURNED' : 'GRADED',
         gradedAt: returned ? null : new Date(),
+        // a person graded it (an admin override of an AI grade keeps aiGradeMeta as history)
+        gradedByAi: false,
+        gradedByType: request.user.type,
+        gradedById: id,
       },
       include: {
         student: { select: { id: true, name: true, email: true } },
@@ -418,68 +446,14 @@ export async function assignmentRoutes(server: FastifyInstance) {
       },
     });
 
-    const studentLink = `/lms/student/courses/${updated.assignment.courseId}/assignments?assignment=${updated.assignment.id}`;
-    if (returned) {
-      // Sent back for revision: tell the student, no XP / grade email / parent notification
-      await notify(server.prisma, {
-        recipients: [{ userId: updated.studentId, userType: 'student' }],
-        type: 'ASSIGNMENT_GRADED',
-        title: 'Assignment Returned',
-        message: `Your submission for "${updated.assignment.title}" was returned for revision`,
-        link: studentLink,
-        push: { key: 'ASSIGNMENT_RETURNED', params: { title: updated.assignment.title } },
-      });
-      return reply.send({ success: true, data: updated });
-    }
-
-    // Create notification for the student
-    await notify(server.prisma, {
-      recipients: [{ userId: updated.studentId, userType: 'student' }],
-      type: 'ASSIGNMENT_GRADED',
-      title: 'Assignment Graded',
-      message: `Your submission for "${updated.assignment.title}" has been graded: ${body.grade}/${submission.assignment.maxScore}`,
-      link: studentLink,
-      push: { key: 'ASSIGNMENT_GRADED', params: { title: updated.assignment.title, grade: body.grade, maxScore: submission.assignment.maxScore } },
+    await notifySubmissionGraded(server.prisma, {
+      studentId: updated.studentId,
+      studentName: updated.student.name,
+      assignment: { ...updated.assignment, maxScore: submission.assignment.maxScore },
+      grade: returned ? null : body.grade,
+      feedback: body.feedback || null,
+      returned,
     });
-
-    // Award XP for high grade (≥80%)
-    const gradePercentage = (body.grade / submission.assignment.maxScore) * 100;
-    if (gradePercentage >= 80) {
-      awardXP(updated.studentId, 25, 'assignment_high_grade', submission.assignment.id).catch(() => {});
-    }
-
-    // Send email to student
-    const studentFull = await server.prisma.student.findUnique({
-      where: { id: updated.studentId },
-      select: { email: true, name: true, emailNotifications: true },
-    });
-    if (studentFull?.emailNotifications) {
-      const { subject, html } = emailAssignmentGraded(
-        studentFull.name,
-        updated.assignment.title,
-        body.grade,
-        submission.assignment.maxScore,
-        body.feedback
-      );
-      sendEmail(studentFull.email, subject, html).catch(() => {});
-    }
-
-    // Also notify parent(s) if they exist
-    const parentLinks = await server.prisma.studentParent.findMany({
-      where: { studentId: updated.studentId },
-      select: { parentId: true },
-    });
-
-    if (parentLinks.length > 0) {
-      await notify(server.prisma, {
-        recipients: parentLinks.map((pl: { parentId: string }) => ({ userId: pl.parentId, userType: 'parent' })),
-        type: 'ASSIGNMENT_GRADED',
-        title: 'Assignment Graded',
-        message: `${updated.student.name}'s submission for "${updated.assignment.title}" has been graded: ${body.grade}/${submission.assignment.maxScore}`,
-        link: `/lms/parent`,
-        inApp: { key: 'CHILD_ASSIGNMENT_GRADED', params: { student: updated.student.name, title: updated.assignment.title, grade: body.grade, maxScore: submission.assignment.maxScore } },
-      });
-    }
 
     return reply.send({ success: true, data: updated });
   });
@@ -514,7 +488,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
         lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         submissions: {
           where: { studentId: id },
-          select: { id: true, status: true, grade: true, feedback: true, submittedAt: true, gradedAt: true },
+          select: { id: true, status: true, grade: true, feedback: true, submittedAt: true, gradedAt: true, gradedByAi: true },
         },
       },
     });
@@ -562,7 +536,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
           lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
           submissions: {
             where: { studentId: id },
-            select: { id: true, status: true, grade: true, feedback: true, fileUrl: true, linkUrl: true, text: true, submittedAt: true, gradedAt: true },
+            select: { id: true, status: true, grade: true, feedback: true, fileUrl: true, linkUrl: true, text: true, submittedAt: true, gradedAt: true, gradedByAi: true },
           },
         },
       }),
@@ -658,6 +632,13 @@ export async function assignmentRoutes(server: FastifyInstance) {
         grade: null, // reset grade on re-submit
         feedback: null,
         gradedAt: null,
+        gradedByAi: false,
+        gradedByType: null,
+        gradedById: null,
+        // a new version: the AI grader (self-paced groups) takes it again
+        aiState: null,
+        aiAttemptedAt: null,
+        aiAttempts: 0,
       },
     });
 
@@ -667,8 +648,19 @@ export async function assignmentRoutes(server: FastifyInstance) {
     // Award XP for submitting assignment
     awardXP(id, 15, 'assignment_submitted', assignmentId).catch(() => {});
 
+    // Self-paced group: the next lesson may unlock now; the AI grader checks the work (async, never blocks).
+    // The course teacher is not notified (self-paced students are not theirs).
+    if (access.selfPaced) {
+      try {
+        await advanceSelfPaced(server.prisma, id, courseId);
+      } catch (err) {
+        request.log.warn({ err }, 'self-paced advance failed');
+      }
+      kickAiGrading(server.prisma, submission.id, request.log);
+    }
+
     // Notify teacher
-    if (assignment.teacherId) {
+    if (assignment.teacherId && !access.selfPaced) {
       const student = await server.prisma.student.findUnique({
         where: { id },
         select: { name: true },
@@ -720,6 +712,8 @@ export async function assignmentRoutes(server: FastifyInstance) {
         lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         submissions: {
           where: { studentId: id },
+          // internal AI-grading bookkeeping is not for the student (gradedByAi is)
+          omit: { aiGradeMeta: true, aiState: true, aiAttemptedAt: true, aiAttempts: true, gradedById: true },
         },
       },
     });

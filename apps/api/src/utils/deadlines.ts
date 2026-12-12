@@ -28,10 +28,14 @@ export function endOfBakuDay(d: Date, plusDays = 0): Date {
 export const defaultLessonDueAt = (openedAt: Date) => endOfBakuDay(openedAt, LESSON_DUE_DAYS);
 
 type AssignmentLike = { dueDate: Date | null; lessonId: string | null; isOptional?: boolean };
-type AccessLike = Pick<StudentAccess, 'ordered'> | null | undefined;
+type AccessLike = (Pick<StudentAccess, 'ordered'> & { selfPaced?: boolean }) | null | undefined;
 
-/** Effective deadline of an assignment for a student whose lesson access is `access`. */
+/**
+ * Effective deadline of an assignment for a student whose lesson access is `access`.
+ * Self-paced groups have no deadlines at all (not even an assignment's own dueDate).
+ */
 export function effectiveDueDate(a: AssignmentLike, access: AccessLike): Date | null {
+  if (access?.selfPaced) return null;
   if (a.dueDate) return a.dueDate;
   if (!a.lessonId || !access) return null;
   return access.ordered.find((r) => r.lessonId === a.lessonId)?.dueAt ?? null;
@@ -51,8 +55,8 @@ export function studentDeadline(a: AssignmentLike, access: AccessLike, submissio
   const due = effectiveDueDate(a, access);
   return {
     dueDate: due,
-    ownDueDate: a.dueDate,
-    dueSource: (a.dueDate ? 'assignment' : due ? 'group' : null) as 'assignment' | 'group' | null,
+    ownDueDate: access?.selfPaced ? null : a.dueDate,
+    dueSource: (!due ? null : a.dueDate && due === a.dueDate ? 'assignment' : 'group') as 'assignment' | 'group' | null,
     isOverdue: !a.isOptional && isOverdue(due, submissionStatus, now),
   };
 }
@@ -64,6 +68,12 @@ export function studentDeadline(a: AssignmentLike, access: AccessLike, submissio
  */
 export async function openGroupLessons(prisma: PrismaClient, groupId: string, lessonIds: string[], openedById: string, now = new Date()) {
   if (!lessonIds.length) return;
+  const group = await prisma.group.findUnique({ where: { id: groupId }, select: { selfPaced: true } });
+  if (group?.selfPaced) {
+    // Self-paced group (admin override «open for everyone»): no deadline is ever set
+    await prisma.groupLesson.updateMany({ where: { groupId, lessonId: { in: lessonIds } }, data: { openedAt: now, openedById } });
+    return;
+  }
   await prisma.$transaction([
     prisma.groupLesson.updateMany({
       where: { groupId, lessonId: { in: lessonIds } },

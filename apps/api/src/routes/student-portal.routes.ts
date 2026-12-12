@@ -7,6 +7,7 @@ import { gradeFeed, gradeAverage } from '../utils/grade-feed.js';
 import { studentDeadline } from '../utils/deadlines.js';
 import { studentTodo } from '../utils/student-todo.js';
 import { recordStudySafe, habitView } from '../utils/habit.js';
+import { advanceSelfPaced, paceOf } from '../utils/self-paced.js';
 
 /** XP for completing a lesson. */
 const LESSON_XP = 10;
@@ -29,6 +30,7 @@ export async function studentPortalRoutes(server: FastifyInstance) {
         photo: true,
         createdAt: true,
         lastLoginAt: true,
+        isTest: true,
         courses: {
           select: {
             status: true,
@@ -50,7 +52,16 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       return reply.status(404).send({ success: false, message: 'Student not found' });
     }
 
-    return reply.send({ success: true, data: student });
+    // Self-paced enrollments (no teacher / live lessons): the web hides Attendance and Schedule when every
+    // active course is self-paced
+    const selfPacedCourseIds = (await server.prisma.studentCourse.findMany({
+      where: { studentId: id, status: 'ACTIVE', group: { selfPaced: true } },
+      select: { courseId: true, group: { select: { courseId: true } } },
+    })).filter((e) => e.group?.courseId === e.courseId).map((e) => e.courseId);
+    const selfPacedOnly = !student.isTest && student.courses.length > 0 && student.courses.every((c) => selfPacedCourseIds.includes(c.course.id));
+
+    const { isTest: _t, ...rest } = student;
+    return reply.send({ success: true, data: { ...rest, selfPacedCourseIds, selfPacedOnly } });
   });
 
   // GET /todo?limit= — «Сделать сейчас»: required assignments not handed in / returned + unpassed quizzes of
@@ -97,9 +108,11 @@ export async function studentPortalRoutes(server: FastifyInstance) {
     const openCounts = new Map<string, number>();
     const groupProgress = new Map<string, GroupProgress>();
     const noGroup = new Set<string>();
+    const selfPaced = new Set<string>();
     for (const cid of courseIds) {
       const access = await studentAccess(server.prisma, id, cid);
       if (access.noGroup) noGroup.add(cid);
+      if (access.selfPaced) selfPaced.add(cid);
       openCounts.set(cid, access.openIds.size);
       groupProgress.set(cid, await progressFromAccess(server.prisma, id, access));
       const openOrdered = access.ordered.filter((r) => r.open).map((r) => r.lessonId);
@@ -125,6 +138,11 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       openLessons: openCounts.get(e.courseId) ?? 0,
       // Not in a group of the course yet: no lessons are open («Вас ещё не добавили в группу»)
       noGroup: noGroup.has(e.courseId),
+      // Self-paced group: lessons unlock one by one, no deadlines; `pace` = soft recommended pace
+      selfPaced: selfPaced.has(e.courseId),
+      pace: selfPaced.has(e.courseId)
+        ? paceOf(e.startDate, groupProgress.get(e.courseId)!.completed, groupProgress.get(e.courseId)!.total)
+        : null,
     }));
 
     return reply.send({ success: true, data });
@@ -214,6 +232,8 @@ export async function studentPortalRoutes(server: FastifyInstance) {
         openLessons: access.openIds.size,
         // Real student without a group of this course: nothing is open until the school assigns a group
         noGroup: access.noGroup,
+        // Self-paced group: the next lesson opens when this one is done (no teacher, no deadlines)
+        selfPaced: !!access.selfPaced,
         enrollment,
         // percentage = completed / lessons opened for the student's group
         courseProgress: { ...(courseProgress || { lastAccessedAt: null }), ...(await progressFromAccess(server.prisma, id, access)) },
@@ -376,6 +396,15 @@ export async function studentPortalRoutes(server: FastifyInstance) {
       });
       justCompleted = claim.count === 1;
       if (justCompleted) progress = { ...progressRow, completedAt: now };
+    }
+
+    // Self-paced group: a lesson without quiz / required assignment unlocks the next one when marked done
+    if (progressAccess.selfPaced && status === 'COMPLETED') {
+      try {
+        await advanceSelfPaced(server.prisma, id, courseId);
+      } catch (err) {
+        request.log.warn({ err }, 'self-paced advance failed');
+      }
     }
 
     // Recalculate course progress: completed / lessons opened for the student's group

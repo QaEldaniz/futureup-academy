@@ -16,6 +16,7 @@ import { useLmsT } from '@/hooks/useLmsT';
 import { ActivityTracker } from '@/components/lms/ActivityTracker';
 import { ViewAsBanner, VIEW_AS_BANNER_H } from '@/components/lms/ViewAsBanner';
 import { isViewAsTab } from '@/lib/view-as';
+import { useSelfPaced } from '@/hooks/useSelfPaced';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -89,6 +90,8 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
 
   // Read-only "view as student" tab (see lib/view-as.ts)
   const [viewAs, setViewAs] = useState(false);
+  // Self-paced students (no teacher / live lessons): no «Расписание» / «Посещаемость» in the menu
+  const { selfPacedOnly } = useSelfPaced();
 
   useEffect(() => {
     setViewAs(isViewAsTab());
@@ -207,7 +210,8 @@ export default function LMSLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const navItems = navByRole[user.type] || [];
+  const SELF_PACED_HIDDEN = ['/lms/student/schedule', '/lms/student/attendance'];
+  const navItems = (navByRole[user.type] || []).filter((item) => !(selfPacedOnly && SELF_PACED_HIDDEN.includes(item.href)));
   const displayName = getUserDisplayName(user);
 
   const handleLogout = () => {

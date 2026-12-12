@@ -134,8 +134,9 @@ export async function schedulePublicRoutes(server: FastifyInstance) {
 
     // Student: return schedules for enrolled courses
     if (user?.type === 'student') {
+      // self-paced groups (Group.selfPaced) have no live lessons: their course schedule is not the student's
       const enrollments = await server.prisma.studentCourse.findMany({
-        where: { studentId: user.id, status: 'ACTIVE' },
+        where: { studentId: user.id, status: 'ACTIVE', OR: [{ groupId: null }, { group: { selfPaced: false } }] },
         select: { courseId: true },
       });
 

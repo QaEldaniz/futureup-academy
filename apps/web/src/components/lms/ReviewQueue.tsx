@@ -19,7 +19,9 @@ interface QueueItem {
   assignment: { id: string; title: string; maxScore: number; isOptional?: boolean };
   course: Title;
   lesson: Title | null;
-  group: { id: string; name: string } | null;
+  group: { id: string; name: string; selfPaced?: boolean } | null;
+  /** self-paced groups (admins only): AI grading state of this version */
+  aiState?: 'PENDING' | 'FAILED' | null;
   link: string;
 }
 
@@ -92,6 +94,11 @@ export function ReviewQueue() {
                     <p className="text-sm text-gray-900 dark:text-white truncate">
                       <span className="font-semibold">{it.student.name}</span> · {it.assignment.title}
                       {it.assignment.isOptional && <OptionalBadge className="ml-1.5 align-middle" />}
+                      {it.group?.selfPaced && (
+                        <span className="ml-1.5 align-middle px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                          {it.aiState === 'FAILED' ? t('aiFailedBadge') : it.aiState === 'PENDING' ? t('aiPendingBadge') : t('selfPacedBadge')}
+                        </span>
+                      )}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                       {tField(it.course, 'title')}{it.group ? ` · ${it.group.name}` : ''}

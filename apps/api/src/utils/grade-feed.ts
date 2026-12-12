@@ -36,12 +36,17 @@ export async function gradeFeed(
     courseId?: string;
     type?: string;
     includeStudent?: boolean;
+    /** Teacher view of a course: leave out students of self-paced groups of that course. */
+    hideSelfPaced?: boolean;
   },
 ) {
-  const { studentId, courseId, type, includeStudent } = opts;
+  const { studentId, courseId, type, includeStudent, hideSelfPaced } = opts;
   const studentFilter: { studentId?: string; student?: Prisma.StudentWhereInput } = studentId
     ? { studentId }
     : { student: REAL_STUDENT };
+  if (hideSelfPaced && courseId) {
+    studentFilter.student = { ...(studentFilter.student || {}), courses: { none: { courseId, group: { selfPaced: true } } } };
+  }
   const { quizKinds, assignments } = sourcesForType(type);
 
   const [grades, attempts, submissions] = await Promise.all([

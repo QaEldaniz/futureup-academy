@@ -259,6 +259,13 @@ const translations = {
     editGroup: { az: 'Qrupu redaktə et', ru: 'Редактировать группу', en: 'Edit group' },
     name: { az: 'Ad', ru: 'Название', en: 'Name' },
     namePlaceholder: { az: 'məs. QA-2026 Yanvar', ru: 'напр. QA-2026 Январь', en: 'e.g. QA-2026 January' },
+    selfPaced: { az: 'Müstəqil təhsil (müəllimsiz)', ru: 'Самостоятельное обучение (без преподавателя)', en: 'Self-paced (no teacher)' },
+    selfPacedBadge: { az: 'Müstəqil', ru: 'Самостоятельно', en: 'Self-paced' },
+    selfPacedHint: {
+      az: 'Dərslər hər tələbə üçün əvvəlki bitdikcə bir-bir açılır (modul imtahanları da), son tarix və xatırlatma yoxdur, tapşırıqları Sİ yoxlayır. Bu qrupun tələbələri kursun müəllimlərinə görünmür — yalnız admin və CEO görür.',
+      ru: 'Уроки открываются каждому студенту по очереди, по мере прохождения (и экзамены модулей), без дедлайнов и напоминаний, задания проверяет ИИ. Студенты этой группы не видны преподавателям курса — только админам и CEO.',
+      en: 'Lessons (and module exams) open for each student one by one as they progress, no deadlines or reminders, assignments are graded by AI. Students of this group are hidden from the course teachers — only admins and the CEO see them.',
+    },
     startDate: { az: 'Başlama tarixi', ru: 'Дата старта', en: 'Start date' },
     endDate: { az: 'Bitmə tarixi', ru: 'Дата окончания', en: 'End date' },
     students: { az: 'tələbə', ru: 'студ.', en: 'students' },

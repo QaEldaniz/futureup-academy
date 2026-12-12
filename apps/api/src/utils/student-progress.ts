@@ -2,6 +2,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { bakuDateString } from './activity.js';
 import { assignmentOpen, effectiveGroupId, quizOpen, type StudentAccess } from './lesson-access.js';
 import { effectiveDueDate } from './deadlines.js';
+import { selfPacedAccess } from './self-paced.js';
 import {
   dateColumnRange, timeRange, daysBetween, addDays, emptyAttendance, addAttendance, attendancePercent, riskOf,
   courseRunning, DEFAULT_PASS, type Period, type AttendanceCounts, type WorkStat,
@@ -96,8 +97,17 @@ export async function accessOfEnrollments(prisma: PrismaClient, rows: Row[]): Pr
   const quizzesBy = new Map<string, Set<string>>();
   for (const o of quizAccess) quizzesBy.set(o.groupId, (quizzesBy.get(o.groupId) || new Set()).add(o.quizId));
   const out = new Map<string, StudentAccess>();
+  // Self-paced groups: per-student unlocks (read-only), no deadlines
+  const selfPacedGroups = new Set(groupIds.length
+    ? (await prisma.group.findMany({ where: { id: { in: groupIds }, selfPaced: true }, select: { id: true } })).map((g) => g.id)
+    : []);
   for (const e of rows) {
     const gid = groupOf(e);
+    if (gid && selfPacedGroups.has(gid)) {
+      const { advanced: _a, ...acc } = await selfPacedAccess(prisma, e.studentId, e.courseId, gid, { write: false });
+      out.set(key(e.studentId, e.courseId), { ...acc, ordered: acc.ordered.filter((r) => r.open) });
+      continue;
+    }
     out.set(key(e.studentId, e.courseId), {
       groupId: gid,
       noGroup: !gid,

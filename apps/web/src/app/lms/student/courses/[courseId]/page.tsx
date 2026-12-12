@@ -178,7 +178,7 @@ export default function StudentCourseDetail() {
                     <h3 className="font-medium text-gray-500 dark:text-gray-400 text-sm truncate">
                       {lesson.number || index + 1}. {tField(lesson, 'title')}
                     </h3>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">🔒 {t('lessonLockedShort')}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">🔒 {course.selfPaced ? t('selfPacedLessonLocked') : t('lessonLockedShort')}</p>
                   </div>
                 </div>
               );

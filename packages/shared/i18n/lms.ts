@@ -1694,6 +1694,42 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   todoDue: { en: 'due', az: 'son tarix', ru: 'до' },
   todoMore: { en: '+{n} more', az: 'daha {n}', ru: 'ещё {n}' },
   todoAllAssignments: { en: 'All assignments', az: 'Bütün tapşırıqlar', ru: 'Все задания' },
+
+  // ─── Self-paced study (Group.selfPaced) ───
+  selfPacedPace: { en: 'Recommended pace: {n} lessons a week', az: 'Tövsiyə olunan temp: həftədə {n} dərs', ru: 'Рекомендуемый темп: {n} урока в неделю' },
+  selfPacedPlan: { en: 'by plan {expected}, done {done}', az: 'plana görə {expected}, keçilib {done}', ru: 'по плану {expected}, пройдено {done}' },
+  selfPacedBadge: { en: 'Self-paced', az: 'Müstəqil təhsil', ru: 'Самостоятельно' },
+  selfPacedNoLiveTitle: { en: 'You study at your own pace', az: 'Siz öz tempinizlə oxuyursunuz', ru: 'Вы учитесь в своём темпе' },
+  selfPacedNoLiveText: {
+    en: 'Your course has no live lessons or teacher-led classes, so there is no timetable or attendance. Lessons open one by one as you complete the previous one.',
+    az: 'Kursunuzda canlı dərslər və müəllimlə məşğələlər yoxdur, ona görə cədvəl və davamiyyət də yoxdur. Dərslər əvvəlkini bitirdikcə bir-bir açılır.',
+    ru: 'В вашем курсе нет живых занятий с преподавателем, поэтому нет расписания и посещаемости. Уроки открываются по очереди — по мере прохождения предыдущего.',
+  },
+  selfPacedLessonLocked: {
+    en: 'Opens after you complete the previous lesson (pass its quiz with 70%+ and hand in its assignment, or mark it as done)',
+    az: 'Əvvəlki dərsi bitirdikdən sonra açılır (testini 70%+ ilə keçin və tapşırığını təhvil verin, ya da tamamlanmış kimi qeyd edin)',
+    ru: 'Откроется после прохождения предыдущего урока (тест на 70%+ и сданное задание, либо «Отметить выполненным»)',
+  },
+  soloNoteTitle: { en: 'If you study on your own', az: 'Əgər müstəqil oxuyursunuzsa', ru: 'Если вы учитесь самостоятельно' },
+  soloNoteLabel: { en: 'Note for self-paced students', az: 'Müstəqil oxuyan tələbələr üçün qeyd', ru: 'Примечание для самостоятельного обучения' },
+  soloNoteHint: {
+    en: 'Shown only to students of self-paced groups, above the description (how to do a pair / team task alone). Also given to the AI grader.',
+    az: 'Yalnız müstəqil qrupların tələbələrinə, təsvirin üstündə göstərilir (cüt / komanda tapşırığını tək necə etmək). AI yoxlayıcıya da verilir.',
+    ru: 'Видят только студенты самостоятельных групп, над описанием (как выполнить парное / командное задание одному). Передаётся и ИИ-проверке.',
+  },
+  aiGradedBadge: { en: 'AI', az: 'Sİ', ru: 'ИИ' },
+  aiGradedTitle: { en: 'Graded by AI — an admin can override the grade', az: 'Sİ tərəfindən yoxlanılıb — admin qiyməti dəyişə bilər', ru: 'Проверено ИИ — админ может изменить оценку' },
+  aiFailedBadge: { en: 'AI failed', az: 'Sİ alınmadı', ru: 'ИИ не смог' },
+  aiPendingBadge: { en: 'AI is checking', az: 'Sİ yoxlayır', ru: 'ИИ проверяет' },
+  gradedByLabel: { en: 'Graded by', az: 'Qiymətləndirən', ru: 'Проверил' },
+  gradedByAdmin: { en: 'admin', az: 'admin', ru: 'админ' },
+  gradedByTeacher: { en: 'teacher', az: 'müəllim', ru: 'преподаватель' },
+  gradedByAi: { en: 'AI', az: 'Sİ', ru: 'ИИ' },
+  selfPacedGroupHint: {
+    en: 'Self-paced group: lessons open for each student one by one as they progress; no deadlines; assignments are graded by AI. Managed by the administration.',
+    az: 'Müstəqil qrup: dərslər hər tələbə üçün irəlilədikcə bir-bir açılır; son tarix yoxdur; tapşırıqları Sİ yoxlayır. Administrasiya idarə edir.',
+    ru: 'Самостоятельная группа: уроки открываются каждому студенту по мере прохождения; без дедлайнов; задания проверяет ИИ. Управляет администрация.',
+  },
 };
 
 export default translations;

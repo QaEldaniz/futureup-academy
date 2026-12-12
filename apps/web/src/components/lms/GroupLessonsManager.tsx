@@ -12,7 +12,8 @@ import {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
-interface GroupInfo { id: string; name: string; isDefault: boolean; studentCount: number; startDate?: string | null; endDate?: string | null }
+// selfPaced: «Самостоятельное обучение» — teachers see it read-only, without students (studentCount null)
+interface GroupInfo { id: string; name: string; isDefault: boolean; studentCount: number | null; startDate?: string | null; endDate?: string | null; selfPaced?: boolean }
 interface MemberRow { id: string; name: string; email: string; status: string; progress: number }
 interface LessonRow {
   lessonId: string; index: number; position: number; number: string; courseOrder: number;
@@ -45,9 +46,9 @@ export interface GroupLessonsManagerProps {
 }
 
 export function GroupLessonsManager({
-  courseId, readOnly = false, canViewAs = false, onLessonClick, selectedLessonId, renderLessonDetails,
+  courseId, readOnly: readOnlyProp = false, canViewAs: canViewAsProp = false, onLessonClick, selectedLessonId, renderLessonDetails,
 }: GroupLessonsManagerProps) {
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
   const { t, tField, locale } = useLmsT();
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
@@ -63,6 +64,11 @@ export function GroupLessonsManager({
   const [dueEdit, setDueEdit] = useState<{ lessonId: string; value: string } | null>(null);
 
   const base = `${API_URL}/api/teacher/courses/${courseId}/lesson-groups`;
+  // A self-paced group is managed by the administration: read-only for teachers, no student list
+  const currentGroup = groups.find((g) => g.id === groupId);
+  const selfPacedLocked = !!currentGroup?.selfPaced && user?.type !== 'admin';
+  const readOnly = readOnlyProp || selfPacedLocked;
+  const canViewAs = canViewAsProp && !selfPacedLocked;
   const dateLocale = locale === 'ru' ? 'ru-RU' : locale === 'en' ? 'en-US' : 'az-AZ';
 
   useEffect(() => {
@@ -74,7 +80,7 @@ export function GroupLessonsManager({
           // Real groups only (there is no default group): start with the first group that has students
           const list: GroupInfo[] = (d.data || []).filter((g: GroupInfo) => !g.isDefault);
           setGroups(list);
-          const first = list.find((g) => g.studentCount > 0) || list[0];
+          const first = list.find((g) => !g.selfPaced && (g.studentCount ?? 0) > 0) || list.find((g) => (g.studentCount ?? 0) > 0) || list[0];
           if (first) setGroupId((g) => g || first.id);
         } else setError(d.message || t('glError'));
       })
@@ -190,7 +196,9 @@ export function GroupLessonsManager({
               className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white"
             >
               {groups.map((g) => (
-                <option key={g.id} value={g.id}>{groupName(g)} — {t('glStudentsCount', { n: g.studentCount })}</option>
+                <option key={g.id} value={g.id}>
+                  {groupName(g)}{g.selfPaced ? ` · ${t('selfPacedBadge')}` : ''}{g.studentCount !== null ? ` — ${t('glStudentsCount', { n: g.studentCount })}` : ''}
+                </option>
               ))}
             </select>
           </label>
@@ -237,7 +245,12 @@ export function GroupLessonsManager({
           </div>
         )}
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-        <div className="border-t border-gray-100 dark:border-gray-800 pt-3">
+        {currentGroup?.selfPaced && (
+          <p className="text-xs rounded-xl px-3 py-2 bg-violet-50 text-violet-800 dark:bg-violet-500/10 dark:text-violet-300">
+            <span className="font-semibold">{t('selfPacedBadge')}.</span> {t('selfPacedGroupHint')}
+          </p>
+        )}
+        {!selfPacedLocked && <div className="border-t border-gray-100 dark:border-gray-800 pt-3">
           <button onClick={() => setShowMembers((v) => !v)} className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary-600">
             {showMembers ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
             <Users className="w-4 h-4" /> {t('glMembers')}
@@ -271,7 +284,7 @@ export function GroupLessonsManager({
               )}
             </div>
           )}
-        </div>
+        </div>}
       </div>
 
       {!state ? (

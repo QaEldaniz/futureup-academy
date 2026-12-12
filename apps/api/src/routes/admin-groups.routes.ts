@@ -36,7 +36,7 @@ function parseDate(v: unknown): Date | null | undefined | 'invalid' {
   return Number.isNaN(d.getTime()) ? 'invalid' : d;
 }
 
-const groupSelect = { id: true, name: true, courseId: true, isDefault: true, startDate: true, endDate: true, createdAt: true } as const;
+const groupSelect = { id: true, name: true, courseId: true, isDefault: true, selfPaced: true, startDate: true, endDate: true, createdAt: true } as const;
 
 export async function adminGroupRoutes(server: FastifyInstance) {
   const prisma = server.prisma;
@@ -209,13 +209,16 @@ export async function adminGroupRoutes(server: FastifyInstance) {
     return reply.send({ success: true, data: { course, teachers: teachers.map((t) => t.teacher), groups, ungrouped } });
   });
 
-  // POST /courses/:courseId — create a group { name, startDate?, endDate? } (isDefault is never accepted)
+  // POST /courses/:courseId — create a group { name, startDate?, endDate?, selfPaced? } (isDefault is never accepted)
+  // selfPaced = «Самостоятельное обучение» (utils/self-paced.ts): per-student sequential lessons, AI grading,
+  // no deadlines, hidden from the course teachers.
   server.post('/courses/:courseId', { preHandler: [adminWriteAuth] }, async (request, reply) => {
     const { courseId } = request.params as { courseId: string };
     if (!(await courseOr404(courseId, reply))) return;
-    const body = (request.body || {}) as { name?: unknown; startDate?: unknown; endDate?: unknown };
+    const body = (request.body || {}) as { name?: unknown; startDate?: unknown; endDate?: unknown; selfPaced?: unknown };
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     if (!name || name.length > NAME_MAX) return reply.status(400).send({ success: false, message: `name is required (1-${NAME_MAX} chars)` });
+    if (body.selfPaced !== undefined && typeof body.selfPaced !== 'boolean') return reply.status(400).send({ success: false, message: 'selfPaced must be a boolean' });
     const startDate = parseDate(body.startDate);
     const endDate = parseDate(body.endDate);
     if (startDate === 'invalid' || endDate === 'invalid') return reply.status(400).send({ success: false, message: 'Invalid date' });
@@ -223,20 +226,24 @@ export async function adminGroupRoutes(server: FastifyInstance) {
     const dup = await prisma.group.findFirst({ where: { courseId, name: { equals: name, mode: 'insensitive' } }, select: { id: true } });
     if (dup) return reply.status(409).send({ success: false, message: 'A group with this name already exists in the course' });
     const group = await prisma.group.create({
-      data: { courseId, name, startDate: startDate ?? null, endDate: endDate ?? null, isDefault: false },
+      data: { courseId, name, startDate: startDate ?? null, endDate: endDate ?? null, isDefault: false, selfPaced: body.selfPaced === true },
       select: groupSelect,
     });
-    journal(request, 'create', courseId, { groupId: group.id, name });
+    journal(request, 'create', courseId, { groupId: group.id, name, selfPaced: group.selfPaced });
     return reply.status(201).send({ success: true, data: group });
   });
 
-  // PUT /:groupId — update { name?, startDate?, endDate? }
+  // PUT /:groupId — update { name?, startDate?, endDate?, selfPaced? }
   server.put('/:groupId', { preHandler: [adminWriteAuth] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
     const g = await groupOr404(groupId, reply);
     if (!g) return;
-    const body = (request.body || {}) as { name?: unknown; startDate?: unknown; endDate?: unknown };
+    const body = (request.body || {}) as { name?: unknown; startDate?: unknown; endDate?: unknown; selfPaced?: unknown };
     const data: Prisma.GroupUpdateInput = {};
+    if (body.selfPaced !== undefined) {
+      if (typeof body.selfPaced !== 'boolean') return reply.status(400).send({ success: false, message: 'selfPaced must be a boolean' });
+      if (body.selfPaced !== g.selfPaced) data.selfPaced = body.selfPaced;
+    }
     if (body.name !== undefined) {
       const name = typeof body.name === 'string' ? body.name.trim() : '';
       if (!name || name.length > NAME_MAX) return reply.status(400).send({ success: false, message: `name must be 1-${NAME_MAX} chars` });
@@ -261,6 +268,7 @@ export async function adminGroupRoutes(server: FastifyInstance) {
       groupId: g.id,
       changes: Object.keys(data),
       ...(data.name ? { from: g.name, to: data.name } : {}),
+      ...(data.selfPaced !== undefined ? { selfPaced: data.selfPaced } : {}),
     });
     return reply.send({ success: true, data: group });
   });

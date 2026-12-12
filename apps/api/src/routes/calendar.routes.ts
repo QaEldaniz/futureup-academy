@@ -120,8 +120,13 @@ export async function calendarRoutes(server: FastifyInstance) {
       return c.titleEn || c.titleAz || c.titleRu;
     };
 
+    // Students: nothing from lessons/exams not opened for their group
+    const accessMap = type === 'student' ? await studentAccessMap(server.prisma, id, courseIds) : null;
+
     // --- a) Schedule → recurring lesson events ---
     for (const schedule of schedules) {
+      // self-paced groups have no live lessons
+      if (accessMap?.get(schedule.courseId)?.selfPaced) continue;
       // Map dayOfWeek (1=Mon..6=Sat, 0=Sun) to JS Date.getDay() (0=Sun..6=Sat)
       const jsDayOfWeek = schedule.dayOfWeek; // 0=Sun already matches JS, 1=Mon..6=Sat also matches
 
@@ -159,9 +164,6 @@ export async function calendarRoutes(server: FastifyInstance) {
         cursor.setDate(cursor.getDate() + 7);
       }
     }
-
-    // Students: nothing from lessons/exams not opened for their group
-    const accessMap = type === 'student' ? await studentAccessMap(server.prisma, id, courseIds) : null;
 
     // --- b) Assignments with a deadline (students: effective deadline of their group) ---
     for (const assignment of assignments) {

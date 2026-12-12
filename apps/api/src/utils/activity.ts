@@ -132,7 +132,8 @@ export async function activityReport(prisma: PrismaClient, studentId: string) {
 /** Teacher may see a student when the student is enrolled (any status) in one of the teacher's courses. */
 export async function teacherHasStudent(prisma: PrismaClient, teacherId: string, studentId: string) {
   const link = await prisma.studentCourse.findFirst({
-    where: { studentId, course: { teachers: { some: { teacherId } } } },
+    // a self-paced enrollment (Group.selfPaced) does not make the student the teacher's
+    where: { studentId, course: { teachers: { some: { teacherId } } }, OR: [{ groupId: null }, { group: { selfPaced: false } }] },
     select: { courseId: true },
   });
   return !!link;

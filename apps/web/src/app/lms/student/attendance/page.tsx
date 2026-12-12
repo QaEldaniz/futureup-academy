@@ -4,6 +4,8 @@ import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
+import { useSelfPaced } from '@/hooks/useSelfPaced';
+import { SelfPacedNotice } from '@/components/lms/SelfPacedNotice';
 import { Calendar, CheckCircle2, XCircle, Clock, AlertCircle } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -18,6 +20,7 @@ const STATUS_CONFIG: Record<string, { labelKey: string; icon: any; color: string
 export default function StudentAttendancePage() {
   const { token } = useAuthStore();
   const { t, tField } = useLmsT();
+  const { selfPacedOnly } = useSelfPaced();
   const [data, setData] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>({});
   const [courses, setCourses] = useState<any[]>([]);
@@ -45,6 +48,9 @@ export default function StudentAttendancePage() {
       })
       .finally(() => setLoading(false));
   }, [token, filterCourse]);
+
+  // Self-paced study: no live lessons — explain instead of an empty page
+  if (selfPacedOnly) return <SelfPacedNotice titleKey="navAttendance" />;
 
   if (loading) {
     return (

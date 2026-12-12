@@ -5,6 +5,7 @@ import { logServerEvent } from '../utils/events.js';
 import { notify } from '../utils/notify.js';
 import { recordStudySafe } from '../utils/habit.js';
 import { studentAccess, studentAccessMap, quizOpen, isTrainer, trainerQuestionAllowed, REAL_STUDENT } from '../utils/lesson-access.js';
+import { advanceSelfPaced, hidesSelfPaced, isSelfPacedEnrollment, staffEnrollmentWhere, staffStudentWhere } from '../utils/self-paced.js';
 
 
 /** A lesson may only be linked if it belongs to the same course. Returns an error message or null. */
@@ -360,11 +361,12 @@ export async function quizRoutes(server: FastifyInstance) {
 
     const [enrollments, attempts] = await Promise.all([
       server.prisma.studentCourse.findMany({
-        where: { courseId, student: REAL_STUDENT },
+        where: { courseId, student: REAL_STUDENT, ...staffEnrollmentWhere(request.user) },
         select: { status: true, student: { select: { id: true, name: true, email: true, photo: true } } },
       }),
       server.prisma.quizAttempt.findMany({
-        where: { quizId, student: REAL_STUDENT },
+        // teachers: without students of self-paced groups
+        where: { quizId, student: staffStudentWhere(request.user, courseId) },
         include: {
           student: { select: { id: true, name: true, email: true, photo: true } },
           answers: { select: { id: true, questionId: true, isCorrect: true, pointsEarned: true, answer: true } },
@@ -504,6 +506,9 @@ export async function quizRoutes(server: FastifyInstance) {
     const { courseId, studentId } = request.params as { courseId: string; studentId: string };
     if (!(await hasCourseAccess(server, request.user, courseId))) {
       return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
+    }
+    if (hidesSelfPaced(request.user) && await isSelfPacedEnrollment(server.prisma, studentId, courseId)) {
+      return reply.status(404).send({ success: false, message: 'Student is not enrolled in this course' });
     }
     const quizzes = await server.prisma.quiz.findMany({
       where: { courseId },
@@ -1332,8 +1337,14 @@ export async function quizRoutes(server: FastifyInstance) {
       awardXP(id, 30, 'quiz_high_score', attempt.quizId).catch(() => {});
     }
 
-    // Notify teacher if there are open-ended questions to grade
-    if (hasManualGrading && attempt.quiz.teacherId) {
+    // Self-paced group: a passed lesson quiz may unlock the next lesson / the module exam
+    const selfPaced = await advanceSelfPaced(server.prisma, id, attempt.quiz.courseId).catch((err) => {
+      request.log.warn({ err }, 'self-paced advance failed');
+      return null;
+    });
+
+    // Notify teacher if there are open-ended questions to grade (not for self-paced students)
+    if (hasManualGrading && attempt.quiz.teacherId && !selfPaced) {
       const student = await server.prisma.student.findUnique({
         where: { id },
         select: { name: true },

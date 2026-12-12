@@ -46,8 +46,13 @@ export interface StudentAssignment {
     text?: string | null;
     submittedAt: string | null;
     gradedAt: string | null;
+    /** graded by the AI grader (self-paced groups) */
+    gradedByAi?: boolean;
   } | null;
   isOverdue: boolean;
+  /** «Если вы учитесь самостоятельно» (sent only to students of self-paced groups) */
+  soloNote?: string | null;
+  selfPaced?: boolean;
   /** «Доп.»: extra work — never pending / overdue for the counters (the API sends isOverdue false) */
   isOptional?: boolean;
   createdAt: string;
@@ -316,6 +321,13 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
 
           {/* Templates first: "Make a copy" is the student's first step */}
           <AssignmentTemplates description={a.description} />
+
+          {a.soloNote && (
+            <div data-testid="solo-note" className="p-4 rounded-xl border-l-4 border-violet-500 bg-violet-50 dark:bg-violet-500/10 break-words">
+              <p className="text-sm font-semibold text-violet-800 dark:text-violet-300 mb-1">{t('soloNoteTitle')}</p>
+              <MarkdownRenderer content={a.soloNote} />
+            </div>
+          )}
 
           {a.description && (
             <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl break-words">

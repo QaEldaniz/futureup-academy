@@ -6,13 +6,20 @@ import { awardXP } from '../utils/gamification.js';
 import { sendEmail, emailAbsentNotice } from '../utils/email.js';
 import { courseProgressMap, studentAccess, progressFromAccess, REAL_STUDENT, lessonNumbers } from '../utils/lesson-access.js';
 import { gradeFeed } from '../utils/grade-feed.js';
+import {
+  hidesSelfPaced, NOT_SELF_PACED_ENROLLMENT, notSelfPacedIn, staffEnrollmentWhere, staffSubmissionWhere,
+  type Viewer,
+} from '../utils/self-paced.js';
 
 
-/** Ids from `studentIds` that are NOT enrolled in the course (teachers may only act on their course's students). */
-async function notEnrolled(server: FastifyInstance, courseId: string, studentIds: string[]) {
+/**
+ * Ids from `studentIds` that are NOT enrolled in the course (teachers may only act on their course's students).
+ * For teachers, students of a self-paced group of the course count as not enrolled (they are invisible to them).
+ */
+async function notEnrolled(server: FastifyInstance, courseId: string, studentIds: string[], viewer?: Viewer) {
   const unique = [...new Set(studentIds.filter(Boolean))];
   const enrolled = await server.prisma.studentCourse.findMany({
-    where: { courseId, studentId: { in: unique } },
+    where: { courseId, studentId: { in: unique }, ...(viewer ? staffEnrollmentWhere(viewer) : {}) },
     select: { studentId: true },
   });
   const ok = new Set(enrolled.map((e) => e.studentId));
@@ -51,7 +58,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
                 titleEn: true,
                 image: true,
                 level: true,
-                _count: { select: { students: { where: { student: REAL_STUDENT } } } },
+                _count: { select: { students: { where: { student: REAL_STUDENT, AND: [NOT_SELF_PACED_ENROLLMENT] } } } },
               },
             },
           },
@@ -113,11 +120,13 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
     const where: any = { isTest: false };
 
     if (!isAdmin) {
+      // self-paced enrollments are not the teacher's students
       where.courses = {
         some: {
           courseId: courseId
             ? { in: teacherCourseIds.includes(courseId) ? [courseId] : [] }
             : { in: teacherCourseIds },
+          AND: [NOT_SELF_PACED_ENROLLMENT],
         },
       };
     } else if (courseId) {
@@ -142,7 +151,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
         where,
         include: {
           courses: {
-            ...(isAdmin ? {} : { where: { courseId: { in: teacherCourseIds } } }),
+            ...(isAdmin ? {} : { where: { courseId: { in: teacherCourseIds }, AND: [NOT_SELF_PACED_ENROLLMENT] } }),
             include: {
               course: {
                 select: {
@@ -153,7 +162,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
                 },
               },
               // Group of the student in this course (null = not in a group)
-              group: { select: { id: true, name: true, isDefault: true } },
+              group: { select: { id: true, name: true, isDefault: true, selfPaced: true } },
             },
           },
         },
@@ -209,7 +218,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
             category: true,
             _count: {
               select: {
-                students: { where: { student: REAL_STUDENT } },
+                students: { where: { student: REAL_STUDENT, AND: [NOT_SELF_PACED_ENROLLMENT] } },
                 certificates: { where: { student: REAL_STUDENT } },
               },
             },
@@ -242,10 +251,13 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       courseFilter = q.courseId || { in: own };
     } else if (q.courseId) courseFilter = q.courseId;
 
+    // Teachers never see submissions of self-paced students (graded by AI, reviewed by admins)
+    const hidden = await staffSubmissionWhere(server.prisma, request.user, typeof courseFilter === 'string' ? [courseFilter] : courseFilter?.in);
     const where = {
       status: { in: ['SUBMITTED', 'LATE'] as Array<'SUBMITTED' | 'LATE'> },
       student: REAL_STUDENT,
       ...(courseFilter ? { assignment: { courseId: courseFilter } } : {}),
+      ...hidden,
     };
     const [total, rows] = await Promise.all([
       server.prisma.assignmentSubmission.count({ where }),
@@ -254,7 +266,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
         orderBy: [{ submittedAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'asc' }],
         take: limit,
         select: {
-          id: true, status: true, submittedAt: true,
+          id: true, status: true, submittedAt: true, aiState: true,
           student: { select: { id: true, name: true, photo: true } },
           assignment: {
             select: {
@@ -271,12 +283,12 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
     const enrollments = rows.length
       ? await server.prisma.studentCourse.findMany({
           where: { OR: rows.map((r) => ({ studentId: r.student.id, courseId: r.assignment.courseId })) },
-          select: { studentId: true, courseId: true, group: { select: { id: true, name: true, courseId: true, isDefault: true } } },
+          select: { studentId: true, courseId: true, group: { select: { id: true, name: true, courseId: true, isDefault: true, selfPaced: true } } },
         })
       : [];
     const groupOf = new Map(enrollments.map((e) => [
       `${e.studentId}:${e.courseId}`,
-      e.group && e.group.courseId === e.courseId && !e.group.isDefault ? { id: e.group.id, name: e.group.name } : null,
+      e.group && e.group.courseId === e.courseId && !e.group.isDefault ? { id: e.group.id, name: e.group.name, selfPaced: e.group.selfPaced } : null,
     ]));
 
     return reply.send({
@@ -287,6 +299,8 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
           submissionId: r.id,
           status: r.status,
           submittedAt: r.submittedAt,
+          // self-paced (admins only): AI grading state of this version (null / PENDING / FAILED …)
+          aiState: r.aiState,
           student: r.student,
           assignment: { id: r.assignment.id, title: r.assignment.title, maxScore: r.assignment.maxScore, isOptional: r.assignment.isOptional },
           course: r.assignment.course,
@@ -327,12 +341,12 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       },
     });
 
-    // Get enrolled students with progress
+    // Get enrolled students with progress (teachers: without self-paced students)
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId, student: REAL_STUDENT },
+      where: { courseId, student: REAL_STUDENT, ...staffEnrollmentWhere(request.user) },
       include: {
         student: { select: { id: true, name: true, email: true, photo: true } },
-        group: { select: { id: true, name: true, isDefault: true, courseId: true } },
+        group: { select: { id: true, name: true, isDefault: true, courseId: true, selfPaced: true } },
       },
     });
 
@@ -346,7 +360,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       return {
         student: e.student,
         status: e.status,
-        group: g ? { id: g.id, name: g.name } : null,
+        group: g ? { id: g.id, name: g.name, selfPaced: g.selfPaced } : null,
         progress: p?.percentage ?? 0,
         completedLessons: p?.completed ?? 0,
         openLessons: p?.open ?? 0,
@@ -372,7 +386,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
     }
 
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId, student: REAL_STUDENT },
+      where: { courseId, student: REAL_STUDENT, ...staffEnrollmentWhere(request.user) },
       include: {
         student: { select: { id: true, name: true, email: true, photo: true } },
       },
@@ -402,7 +416,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       }
     }
 
-    if ((await notEnrolled(server, courseId, [studentId])).length) {
+    if ((await notEnrolled(server, courseId, [studentId], request.user)).length) {
       return reply.status(404).send({ success: false, message: 'Student is not enrolled in this course' });
     }
 
@@ -484,7 +498,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       }
     }
 
-    if ((await notEnrolled(server, courseId, [studentId])).length) {
+    if ((await notEnrolled(server, courseId, [studentId], request.user)).length) {
       return reply.status(404).send({ success: false, message: 'Student is not enrolled in this course' });
     }
 
@@ -530,7 +544,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       }
     }
 
-    const strangers = await notEnrolled(server, courseId, records.map((r) => r.studentId));
+    const strangers = await notEnrolled(server, courseId, records.map((r) => r.studentId), request.user);
     if (strangers.length) {
       return reply.status(400).send({ success: false, message: 'Some students are not enrolled in this course', data: { studentIds: strangers } });
     }
@@ -638,6 +652,8 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
     } else {
       where.student = REAL_STUDENT;
     }
+    // Self-paced students have no live lessons and are not the teacher's students
+    if (hidesSelfPaced(request.user)) where.student = { ...(where.student || {}), ...notSelfPacedIn(courseId) };
 
     const data = await server.prisma.attendance.findMany({
       where,
@@ -696,7 +712,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       }
     }
 
-    if ((await notEnrolled(server, courseId, [body.studentId])).length) {
+    if ((await notEnrolled(server, courseId, [body.studentId], request.user)).length) {
       return reply.status(400).send({ success: false, message: 'Student is not enrolled in this course' });
     }
 
@@ -738,7 +754,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
 
     // Manual grades + best quiz attempt per quiz + graded assignments (test students excluded
     // unless a specific student is requested). Derived rows have source QUIZ/ASSIGNMENT.
-    const data = await gradeFeed(server.prisma, { courseId, studentId, type, includeStudent: true });
+    const data = await gradeFeed(server.prisma, { courseId, studentId, type, includeStudent: true, hideSelfPaced: hidesSelfPaced(request.user) });
 
     return reply.send({ success: true, data });
   });
@@ -859,9 +875,9 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       }
     }
 
-    // Get enrolled students
+    // Get enrolled students (teachers: without self-paced students)
     const enrollments = await server.prisma.studentCourse.findMany({
-      where: { courseId, student: REAL_STUDENT },
+      where: { courseId, student: REAL_STUDENT, ...staffEnrollmentWhere(request.user) },
       include: {
         student: { select: { id: true, name: true } },
       },
@@ -950,6 +966,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
       where: {
         studentId: body.aboutStudentId,
         courseId: { in: teacherCourseIds },
+        AND: [NOT_SELF_PACED_ENROLLMENT],
       },
     });
 

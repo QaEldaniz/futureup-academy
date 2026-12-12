@@ -4,6 +4,8 @@ import { authFetch } from '@/lib/auth-fetch';
 import { useEffect, useState, useMemo } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
+import { useSelfPaced } from '@/hooks/useSelfPaced';
+import { SelfPacedNotice } from '@/components/lms/SelfPacedNotice';
 import { Calendar, Clock, MapPin, BookOpen } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -58,6 +60,7 @@ function getTodayDayIndex(): number {
 export default function StudentSchedulePage() {
   const { token } = useAuthStore();
   const { t, tField } = useLmsT();
+  const { selfPacedOnly } = useSelfPaced();
   const [schedules, setSchedules] = useState<ScheduleEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +110,9 @@ export default function StudentSchedulePage() {
     }
     return map;
   }, [schedules]);
+
+  // Self-paced study: no live lessons — explain instead of an empty page
+  if (selfPacedOnly) return <SelfPacedNotice titleKey="navSchedule" />;
 
   // Loading state
   if (loading) {

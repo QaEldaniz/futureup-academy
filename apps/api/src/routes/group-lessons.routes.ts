@@ -12,6 +12,9 @@ import {
  * Teacher LMS: per-group lesson order and access ("Уроки группы").
  * Registered under /api/teacher. Teachers manage only their courses (TeacherCourse), admins all.
  * Only real groups of the course: there is no "default" group (students without a group see no lessons).
+ * Self-paced groups (Group.selfPaced): teachers see them read-only (lesson order, flag) — no students, no
+ * changes (403 SELF_PACED); admins manage them as any group (opening a lesson there opens it for all its
+ * students, without deadlines; the per-student progression is utils/self-paced.ts).
  */
 
 async function hasCourseAccess(server: FastifyInstance, user: { id: string; type: string }, courseId: string) {
@@ -42,14 +45,25 @@ export async function groupLessonRoutes(server: FastifyInstance) {
       reply.status(404).send({ success: false, message: 'Course not found' });
       return null;
     }
-    if (rawGroupId === undefined) return { courseId, groupId: '' };
+    if (rawGroupId === undefined) return { courseId, groupId: '', selfPaced: false };
     // Legacy default groups (isDefault) are never addressable: lessons opened there reached nobody.
-    const g = await server.prisma.group.findFirst({ where: { id: rawGroupId, courseId, isDefault: false }, select: { id: true } });
+    const g = await server.prisma.group.findFirst({ where: { id: rawGroupId, courseId, isDefault: false }, select: { id: true, selfPaced: true } });
     if (!g) {
       reply.status(404).send({ success: false, message: 'Group not found in this course' });
       return null;
     }
-    return { courseId, groupId: g.id };
+    return { courseId, groupId: g.id, selfPaced: g.selfPaced };
+  }
+
+  /** resolve() + the self-paced rule: teachers can't change a self-paced group or see its students. */
+  async function resolveWritable(request: FastifyRequest, reply: FastifyReply) {
+    const r = await resolve(request, reply);
+    if (!r) return null;
+    if (r.selfPaced && request.user.type !== 'admin') {
+      reply.status(403).send({ success: false, code: 'SELF_PACED', message: 'Self-paced groups are managed by the school administration' });
+      return null;
+    }
+    return r;
   }
 
   function journal(request: FastifyRequest, courseId: string, groupId: string, action: string, meta: Record<string, unknown>) {
@@ -83,7 +97,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
       server.prisma.groupQuizAccess.findMany({ where: { groupId } }),
       server.prisma.group.findUnique({
         where: { id: groupId },
-        select: { id: true, name: true, isDefault: true, startDate: true, endDate: true },
+        select: { id: true, name: true, isDefault: true, startDate: true, endDate: true, selfPaced: true },
       }),
     ]);
     const byId = new Map(lessons.map((l) => [l.id, l]));
@@ -137,7 +151,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
     const groups = await server.prisma.group.findMany({
       where: { courseId: r.courseId, isDefault: false },
       orderBy: { createdAt: 'asc' },
-      select: { id: true, name: true, isDefault: true, startDate: true, endDate: true },
+      select: { id: true, name: true, isDefault: true, startDate: true, endDate: true, selfPaced: true },
     });
     // Membership is per enrollment (StudentCourse.groupId); students without a group of the course are not counted
     const enrolled = await server.prisma.studentCourse.findMany({
@@ -148,7 +162,8 @@ export async function groupLessonRoutes(server: FastifyInstance) {
     for (const e of enrolled) counts.set(e.groupId!, (counts.get(e.groupId!) || 0) + 1);
     return reply.send({
       success: true,
-      data: groups.map((g) => ({ ...g, studentCount: counts.get(g.id) || 0 })),
+      // a self-paced group is listed for teachers with its flag only (its students are not theirs)
+      data: groups.map((g) => ({ ...g, studentCount: g.selfPaced && request.user.type !== 'admin' ? null : counts.get(g.id) || 0 })),
     });
   });
 
@@ -162,7 +177,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
   // GET /courses/:courseId/lesson-groups/:groupId/students — read-only list of the group's students
   // (teachers see groups of their courses; groups are created/edited only in the admin panel)
   server.get('/courses/:courseId/lesson-groups/:groupId/students', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
-    const r = await resolve(request, reply);
+    const r = await resolveWritable(request, reply);
     if (!r) return;
     const rows = await server.prisma.studentCourse.findMany({
       where: { courseId: r.courseId, groupId: r.groupId, student: REAL_STUDENT },
@@ -179,7 +194,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
   // PUT /courses/:courseId/lesson-groups/:groupId/order — { lessonIds: [...] } new order
   // (lessons of the course missing from the list keep their relative order after the listed ones)
   server.put('/courses/:courseId/lesson-groups/:groupId/order', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
-    const r = await resolve(request, reply);
+    const r = await resolveWritable(request, reply);
     if (!r) return;
     const ids = idList((request.body as { lessonIds?: unknown })?.lessonIds);
     if (!ids || ids.length === 0) return reply.status(400).send({ success: false, message: 'lessonIds must be a non-empty array' });
@@ -197,7 +212,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
 
   // POST /courses/:courseId/lesson-groups/:groupId/order/reset — back to the course order (Lesson.order)
   server.post('/courses/:courseId/lesson-groups/:groupId/order/reset', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
-    const r = await resolve(request, reply);
+    const r = await resolveWritable(request, reply);
     if (!r) return;
     await syncGroupLessons(server.prisma, r.groupId, r.courseId);
     const lessons = await server.prisma.lesson.findMany({
@@ -214,7 +229,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
   //   { next: true }             — open the first closed lesson in group order
   //   { upToLessonId: "..." }    — open every lesson up to and including this one (group order)
   server.post('/courses/:courseId/lesson-groups/:groupId/open', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
-    const r = await resolve(request, reply);
+    const r = await resolveWritable(request, reply);
     if (!r) return;
     const body = (request.body || {}) as { lessonIds?: unknown; next?: boolean; upToLessonId?: string };
     const rows = await syncGroupLessons(server.prisma, r.groupId, r.courseId);
@@ -255,7 +270,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
   // PUT /courses/:courseId/lesson-groups/:groupId/lessons/:lessonId/due — { dueAt: "YYYY-MM-DD" | ISO | null }
   // Deadline of the lesson's assignments for this group (null = no deadline). An assignment's own dueDate wins.
   server.put('/courses/:courseId/lesson-groups/:groupId/lessons/:lessonId/due', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
-    const r = await resolve(request, reply);
+    const r = await resolveWritable(request, reply);
     if (!r) return;
     const { lessonId } = request.params as { lessonId: string };
     const dueAt = parseDueInput((request.body as { dueAt?: unknown } | undefined)?.dueAt);
@@ -270,7 +285,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
   // POST /courses/:courseId/lesson-groups/:groupId/close — { lessonIds: [...] } or { all: true }
   // (the lesson's deadline is kept: closing is often temporary, and reopening refreshes a past deadline)
   server.post('/courses/:courseId/lesson-groups/:groupId/close', { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
-    const r = await resolve(request, reply);
+    const r = await resolveWritable(request, reply);
     if (!r) return;
     const body = (request.body || {}) as { lessonIds?: unknown; all?: boolean };
     const rows = await syncGroupLessons(server.prisma, r.groupId, r.courseId);
@@ -298,7 +313,7 @@ export async function groupLessonRoutes(server: FastifyInstance) {
   // POST /courses/:courseId/lesson-groups/:groupId/quizzes/:quizId/(open|close) — module exams (EXAM without lesson)
   for (const action of ['open', 'close'] as const) {
     server.post(`/courses/:courseId/lesson-groups/:groupId/quizzes/:quizId/${action}`, { preHandler: [adminOrTeacherAuth] }, async (request, reply) => {
-      const r = await resolve(request, reply);
+      const r = await resolveWritable(request, reply);
       if (!r) return;
       const { quizId } = request.params as { quizId: string };
       const quiz = await server.prisma.quiz.findFirst({ where: { id: quizId, courseId: r.courseId }, select: { id: true, kind: true, lessonId: true, title: true } });

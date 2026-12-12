@@ -38,6 +38,8 @@ interface Assignment {
   isActive: boolean;
   /** «Доп.»: extra work, not required */
   isOptional: boolean;
+  /** «Если вы учитесь самостоятельно»: shown only to self-paced students */
+  soloNote?: string | null;
   teacher: { id: string; nameAz: string; nameRu: string; nameEn: string } | null;
   lessonNumber?: string | null;
   _count: { submissions: number };
@@ -60,6 +62,28 @@ interface Submission {
   student: { id: string; name: string; email: string; photo: string | null };
   submittedAt: string | null;
   gradedAt: string | null;
+  /** self-paced groups (admins only see them): graded by the AI grader / AI state of this version */
+  gradedByAi?: boolean;
+  gradedByType?: 'ai' | 'teacher' | 'admin' | null;
+  aiState?: 'PENDING' | 'DONE' | 'RETURNED' | 'FAILED' | null;
+}
+
+/** «ИИ» badge of an AI-graded submission (admin can override with the usual grade dialog). */
+function AiBadge({ sub }: { sub: Submission }) {
+  const { t } = useLmsT();
+  if (sub.gradedByAi) {
+    return <span title={t('aiGradedTitle')} className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">{t('aiGradedBadge')}</span>;
+  }
+  if (sub.aiState === 'FAILED') {
+    return <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300">{t('aiFailedBadge')}</span>;
+  }
+  if (sub.aiState === 'PENDING') {
+    return <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300">{t('aiPendingBadge')}</span>;
+  }
+  if (!sub.gradedByAi && (sub.gradedByType === 'admin' || sub.gradedByType === 'teacher') && (sub.status === 'GRADED' || sub.status === 'RETURNED')) {
+    return <span className="text-[10px] text-gray-500 dark:text-gray-400">{t('gradedByLabel')}: {t(sub.gradedByType === 'admin' ? 'gradedByAdmin' : 'gradedByTeacher')}</span>;
+  }
+  return null;
 }
 
 interface AssignmentDetail extends Assignment {
@@ -491,6 +515,7 @@ export default function TeacherAssignmentsPage() {
                           <div className="flex flex-wrap items-center gap-2 mb-1">
                             <span className="font-medium text-sm text-gray-900 dark:text-white">{sub.student.name}</span>
                             <StatusBadge status={sub.status} />
+                            <AiBadge sub={sub} />
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
                             {sub.submittedAt && <span>{t('submitted')} {new Date(sub.submittedAt).toLocaleString()}</span>}
@@ -590,7 +615,7 @@ export default function TeacherAssignmentsPage() {
   );
 }
 
-type AssignmentFormData = { title: string; description: string; dueDate: string; maxScore: number; lessonId: string | null; isOptional: boolean };
+type AssignmentFormData = { title: string; description: string; dueDate: string; maxScore: number; lessonId: string | null; isOptional: boolean; soloNote: string | null };
 
 // ---- Assignment Form Modal ----
 function AssignmentFormModal({ assignment, lessons, saving, error, onSave, onClose }: {
@@ -614,6 +639,7 @@ function AssignmentFormModal({ assignment, lessons, saving, error, onSave, onClo
   const [maxScore, setMaxScore] = useState(assignment?.maxScore || 100);
   const [lessonId, setLessonId] = useState(assignment?.lessonId || '');
   const [isOptional, setIsOptional] = useState(!!assignment?.isOptional);
+  const [soloNote, setSoloNote] = useState(assignment?.soloNote || '');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -695,6 +721,18 @@ function AssignmentFormModal({ assignment, lessons, saving, error, onSave, onClo
               <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t('asgOptionalToggleHint')}</span>
             </span>
           </label>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('soloNoteLabel')}</label>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{t('soloNoteHint')}</p>
+            <textarea
+              value={soloNote}
+              onChange={(e) => setSoloNote(e.target.value)}
+              rows={3}
+              maxLength={20000}
+              data-testid="asg-solo-note"
+              className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
+            />
+          </div>
         </div>
 
         {error && <p className="mt-4 p-3 rounded-xl bg-red-50 dark:bg-red-900/20 text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>}
@@ -705,7 +743,7 @@ function AssignmentFormModal({ assignment, lessons, saving, error, onSave, onClo
           </button>
           <button
             // Deadline is sent as an absolute time (the input value is local time)
-            onClick={() => onSave({ title, description, dueDate: dueDate ? new Date(dueDate).toISOString() : '', maxScore, lessonId: lessonId || null, isOptional })}
+            onClick={() => onSave({ title, description, dueDate: dueDate ? new Date(dueDate).toISOString() : '', maxScore, lessonId: lessonId || null, isOptional, soloNote: soloNote.trim() || null })}
             disabled={saving || !title.trim()}
             className="px-4 py-2.5 text-sm font-medium bg-primary-600 text-white rounded-xl hover:bg-primary-700 disabled:opacity-50 flex items-center gap-2"
           >

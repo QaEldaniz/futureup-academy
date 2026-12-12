@@ -29,6 +29,9 @@ interface CourseEnrollment {
   // First lesson (group order) opened by the teacher and not completed yet
   nextLesson?: { id: string; titleEn: string; titleAz: string; titleRu: string } | null;
   openLessons?: number;
+  // Self-paced group: lessons unlock one by one; soft recommended pace (no deadlines)
+  selfPaced?: boolean;
+  pace?: { lessonsPerWeek: number; expected: number; completed: number; total: number; status: 'on_track' | 'behind'; weeksLeft: number } | null;
 }
 
 export default function StudentDashboard() {
@@ -165,6 +168,18 @@ export default function StudentDashboard() {
                 ) : enrollment.openLessons === 0 ? (
                   <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">🔒 {t('noOpenLessonsYet')}</p>
                 ) : null}
+                {/* Self-paced: recommended pace hint (soft, no deadlines) */}
+                {enrollment.selfPaced && enrollment.pace && (
+                  <p
+                    className={`mt-2 text-xs rounded-lg px-2 py-1 ${enrollment.pace.status === 'behind'
+                      ? 'bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300'
+                      : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300'}`}
+                  >
+                    {t('selfPacedPace', { n: enrollment.pace.lessonsPerWeek })}
+                    {' · '}
+                    {t('selfPacedPlan', { expected: enrollment.pace.expected, done: enrollment.pace.completed })}
+                  </p>
+                )}
                 {/* Continue button */}
                 <div className="flex items-center gap-2 mt-2 text-sm font-semibold text-primary-600 dark:text-primary-300">
                   <Play className="w-4 h-4" />

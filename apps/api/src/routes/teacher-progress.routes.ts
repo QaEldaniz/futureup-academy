@@ -5,19 +5,21 @@ import { isCourseStaff } from '../utils/live-access.js';
 import { REAL_STUDENT } from '../utils/lesson-access.js';
 import { parsePeriod } from '../utils/ceo-activity.js';
 import { buildProgressDetail, buildProgressReport } from '../utils/student-progress.js';
+import { hidesSelfPaced, staffEnrollmentWhere, type Viewer } from '../utils/self-paced.js';
 
 /**
  * Teacher «Student progress» of one course. Registered under /api/teacher.
  * Access: a teacher of the course (TeacherCourse) or an admin (as every teacher-course route).
  * Same report as the CEO page (utils/student-progress.ts), limited to the course; exposes only what the
  * teacher's student pages already show (name, e-mail, photo) — no phones, payments or AI conversation texts.
+ * Students of self-paced groups (Group.selfPaced) are not shown to teachers (admins see them).
  */
 export async function teacherProgressRoutes(server: FastifyInstance) {
   const prisma = server.prisma;
   const str = (v: unknown, max = 64) => (typeof v === 'string' && v.length > 0 && v.length <= max ? v : undefined);
 
-  async function enrollments(courseId: string, q: Record<string, string | undefined>) {
-    const where: Prisma.StudentCourseWhereInput = { courseId, student: REAL_STUDENT };
+  async function enrollments(courseId: string, q: Record<string, string | undefined>, viewer: Viewer) {
+    const where: Prisma.StudentCourseWhereInput = { courseId, student: REAL_STUDENT, ...staffEnrollmentWhere(viewer) };
     if (str(q.studentId)) where.studentId = q.studentId;
     // groupId=none → enrollments without a group
     if (q.groupId === 'none') where.groupId = null;
@@ -44,13 +46,20 @@ export async function teacherProgressRoutes(server: FastifyInstance) {
     }
     const course = await prisma.course.findUnique({
       where: { id: courseId },
-      select: { id: true, titleAz: true, titleRu: true, titleEn: true, groups: { where: { isDefault: false }, select: { id: true, name: true }, orderBy: { createdAt: 'asc' } } },
+      select: {
+        id: true, titleAz: true, titleRu: true, titleEn: true,
+        groups: {
+          where: { isDefault: false, ...(hidesSelfPaced(request.user) ? { selfPaced: false } : {}) },
+          select: { id: true, name: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
     });
     if (!course) return reply.status(404).send({ success: false, message: 'Course not found' });
     const q = request.query as Record<string, string | undefined>;
     const now = new Date();
     const range = parsePeriod(q, now);
-    const rows = await enrollments(courseId, { groupId: q.groupId, status: q.status });
+    const rows = await enrollments(courseId, { groupId: q.groupId, status: q.status }, request.user);
     const report = await buildProgressReport(prisma, rows, range, { now, sort: q.sort });
     const { groups, ...courseView } = course;
     return reply.send({ success: true, data: { range, course: courseView, groups, ...report } });
@@ -62,7 +71,7 @@ export async function teacherProgressRoutes(server: FastifyInstance) {
     if (!(await isCourseStaff(server, request.user, courseId))) {
       return reply.status(403).send({ success: false, message: 'Not assigned to this course' });
     }
-    const rows = await enrollments(courseId, { studentId, status: 'all' });
+    const rows = await enrollments(courseId, { studentId, status: 'all' }, request.user);
     if (!rows.length) return reply.status(404).send({ success: false, message: 'Student is not enrolled in this course' });
     const q = request.query as Record<string, string | undefined>;
     const now = new Date();
