@@ -83,7 +83,7 @@ export default function TeacherAttendancePage() {
       );
       const initRecords: Record<string, { status: string; note: string }> = {};
       studs.forEach((s: any) => {
-        initRecords[s.student.id] = existingMap.get(s.student.id) ?? { status: 'PRESENT', note: '' };
+        initRecords[s.student.id] = existingMap.get(s.student.id) ?? { status: '', note: '' }; // unmarked until the teacher picks a status
       });
       setRecords(initRecords);
     });
@@ -116,7 +116,8 @@ export default function TeacherAttendancePage() {
     try {
       const body = {
         date: selectedDate,
-        records: Object.entries(records).map(([studentId, rec]) => ({
+        // Only students the teacher actually marked; unmarked rows are not saved (no silent "present").
+        records: Object.entries(records).filter(([, rec]) => !!rec.status).map(([studentId, rec]) => ({
           studentId,
           status: rec.status,
           note: rec.note || undefined,
@@ -306,7 +307,7 @@ export default function TeacherAttendancePage() {
                   </thead>
                   <tbody>
                     {students.map((s) => {
-                      const rec = records[s.student.id] || { status: 'PRESENT', note: '' };
+                      const rec = records[s.student.id] || { status: '', note: '' };
                       return (
                         <tr key={s.student.id} className="border-b border-gray-100 dark:border-gray-800/50 last:border-0">
                           <td className="px-4 py-3">
@@ -364,7 +365,7 @@ export default function TeacherAttendancePage() {
             <div className="flex items-center gap-4">
               <button
                 onClick={handleSave}
-                disabled={saving}
+                disabled={saving || !Object.values(records).some((r) => !!r.status)}
                 className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 transition-colors"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
