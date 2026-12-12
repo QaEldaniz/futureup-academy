@@ -13,6 +13,7 @@ import {
   AssignmentFilter, AssignmentFilterCards, AssignmentLessonLink, AssignmentModal, AssignmentStatusBadge,
   StudentAssignment, canSubmit, isPending, matchesFilter, subStatus,
 } from '@/components/lms/StudentAssignment';
+import { OptionalBadge } from '@/components/lms/OptionalBadge';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -215,6 +216,7 @@ export default function StudentCourseAssignmentsPage() {
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <h3 className="font-semibold text-gray-900 dark:text-white break-words">{a.title}</h3>
                     <AssignmentStatusBadge a={a} />
+                    {a.isOptional && <OptionalBadge />}
                   </div>
                   <AssignmentLessonLink a={a} courseId={courseId} />
                   {a.description && (

@@ -19,12 +19,13 @@ async function checkLesson(server: FastifyInstance, courseId: string, lessonId: 
 
 /**
  * Sorts assignments in lesson order: by the lesson's index in `pos` (the student's group order, or the
- * course order for staff), then by creation inside a lesson. Assignments without a lesson (course-level
- * projects) go after all lesson assignments.
+ * course order for staff), then required before optional («Доп.»), then by creation inside a lesson.
+ * Assignments without a lesson (course-level projects) go after all lesson assignments.
  */
-function byLessonOrder<T extends { lessonId: string | null; createdAt: Date }>(items: T[], pos: Map<string, number>): T[] {
+function byLessonOrder<T extends { lessonId: string | null; createdAt: Date; isOptional?: boolean }>(items: T[], pos: Map<string, number>): T[] {
   const key = (a: T) => (a.lessonId && pos.has(a.lessonId) ? pos.get(a.lessonId)! : Number.MAX_SAFE_INTEGER);
-  return [...items].sort((a, b) => key(a) - key(b) || a.createdAt.getTime() - b.createdAt.getTime());
+  return [...items].sort((a, b) => key(a) - key(b) || Number(!!a.isOptional) - Number(!!b.isOptional)
+    || a.createdAt.getTime() - b.createdAt.getTime());
 }
 
 /** lessonId -> 0-based index in the student's group order. */
@@ -137,6 +138,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       lessonId?: string | null;
       dueDate?: string;
       maxScore?: number;
+      isOptional?: boolean;
     };
 
     if (!body.title) {
@@ -170,6 +172,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
         description: body.description || null,
         dueDate: body.dueDate ? new Date(body.dueDate) : null,
         maxScore: body.maxScore || 100,
+        isOptional: body.isOptional === true,
       },
       include: {
         teacher: { select: { id: true, nameAz: true, nameRu: true, nameEn: true } },
@@ -272,6 +275,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
       dueDate?: string | null;
       maxScore?: number;
       isActive?: boolean;
+      isOptional?: boolean;
     };
 
     // Verify teacher access (admin skips)
@@ -305,6 +309,7 @@ export async function assignmentRoutes(server: FastifyInstance) {
     if (body.dueDate !== undefined) updateData.dueDate = body.dueDate ? new Date(body.dueDate) : null;
     if (body.maxScore !== undefined) updateData.maxScore = body.maxScore;
     if (body.isActive !== undefined) updateData.isActive = body.isActive;
+    if (typeof body.isOptional === 'boolean') updateData.isOptional = body.isOptional;
 
     const assignment = await server.prisma.assignment.update({
       where: { id: assignmentId },
@@ -524,9 +529,10 @@ export async function assignmentRoutes(server: FastifyInstance) {
       for (const a of byLessonOrder(visible, groupPositions(access))) data.push(forStudent(a, numbers, access));
     }
 
-    // Optional status filter (pending = needs the student's work: not submitted or returned for revision)
+    // Optional status filter (pending = needs the student's work: not submitted or returned for revision;
+    // optional «Доп.» assignments are never pending / overdue)
     const st = (d: (typeof data)[number]) => d.submission?.status || 'NOT_SUBMITTED';
-    const filtered = status === 'pending' ? data.filter((d) => ['NOT_SUBMITTED', 'RETURNED'].includes(st(d)))
+    const filtered = status === 'pending' ? data.filter((d) => !d.isOptional && ['NOT_SUBMITTED', 'RETURNED'].includes(st(d)))
       : status === 'submitted' ? data.filter((d) => AWAITING_GRADE.includes(st(d)))
       : status === 'graded' ? data.filter((d) => st(d) === 'GRADED')
       : status === 'overdue' ? data.filter((d) => d.isOverdue)

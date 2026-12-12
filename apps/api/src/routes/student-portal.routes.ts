@@ -5,6 +5,7 @@ import { logServerEvent } from '../utils/events.js';
 import { studentAccess, lessonNumbers, LOCKED_MESSAGE, progressFromAccess, GroupProgress } from '../utils/lesson-access.js';
 import { gradeFeed, gradeAverage } from '../utils/grade-feed.js';
 import { studentDeadline } from '../utils/deadlines.js';
+import { studentTodo } from '../utils/student-todo.js';
 import { recordStudySafe, habitView } from '../utils/habit.js';
 
 /** XP for completing a lesson. */
@@ -50,6 +51,14 @@ export async function studentPortalRoutes(server: FastifyInstance) {
     }
 
     return reply.send({ success: true, data: student });
+  });
+
+  // GET /todo?limit= — «Сделать сейчас»: required assignments not handed in / returned + unpassed quizzes of
+  // opened lessons, across the active courses (utils/student-todo.ts). limit 1..20, default 5.
+  server.get('/todo', async (request, reply) => {
+    const q = request.query as { limit?: string };
+    const limit = Math.min(20, Math.max(1, Number.parseInt(q.limit || '', 10) || 5));
+    return reply.send({ success: true, data: await studentTodo(server.prisma, request.user.id, { limit }) });
   });
 
   // GET /courses — my courses with progress
@@ -239,11 +248,12 @@ export async function studentPortalRoutes(server: FastifyInstance) {
           select: { id: true, titleAz: true, titleRu: true, titleEn: true },
         },
         // The lesson's own homework and quiz, with this student's status
+        // required first, then optional («Доп.»), each in creation order
         assignments: {
           where: { isActive: true },
-          orderBy: { createdAt: 'asc' },
+          orderBy: [{ isOptional: 'asc' }, { createdAt: 'asc' }],
           select: {
-            id: true, title: true, dueDate: true, maxScore: true,
+            id: true, title: true, dueDate: true, maxScore: true, isOptional: true,
             submissions: { where: { studentId: id }, select: { status: true, grade: true } },
           },
         },
@@ -298,7 +308,7 @@ export async function studentPortalRoutes(server: FastifyInstance) {
         ...lessonForStudent,
         // dueDate = effective deadline for the student's group (assignment's own ?? the group's lesson deadline)
         assignments: lesson.assignments.map((a) => ({
-          ...a, ...studentDeadline({ dueDate: a.dueDate, lessonId }, access, a.submissions[0]?.status),
+          ...a, ...studentDeadline({ dueDate: a.dueDate, lessonId, isOptional: a.isOptional }, access, a.submissions[0]?.status),
         })),
         number: numbers.get(lessonId) || String(lesson.order),
         // Lesson quizzes follow the lesson (already open here)

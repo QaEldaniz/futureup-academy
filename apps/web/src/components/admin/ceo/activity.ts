@@ -12,7 +12,9 @@ export interface TimeStat {
   lastSeenAt: string | null; lastWebAt: string | null; lastMobileAt: string | null;
 }
 
-export type RiskReason = 'never_logged_in' | 'inactive' | 'attendance' | 'grade' | 'overdue';
+export type RiskReason = 'never_logged_in' | 'inactive' | 'low_work' | 'attendance' | 'grade' | 'overdue';
+/** What «low_work» was judged on (courses running long enough; required assignments only). */
+export interface RiskWork { quizzesDone: number; quizzesTotal: number; assignmentsSubmitted: number; assignmentsTotal: number }
 export type RiskLevel = 'ok' | 'medium' | 'high';
 
 export interface CourseActivity {
@@ -23,9 +25,12 @@ export interface CourseActivity {
   quizAvg: number | null; quizzesDone: number; quizzesPassed: number; quizzesTotal: number;
   assignmentAvg: number | null; assignmentsSubmitted: number; assignmentsGraded: number; assignmentsPending: number;
   assignmentsTotal: number; assignmentsOverdue: number;
+  /** optional («Доп.») assignments: not in the required totals above */
+  assignmentsOptionalTotal: number; assignmentsOptionalSubmitted: number;
   journalAvg: number | null; journalCount: number; overall: number | null;
   aiQuestions: number; bugReports: number; bugReportsFound: number;
   attendance: AttendanceCounts;
+  running: boolean;
 }
 
 /**
@@ -40,14 +45,18 @@ export interface ProgressRow<S = CeoStudent> {
   neverLoggedIn: boolean;
   lessons: { opened: number; completed: number; percent: number | null };
   quizzes: { avg: number | null; done: number; passed: number; total: number };
-  assignments: { avg: number | null; submitted: number; total: number; overdue: number; pendingReview: number };
+  /** required assignments; optional («Доп.») ones separately */
+  assignments: {
+    avg: number | null; submitted: number; total: number; overdue: number; pendingReview: number;
+    optionalTotal: number; optionalSubmitted: number;
+  };
   /** questions to the AI tutor in the period */
   ai: { questions: number };
   /** FutureMart bug reports (all time); found = teacher verdict, else the automatic one */
   bugReports: { total: number; found: number };
   overall: number | null;
   attendance: AttendanceCounts;
-  risk: { level: RiskLevel; reasons: RiskReason[] };
+  risk: { level: RiskLevel; reasons: RiskReason[]; work?: RiskWork };
 }
 
 export type StudentActivityRow = ProgressRow<CeoStudent>;
@@ -72,7 +81,8 @@ export interface ActivityDetail {
   courses: Array<{ course: LocalizedTitle; group: { id: string; name: string } | null; status: string }>;
   days: Array<{ date: string; webSeconds: number; mobileSeconds: number; activeSeconds: number; totalSeconds: number; quizzes: number; assignments: number; attendance: string | null }>;
   quizzes: Array<{ id: string; title: string; courseId: string; kind: string; passingScore: number; best: number | null; attempts: number; lastAt: string | null; passed: boolean | null }>;
-  assignments: Array<{ id: string; title: string; courseId: string; dueDate: string | null; maxScore: number; status: string; submittedAt: string | null; grade: number | null; percent: number | null; pendingReview?: boolean; overdue: boolean }>;
+  /** dueDate = the assignment's own; effectiveDueDate = own ?? the group's lesson deadline */
+  assignments: Array<{ id: string; title: string; courseId: string; dueDate: string | null; effectiveDueDate?: string | null; isOptional?: boolean; maxScore: number; status: string; submittedAt: string | null; grade: number | null; percent: number | null; pendingReview?: boolean; overdue: boolean }>;
   attendance: Array<{ date: string; status: string; courseId: string }>;
 }
 

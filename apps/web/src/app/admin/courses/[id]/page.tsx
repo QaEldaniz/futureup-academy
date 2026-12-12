@@ -1,5 +1,6 @@
 'use client';
 
+import { OptionalBadge } from '@/components/lms/OptionalBadge';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -413,7 +414,7 @@ function AssignmentsTab({ courseId }: { courseId: string }) {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {rows.map((a) => (
                 <tr key={a.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 cursor-pointer" onClick={() => setOpen(a)}>
-                  <td className={td}><p className="font-medium text-gray-900 dark:text-white">{a.title}</p></td>
+                  <td className={td}><p className="font-medium text-gray-900 dark:text-white">{a.title}{a.isOptional && <OptionalBadge className="ml-1.5 align-middle" />}</p></td>
                   <td className={td}>{a.lesson ? tField(a.lesson, 'title') : '—'}</td>
                   <td className={td}>{a.dueDate ? new Date(a.dueDate).toLocaleDateString() : '—'}</td>
                   <td className={td}>{a.submitted}</td>

@@ -92,7 +92,16 @@ export default function TeacherStudentProgressPage() {
   const dur = (s: number) => duration(s, t('spHours'), t('spMin'));
   const seen = (iso: string | null) => (iso ? shortDate(iso) : t('spNever'));
   const riskLabel = (r: Row) => ({ ok: t('spRiskOk'), medium: t('spRiskMedium'), high: t('spRiskHigh') }[r.risk.level]);
-  const reasons = (r: Row) => r.risk.reasons.map((x) => t(`spRisk_${x}`)).join(', ');
+  // «почти ничего не сделал (тесты 0/12, задания 0/20)»
+  const reasonText = (r: Row, x: Row['risk']['reasons'][number]) => {
+    const w = r.risk.work;
+    return x === 'low_work' && w
+      ? `${t('spRisk_low_work')} (${t('spLowWorkDetail', { q: w.quizzesDone, qt: w.quizzesTotal, a: w.assignmentsSubmitted, at: w.assignmentsTotal })})`
+      : t(`spRisk_${x}`);
+  };
+  const reasons = (r: Row) => r.risk.reasons.map((x) => reasonText(r, x)).join(', ');
+  const optional = (r: Row) => (r.assignments.optionalTotal > 0
+    ? t('spOptionalN', { done: r.assignments.optionalSubmitted, n: r.assignments.optionalTotal }) : null);
   const open = (r: Row) => router.push(`/lms/teacher/courses/${courseId}/students/${r.student.id}`);
   const showBugs = !!rows?.some((r) => r.bugReports.total > 0);
   const groupName = (r: Row) => r.courses[0]?.group?.name || t('spNoGroup');
@@ -212,6 +221,7 @@ export default function TeacherStudentProgressPage() {
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className="font-semibold text-gray-900 dark:text-white">{r.assignments.submitted}/{r.assignments.total}</span>
                       <span className={cn(muted, 'block')}>{t('spAvg')} <span className={scoreClass(r.assignments.avg)}>{pct(r.assignments.avg)}</span></span>
+                      {optional(r) && <span className={cn(muted, 'block')}>{optional(r)}</span>}
                       {r.assignments.pendingReview > 0 && <span className="block text-[11px] text-amber-700 dark:text-amber-400">{r.assignments.pendingReview} {t('spToReview')}</span>}
                     </td>
                     <td className={cn('px-3 py-3 whitespace-nowrap font-semibold', r.assignments.overdue ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400')}>{r.assignments.overdue}</td>
@@ -269,6 +279,7 @@ export default function TeacherStudentProgressPage() {
                   <span className={attendanceClass(r.attendance.percent)}>{t('spAttendance')}: {pct(r.attendance.percent)}</span>
                   {r.assignments.overdue > 0 && <span className="text-red-700 dark:text-red-400">{t('spOverdue')}: {r.assignments.overdue}</span>}
                   {r.assignments.pendingReview > 0 && <span className="text-amber-700 dark:text-amber-400">{r.assignments.pendingReview} {t('spToReview')}</span>}
+                  {optional(r) && <span>{optional(r)}</span>}
                   <span>{t('spAi')}: {r.ai.questions}</span>
                   {r.bugReports.total > 0 && <span>{t('spBugs')}: {r.bugReports.found}/{r.bugReports.total}</span>}
                 </p>

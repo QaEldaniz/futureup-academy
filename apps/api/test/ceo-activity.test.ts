@@ -125,7 +125,7 @@ describe('GET /api/admin/ceo/activity', () => {
     expect(a.time.lastMobileAt).toBeTruthy();
     expect(a.lessons).toEqual({ opened: 2, completed: 1, percent: 50 });
     expect(a.quizzes).toEqual({ avg: 80, done: 1, passed: 1, total: 2 });
-    expect(a.assignments).toEqual({ avg: 50, submitted: 1, total: 3, overdue: 1, pendingReview: 0 });
+    expect(a.assignments).toEqual({ avg: 50, submitted: 1, total: 3, overdue: 1, pendingReview: 0, optionalTotal: 0, optionalSubmitted: 0 });
     // overall = mean(quiz 80, assignments 50) = 65
     expect(a.overall).toBe(65);
     // 30d: present 1, late 1, absent 1, excused 1 → (1+1)/3
@@ -138,7 +138,9 @@ describe('GET /api/admin/ceo/activity', () => {
     expect(b.time.totalSeconds).toBe(600);
     expect(b.quizzes).toEqual({ avg: 40, done: 1, passed: 0, total: 2 });
     expect(b.risk.level).toBe('high');
-    expect(b.risk.reasons).toEqual(['inactive', 'attendance', 'grade', 'overdue']);
+    // 2 overdue assignments: below the «3+ overdue» threshold
+    expect(b.assignments.overdue).toBe(2);
+    expect(b.risk.reasons).toEqual(['inactive', 'attendance', 'grade']);
 
     expect(summary).toMatchObject({
       students: 2, activeStudents: 2, totalSeconds: 6000, mobileSeconds: 2400, webSeconds: 3600, unsplitSeconds: 2400, atRisk: 2,

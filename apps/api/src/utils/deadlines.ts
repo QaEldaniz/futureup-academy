@@ -27,7 +27,7 @@ export function endOfBakuDay(d: Date, plusDays = 0): Date {
 /** Deadline given to a lesson when it is opened for a group. */
 export const defaultLessonDueAt = (openedAt: Date) => endOfBakuDay(openedAt, LESSON_DUE_DAYS);
 
-type AssignmentLike = { dueDate: Date | null; lessonId: string | null };
+type AssignmentLike = { dueDate: Date | null; lessonId: string | null; isOptional?: boolean };
 type AccessLike = Pick<StudentAccess, 'ordered'> | null | undefined;
 
 /** Effective deadline of an assignment for a student whose lesson access is `access`. */
@@ -45,6 +45,7 @@ export function isOverdue(due: Date | null, submissionStatus: string | null | un
 /**
  * Student-facing deadline fields of an assignment: `dueDate` = effective deadline, `ownDueDate` = the
  * assignment's own dueDate, `dueSource` = where the deadline comes from, `isOverdue`.
+ * An optional («Доп.») assignment keeps its deadline but is never overdue (it is not required work).
  */
 export function studentDeadline(a: AssignmentLike, access: AccessLike, submissionStatus?: string | null, now = new Date()) {
   const due = effectiveDueDate(a, access);
@@ -52,7 +53,7 @@ export function studentDeadline(a: AssignmentLike, access: AccessLike, submissio
     dueDate: due,
     ownDueDate: a.dueDate,
     dueSource: (a.dueDate ? 'assignment' : due ? 'group' : null) as 'assignment' | 'group' | null,
-    isOverdue: isOverdue(due, submissionStatus, now),
+    isOverdue: !a.isOptional && isOverdue(due, submissionStatus, now),
   };
 }
 

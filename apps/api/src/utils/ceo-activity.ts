@@ -89,26 +89,65 @@ export function attendancePercent(a: AttendanceCounts): number | null {
 export const RISK_INACTIVE_DAYS = 7;
 export const RISK_ATTENDANCE = 70;
 export const RISK_OVERALL = 60;
-export const RISK_OVERDUE = 2;
+export const RISK_OVERDUE = 3;
+/** «Almost nothing done»: less than this share of the available quizzes AND of the required assignments. */
+export const RISK_LOW_WORK_SHARE = 0.1;
+/** The work is judged once the group's first lesson was opened this many days ago … */
+export const RISK_RUNNING_DAYS = 7;
+/** … or this many lessons are opened for the group. */
+export const RISK_RUNNING_LESSONS = 5;
 
-export type RiskReason = 'never_logged_in' | 'inactive' | 'attendance' | 'grade' | 'overdue';
+export type RiskReason = 'never_logged_in' | 'inactive' | 'low_work' | 'attendance' | 'grade' | 'overdue';
+
+/** Available graded work of a student (required assignments only, see student-progress.ts). */
+export interface WorkStat { quizzesDone: number; quizzesTotal: number; assignmentsSubmitted: number; assignmentsTotal: number }
 
 /**
- * Simple risk flag: no activity 7+ days, attendance < 70%, overall < 60, 2+ overdue assignments.
- * A student who never logged in (no login, no activity at all) is always high risk; `never_logged_in`
- * replaces `inactive` then.
+ * Has the course been running long enough for the group to judge the student's work?
+ * `opened` = the lessons opened for the group (openedAt): 5+ lessons, or the first one opened 7+ days ago.
+ */
+export function courseRunning(opened: Array<{ openedAt: Date | null }>, now: Date = new Date()): boolean {
+  const at = opened.map((r) => r.openedAt?.getTime()).filter((x): x is number => x !== undefined);
+  if (at.length >= RISK_RUNNING_LESSONS) return true;
+  return at.length > 0 && now.getTime() - Math.min(...at) >= RISK_RUNNING_DAYS * DAY_MS;
+}
+
+/** Less than 10% of the available quizzes and of the required assignments done (and there is work to do). */
+export function lowWork(w: WorkStat | null | undefined): boolean {
+  if (!w || w.quizzesTotal + w.assignmentsTotal === 0) return false;
+  const low = (done: number, total: number) => total === 0 || done / total < RISK_LOW_WORK_SHARE;
+  return low(w.quizzesDone, w.quizzesTotal) && low(w.assignmentsSubmitted, w.assignmentsTotal);
+}
+
+/**
+ * Risk flag of a student:
+ * - never logged in (no login, no activity at all) → always high (`never_logged_in` replaces `inactive`
+ *   and `low_work`);
+ * - no activity 7+ days → `inactive`;
+ * - `work` given (only courses running long enough, see courseRunning) and less than 10% of the available
+ *   quizzes AND of the required assignments done → `low_work` («почти ничего не сделал»); nothing done at all
+ *   (0 quizzes and 0 assignments) → high by itself;
+ * - attendance < 70% (no attendance marks = null = not judged, neither good nor bad) → `attendance`;
+ * - overall < 60 → `grade`; 3+ overdue required assignments → `overdue`.
+ * Level: high when never logged in, nothing done at all, or 2+ reasons; medium with 1 reason; ok otherwise.
  */
 export function riskOf(
-  s: { lastSeenAt: Date | null; attendancePercent: number | null; overall: number | null; overdue: number; neverLoggedIn?: boolean },
+  s: {
+    lastSeenAt: Date | null; attendancePercent: number | null; overall: number | null; overdue: number;
+    neverLoggedIn?: boolean; work?: WorkStat | null;
+  },
   now: Date = new Date(),
 ): { level: 'ok' | 'medium' | 'high'; reasons: RiskReason[] } {
   const reasons: RiskReason[] = [];
   if (s.neverLoggedIn) reasons.push('never_logged_in');
   else if (!s.lastSeenAt || now.getTime() - s.lastSeenAt.getTime() >= RISK_INACTIVE_DAYS * DAY_MS) reasons.push('inactive');
+  const low = !s.neverLoggedIn && lowWork(s.work);
+  if (low) reasons.push('low_work');
   if (s.attendancePercent !== null && s.attendancePercent < RISK_ATTENDANCE) reasons.push('attendance');
   if (s.overall !== null && s.overall < RISK_OVERALL) reasons.push('grade');
   if (s.overdue >= RISK_OVERDUE) reasons.push('overdue');
-  const level = s.neverLoggedIn || reasons.length >= 2 ? 'high' : reasons.length === 1 ? 'medium' : 'ok';
+  const nothing = low && s.work!.quizzesDone === 0 && s.work!.assignmentsSubmitted === 0;
+  const level = s.neverLoggedIn || nothing || reasons.length >= 2 ? 'high' : reasons.length === 1 ? 'medium' : 'ok';
   return { level, reasons };
 }
 

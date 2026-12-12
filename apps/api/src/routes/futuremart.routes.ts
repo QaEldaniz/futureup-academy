@@ -221,8 +221,10 @@ export async function futuremartRoutes(server: FastifyInstance) {
           description: tpl.description,
           maxScore: 100,
           taskTemplateId: tpl.id,
+          // extra work from the task bank: «Доп.» by default (the teacher can make it required in the form)
+          isOptional: true,
         },
-        select: { id: true, title: true, lessonId: true, createdAt: true },
+        select: { id: true, title: true, lessonId: true, createdAt: true, isOptional: true },
       });
     } catch (err: any) {
       if (err?.code === 'P2002') {

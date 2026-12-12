@@ -94,7 +94,7 @@ describe('student progress report (CEO /activity)', () => {
     // available quizzes: L1 + free (L3 closed, exam not opened, practice never counted)
     expect(a.quizzes).toEqual({ avg: 90, done: 1, passed: 1, total: 2 });
     // available assignments: A1 + free; overdue only A1 (A3 is closed)
-    expect(a.assignments).toEqual({ avg: null, submitted: 1, total: 2, overdue: 1, pendingReview: 1 });
+    expect(a.assignments).toEqual({ avg: null, submitted: 1, total: 2, overdue: 1, pendingReview: 1, optionalTotal: 0, optionalSubmitted: 0 });
     expect(a.ai).toEqual({ questions: 2 });
     expect(a.bugReports).toEqual({ total: 3, found: 2 });
     expect(a.neverLoggedIn).toBe(false);

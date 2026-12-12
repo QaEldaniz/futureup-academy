@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuthStore } from '@/stores/auth';
 import { useLmsT } from '@/hooks/useLmsT';
 import { ClipboardCheck, CheckCircle2, ArrowRight } from 'lucide-react';
+import { OptionalBadge } from '@/components/lms/OptionalBadge';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -15,7 +16,7 @@ interface QueueItem {
   status: 'SUBMITTED' | 'LATE';
   submittedAt: string | null;
   student: { id: string; name: string; photo: string | null };
-  assignment: { id: string; title: string; maxScore: number };
+  assignment: { id: string; title: string; maxScore: number; isOptional?: boolean };
   course: Title;
   lesson: Title | null;
   group: { id: string; name: string } | null;
@@ -90,6 +91,7 @@ export function ReviewQueue() {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-gray-900 dark:text-white truncate">
                       <span className="font-semibold">{it.student.name}</span> · {it.assignment.title}
+                      {it.assignment.isOptional && <OptionalBadge className="ml-1.5 align-middle" />}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                       {tField(it.course, 'title')}{it.group ? ` · ${it.group.name}` : ''}

@@ -1208,6 +1208,9 @@ model Assignment {
   dueNotifiedFor DateTime?
   // FutureMart task bank: template this assignment was issued from («Выдать группе»), one assignment per template
   taskTemplateId String? @unique
+  // «Доп.» — extra work (e.g. issued from the FutureMart task bank): can be submitted and graded, but is not
+  // required (no overdue / pending / reminders / «Сделать сейчас», not in the required progress totals)
+  isOptional  Boolean  @default(false)
 
   course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   taskTemplate LessonTaskTemplate? @relation(fields: [taskTemplateId], references: [id], onDelete: SetNull)

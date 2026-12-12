@@ -17,6 +17,7 @@ import MarkdownEditor from '@/components/shared/MarkdownEditor';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 import { useLmsT } from '@/hooks/useLmsT';
 import { extractGoogleLinks, googleKindLabel } from '@/lib/google-links';
+import { OptionalBadge } from '@/components/lms/OptionalBadge';
 
 type Titled = { id: string; titleAz: string; titleRu: string; titleEn: string };
 type Named = { id: string; nameAz: string; nameRu: string; nameEn: string };
@@ -47,14 +48,16 @@ export interface StudentAssignment {
     gradedAt: string | null;
   } | null;
   isOverdue: boolean;
+  /** «Доп.»: extra work — never pending / overdue for the counters (the API sends isOverdue false) */
+  isOptional?: boolean;
   createdAt: string;
 }
 
 export type AssignmentFilter = 'all' | 'pending' | 'submitted' | 'graded' | 'overdue';
 
 export const subStatus = (a: StudentAssignment) => a.submission?.status || 'NOT_SUBMITTED';
-/** Needs the student's work: not submitted yet or returned for revision. */
-export const isPending = (a: StudentAssignment) => ['NOT_SUBMITTED', 'RETURNED'].includes(subStatus(a));
+/** Needs the student's work: not submitted yet or returned for revision (optional «Доп.» work never counts). */
+export const isPending = (a: StudentAssignment) => !a.isOptional && ['NOT_SUBMITTED', 'RETURNED'].includes(subStatus(a));
 export const canSubmit = (a: StudentAssignment) => subStatus(a) !== 'GRADED';
 
 export function matchesFilter(a: StudentAssignment, f: AssignmentFilter) {
@@ -62,7 +65,7 @@ export function matchesFilter(a: StudentAssignment, f: AssignmentFilter) {
   if (f === 'pending') return isPending(a);
   if (f === 'submitted') return st === 'SUBMITTED' || st === 'LATE';
   if (f === 'graded') return st === 'GRADED';
-  if (f === 'overdue') return a.isOverdue;
+  if (f === 'overdue') return a.isOverdue && !a.isOptional;
   return true;
 }
 
@@ -266,6 +269,7 @@ export function AssignmentModal({ a, courseId, readOnly, startWithForm, onSubmit
             <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white break-words">{a.title}</h3>
             <div className="flex flex-wrap items-center gap-2">
               <AssignmentStatusBadge a={a} />
+              {a.isOptional && <OptionalBadge />}
               <AssignmentLessonLink a={a} courseId={courseId} />
             </div>
           </div>

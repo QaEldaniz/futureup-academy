@@ -240,7 +240,7 @@ describe('task bank import + «Выдать группе»', () => {
     expect(r2.json().code).toBe('ALREADY_ISSUED');
     const rows = await app.prisma.assignment.findMany({ where: { courseId: course.id } });
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ lessonId: lessons[0].id, teacherId: teacher.id, maxScore: 100, description: 'Найти 3 бага' });
+    expect(rows[0]).toMatchObject({ lessonId: lessons[0].id, teacherId: teacher.id, maxScore: 100, description: 'Найти 3 бага', isOptional: true });
 
     const again = await app.inject({ method: 'GET', url: `/api/futuremart/lessons/${lessons[0].id}/tasks`, headers: t });
     expect(again.json().data.templates.find((x: any) => x.id === purple.id).issued.id).toBe(rows[0].id);

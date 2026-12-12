@@ -258,7 +258,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
           student: { select: { id: true, name: true, photo: true } },
           assignment: {
             select: {
-              id: true, title: true, courseId: true, maxScore: true,
+              id: true, title: true, courseId: true, maxScore: true, isOptional: true,
               course: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
               lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
             },
@@ -288,7 +288,7 @@ export async function teacherPortalRoutes(server: FastifyInstance) {
           status: r.status,
           submittedAt: r.submittedAt,
           student: r.student,
-          assignment: { id: r.assignment.id, title: r.assignment.title, maxScore: r.assignment.maxScore },
+          assignment: { id: r.assignment.id, title: r.assignment.title, maxScore: r.assignment.maxScore, isOptional: r.assignment.isOptional },
           course: r.assignment.course,
           lesson: r.assignment.lesson,
           group: groupOf.get(`${r.student.id}:${r.assignment.courseId}`) ?? null,

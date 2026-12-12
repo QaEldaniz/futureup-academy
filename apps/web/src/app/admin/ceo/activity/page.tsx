@@ -301,6 +301,7 @@ export default function CeoActivityPage() {
                       <span className="block text-[11px] text-gray-500 dark:text-gray-400">{r.assignments.submitted}/{r.assignments.total} {t.done}</span>
                       {r.assignments.overdue > 0 && <span className="block text-[11px] text-red-700 dark:text-red-400">{r.assignments.overdue} {t.overdue}</span>}
                       {r.assignments.pendingReview > 0 && <span className="block text-[11px] text-amber-700 dark:text-amber-400">{r.assignments.pendingReview} {t.pendingReview}</span>}
+                      {r.assignments.optionalTotal > 0 && <span className="block text-[11px] text-gray-500 dark:text-gray-400">{t.optionalN}: {r.assignments.optionalSubmitted}/{r.assignments.optionalTotal}</span>}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap font-semibold text-gray-900 dark:text-white">{r.ai.questions}</td>
                     {showBugs && (

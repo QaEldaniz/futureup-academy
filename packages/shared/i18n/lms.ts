@@ -1641,13 +1641,59 @@ const translations: Record<string, Record<LmsLocale, string>> = {
   spRisk_inactive: { en: 'no activity for 7+ days', az: '7+ gün fəallıq yoxdur', ru: 'нет активности 7+ дней' },
   spRisk_attendance: { en: 'attendance < 70%', az: 'davamiyyət < 70%', ru: 'посещаемость < 70%' },
   spRisk_grade: { en: 'overall < 60', az: 'yekun < 60', ru: 'итог < 60' },
-  spRisk_overdue: { en: '2+ overdue assignments', az: '2+ gecikmiş tapşırıq', ru: '2+ просроченных задания' },
+  spRisk_overdue: { en: '3+ overdue assignments', az: '3+ gecikmiş tapşırıq', ru: '3+ просроченных задания' },
+  spRisk_low_work: { en: 'has done almost nothing', az: 'demək olar ki, heç nə etməyib', ru: 'почти ничего не сделал' },
+  spLowWorkDetail: {
+    en: 'quizzes {q}/{qt}, assignments {a}/{at}',
+    az: 'testlər {q}/{qt}, tapşırıqlar {a}/{at}',
+    ru: 'тесты {q}/{qt}, задания {a}/{at}',
+  },
+  spOptionalN: { en: 'extra: {done}/{n}', az: 'əlavə: {done}/{n}', ru: 'доп.: {done}/{n}' },
 
   // ─── Grade / attendance charts (student & parent dashboards) ───
   avgGrade: { en: 'Avg Grade', az: 'Orta qiymət', ru: 'Средняя оценка' },
   gradesN: { en: '{n} grade(s)', az: '{n} qiymət', ru: 'оценок: {n}' },
   noGradeData: { en: 'No grade data yet', az: 'Hələ qiymət məlumatı yoxdur', ru: 'Данных об оценках пока нет' },
   noAttendanceData: { en: 'No attendance data yet', az: 'Hələ davamiyyət məlumatı yoxdur', ru: 'Данных о посещаемости пока нет' },
+
+  // ─── Optional («Доп.») assignments ───
+  asgOptionalBadge: { en: 'Optional', az: 'Əlavə', ru: 'Доп.' },
+  asgOptionalBadgeHint: {
+    en: 'Extra assignment: not required, but it is graded if you submit it',
+    az: 'Əlavə tapşırıq: məcburi deyil, amma təhvil versəniz, qiymətləndiriləcək',
+    ru: 'Дополнительное задание: необязательно, но если сдадите — оно будет оценено',
+  },
+  asgOptionalToggle: { en: 'Extra (optional)', az: 'Əlavə (məcburi deyil)', ru: 'Дополнительное (необязательное)' },
+  asgOptionalToggleHint: {
+    en: 'Students see an «Optional» badge; it does not count as overdue or pending, gets no deadline reminder and is not in the required progress totals. It can still be submitted and graded.',
+    az: 'Tələbələr «Əlavə» nişanını görür; gecikmiş və ya gözləyən sayılmır, son tarix xatırlatması göndərilmir, məcburi irəliləyiş göstəricilərinə daxil deyil. Yenə də təhvil verilə və qiymətləndirilə bilər.',
+    ru: 'Студенты видят метку «Доп.»; не считается просроченным или ожидающим, без напоминания о сроке и не входит в обязательные итоги прогресса. Его всё равно можно сдать и оценить.',
+  },
+
+  // ─── Grade dialog: the student's work ───
+  asgOpenWork: { en: 'Open the work', az: 'İşi aç', ru: 'Открыть работу' },
+  asgOpenFile: { en: 'Open the file', az: 'Faylı aç', ru: 'Открыть файл' },
+  asgStudentAnswer: { en: "Student's answer", az: 'Tələbənin cavabı', ru: 'Ответ студента' },
+  asgNoWorkContent: { en: 'The submission has no file, link or text', az: 'Təhvildə fayl, keçid və ya mətn yoxdur', ru: 'В сдаче нет файла, ссылки или текста' },
+
+  // ─── Student dashboard «Сделать сейчас» ───
+  todoTitle: { en: 'Do now', az: 'İndi et', ru: 'Сделать сейчас' },
+  todoHint: {
+    en: 'Required assignments and quizzes of your opened lessons, most urgent first',
+    az: 'Açılmış dərslərin məcburi tapşırıqları və testləri — ən təcili olanlar əvvəldə',
+    ru: 'Обязательные задания и тесты открытых уроков — самое срочное сверху',
+  },
+  todoEmpty: { en: 'All done! Nothing is waiting for you right now.', az: 'Hamısı hazırdır! Hazırda sizi gözləyən iş yoxdur.', ru: 'Всё сделано! Сейчас ничего не ждёт.' },
+  todoAssignment: { en: 'Assignment', az: 'Tapşırıq', ru: 'Задание' },
+  todoQuiz: { en: 'Quiz', az: 'Test', ru: 'Тест' },
+  todoReturned: { en: 'returned for revision', az: 'yenidən işləməyə qaytarılıb', ru: 'на доработку' },
+  todoQuizFailed: { en: 'not passed yet', az: 'hələ keçilməyib', ru: 'ещё не сдан' },
+  todoOverdue: { en: 'Overdue', az: 'Gecikmiş', ru: 'Просрочено' },
+  todoToday: { en: 'today', az: 'bu gün', ru: 'сегодня' },
+  todoTomorrow: { en: 'tomorrow', az: 'sabah', ru: 'завтра' },
+  todoDue: { en: 'due', az: 'son tarix', ru: 'до' },
+  todoMore: { en: '+{n} more', az: 'daha {n}', ru: 'ещё {n}' },
+  todoAllAssignments: { en: 'All assignments', az: 'Bütün tapşırıqlar', ru: 'Все задания' },
 };
 
 export default translations;

@@ -191,10 +191,10 @@ export function ActivityDrawer({ row, query, onClose }: { row: StudentActivityRo
                     {data.assignments.map((a) => (
                       <li key={a.id} className="py-2 flex items-center justify-between gap-3 text-sm">
                         <div className="min-w-0">
-                          <p className="text-gray-900 dark:text-white truncate">{a.title}</p>
+                          <p className="text-gray-900 dark:text-white truncate">{a.title}{a.isOptional && <span className="ml-1.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300">({t.optionalN})</span>}</p>
                           <p className="text-[11px] text-gray-500 dark:text-gray-400">
                             {multiCourse ? `${courseTitle(a.courseId)} · ` : ''}
-                            {a.dueDate ? `${t.due}: ${shortDate(a.dueDate)} · ` : ''}
+                            {(a.effectiveDueDate ?? a.dueDate) ? `${t.due}: ${shortDate((a.effectiveDueDate ?? a.dueDate)!)} · ` : ''}
                             <span className={a.overdue ? 'text-red-700 dark:text-red-400 font-medium' : ''}>
                               {a.status === 'NOT_SUBMITTED' ? (a.overdue ? t.overdue : t.notSubmitted) : a.pendingReview ? t.pendingReview : t.submitted}
                             </span>

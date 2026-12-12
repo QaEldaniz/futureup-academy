@@ -1,9 +1,10 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { bakuDateString } from './activity.js';
 import { assignmentOpen, effectiveGroupId, quizOpen, type StudentAccess } from './lesson-access.js';
+import { effectiveDueDate } from './deadlines.js';
 import {
   dateColumnRange, timeRange, daysBetween, addDays, emptyAttendance, addAttendance, attendancePercent, riskOf,
-  DEFAULT_PASS, type Period, type AttendanceCounts,
+  courseRunning, DEFAULT_PASS, type Period, type AttendanceCounts, type WorkStat,
 } from './ceo-activity.js';
 
 /**
@@ -15,6 +16,10 @@ import {
  *   student's group, or not linked to a lesson (EXAM without lesson: opened for the group). PRACTICE quizzes
  *   are not graded work and are never counted. Read-only: no lazy GroupLesson rows are created here
  *   (a missing row = closed, exactly what studentAccess() would create).
+ * - Optional («Доп.», Assignment.isOptional) assignments are not required work: they are not in
+ *   assignmentsTotal / assignmentsSubmitted / assignmentsOverdue (shown separately as assignmentsOptional*),
+ *   but their grades count in the average and their submissions in «pending review».
+ * - Overdue = not handed in after the EFFECTIVE deadline (assignment.dueDate ?? the group's lesson deadline).
  * - Finished quiz attempts: COMPLETED / TIMED_OUT / GRADED.
  * - Time, attendance and AI questions are for the period; lessons, quizzes, assignments, bug reports, overall
  *   are cumulative.
@@ -45,8 +50,11 @@ type Row = ProgressEnrollment<{ id: string; name: string }>;
 
 export interface GradeStat {
   quizAvg: number | null; quizzesDone: number; quizzesPassed: number; quizzesTotal: number;
+  /** required assignments only (assignmentsGraded / assignmentsPending / assignmentAvg: all) */
   assignmentAvg: number | null; assignmentsSubmitted: number; assignmentsGraded: number; assignmentsPending: number;
   assignmentsTotal: number; assignmentsOverdue: number;
+  /** optional («Доп.») assignments available / handed in */
+  assignmentsOptionalTotal: number; assignmentsOptionalSubmitted: number;
   journalAvg: number | null; journalCount: number; overall: number | null;
 }
 
@@ -64,6 +72,7 @@ const groupOf = (e: Row) => effectiveGroupId(e.courseId, e.groupId, e.group?.cou
 /**
  * Lesson / quiz access of every enrollment, read-only (no GroupLesson rows are created).
  * Same result as studentAccess() for real students: no group = nothing gated is open.
+ * `ordered` holds only the OPENED lessons (with openedAt / dueAt: effective deadlines, course start).
  */
 export async function accessOfEnrollments(prisma: PrismaClient, rows: Row[]): Promise<Map<string, StudentAccess>> {
   const groupIds = [...new Set(rows.map(groupOf).filter((g): g is string => !!g))];
@@ -71,13 +80,19 @@ export async function accessOfEnrollments(prisma: PrismaClient, rows: Row[]): Pr
     ? await Promise.all([
         prisma.groupLesson.findMany({
           where: { groupId: { in: groupIds }, openedAt: { not: null }, lesson: { isPublished: true } },
-          select: { groupId: true, lessonId: true },
+          select: { groupId: true, lessonId: true, position: true, openedAt: true, openedById: true, dueAt: true },
+          orderBy: { position: 'asc' },
         }),
         prisma.groupQuizAccess.findMany({ where: { groupId: { in: groupIds }, openedAt: { not: null } }, select: { groupId: true, quizId: true } }),
       ])
     : [[], []];
   const lessonsBy = new Map<string, Set<string>>();
-  for (const o of opened) lessonsBy.set(o.groupId, (lessonsBy.get(o.groupId) || new Set()).add(o.lessonId));
+  const rowsBy = new Map<string, StudentAccess['ordered']>();
+  for (const o of opened) {
+    lessonsBy.set(o.groupId, (lessonsBy.get(o.groupId) || new Set()).add(o.lessonId));
+    const { groupId, ...row } = o;
+    rowsBy.set(groupId, [...(rowsBy.get(groupId) || []), { ...row, open: true }]);
+  }
   const quizzesBy = new Map<string, Set<string>>();
   for (const o of quizAccess) quizzesBy.set(o.groupId, (quizzesBy.get(o.groupId) || new Set()).add(o.quizId));
   const out = new Map<string, StudentAccess>();
@@ -86,7 +101,7 @@ export async function accessOfEnrollments(prisma: PrismaClient, rows: Row[]): Pr
     out.set(key(e.studentId, e.courseId), {
       groupId: gid,
       noGroup: !gid,
-      ordered: [],
+      ordered: (gid && rowsBy.get(gid)) || [],
       openIds: (gid && lessonsBy.get(gid)) || new Set(),
       openQuizIds: (gid && quizzesBy.get(gid)) || new Set(),
     });
@@ -104,7 +119,7 @@ async function courseWork(prisma: PrismaClient, courseIds: string[]) {
     }),
     prisma.assignment.findMany({
       where: { courseId: { in: courseIds }, isActive: true },
-      select: { id: true, title: true, courseId: true, lessonId: true, dueDate: true, maxScore: true },
+      select: { id: true, title: true, courseId: true, lessonId: true, dueDate: true, maxScore: true, isOptional: true },
       orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }],
     }),
   ]);
@@ -176,14 +191,19 @@ export async function gradeStats(
     let submitted = 0;
     let pending = 0;
     let overdue = 0;
+    let optionalTotal = 0;
+    let optionalSubmitted = 0;
     const graded: number[] = [];
     for (const x of assignments) {
       const s = subs.get(x.id);
+      if (x.isOptional) optionalTotal++;
       if (!s) {
-        if (x.dueDate && x.dueDate < now) overdue++;
+        const due = x.isOptional ? null : effectiveDueDate(x, a);
+        if (due && due < now) overdue++;
         continue;
       }
-      submitted++;
+      if (x.isOptional) optionalSubmitted++;
+      else submitted++;
       if (s.grade !== null && x.maxScore > 0) graded.push(Math.min(100, (s.grade / x.maxScore) * 100));
       else if (s.grade === null && PENDING_STATUSES.has(s.status)) pending++;
     }
@@ -201,8 +221,10 @@ export async function gradeStats(
       assignmentsSubmitted: submitted,
       assignmentsGraded: graded.length,
       assignmentsPending: pending,
-      assignmentsTotal: assignments.length,
+      assignmentsTotal: assignments.length - optionalTotal,
       assignmentsOverdue: overdue,
+      assignmentsOptionalTotal: optionalTotal,
+      assignmentsOptionalSubmitted: optionalSubmitted,
       journalAvg: round1(journalAvg),
       journalCount: j.length,
       overall: round1(avg(parts)),
@@ -354,6 +376,7 @@ export async function buildProgressReport<S extends { id: string; name: string }
     const st = list[0].student;
     const courses = list.map((e) => {
       const k = key(e.studentId, e.courseId);
+      const acc = access.get(k)!;
       const a = attBy.get(k) || emptyAttendance();
       a.percent = attendancePercent(a);
       const b = bugs.get(k) || { total: 0, found: 0 };
@@ -367,6 +390,8 @@ export async function buildProgressReport<S extends { id: string; name: string }
         bugReports: b.total,
         bugReportsFound: b.found,
         attendance: a,
+        /** the group's course has been running long enough to judge the student's work (see courseRunning) */
+        running: courseRunning(acc.ordered, now),
       };
     });
     type C = (typeof courses)[number];
@@ -386,6 +411,15 @@ export async function buildProgressReport<S extends { id: string; name: string }
     const overall = round1(avg(courses.map((c) => c.overall).filter((x): x is number => x !== null)));
     const overdue = sum((c) => c.assignmentsOverdue);
     const { neverLoggedIn, ...t } = time.get(st.id)!;
+    // «almost nothing done» is judged only over courses that have been running long enough
+    const running = courses.filter((c) => c.running);
+    const work: WorkStat | null = running.length ? {
+      quizzesDone: running.reduce((s, c) => s + c.quizzesDone, 0),
+      quizzesTotal: running.reduce((s, c) => s + c.quizzesTotal, 0),
+      assignmentsSubmitted: running.reduce((s, c) => s + c.assignmentsSubmitted, 0),
+      assignmentsTotal: running.reduce((s, c) => s + c.assignmentsTotal, 0),
+    } : null;
+    const risk = riskOf({ lastSeenAt: t.lastSeenAt, attendancePercent: attendance.percent, overall, overdue, neverLoggedIn, work }, now);
     return {
       student: st,
       courses,
@@ -397,12 +431,14 @@ export async function buildProgressReport<S extends { id: string; name: string }
         avg: wavg((c) => c.assignmentAvg, (c) => c.assignmentsGraded),
         submitted: sum((c) => c.assignmentsSubmitted), total: sum((c) => c.assignmentsTotal), overdue,
         pendingReview: sum((c) => c.assignmentsPending),
+        optionalTotal: sum((c) => c.assignmentsOptionalTotal), optionalSubmitted: sum((c) => c.assignmentsOptionalSubmitted),
       },
       ai: { questions: sum((c) => c.aiQuestions) },
       bugReports: { total: sum((c) => c.bugReports), found: sum((c) => c.bugReportsFound) },
       overall,
       attendance,
-      risk: riskOf({ lastSeenAt: t.lastSeenAt, attendancePercent: attendance.percent, overall, overdue, neverLoggedIn }, now),
+      // low_work: the counts it was judged on (courses running long enough), for «тесты 0/12, задания 0/20»
+      risk: risk.reasons.includes('low_work') ? { ...risk, work: work! } : risk,
     };
   });
 
@@ -525,14 +561,16 @@ export async function buildProgressDetail(prisma: PrismaClient, studentId: strin
     assignments: assignments.map((a) => {
       const s = a.submission;
       const submitted = !!s && s.status !== 'NOT_SUBMITTED';
+      const due = effectiveDueDate(a, accessOf(a.courseId));
       return {
-        id: a.id, title: a.title, courseId: a.courseId, dueDate: a.dueDate, maxScore: a.maxScore,
+        id: a.id, title: a.title, courseId: a.courseId, dueDate: a.dueDate, effectiveDueDate: due, maxScore: a.maxScore,
+        isOptional: a.isOptional,
         status: submitted ? s!.status : 'NOT_SUBMITTED',
         submittedAt: s?.submittedAt || null,
         grade: s?.grade ?? null,
         percent: s?.grade != null && a.maxScore > 0 ? round1(Math.min(100, (s.grade / a.maxScore) * 100)) : null,
         pendingReview: submitted && s!.grade === null && PENDING_STATUSES.has(s!.status),
-        overdue: !submitted && !!a.dueDate && a.dueDate < now,
+        overdue: !a.isOptional && !submitted && !!due && due < now,
       };
     }),
     attendance: attendance.map((a) => ({ date: bakuDateString(a.date), status: a.status, courseId: a.courseId })),

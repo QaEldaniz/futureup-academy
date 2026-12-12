@@ -147,7 +147,7 @@ export async function runAssignmentDueJob(prisma: PrismaClient, now: Date = new 
   let notified = 0;
 
   const own = await prisma.assignment.findMany({
-    where: { isActive: true, dueDate: { gt: now, lte: end } },
+    where: { isActive: true, isOptional: false, dueDate: { gt: now, lte: end } },
     select: { id: true, courseId: true, title: true, lessonId: true, dueDate: true, dueNotifiedFor: true },
   });
   for (const a of own) {
@@ -165,7 +165,7 @@ export async function runAssignmentDueJob(prisma: PrismaClient, now: Date = new 
     select: {
       groupId: true, dueAt: true,
       group: { select: { courseId: true } },
-      lesson: { select: { assignments: { where: { isActive: true, dueDate: null }, select: { id: true, courseId: true, title: true } } } },
+      lesson: { select: { assignments: { where: { isActive: true, isOptional: false, dueDate: null }, select: { id: true, courseId: true, title: true } } } },
     },
   });
   for (const gl of groupDeadlines) {

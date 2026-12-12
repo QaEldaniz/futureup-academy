@@ -170,7 +170,7 @@ export async function courseOverviewRoutes(server: FastifyInstance) {
         where: { courseId },
         orderBy: { createdAt: 'asc' },
         select: {
-          id: true, title: true, dueDate: true, maxScore: true, isActive: true, lessonId: true,
+          id: true, title: true, dueDate: true, maxScore: true, isActive: true, lessonId: true, isOptional: true,
           lesson: { select: { id: true, titleAz: true, titleRu: true, titleEn: true, order: true } },
         },
       }),

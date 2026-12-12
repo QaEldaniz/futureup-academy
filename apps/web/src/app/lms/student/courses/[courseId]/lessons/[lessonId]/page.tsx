@@ -18,6 +18,7 @@ import RecordingsList from '@/components/lms/live/RecordingsList';
 import LessonMaterialsView from '@/components/lms/LessonMaterialsView';
 import CatchUpCard from '@/components/lms/live/CatchUpCard';
 import FutureMartStudentBlock from '@/components/lms/futuremart/FutureMartStudentBlock';
+import { OptionalBadge } from '@/components/lms/OptionalBadge';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -274,7 +275,7 @@ export default function LessonViewPage() {
                   <div className="flex items-start gap-3 min-w-0">
                     <ClipboardList className="w-5 h-5 text-primary-500 shrink-0 mt-0.5" />
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-500 dark:text-gray-400">{lt.assignment}</p>
+                      <p className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">{lt.assignment}{a.isOptional && <OptionalBadge />}</p>
                       <p className="font-medium text-gray-900 dark:text-white truncate">{a.title}</p>
                       {a.dueDate && (
                         <p className={`text-xs mt-0.5 ${a.isOverdue ? 'text-red-700 dark:text-red-400 font-medium' : 'text-gray-500 dark:text-gray-400'}`}>

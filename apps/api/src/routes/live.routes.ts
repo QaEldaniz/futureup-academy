@@ -180,7 +180,7 @@ export async function liveRoutes(server: FastifyInstance) {
       include: {
         materials: { orderBy: { order: 'asc' } },
         course: { select: { id: true, titleAz: true, titleRu: true, titleEn: true } },
-        assignments: { where: { isActive: true }, orderBy: { createdAt: 'asc' }, select: { id: true, title: true, dueDate: true, maxScore: true } },
+        assignments: { where: { isActive: true }, orderBy: [{ isOptional: 'asc' }, { createdAt: 'asc' }], select: { id: true, title: true, dueDate: true, maxScore: true, isOptional: true } },
         quizzes: { orderBy: { createdAt: 'asc' }, select: { id: true, title: true, isPublished: true, timeLimit: true, _count: { select: { questions: true } } } },
       },
     });
