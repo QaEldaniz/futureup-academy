@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Mic, Pause, Play, Square, Loader2, AlertTriangle, CheckCircle2, MonitorPlay } from 'lucide-react';
+import { Mic, Pause, Play, Square, Loader2, AlertTriangle, CheckCircle2, MonitorPlay, Monitor, AppWindow } from 'lucide-react';
 import { authFetch } from '@/lib/auth-fetch';
 import { liveFetch, liveUrl, fmtDuration } from '@/lib/live';
 import { useLmsT } from '@/hooks/useLmsT';
@@ -21,9 +21,30 @@ const BITRATE = 32_000;
 const VIDEO_TIMESLICE_MS = 5_000;
 const VIDEO_BITRATE = 500_000;
 const SCREEN_AUDIO_BITRATE = 48_000;
+// Whole screen / other tab or window: code and terminals need 1080p, ~1.1 Mbps ≈ 500 MB/hour
+const VIDEO_BITRATE_HD = 1_100_000;
 const MAX_PART = 512 * 1024;
 
 export type RecMode = 'audio' | 'screen';
+/** What the teacher wants to share: the whole screen, another tab/window, or just this lesson tab. */
+export type RecSurface = 'monitor' | 'other' | 'lesson';
+
+/** getDisplayMedia options: the browser picker opens on the chosen kind of surface (a hint — the teacher can still switch). */
+export function displayOptions(surface: RecSurface) {
+  const [w, h] = surface === 'lesson' ? [1280, 720] : [1920, 1080];
+  return {
+    video: {
+      width: { ideal: w, max: w }, height: { ideal: h, max: h }, frameRate: { ideal: 15, max: 15 },
+      ...(surface === 'monitor' ? { displaySurface: 'monitor' } : surface === 'other' ? { displaySurface: 'browser' } : {}),
+    },
+    audio: true,
+    ...(surface === 'lesson' ? { preferCurrentTab: true } : {}),
+    selfBrowserSurface: 'include',
+    monitorTypeSurfaces: 'include',
+    surfaceSwitching: 'include',
+    systemAudio: 'include',
+  };
+}
 
 function pickVideoMime(): string | null {
   if (typeof MediaRecorder === 'undefined') return null;
@@ -213,7 +234,7 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
     requestAnimationFrame(tick);
   };
 
-  const start = async (wanted: RecMode) => {
+  const start = async (wanted: RecMode, surface: RecSurface = 'lesson') => {
     setError(null);
     setChoosing(false);
     const mime = wanted === 'screen' ? pickVideoMime() : pickMime();
@@ -228,18 +249,13 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
     let display: MediaStream | null = null;
     try {
       if (wanted === 'screen') {
-        // The browser asks which screen/window/tab to share; hint: this tab (the slides)
-        display = await md.getDisplayMedia({
-          video: { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 15, max: 15 } },
-          audio: true,
-          preferCurrentTab: true,
-          selfBrowserSurface: 'include',
-          surfaceSwitching: 'include',
-          systemAudio: 'include',
-        } as any);
+        // The browser asks which screen/window/tab to share
+        display = await md.getDisplayMedia(displayOptions(surface) as any);
       }
-    } catch {
-      setError(t('liveRecScreenDenied'));
+    } catch (err) {
+      // Chrome on macOS without the Screen Recording permission: "Permission denied by system"
+      const bySystem = /by system/i.test((err as Error)?.message || '');
+      setError(t(bySystem ? 'liveRecScreenSystemDenied' : 'liveRecScreenDenied'));
       setP('error');
       return;
     }
@@ -287,7 +303,7 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
     setMode(wanted);
 
     const mr = new MediaRecorder(recStream, wanted === 'screen'
-      ? { mimeType: mime, videoBitsPerSecond: VIDEO_BITRATE, audioBitsPerSecond: SCREEN_AUDIO_BITRATE }
+      ? { mimeType: mime, videoBitsPerSecond: surface === 'lesson' ? VIDEO_BITRATE : VIDEO_BITRATE_HD, audioBitsPerSecond: SCREEN_AUDIO_BITRATE }
       : { mimeType: mime, audioBitsPerSecond: BITRATE });
     mr.ondataavailable = (e) => {
       if (!e.data || !e.data.size) return;
@@ -367,13 +383,20 @@ export default function LessonRecorder({ lessonId, groupId, sessionId, slide, on
       {(phase === 'idle' || phase === 'error' || phase === 'saved') && (
         choosing ? (
           <span className="inline-flex flex-wrap items-center gap-2">
-            <button onClick={() => start('screen')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold" data-testid="rec-start-screen">
-              <MonitorPlay className="w-4 h-4" /> {t('liveRecModeScreen')}
-            </button>
+            {([
+              ['monitor', Monitor, 'liveRecSurfaceMonitor'],
+              ['other', AppWindow, 'liveRecSurfaceOther'],
+              ['lesson', MonitorPlay, 'liveRecSurfaceLesson'],
+            ] as const).map(([surface, Icon, label]) => (
+              <button key={surface} onClick={() => start('screen', surface)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold" data-testid={`rec-start-${surface}`}>
+                <Icon className="w-4 h-4" /> {t(label)}
+              </button>
+            ))}
             <button onClick={() => start('audio')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-300 text-red-600 text-sm font-semibold" data-testid="rec-start-audio">
               <Mic className="w-4 h-4" /> {t('liveRecModeAudio')}
             </button>
             <button onClick={() => setChoosing(false)} className="text-xs text-gray-500 dark:text-gray-400">{t('cancel')}</button>
+            <span className="basis-full text-xs text-gray-500 dark:text-gray-400" data-testid="rec-hint">{t('liveRecSurfaceHint')}</span>
           </span>
         ) : (
           <button onClick={() => setChoosing(true)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold" data-testid="rec-start">

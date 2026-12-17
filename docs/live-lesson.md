@@ -232,14 +232,15 @@ names. Personal bookmarks on any recording: `GET/POST /api/live/recordings/:id/b
 
 ### Screen recording («Экран + голос»)
 
-«Записать звук» now asks for the mode: **Экран + голос** (video) or **Только голос** (the lightweight audio +
-synced slides option above).
+«Записать урок» asks what to record: **Весь экран**, **Другая вкладка или окно**, **Только этот урок** (video) or
+**Только голос** (the lightweight audio + synced slides option above).
 
-- Capture: `getDisplayMedia` (whole screen / window / tab; hints `preferCurrentTab`, `selfBrowserSurface`,
-  `surfaceSwitching`, `systemAudio` so Chrome offers the current tab with the slides first) + the microphone.
+- Capture: `getDisplayMedia` (whole screen / window / tab; `displayOptions()`: `displaySurface`
+  `monitor` / `browser` or `preferCurrentTab` opens the Chrome picker on the chosen kind; only a hint, the teacher can switch) + the microphone.
   Tab/system audio (when the user shares it) and the microphone are mixed with Web Audio into one track.
 - Encoding: `MediaRecorder` `video/webm;codecs=vp9,opus` → vp8 → `video/webm` → Safari `video/mp4`; capture
-  constraints 1280×720 max, 15 fps; `videoBitsPerSecond 500 000`, `audioBitsPerSecond 48 000`.
+  constraints 15 fps, 1280×720 max at `videoBitsPerSecond 500 000` for the lesson tab, 1920×1080 max at `1 100 000`
+  for the whole screen / another tab or window (≤ ≈ 520 MB/hour); `audioBitsPerSecond 48 000`.
 - Upload: the same ordered, idempotent chunk pipeline as audio (`PUT …/chunks/:seq`), timeslice 5 s; any blob
   larger than 512 KB is cut into ≤ 512 KB pieces before upload (keyframes / motion bursts), so every request is far
   below nginx's 1 MB. Same `RECORDINGS_DIR` (`<courseId>/<id>.webm|mp4`), same progress / finish / stale-finalize
